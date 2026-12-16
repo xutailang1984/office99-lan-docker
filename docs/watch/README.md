@@ -2,6 +2,12 @@
 
 守夜已集成到 0.19.0 大厅。这里介绍另附的 Mac 启动包。Apple 芯片的 Mac 解压启动包，双击「开始办公守夜.command」本机游玩，或在可信网络里打开「局域网组队.command」。一个组队大厅也能开单人冒险。首次使用创建独立试玩账号，在普通 HTTP 环境里请用试玩专用密码。操作和存档位置详见[试玩说明](../../tools/watch/play-guide.txt)。
 
+## 并行试玩
+
+构建时用 `WATCH_CHANNEL=playfeel node tools/watch/build.mjs` 可生成单独的 Mac 试玩包。默认端口为 18997，数据位于 `~/Library/Application Support/Office99-Playfeel`。此设置仅用于新包，标准包仍用自己的存档。若端口被占用，以启动窗口显示的地址为准。
+
+游戏里切换单手和双手道具时，检查手的显隐、切换和恢复动作。短亮迹只在开火后出现。下方的专项验证覆盖了镜头移动时的表面稳定性和亮迹对比度。
+
 ## 怎样体验
 
 - **单人冒险**　新建冒险后选择单人模式。准备期先看办公室和工具，白天穿过南门，沿花圃步道找物资。按提示持续交互，背包真正增加后才出现入包回执。撤回时看顶部的南门方向和距离。回到办公室关门，在菜单保存进度。
@@ -47,6 +53,8 @@ node tools/watch/portable-check.mjs "$game" show tools/watch/play.mjs --movie
 node tools/watch/portable-check.mjs "$game" practice tools/watch/play.mjs --feet --arrival
 node tools/watch/portable-check.mjs "$game" garden tools/watch/check-garden.mjs
 node tools/watch/portable-check.mjs "$game" roster tools/watch/check-roster.mjs --night
+node tools/watch/portable-check.mjs "$game" pointer tools/nightshift/check-pointer.mjs
+node tools/watch/portable-check.mjs "$game" lane tools/nightshift/check-lane.mjs
 node tools/watch/portable-check.mjs "$game" duo tools/watch/check-duo.mjs
 node tools/watch/portable-check.mjs "$game" relay tools/watch/check-duo.mjs --relay
 node tools/watch/portable-check.mjs "$game" network tools/nightshift/check-coop.mjs --insecure-context
@@ -68,4 +76,25 @@ node tools/watch/portable-check.mjs "$game" defend tools/nightshift/check-coop.m
 
 ### 成品校验
 
-使用 Python 3.11 或更高版本和项目的 Node.js 环境执行 `python3 tools/watch/verify-package.py`，并沿用上面设置的 `WATCH_ROOT`。验证程序读取成品包的校验清单，检查启动权限、共享世界代码、导出后的玩法配置与冻结包是否一致。若包含美术和原声归档，还会将 GLB 和每个 WAV 与实际使用的模型和声音库核对。仅用于本轮保留原始玩法配置的构建。
+使用 Python 3.11 或更高版本和项目的 Node.js 环境执行 `python3 tools/watch/verify-package.py`，并沿用上面设置的 `WATCH_ROOT`。并行试玩包复核时同样设置 `WATCH_CHANNEL=playfeel`，若构建时指定了 `WATCH_PACKAGE`，也使用相同的包名。验证程序读取成品包的校验清单，检查启动权限、共享世界代码、导出后的玩法配置与冻结包是否一致。若包含美术和原声归档，还会将 GLB 和每个 WAV 与实际使用的模型和声音库核对。仅用于本轮保留原始玩法配置的构建。
+
+### 视角与表面专项验证
+
+使用安装好 Godot 的 Mac，设置 `GODOT` 为 Godot 程序的绝对路径。在仓库根目录执行下列命令。每次用独立副本，原版通道可去掉最后的 `--nightshift --watch` 对照。图形测试需要能创建窗口的环境。
+
+```bash
+set -eu
+mkdir -p .runtime
+study="$(mktemp -d "$PWD/.runtime/watch-view-XXXXXXXX")"
+mkdir -p "$study/project"
+rsync -a --exclude .godot/ client/ "$study/project/"
+"$GODOT" --headless --path "$study/project" --import
+node tools/watch/check-surfaces.mjs assets "$study/project" "$study/assets.json"
+for sample in study-depth test-stability test-trails study-poses; do
+  OFFICE99_STUDY="$study/$sample" "$GODOT" --audio-driver Dummy --windowed \
+    --resolution 240x150 --path "$study/project" --script "$PWD/tools/watch/$sample.gd" -- --nightshift --watch
+done
+node tools/watch/check-surfaces.mjs instances "$study/study-depth" "$study/instances.json"
+```
+
+将 `--watch` 换成 `--moba`，重新运行 `study-depth` 并将输出写到新目录，可核查 MOBA 场景。静态检查定位同一网格中的同向共面重叠，场景检查同时检查实例的实际变换。将报告中的候选位置与运动帧一起判断。运动检查固定灯光和动作，对照平移前后各颜色通道，亮迹检查在同一帧切换亮迹显隐并比较像素。两项检查分别写入 `motion.json` 和 `readability.json`。保留报告与需要对照的画面，再清理本次副本。

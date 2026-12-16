@@ -8,7 +8,13 @@ import '../../docs/lineup/pace.js';
 import {League} from './match.js';
 import {botFacing,MotionFrames} from './motion.js';
 const dir=process.env.CAMPUS_DIR+'/evidence',set=JSON.parse(fs.readFileSync(dir+'/season.json')).results,rows=[];
-for(const [seed,art,time] of [[12,'stapler',19812],[21,'printer',18816],[33,'archer',30720]]){
+// The wave and structure aggro changes shifted these encounters. Pin both
+// actual opponents so a generic turn elsewhere cannot satisfy the test.
+for(const [seed,art,time,boss,opponent] of [
+ [12,'stapler',20422,'boiler','mechanic'],
+ [12,'printer',31705,'crab','lecturer'],
+ [18,'archer',19826,'boiler','broadcaster']
+]){
  const orig=set[seed-8],s=new League(orig.id,{autoplay:true,seed}),c=s.roles[art],p=c.p;
  assert.equal(c.p.art,art);
  const mo=new MotionFrames();
@@ -39,9 +45,9 @@ for(const [seed,art,time] of [[12,'stapler',19812],[21,'printer',18816],[33,'arc
    }
    return +high.toFixed(2);
   };
-  const item={seed,art,hz,degrees:peak(1)};
-  assert(frames.some(q=>q[2]==='crab'||q[2]==='boiler'));
-  assert(frames.some(q=>q[2]==='archer'||q[2]==='barista'));
+  const item={seed,art,boss,opponent,hz,degrees:peak(1)};
+  assert(frames.some(q=>q[2]===boss));
+  assert(frames.some(q=>q[2]===opponent));
   assert(frames.some(q=>q[3]===0));
   assert(item.degrees<380,JSON.stringify(item));
   console.log(JSON.stringify(item));

@@ -161,6 +161,15 @@ func run() -> void:
 			for q in a.watch_panels:
 				var tag:="Pad" if i<4 else "Shell"
 				check(q.mesh==Night.Watch.pieces[tag+("0" if hp==100 else "2" if hp==10 else "1")],id+" plate "+str(hp))
+		if i<4:
+			for held in View.AimProfile.GUNS+["pistol"]:
+				a.apply_state({"hp":100,"grounded":true},held)
+				for j in 12:a.animate(.05,Vector3.ZERO)
+				check(is_instance_valid(a.muzzle) and a.muzzle==a.weapon_root.get_node("OfficeTool/Muzzle") and a.muzzle_position().is_finite(),"teammate marker "+held)
+				check((a.joints.ArmL.rotation.x<.35)==(held=="pistol"),"teammate arm "+held)
+			a.apply_state({"hp":100,"grounded":true,"reload":{}},"pistol")
+			a.animate(.05,Vector3.ZERO)
+			check(a.joints.ArmL.rotation.z>.35,"teammate action")
 		if not a.watch_panels.is_empty():plated+=1
 		if id in Rig.ActorLodMesh.NORMAL_KINDS:
 			a.set_visual_distance_squared(2400.)
@@ -177,7 +186,11 @@ func run() -> void:
 	view.setup(cam)
 	check(cam.near<.03 and view.rig.get_parent().scale.is_equal_approx(Vector3.ONE*View.WATCH_HAND_SCALE),"hand clearance")
 	check(view.hands[0].has_node("Watch_GloveL") and view.hands[1].has_node("Watch_GloveR"),"grips")
-	check(view.models.carbine.has_node("TopJaw/Watch_Lid"),"live hinge")
+	for id in View.AimProfile.GUNS:
+		var prop:Node3D=view.models[id]
+		check(prop.has_node("Watch_Field_"+id) and prop.has_node("Magazine/Watch_Token_"+id),"voxel kit "+id)
+		check(prop.has_node("AimAnchor") and prop.has_node("Muzzle/Flash") and not prop.has_node("BatchedBoxes"),"one sight "+id)
+		check(prop.get_node("Watch_Field_"+id).material_override.shader==Night.Watch.FOREGROUND,"stable lighting "+id)
 	for hp in [100,62,27,55,72]:
 		view.set_context({"hp":hp,"maxHp":100},0.,Vector2.ZERO)
 		view.animate(.016,0.,false,false,false,true)
@@ -192,6 +205,17 @@ func run() -> void:
 		for k in 30:
 			view.animate(1./60.,.67,k<7,k>9 and k<16,k>=23,true)
 			check(cam.transform==Transform3D.IDENTITY and view.rig.transform.is_finite(),"camera invariant "+id)
+		if id in View.AimProfile.GUNS:
+			var prop:Node3D=view.models[id]
+			check(view.hands[1].visible and view.hands[0].visible==(id!="pistol"),"idle grips "+id)
+			var rest:Vector3=prop.get_node("Magazine").position
+			for j in 32:view.animate(1./60.,0.,false,true,false,true)
+			check(view.hands[0].visible and prop.get_node("Magazine").position.distance_to(rest)>.08,"action "+id)
+			for j in 55:view.animate(1./60.,0.,true,false,false,true)
+			check(view.hands[0].visible==(id!="pistol") and prop.get_node("Magazine").position==rest,"return "+id)
+			if id!="rifle":
+				var focus:Vector3=cam.to_local(prop.get_node("AimAnchor").global_position)
+				check(Vector2(focus.x,focus.y).length()<.00007,"center "+id)
 		if view.models[id].has_node("Muzzle"):
 			var marker:Vector3=view.models[id].get_node("Muzzle").global_position
 			check((cam.to_local(view.muzzle_position())*View.WATCH_HAND_SCALE).is_equal_approx(cam.to_local(marker)),"effect depth "+id)
@@ -219,7 +243,26 @@ func run() -> void:
 	view._update_effects(2.)
 	check(view.effects.is_empty(),"hit signals retired")
 	view.tracer(Vector3(1.,0.,-1.),Vector3(1.,0.,-20.))
-	check(view.effects.size()==1 and view.effects[0].kind=="studs","no persistent trace")
+	check(view.effects.size()==1 and view.effects[0].kind=="trail","one short cue")
+	var fx:Dictionary=view.effects.front()
+	check((fx.node.global_transform*Vector3(.5,0.,0.)).is_equal_approx(Vector3(1.,0.,-20.)),"unchanged endpoint")
+	var first:float=fx.node.material_override.get_shader_parameter("intensity")
+	view._update_effects(.17)
+	check(not view.effects.is_empty(),"present even on a slow frame")
+	view.animate(.06,0.,false,false,false,true)
+	view.tracer(Vector3(1.,0.,-1.),Vector3(2.,.1,-20.))
+	check(view.effects.back().node.material_override.get_shader_parameter("intensity")<first,"burst attenuation")
+	for j in 24:view.tracer(Vector3(1.,0.,-1.),Vector3(1.,0.,-12.),"carbine",false)
+	check(view.effects.size()<=(6 if Night.lite else 14) and view.effects.has(fx),"remote budget")
+	view._update_effects(.016)
+	view._update_effects(.13)
+	check(view.effects.is_empty(),"cue retired")
+	for j in 9:view.tracer(Vector3(1.,0.,-1.),Vector3(1.,0.,-12.),"shotgun",true,j,9)
+	check(view.effects.size()==(1 if Night.lite else 3),"grouped effect")
+	view.clear_effects()
+	view.tracer(Vector3(1.,0.,1.),Vector3(1.,0.,12.))
+	view.tracer(Vector3(1.,0.,-1.),Vector3(1.,0.,-12.),"knife")
+	check(view.effects.is_empty(),"offscreen and contact only")
 	for i in 46:
 		view.destruction(Vector3(.33,.0,-3.),"crate",i)
 		view._update_effects(.006)

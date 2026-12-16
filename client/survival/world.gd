@@ -457,7 +457,9 @@ func _road(points: Array, width := 2.0, color := Color("#c6b484")) -> void:
 			var finish := a.lerp(b, float(step + 1) / steps)
 			var rise := ground_height(finish.x, finish.y) - ground_height(start.x, start.y)
 			var run := delta.length() / steps
-			_decor_box(Vector3(p.x, ground_height(p.x, p.y) + 0.055, p.y), Vector3(width, 0.04, sqrt(run * run + rise * rise) + 0.02), color, atan2(delta.x, delta.y), -atan2(rise, run))
+			# Individual boards should meet, not overlap along all four edges.
+			var bed:=.056+fposmod(a.x*.0071+a.y*.0033,.021)+.002*(step%2)
+			_decor_box(Vector3(p.x, ground_height(p.x, p.y) + bed, p.y), Vector3(width-.003*(step%2)-.0013*i, 0.04, sqrt(run * run + rise * rise) - .001), color, atan2(delta.x, delta.y), -atan2(rise, run))
 
 func _original_routes() -> void:
 	_road([Vector2(0, 8), Vector2(0, 22)] if training_water_enabled else [Vector2(0, 8), Vector2(0, 42), Vector2(0, 54), Vector2(0, 74)], 3.0)
@@ -523,7 +525,7 @@ func _build_landmarks() -> void:
 		var y := ground_height(p.x,p.y)
 		_decor_box(Vector3(p.x,y+0.022,p.y),Vector3(3.5,0.028,2.2),Color("839c95"))
 		for x in [-1.4,1.4]:
-			_decor_box(Vector3(p.x+x,y+0.041,p.y),Vector3(0.12,0.012,1.80),Color("c6b484"))
+			_decor_box(Vector3(p.x+x,y+0.041,p.y),Vector3(0.12,0.012,1.68),Color("c6b484"))
 		for z in [-0.9,0.9]:
 			_decor_box(Vector3(p.x,y+0.041,p.y+z),Vector3(2.9,0.012,0.12),Color("c6b484"))
 	if Night.active:Grounds.verges(self)
@@ -730,10 +732,18 @@ func _create_building(id: String, kind: String) -> Node3D:
 		root_node.add_child(group)
 	var width := 3.0
 	var depth := 3.0 if kind == "core" else 0.4
-	box(root_node, Vector3(0, 0.045, 0), Vector3(width+0.04, 0.13, depth + 0.08), Color("#b3aa85"))
+	# Abut neighbouring plinths instead of drawing through each other.
+	var plinth:=width-.017 if kind!="core" else width+.04
+	var base_y:=.039 if id in ["W05","W08","W12","W15"] else .045
+	box(root_node, Vector3(0, base_y, 0), Vector3(plinth, .13, depth + .08), Color("#b3aa85"))
 	for damaged in [false, true]:
 		var group: Node3D = root_node.get_node("Damaged" if damaged else "Intact")
 		OfficeScene.building_visual(group, kind, damaged)
+		if not Night.watch and kind=="wall":
+			# The old cabinet stock extends beyond its nominal grid cell.
+			var even:=int(id.trim_prefix("W"))%2==0
+			group.position=Vector3(.004,.006,.003) if even else Vector3(-.0019,.0021,-.0047)
+			if id in ["W05","W08","W12","W15"]:group.position+=Vector3(.012,.014,.009)
 		if Night.active and kind=="wall" and not damaged:Style.cubicle(group,id)
 	var reinforce: Node3D = root_node.get_node("Reinforced")
 	if Night.active and kind in ["wall","gate"]:

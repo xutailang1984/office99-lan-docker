@@ -2,7 +2,7 @@
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 from hashlib import sha256
-import json, os, stat, subprocess
+import json, os, re, stat, subprocess
 from datetime import datetime, timezone
 
 root = Path(__file__).resolve().parents[2]
@@ -59,13 +59,27 @@ def contents(report, name, play):
         return hashes
 
 
-files = contents('portable-Office99-守夜', 'Office99-守夜', True)
+pack = os.environ.get('WATCH_PACKAGE') or 'Office99-守夜'
+assert re.fullmatch(r'Office99-守夜(-[0-9]+)?', pack)
+files = contents('portable-'+pack, pack, True)
 for f, stamp in proof['files'].items():
     assert files['Game/web/'+f] == stamp == digest((home/'web'/f).read_bytes()), f
 for f in ['survival/world.mjs', 'server.mjs']:
     assert files['Game/server/'+f] == digest((root/'server'/f).read_bytes())
 assert files['Game/web/platform/sim/world.mjs'] == files['Game/server/survival/world.mjs']
-assert files['先读我.txt'] == digest((root/'tools/watch/play-guide.txt').read_bytes())
+guide = (root/'tools/watch/play-guide.txt').read_bytes()
+preview = os.environ.get('WATCH_CHANNEL') == 'playfeel'
+for command in ['开始办公守夜.command', '局域网组队.command']:
+    assert (b' --playfeel ' in (dest/pack/command).read_bytes()) == preview
+if preview:
+    guide = guide.replace(b'Office99-AfterHours', b'Office99-Playfeel').replace(b'18996', b'18997')
+assert files['先读我.txt'] == digest(guide)
+for name in ['catalog.mjs', 'lanes.mjs', 'map.mjs', 'wire.mjs', 'world.mjs']:
+    assert files['Game/web/moba/sim/'+name] == files['Game/server/moba/'+name] == digest(
+        (root/'server/moba'/name).read_bytes()), name
+assert files['Game/web/moba/battle-pointer.mjs'] == digest((root/'client/moba-web/battle-pointer.mjs').read_bytes())
+result['gamePackage'] = pack
+result['preview'] = preview
 # finalize_web serializes loadConfig, which resolves the day, crafting and night tables.
 config = subprocess.check_output(['node', '--input-type=module', '-e',
     "import {loadConfig} from './server/survival/config.mjs';"
@@ -83,7 +97,7 @@ if (ev/'source-assets.json').exists():
     assets = contents('source-assets', 'Office99-美术与原声', False)
     for tier, model in json.loads((ev/'models.json').read_text()).items():
         assert assets['Blender/'+tier+'/crew.glb'] == model['sha256']
-    game = dest/'Office99-守夜/Game/web/watch'
+    game = dest/pack/'Game/web/watch'
     bank = json.loads((game/'bank.json').read_text())
     raw = (game/'desk.bin').read_bytes()
     assert digest(raw) == bank['sha256']

@@ -7,12 +7,13 @@ const CHIP=1
 const FOAM=2
 const MEND=3
 const GLINT=4
+const FLECK=5
 
 static func emit(view,at:Vector3,color:Color,count:int,duration:float,kind:=CHIP,normal:=Vector3.UP,large:=false,seed_value:=0) -> void:
 	var d:float=view.camera.global_position.distance_squared_to(at) if is_instance_valid(view.camera) else 0.
 	if d>2304.:return
 	var low:bool=Night.lite or Night.relief>0 or d>400.
-	if low:count=maxi(2,count/2)
+	if low:count=mini(count,maxi(2,count/2))
 	var cap:=10 if low else 22
 	var active:=0
 	var oldest:Dictionary={}
@@ -63,6 +64,9 @@ static func emit(view,at:Vector3,color:Color,count:int,duration:float,kind:=CHIP
 		elif kind==MEND:
 			size*=1.31
 			speed=Vector3(radial.x*(.49+.22*k),k*1.16-.49,radial.z*.48)
+		elif kind==FLECK:
+			size=Vector3(.016,.017,.041)
+			speed=inward*1.94+Vector3.UP*(.47+.37*k)
 		elif kind==GLINT:
 			size*=.72
 			speed=random.randf_range(.6,1.2)*radial+inward*1.17

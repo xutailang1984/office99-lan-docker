@@ -51,6 +51,9 @@ const status=async()=>page.evaluate(()=>{
   const enemy=e=>e.team!==s.team;
   return {time:+s.time.toFixed(2),team:s.team,locked:v.cameraLocked,draws:v.drawCalls,fps:v.fps,hero:s.self.heroId,
     x:+h.x.toFixed(1),z:+h.z.toFixed(1),life:Math.ceil(h.hp),level:s.self.level,aim:v.aim,effects:v.effectCount,slots:d.room.slots,
+    mid:s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&!enemy(e)&&e.hp>0).map(e=>e.id),
+    visibleMid:minions.filter(e=>e.lane===1&&!enemy(e)).map(e=>e.id),
+    camera:[v.cameraX,v.cameraZ],
     enemy:heroes.filter(enemy).length,friendly:heroes.filter(e=>!enemy(e)).length,
     minions:minions.length,foes:minions.filter(enemy).length,remaining:Math.max(0,Math.ceil(s.self.cooldowns.q-s.time))};
 });
@@ -84,7 +87,8 @@ try{
   };
   await move(8);
   const origin=Date.now(),lastWave=RULES.firstWave+RULES.waveSeconds;
-  let peak=0,hero=0,first=false,cast=false,reset=false,second=false,lastLog=-10;
+  let peak=0,hero=0,first=false,cast=false,reset=false,second=false,lastLog=-10,watching=false;
+  const reinforcements=new Set();
   while(Date.now()-origin<165000){
     const s=await status();rows.push(s);
     assert(!errors.length,errors.slice(0,3).join(' '));
@@ -93,6 +97,13 @@ try{
     if(s.enemy>hero&&s.life>0){hero=s.enemy;await shot('rival-'+hero,s)}
     if(!reset&&s.time>RULES.firstWave+6&&s.life>0){
       await move(5);reset=true;
+    }
+    if(s.time>=lastWave&&s.time<lastWave+6){
+      // Only the fresh wave is still in base. Earlier survivors can overlap it at mid.
+      const justBorn=await page.evaluate(()=>{const s=window.mobaDiagnostics().state;
+        return s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&e.team===s.team&&e.hp>0&&Math.hypot(e.x,e.z)>115).map(e=>e.id);
+      });
+      justBorn.forEach(id=>reinforcements.add(id));
     }
     if(!first&&s.time>RULES.firstWave&&s.minions){
       first=true;await shot('arrival',s);
@@ -109,16 +120,27 @@ try{
       const effect=await status();await shot('cast',effect);
       cast=effect.remaining>0&&effect.aim==='';
     }
-    if(s.time>=lastWave+39&&s.foes&&s.minions>s.foes){
+    if(!watching&&cast&&s.time>lastWave+11){
+      // Leave follow mode before respawn. Watch the river through normal UI.
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!window.mobaDiagnostics().input.pointer.locked);
+      if(s.locked)await page.keyboard.press('y');
+      await page.waitForFunction(()=>!window.mobaRenderDiagnostics.cameraLocked);
+      await page.mouse.click(box.x+box.width*.5,box.y+box.height*.5);
+      await frame.hover({position:{x:730,y:423}});
+      watching=true;
+    }
+    if(watching&&s.foes&&s.visibleMid.some(id=>reinforcements.has(id))){
       second=true;await shot('second',s);break;
     }
     if(s.time>=lastWave+55)break;
     await delay(s.time>80?470:1020);
   }
-  Object.assign(result,{peak,hero,first,second,cast,finished:new Date().toISOString()});
+  Object.assign(result,{peak,hero,first,second,cast,reinforcements:[...reinforcements],finished:new Date().toISOString()});
   await save();
   assert(first&&peak>0,'No visible opposition during waves');
   assert(cast,'No confirmed zone in lane');
+  assert(second,'Second wave did not reach visible opposition at mid');
   await page.click('#menu-open');await page.click('#exit-match');
   await page.waitForSelector('#create');
   assert(!errors.length);

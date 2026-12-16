@@ -1,5 +1,5 @@
 export const VERSION='moba-0.5.0';
-export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:30,firstWave:45,maxUnits:180,maxLevel:18,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
+export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:18,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
 const skill=(name,hint,cooldown,mana,range,radius=0,target='direction',icon='bolt',windup=.16)=>({name,hint,cooldown,mana,range,radius,target,icon,windup});
 export const HEROES={
  stapler:{name:'速印弩手',role:'射手',roleId:'marksman',lane:2,style:'持续输出',icon:'crossbow',color:'#e6b84a',weapon:'crossbow',hp:820,mana:320,speed:6.7,attack:65,range:10,interval:.82,armor:18,passive:'连续攻击同一目标，每第三箭更强。',weakness:'没有位移，需要队友保护。',
@@ -72,7 +72,11 @@ for(const id of HERO_IDS)LANES[id]=({marksman:'下路',jungle:'野区',mage:'中
 export const upgradePrice=id=>Math.ceil(ITEMS[id].price*1.5);
 export const skillRank=(hero,key)=>hero.skillRanks?.[key]??0;
 export const skillPoints=hero=>Math.max(0,hero.level-Object.values(hero.skillRanks??{}).reduce((a,b)=>a+b,0));
-export const canLearn=(hero,key)=>['q','w','e','r'].includes(key)&&skillPoints(hero)>0&&(key==='r'?skillRank(hero,key)<3&&hero.level>=6+skillRank(hero,key)*5:skillRank(hero,key)<5&&hero.level>=skillRank(hero,key)*2+1);
+// UI, upgrades and restored matches must agree on the same rank cap.
+export const rankLimit=(level,key)=>key==='r'?Math.min(3,Math.floor(level/RULES.ultimateEvery)):Math.min(5,Math.ceil(level/2));
+export const canLearn=(hero,key)=>['q','w','e','r'].includes(key)&&skillPoints(hero)>0&&skillRank(hero,key)<rankLimit(hero.level,key);
+// Match the garden's early experience curve and extend it through the PC levels.
+export const xpForNext=level=>level<4?level*135:445+35*(level-4);
 export function stats(hero){
  const base=HEROES[hero.heroId],level=hero.level-1;
  const out={hp:base.hp+level*70,mana:base.mana+level*22,attack:base.attack+level*4,power:level*4,armor:base.armor+level*2.4,magicResist:30+level*1.5,speed:base.speed,range:base.range,interval:base.interval,haste:0,attackSpeed:0,regen:2,healing:0};

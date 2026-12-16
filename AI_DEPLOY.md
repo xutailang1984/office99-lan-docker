@@ -17,3 +17,4 @@
 - `release/web/` 是可直接部署的网页版导出。调整玩法与界面后，用 `node tools/watch/build.mjs --web-only` 生成包含花园的独立候选包；开发时对该包使用单独端口和存档。
 - Mac 全量重新导出需要 Blender、Godot 4.7.2 和同版本 Web 导出模板；具体命令见 [开发验收](docs/MAC-HANDOFF.md#继续开发)。
 - 项目整体授权范围及第三方素材署名见 [版权与第三方资源](NOTICE.md)。
+- 开发验收通过后，按[开发收尾流程](docs/MAC-HANDOFF.md#开发收尾)默认提交并推送 GitHub，核实目标分支与检查结果。仅在本机安装运行时无需推送。

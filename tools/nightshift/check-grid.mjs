@@ -1,5 +1,5 @@
 /** Validate the final Blender GLB, independent of the native voxelizer.
- * Each independent grid layer has a known pitch, plus a Z offset for eyelids.
+ * Each independent grid layer has a known pitch, plus a rigid sublattice shift.
  * Verify integer corners, sorted axis-aligned triangle pairs, exposed area,
  * and the total occupied volume via the signed surface integral. */
 import fs from 'node:fs';
@@ -46,11 +46,13 @@ function verify(file,directory,art){
     for(let i=0;i<v.length;i+=3){
       const tag=Math.round(u[i/3*2+1]*1000);
       const facial=([910,825,754].includes(tag)&&['crew','squad','staff'].includes(file));
+      const shift=['crew','squad','staff','campus'].includes(file)?
+        ({910:.091,825:-.145,754:.183,660:.069,280:-.081,892:.072,821:-.085}[tag]??0):0;
       const divisor=record.face_divisor||2;
       const step=record.pitch/(facial?divisor:1);
       levels[i/3]=facial?1:0;
       for(let a=0;a<3;a++){
-        const val=v[i+a]/step-(facial&&a===2?-.31-(divisor>2?1:0):0);
+        const val=v[i+a]/step-(a===2?-shift:shift)-(facial&&a===2?-.31-(divisor>2?1:0):0);
         snapped[i+a]=Math.round(val);
         const err=Math.abs(snapped[i+a]-val);
         assert(err<.002,mesh.name+' off grid by '+err);

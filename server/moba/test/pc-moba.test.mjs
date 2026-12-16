@@ -10,10 +10,10 @@ test('host checkpoints require every permanent objective and building even after
  for(const [id,key,value] of [['crab','species','paper'],['tower-1-1-0','tier',2],['core-0','team',1]]){const s=structuredClone(state);s.units.find(e=>e.id===id)[key]=value;assert.throws(()=>MobaWorld.validate(s),/永久实体/);}
  const damaged=structuredClone(state);damaged.units.find(e=>e.id==='crab').hp=0;damaged.units.find(e=>e.id==='tower-1-1-0').hp=0;assert(MobaWorld.validate(damaged));assert(new MobaWorld({state:damaged}).snapshot('pc-0'));
 });
-test('new match offers one skill point, all four keys require learning, and R unlocks at 6/11/16',()=>{
+test('new match offers one skill point, all four keys require learning, and R unlocks at 4/8/12',()=>{
  const w=make(),h=w.heroes[0];assert.equal(skillPoints(h),1);for(const k of ['q','w','e','r'])assert.equal(command(w,h,{type:'cast',skill:k,x:h.x,z:h.z}).code,'LEVEL_REQUIRED');
  assert(!canLearn(h,'r'));assert(command(w,h,{type:'learn',skill:'q'}).ok);assert.equal(skillPoints(h),0);assert.equal(command(w,h,{type:'learn',skill:'e'}).code,'NO_SKILL_POINT');
- h.level=6;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));h.level=11;assert(command(w,h,{type:'learn',skill:'r'}).ok);h.level=16;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));assert(MobaWorld.validate(w.serialize()));
+ h.level=4;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));h.level=8;assert(command(w,h,{type:'learn',skill:'r'}).ok);h.level=12;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));assert(MobaWorld.validate(w.serialize()));
 });
 for(const id of HERO_IDS)test(id+' W resolves its described effect and remains within legal checkpoint ranks',()=>{
  const w=make(),h=w.heroes.find(h=>h.heroId===id),enemy=w.heroes.find(a=>a.team!==h.team);Object.assign(h,{x:0,z:0,level:6,skillRanks:{q:1,w:1,e:1,r:1}});Object.assign(enemy,{x:2,z:0});

@@ -114,7 +114,7 @@ def rod(g,kind):
         for x in [-.038,.038]:
             g.box((x,.28,-.105),(.028,.12,.043),'red')
             g.box((x,.34,-.105),(.029,.035,.044),'metal')
-        g.box((0,.225,-.105),(.10,.03,.043),'red')
+        g.box((0,.225,-.105),(.10,.03,.041),'red')
 
 BUILDERS={'pistol':pistol,'smg':smg,'lmg':lmg,'rod_light':lambda g:rod(g,'rod_light'),'rod_heavy':lambda g:rod(g,'rod_heavy'),'rod_magnet':lambda g:rod(g,'rod_magnet')}
 summary=[]

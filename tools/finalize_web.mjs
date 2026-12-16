@@ -37,7 +37,7 @@ const mobaHtml=html.replaceAll('window.tidalTransport','window.mobaTransport').r
 await writeFile(path.join(output,'moba-play.html'),mobaHtml);
 await copyReadable(path.join(root,'client','moba-web'),path.join(output,'moba'),{recursive:true});
 await mkdir(path.join(output,'moba','sim'),{recursive:true});
-for(const name of ['catalog.mjs','map.mjs','world.mjs','wire.mjs'])await copyReadable(path.join(root,'server','moba',name),path.join(output,'moba','sim',name));
+for(const name of ['catalog.mjs','lanes.mjs','map.mjs','world.mjs','wire.mjs'])await copyReadable(path.join(root,'server','moba',name),path.join(output,'moba','sim',name));
 await mkdir(path.join(output,'platform','sim'),{recursive:true});
 await copyReadable(path.join(root,'client','platform'),path.join(output,'platform'),{recursive:true});
 await copyReadable(path.join(root,'client','audio'),path.join(output,'audio'),{recursive:true});

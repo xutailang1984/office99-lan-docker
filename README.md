@@ -10,6 +10,7 @@
 
 ## 选一个入口
 
+- **体验最新开发版** 可[下载主分支 ZIP](https://github.com/xutailang1984/office99-lan-docker/archive/refs/heads/main.zip)，解压后按下方步骤运行。包含[最新改动](RELEASE_NOTES.md)和对应的部署文件。下方标注 v0.19.0 的下载包保留该标签发布时的内容。
 - **Apple 芯片的 Mac** 可下载 [Mac 启动包](https://github.com/xutailang1984/office99-lan-docker/releases/download/v0.19.0/office99-v0.19.0-mac-arm64.zip)。解压后双击「开始办公守夜.command」打开本机大厅，或双击「局域网组队.command」并分享窗口里的地址。内置 Node.js，保留整个目录。进度保存在 `~/Library/Application Support/Office99-AfterHours`。
 - **Windows、Mac 或 Linux** 可用 [通用部署包](https://github.com/xutailang1984/office99-lan-docker/releases/download/v0.19.0/office99-v0.19.0.zip) 或完整仓库。下方两种方式任选其一。预导出资源随包提供，无需安装 Blender 和 Godot。
 - **只试玩花园** 可下载 [单文件花园](https://github.com/xutailang1984/office99-lan-docker/releases/download/v0.19.0/Office99-campus.html)，或打开源码仓库中的 `docs/campus/index.html`。这个独立页面也能开 5V5 人机。

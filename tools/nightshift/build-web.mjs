@@ -159,6 +159,11 @@ if(watch){
 for(const file of ['index.wasm','index.js','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','studio.js','measure.js','studio.css','studio.html','cover.webp',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
   files[file]=await digest(path.join(web,file));
 }
+// A rules-only change must invalidate a previous candidate even when
+// the Godot pack is byte-identical. This also covers imported HUD modules.
+for(const file of (await readdir(path.join(web,'moba'),{recursive:true})).sort()){
+  if(file.endsWith('.mjs'))files['moba/'+file]=await digest(path.join(web,'moba',file));
+}
 const bytes={...config.fileSizes};
 for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){
   files[pack.file]=pack.sha256;

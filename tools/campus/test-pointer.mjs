@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {local,playable,out,uri} from './chrome.mjs';
+const checks=[];
+await local(async(p,ctx)=>{
+ await p.setViewportSize({width:1400,height:880});
+ const state=()=>p.evaluate(()=>office99.snapshot().pointer);
+ const until=(locked)=>p.waitForFunction(n=>office99.snapshot().pointer.locked===n&&!!document.pointerLockElement===n,locked,{timeout:2600});
+ const load=async suffix=>{
+  await p.goto(uri(playable)+suffix);
+  await p.waitForFunction(()=>window.office99?.sim.t>0);
+ };
+ const click=async (x=700,y=440)=>p.mouse.click(x,y);
+ for(const [label,query] of [['garden',''],['match','?mode=match']]){
+  await load(query);
+  assert(!(await state()).locked);
+  await click();await until(true);
+  const at=await state();
+  await p.mouse.move(923,345,{steps:3});
+  const moved=await state();
+  assert(Math.abs(moved.x*1400-923)<3&&Math.abs(moved.y*880-345)<3,JSON.stringify(moved));
+  await p.mouse.move(2130,361);
+  const edge=await state();
+  assert(edge.x>.997&&edge.x<1&&edge.locked);
+  const bounds=await p.locator('#battle-cursor').boundingBox();
+  assert(bounds&&bounds.x>1375&&bounds.x+bounds.width<=1402,'cursor is inside at right edge');
+  await p.screenshot({path:out+'/'+label+'-edge.png'});
+  await p.mouse.move(2230,1310);
+  const corner=await p.locator('#battle-cursor').boundingBox();
+  assert(corner&&corner.x>1375&&corner.y>851&&corner.y+corner.height<=882,'cursor is inside at lower corner');
+  await p.keyboard.press('Escape');await until(false);
+  assert(!await p.evaluate(()=>office99.app.aim||office99.sim.held||office99.app.tap));
+  await click();await until(true);
+  const point=await p.locator('#settings').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]});
+  await click(...point);
+  await p.waitForFunction(()=>office99.app.menu==='settings',null,{timeout:2000});
+  await until(false);
+  await p.locator('[data-capture="0"]').click();
+  await p.locator('#close').click();
+  await click();await p.waitForTimeout(130);
+  assert(!(await state()).locked);
+  await p.locator('#settings').click();await p.locator('[data-capture="1"]').click();await p.locator('#close').click();
+  await click();await until(true);
+  await p.evaluate(()=>document.exitPointerLock());await until(false);
+  checks.push({label,at,moved,edge});console.log(label,JSON.stringify(checks.at(-1)));
+ }
+ await p.addInitScript(()=>{Element.prototype.requestPointerLock=()=>Promise.reject(new DOMException("denied","NotAllowedError"))});
+ await load('');await click();await p.waitForFunction(()=>office99.snapshot().pointer.failed);
+ assert(!(await state()).locked);
+ await p.mouse.move(1398,360);
+ await p.waitForFunction(()=>office99.view.look?.x>.85&&office99.view.cx-office99.sim.p.x>5);
+ await p.mouse.move(1510,360);
+ await p.waitForFunction(()=>!office99.view.look);
+ await p.mouse.move(1398,360);
+ await p.waitForFunction(()=>office99.view.look?.x>.85);
+ await p.keyboard.press('Escape');
+ assert(await p.evaluate(()=>!office99.view.look));
+ await p.locator('#settings').click();assert.equal(await p.evaluate(()=>office99.app.menu),'settings');
+ await p.addInitScript(()=>{Element.prototype.requestPointerLock=undefined});
+ await load('?mode=match');await click();await p.waitForFunction(()=>office99.snapshot().pointer.failed);
+ await p.mouse.move(1398,360);await p.waitForFunction(()=>office99.view.look?.x>.85);
+ await p.mouse.move(700,440);await p.waitForFunction(()=>!office99.view.look?.x);
+ const mobile=await ctx.browser().newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390}});
+ try{
+  const t=await mobile.newPage();
+  await t.goto(uri(playable));await t.waitForFunction(()=>window.office99?.sim.t>0);
+  await t.touchscreen.tap(452,191);await t.waitForTimeout(120);
+  assert(await t.evaluate(()=>!office99.snapshot().pointer.locked&&!document.pointerLockElement));
+ }finally{await mobile.close()}
+ fs.writeFileSync(out+'/pointer.json',JSON.stringify({checks,denied:true,unsupported:true,edgeRelease:true,touch:true},null,2));
+},'pointer');

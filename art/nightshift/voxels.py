@@ -187,9 +187,14 @@ def voxelize(pack,title,data,scale=1.):
         xyz[flip]=xyz[flip,::-1];rgba[flip]=rgba[flip,::-1];norm[flip]=norm[flip,::-1]
         surface=np.repeat(uv[result['paint']],4,axis=0)
         position=xyz.reshape(-1,3).astype(np.float32)*unit
-        if pack in ('crew','staff','squad') and layer in (.09,.175,.246):
-            # Offset from the facial plane so moving overlays cannot flicker.
-            position[:,1]+=unit*(.31+int(facial_factor<.5))
+        # Keep independent animation layers on separate sublattices. Moving
+        # only the front plane left coplanar top and side faces at rest.
+        if pack in ('crew','staff','squad','campus'):
+            shift={.09:.091,.175:-.145,.246:.183,.34:.069,.72:-.081,
+                   .108:.072,.179:-.085}.get(layer,0.)
+            position+=np.float32(shift*unit)
+            if multiplier!=1.:
+                position[:,1]+=unit*(.31+int(facial_factor<.5))
         arrays.append((position,rgba.reshape(-1,4),surface,norm.reshape(-1,3)))
     if not arrays:raise ValueError(title+' has no occupied cells')
     xyz,rgba,response,normals=(np.ascontiguousarray(np.concatenate(group),np.float32) for group in zip(*arrays))

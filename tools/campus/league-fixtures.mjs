@@ -15,7 +15,7 @@ export async function chooseMatch(p){
 
 export function arrange(kind){
  const {s,v,draw}=lab;
- const kite=kind==='kite',flee=kind==='retreat',tower=kind==='tower';
+ const kite=kind==='kite',flee=kind==='retreat',tower=kind==='tower'||kind==='retaliate';
  const c=s.roles[kite?'stapler':'guardian'],u=c.p,foe=s.roles.custodian.p;
  const fort=s.forts.find(q=>q.side==='bot'&&q.j===2&&q.l===1);
  const m=s.troops.find(q=>q.side==='ally'&&q.l===1);
@@ -34,6 +34,13 @@ export function arrange(kind){
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  if(tower){
   set(u,...line(10.4));set(foe,...line(5.8));set(s.p,1.5,-5);
+  // Keep a non-provoked escort case as well as the tower-dive case.
+  if(kind==='tower'){
+   foe.hp=0;
+   const guard=s.troops.find(q=>q.side!==u.side&&q.l===1);
+   set(guard,...line(5.8));guard.hp=guard.max=4900;
+   guard.travel=80;guard.root=guard.attackT=1e6;
+  }
  }else if(kite){
   set(u,1,-1);set(foe,...line(dist(u,fort)-2.58));set(s.p,-6.2,.4);
   // Only normal attacks, no desk deployment or displacement.
@@ -84,7 +91,7 @@ export function arrange(kind){
     if(dir!=null&&ad(heading,dir)>120)report.flips++;
     dir=heading;
    }
-   report.data.push([s.t,i,u.x,u.z,a,dist(u,fort),dist(u,foe),c.target?.id,c.active?.slot,+c.retreat,model.angle,dist(u,u.home)]);
+   report.data.push([s.t,i,u.x,u.z,a,dist(u,fort),dist(u,foe),c.target?.id,c.active?.slot,+c.retreat,model.angle,dist(u,u.home),fort.aggro?.id===u.id,fort.aggro?.id===m.id]);
    prior={x:u.x,z:u.z};previousTick=s.t;report.steps++;
   }
   report.attacks=c.stats.acts[0];report.frames++;

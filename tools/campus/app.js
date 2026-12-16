@@ -1,3 +1,4 @@
+import {battlePointer} from '../../client/moba-web/battle-pointer.mjs';
 import {choice} from './exhibits.js';
 import {layers} from './atlas.js';
 import {hitMap} from './cartography.js';
@@ -20,7 +21,8 @@ const isTouch=()=>matchMedia('(pointer:coarse)').matches;
 const startTier=()=>v?.software||navigator.deviceMemory<=3||navigator.hardwareConcurrency<5?0:isTouch()||navigator.deviceMemory<=4||navigator.hardwareConcurrency<=8?1:2;
 const aid=O99_AUDIO.player();
 const params=new URLSearchParams(location.search||location.hash.slice(1));
-const conf={tier:-1,zoom:1,feedback:0,audio:0,perf:false};
+let pointer;
+const conf={capture:true,tier:-1,zoom:1,feedback:0,audio:0,perf:false};
 const app={options:conf,scores:{},paused:false,busy:false,aim:null,stick:null,actions:new Set(),buttons:[],errors:[],menu:'',reports:0};
 let v,s,overlay,last,acc=0,raf=null,perfN=0,perfS=0,manual=false,nextAdapt=0,pending=false,animToken=0;
 const view={x:NaN,y:NaN};
@@ -28,9 +30,10 @@ const keyDown=new Set();
 const prefs='office99.roof.garden.v1';
 try{
  const old=JSON.parse(localStorage.getItem(prefs)||'{}');
+ conf.capture=old.capture!==false;
  for(const [k,m]of Object.entries({zoom:2,tier:2,feedback:2}))if(Number.isInteger(old[k])&&old[k]>=(k==='tier'?-1:0)&&old[k]<=m)conf[k]=old[k];
 }catch{}
-function save(){try{localStorage.setItem(prefs,JSON.stringify({tier:conf.tier,zoom:conf.zoom,feedback:conf.feedback}))}catch{}}
+function save(){try{localStorage.setItem(prefs,JSON.stringify({capture:conf.capture,tier:conf.tier,zoom:conf.zoom,feedback:conf.feedback}))}catch{}}
 function notify(e){
  console.error(e);app.errors.push(String(e?.stack||e));
  $('load').hidden=false;$('state').textContent='画面暂时无法加载。请用支持 WebGL 2 的新版浏览器打开。'+String(e?.message||'').slice(0,150);
@@ -63,6 +66,7 @@ function stopAim(){
  if(s){s.aim=null;s.held=false;app.nowHud=true}
 }
 function stop(keepRoute=false){
+ if(v)v.look=null;
  stopAim();keyDown.clear();app.stick=null;app.tap=null;
  $('knob').style.transform='';if(s){s.dir=at(0,0);if(keepRoute!==true){s.goal=null;s.paths=[];s.walkTo=null}}
 }
@@ -81,7 +85,7 @@ async function setHero(id,where=0,ranked=false){
  app.busy=false;app.lastTick=-1;resize();repaint();
 }
 function menu(name,refresh=false){
- if(!refresh&&name)stop(true);
+ if(!refresh&&name){pointer?.unlock();stop(true)}
  app.menu=name;app.paused=!!name;
  aid.run(!name&&!document.hidden);
  if(name){
@@ -163,6 +167,7 @@ async function action(e){
  if(data.tier!=null)await setTier(+data.tier-1);
  if(data.zoom!=null){conf.zoom=+data.zoom;resize()}
  if(data.feedback!=null)conf.feedback=+data.feedback;
+ if(data.capture!=null)conf.capture=!!+data.capture;
  if(!s.match&&data.cd!=null){s.assist=+data.cd===0;s.ready.fill(0);s.mana=s.self.mana}
  if(data.audio!=null)audio(+data.audio);
  if(data.perf!=null){conf.perf=!!+data.perf;$('perf').hidden=!conf.perf}
@@ -254,7 +259,7 @@ function release(){
 }
 function down(e){
  if(freeze()||e.button!==0||app.aim)return;
- e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);
+ e.preventDefault();if(e.isTrusted)e.currentTarget.setPointerCapture(e.pointerId);
  activate(+e.currentTarget.dataset.slot,e.pointerId,false,e.clientX,e.clientY);
 }
 function reset(){stop();if(s.match)s.recallHome();else {restart(s);motion.reset()}}
@@ -275,6 +280,25 @@ function keydown(e){
 }
 function listen(){
  const canvas=$('world');
+ // Also follow ordinary mouse coordinates after an unsuccessful capture.
+ // A real pointer may leave the canvas. Never keep the last edge direction.
+ const look=(x,y,width,height,blocked)=>{
+  const edge=val=>clamp((val-26)/26,-1,0);
+  v.look=blocked?null:at(edge(x)-edge(width-x),edge(y)-edge(height-y));
+ };
+ pointer=battlePointer({canvas,enabled:()=>conf.capture&&!!s&&!s.result,blocked:freeze,
+  position:({x,y,width,height,overUI,buttons})=>{
+   view.x=x*width;view.y=y*height;
+   if(overUI&&app.aim?.key)moveAim({clientX:view.x,clientY:view.y,pointerType:'mouse'});
+   look(view.x,view.y,width,height,overUI||buttons);
+  },
+  onDenied:()=>s.info('鼠标未锁定 · 靠近窗口内侧移镜',2.4),
+  release:()=>stop(true)
+ });
+ const leave=()=>{if(v&&!pointer.locked)v.look=null};
+ canvas.addEventListener('pointerleave',leave);
+ canvas.addEventListener('pointercancel',leave);
+ canvas.addEventListener('pointerdown',leave);
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',keydown);
  document.addEventListener('keyup',e=>{
@@ -282,18 +306,21 @@ function listen(){
  });
  canvas.addEventListener('pointerdown',e=>{
   if(freeze()||e.button!==0||app.aim)return;
-  canvas.setPointerCapture(e.pointerId);app.tap={id:e.pointerId,x:e.clientX,y:e.clientY};
+  if(e.isTrusted)canvas.setPointerCapture(e.pointerId);app.tap={id:e.pointerId,x:e.clientX,y:e.clientY};
   canvas.focus({preventScroll:true});
  });
  const stick=$('stick');
  stick.addEventListener('pointerdown',e=>{
   if(freeze()||app.stick)return;
-  e.preventDefault();stick.setPointerCapture(e.pointerId);
+  e.preventDefault();if(e.isTrusted)stick.setPointerCapture(e.pointerId);
   const b=stick.getBoundingClientRect();app.stick={id:e.pointerId,x:b.left+b.width*.5,y:b.top+b.height*.5,dir:at(0,0)};moveJoystick(e);
  });
  window.addEventListener('pointermove',e=>{
   if(freeze())return;
   view.x=e.clientX;view.y=e.clientY;
+  if(!pointer.locked&&e.pointerType==='mouse'&&conf.capture&&pointer.state().failed){
+   look(view.x,view.y,v.w,v.h,e.target!==canvas||e.buttons||s.result);
+  }
   if(app.aim)moveAim(e);
   if(app.stick?.id===e.pointerId)moveJoystick(e);
  });
@@ -386,7 +413,7 @@ async function start(){
  nextAdapt=performance.now()+4600;
  window.office99={get sim(){return s},view:v,app,step:n=>{motion.reset();acc=0;for(let j=0;j<n;j++)move();repaint()},
   freeze:()=>{cancelAnimationFrame(raf);raf=null},resume:()=>{if(!raf){last=0;raf=requestAnimationFrame(loop)}},
-  snapshot:()=>({id:s.id,p:pos(s.p),hp:s.p.hp,t:s.t,label:s.label(),acts:s.stats.acts,aim:v.held,menu:app.menu,
+  snapshot:()=>({pointer:pointer.state(),id:s.id,p:pos(s.p),hp:s.p.hp,t:s.t,label:s.label(),acts:s.stats.acts,aim:v.held,menu:app.menu,
    selected:s.selected?.title,log:s.log.slice(0,5),render:v.inspect(),options:{...conf},audio:aid.inspect(),errors:app.errors})};
  raf=requestAnimationFrame(loop);
 }

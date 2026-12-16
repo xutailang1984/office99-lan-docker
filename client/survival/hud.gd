@@ -598,7 +598,8 @@ func _crosshair(p: Dictionary) -> void:
 	else:
 		for axis in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT]:
 			draw_line(c+axis*5,c+axis*9,Color(WHITE,0.7),1.25,true)
-	draw_circle(c,1.4,WHITE)
+	if gun:draw_circle(c,2.7,Color(.035,.09,.15,.81),true,-1.,true)
+	draw_circle(c,1.6 if gun else 1.4,WHITE,true,-1.,true)
 	if float(game.view.hit_time)>0:
 		for x in [-1,1]:
 			for y in [-1,1]:

@@ -11,7 +11,9 @@ import {previewDelivery} from './delivery.mjs';
 
 const app=import.meta.dirname,web=path.join(app,'web');
 const args=new Set(process.argv.slice(2)),lan=args.has('--lan'),qa=args.has('--isolated');
-const data=qa?path.resolve(process.env.WATCH_TEST_DATA):path.join(os.homedir(),'Library','Application Support','Office99-AfterHours');
+// A side-by-side preview never claims the installed game's profile.
+const preview=args.has('--playfeel');
+const data=qa?path.resolve(process.env.WATCH_TEST_DATA):path.join(os.homedir(),'Library','Application Support',preview?'Office99-Playfeel':'Office99-AfterHours');
 if(qa)assert(!lan&&/^save-[a-z0-9-]+-[A-Za-z0-9]{6}$/.test(path.basename(data))&&path.basename(path.dirname(data))==='work');
 const marker=path.join(data,'instance.json');
 const read=async file=>JSON.parse(await readFile(file,'utf8'));
@@ -105,7 +107,7 @@ const boot=async()=>{
  });
  try{
    await own(0);
-   try{host=await launch(qa?0:18996)}
+   try{host=await launch(qa?0:preview?18997:18996)}
    catch(e){if(qa||e.code!=='EADDRINUSE')throw e;host=await launch(0)}
    const origin='http://'+host.host+':'+host.port;
    const health=await load(origin+'/health');

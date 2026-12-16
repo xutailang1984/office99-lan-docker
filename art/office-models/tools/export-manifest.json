@@ -131,16 +131,16 @@
       "exportVertices": 312,
       "files": {
         "coffee_flask.gltf": {
-          "bytes": 1621,
-          "sha256": "de4c0e3a0052aafdc00d9c9f5b3e0d8ded672ea70a6448842e95ae7e64678cc8"
+          "bytes": 1717,
+          "sha256": "df95dfb737fec2518de3ea5a2d7011ad65b5fe03c619f93b89f2bbd677691648"
         },
         "coffee_flask.bin": {
           "bytes": 12264,
-          "sha256": "0d5246c199c345f8a2d8cf726271194877baefa555068338c0f08d9d24df5ea7"
+          "sha256": "a841bcbb8966ce6d5508b2fcc442f3a874a474c57f1cd660da910edbdb978f72"
         },
         "coffee_flask.blend": {
-          "bytes": 90552,
-          "sha256": "efec0f1c51ca0299c2727f8d34891c2bfbd495b61ab050da865f865c8b40ea81"
+          "bytes": 90571,
+          "sha256": "a3eae7e3739cf9e423af8e71cadc872aa9b8a8d4da11092c15748cecd0051c9b"
         }
       },
       "originGodot": [
@@ -231,16 +231,16 @@
       "exportVertices": 552,
       "files": {
         "decoy_alarm.gltf": {
-          "bytes": 1621,
-          "sha256": "cd84bdfb261dff47bdf7a9bae8fff5cced77c7d10bc5e191fc459b6db66a26a8"
+          "bytes": 1717,
+          "sha256": "2426e69b05bef70e3e0dae75de8269eb27ad0becb67c9594ae1b3095d4dc1994"
         },
         "decoy_alarm.bin": {
           "bytes": 21672,
-          "sha256": "4161dc8acd88de330d7bd0952e2acbd1df16c9fe1520ac9766f83848b1197d12"
+          "sha256": "f8459f9ed1107c6e4bfdd42042bb9a89b0f49c500dd93a071993f8851633c39b"
         },
         "decoy_alarm.blend": {
-          "bytes": 92051,
-          "sha256": "8ba1a104a8cc77642175ee8ab99f7b050d2f7dbec2c5cde44418ce5cd2babff7"
+          "bytes": 92113,
+          "sha256": "69cf93d1f6d85843759d9d2cae6214e984ffb1fa8f8ae5ebadd709e2e36a6d50"
         }
       },
       "originGodot": [

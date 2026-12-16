@@ -41,7 +41,9 @@ static func building(group:Node3D,kind:String,damaged:bool) -> void:
 		light.name="Clock"
 		if damaged:Night.add(group,"timepiece__Alert",null,false)
 		var gem:=Motion.new()
-		gem.home=3.38
+		gem.home=3.401
+		gem.phase=.36
+		gem.rotation.y=.27
 		gem.lift=.075
 		gem.turn=.74
 		gem.position.y=gem.home
@@ -49,13 +51,15 @@ static func building(group:Node3D,kind:String,damaged:bool) -> void:
 		Night.add(gem,"timepiece__Crown",null,false)
 		gem.set_process(not Night.lite)
 	elif kind=="gate":
-		Night.add(group,"archive__Frame",mat)
+		Night.add(group,"archive__Frame",mat).position=Vector3(.0034,.0045,-.0038)
 		for side in ["Left","Right"]:
 			var door:=Node3D.new()
 			door.name=side
 			door.position.x=-.6 if side=="Left" else .6
 			group.add_child(door)
-			Night.add(door,"archive__"+side,mat)
+			var leaf:=Night.add(door,"archive__"+side,mat)
+			# Keep the closed seam in the original 1.2-unit bay at every grid size.
+			leaf.scale.x=minf(1.,1.196/leaf.get_aabb().size.x)
 	else:
 		Night.add(group,"archive__Face",mat)
 		if damaged:Night.add(group,"archive__Fault",mat,false)
@@ -76,8 +80,10 @@ static func counter(group:Node3D,id:String) -> void:
 	var key:=id.trim_prefix("emergency_")
 	if key=="warehouse":key="storage"
 	if not key in ["upgrade","storage","craft","recycle"]:key="supply"
-	if Night.watch:Night.Watch.add(group,"Desk_"+key)
-	else:Night.add(group,"counter__"+key,Night.material("office"))
+	if Night.watch:
+		var desk:=Night.Watch.add(group,"Desk_"+key)
+		desk.position=Vector3(.0031,.0036,-.0022)
+	else:Night.add(group,"counter__"+key,Night.material("office")).position=Vector3(.002,-.0017,.0067)
 	ring_shadow(group,2.11,.046)
 
 static func install(world) -> void:
@@ -178,8 +184,16 @@ static func repeated(parent:Node3D,key:String,transforms:Array,range_end:=0.) ->
 	m.transform_format=MultiMesh.TRANSFORM_3D
 	m.mesh=Night.meshes[key]
 	m.instance_count=transforms.size()
-	for i in transforms.size():m.set_instance_transform(i,transforms[i])
+	for i in transforms.size():
+		var pose:Transform3D=transforms[i]
+		if key.begins_with("park__") or key=="league__Turf":
+			# A slight stable lean breaks horizontal ties with flat paving,
+			# independently of the source mesh's grid pitch.
+			pose.basis=pose.basis.rotated(Vector3.RIGHT,.023+.011*sin(i*.72))
+			pose.origin.y-=.009
+		m.set_instance_transform(i,pose)
 	var batch:=MultiMeshInstance3D.new()
+	batch.name="Batch_"+key
 	batch.multimesh=m
 	batch.visibility_range_end=range_end
 	batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -203,10 +217,17 @@ static func cover(parent:Node3D,w:float,d:float) -> void:
 	var width:=w/segments if row else w
 	var depth:=d if row else d/segments
 	var locations:=[]
+	# Exported widths depend on voxel pitch. Fit to the real module bounds,
+	# so adjacent panels only meet along their edges, also on light devices.
+	Night.prime("campus")
+	var extent:Vector3=Night.meshes["boulevard__Stack"].get_aabb().size
 	for i in segments:
 		var offset:=i-(segments-1.)*.5
 		var pos:=Vector3(width*offset,0,0) if row else Vector3(0,0,depth*offset)
-		locations.append(Transform3D(Basis.from_scale(Vector3(width/8.,1.,depth/8.)),pos))
+		# Intersecting cabinet runs have a keyed reveal at their corner.
+		# Keep the collision footprint and the walkable outline untouched.
+		var reveal:=Vector3(.007,.012,-.006) if row else Vector3.ZERO
+		locations.append(Transform3D(Basis.from_scale(Vector3((width-.006)/extent.x,1.,(depth-.006)/extent.z)),pos+reveal))
 	repeated(parent,"boulevard__Stack",locations)
 
 static func flowerbeds(parent:Node3D,lane:Array,width:float) -> void:
@@ -224,9 +245,11 @@ static func flowerbeds(parent:Node3D,lane:Array,width:float) -> void:
 				var bank:Vector3=mid+normal*side*(width*.5+1.42+.75*sin(4.6*i))
 				if absf(bank.x-bank.z)<12.2 or (i*3+j+side)%8<3:continue
 				if absf(bank.x)>109. and absf(bank.z)>109.:continue
+				# Sink each clump once. The old shared base plane flickered on bends.
+				bank.y-=.0061+fposmod(i*.0175+j*.015+side*.007+start.x*.0037+start.z*.0071,.039)
 				var size:=.59+.27*sin(i*1.65)
 				var face:=Basis(Vector3.UP,atan2(normal.x,normal.z)+sin(i)*.61).scaled(Vector3(1.,size,1.))
-				flowers.append(Transform3D(face,bank))
+				flowers.append(Transform3D(face.rotated(dir,.015+.022*absf(sin(i*1.7))),bank))
 		repeated(parent,"boulevard__Parterre",flowers)
 
 static func start_pad(node:Node3D,tint:Color,idx:int) -> void:
@@ -236,7 +259,8 @@ static func start_pad(node:Node3D,tint:Color,idx:int) -> void:
 	pad.scale=Vector3(5.68,.565,5.68)
 	for i in 3:
 		var beacon:=Night.add(node,"boulevard__Beacon",mat)
-		beacon.position=Vector3(-3+i*3,.0,5.3 if idx==0 else -5.3)
+		beacon.position=Vector3(-3+i*3,.014,5.3 if idx==0 else -5.3)
+		beacon.rotation.y=.08
 
 static func unit(node:Node3D,e:Dictionary,tint:Color) -> void:
 	Night.prime("campus")
@@ -245,6 +269,7 @@ static func unit(node:Node3D,e:Dictionary,tint:Color) -> void:
 	if key=="minion":
 		var title:="chief" if e.get("super",false) else "carrier" if e.get("siege",false) else "glider" if e.get("ranged",false) else "runner"
 		var model:=Night.add(node,"league__"+title,mat,not Night.lite)
+		node.set_meta("marcher",model)
 		if title=="chief":model.scale=Vector3.ONE*1.19
 	else:
 		Night.add(node,"league__"+key,mat)
@@ -272,6 +297,11 @@ static func rails(parent:Node3D,boundary:float) -> void:
 	Night.prime("arcade")
 	var count:=roundi(boundary/6.)
 	var width:=2.*boundary/float(count)
+	var lip:float=Night.meshes["arcade__Ledge"].get_aabb().size.x
+	var rail: AABB=Night.meshes["arcade__Rail"].get_aabb()
+	# Leave a corner reveal where adjacent rails meet at a right angle.
+	var reveal:=maxf(.008,rail.size.z-1.+.013)
+	var span:=minf(width/12.,(width-reveal)/rail.size.x)
 	# Cull in short sections so the centre lane never draws the entire rim.
 	for i in 4:
 		var turn:=Basis(Vector3.UP,PI*.5*i)
@@ -280,9 +310,9 @@ static func rails(parent:Node3D,boundary:float) -> void:
 			var terrace:=[]
 			for k in range(j,mini(j+4,count)):
 				var x:=-boundary+(k+.5)*width
-				rails_local.append(Transform3D(turn.scaled_local(Vector3(width/12.,1.,1.)),turn*Vector3(x,0.,boundary+.5)))
+				rails_local.append(Transform3D(turn.scaled_local(Vector3(span,1.,1.)),turn*Vector3(x,.009*(i%2),boundary+.5)))
 				if not Night.lite and (k<3 or k>=count-3):
-					terrace.append(Transform3D(turn.scaled_local(Vector3(width/12.,1.,1.)),turn*Vector3(x,0.,boundary+3.36)))
+					terrace.append(Transform3D(turn.scaled_local(Vector3((width-.007)/lip,1.,1.)),turn*Vector3(x,.011*(i%2),boundary+3.36)))
 			repeated(parent,"arcade__Rail",rails_local)
 			repeated(parent,"arcade__Ledge",terrace)
 	for side in [-1.,1.]:

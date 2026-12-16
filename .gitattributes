@@ -19,3 +19,7 @@
 /*.command text eol=lf
 /client/project.godot whitespace=cr-at-eol
 /art/watch/CC0-sources.txt whitespace=cr-at-eol
+/server/moba/world.mjs whitespace=cr-at-eol
+/release/server/moba/world.mjs whitespace=cr-at-eol
+/release/web/moba/sim/world.mjs whitespace=cr-at-eol
+/art/office-models/tools/export-manifest.json whitespace=cr-at-eol

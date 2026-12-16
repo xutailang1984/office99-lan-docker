@@ -47,8 +47,11 @@ run icons
 run build
 run phone --check
 run check-play
+run test-pointer
 stamp "playable $D/deliverables/Office99-campus.html"
 if [[ "$mode" == play ]];then exit 0;fi
+run test-formation
+run test-aggro
 run siege
 run season 32 1800
 unset MOTION_SOURCE MOTION_LABEL MOTION_BASELINE

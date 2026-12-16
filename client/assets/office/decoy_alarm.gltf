@@ -1,7 +1,8 @@
 {
 	"asset":{
 		"generator":"Khronos glTF Blender I/O v5.2.40",
-		"version":"2.0"
+		"version":"2.0",
+		"extras":{"bufferSha256":"f8459f9ed1107c6e4bfdd42042bb9a89b0f49c500dd93a071993f8851633c39b"}
 	},
 	"scene":0,
 	"scenes":[

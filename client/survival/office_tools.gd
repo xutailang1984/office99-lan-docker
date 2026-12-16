@@ -43,7 +43,7 @@ static func build_rod(model: Node3D, id: String) -> void:
 static func build_net(model: Node3D) -> void:
 	if Night.active:
 		Night.stationery(model,"rod_net")
-		Night.stationery(_group(model,"NetMesh",Vector3(0,.51,0)),"rod_net","NetMesh")
+		Night.stationery(_group(model,"NetMesh",Vector3(0,.51,.0019)),"rod_net","NetMesh")
 		var anchor:=Marker3D.new()
 		anchor.name="Muzzle"
 		anchor.position=Vector3(0,.78,0)
@@ -136,13 +136,13 @@ static func _quick_model(model: Node3D, id: String) -> void:
 			box(model,Vector3(0,.2,-.055),Vector3(.22,.045,.035),PAPER)
 		elif id=="tape_trap":
 			for side in [-1,1]: box(model,Vector3(side*.12,.06,0),Vector3(.06,.25,.16),PEN)
-			box(model,Vector3(0,.15,0),Vector3(.25,.065,.16),PEN)
-			box(model,Vector3(0,-.07,0),Vector3(.25,.065,.16),PEN)
+			box(model,Vector3(0,.15,0),Vector3(.25,.065,.155),PEN)
+			box(model,Vector3(0,-.07,0),Vector3(.25,.065,.155),PEN)
 		else:
 			box(model,Vector3(0,.1,0),Vector3(.28,.32,.045),Color("a782c2"))
 			for side in [-1,1]:
 				box(model,Vector3(side*.075,.1,-.032),Vector3(.022,.18,.014),PAPER)
-				box(model,Vector3(0,.1+side*.08,-.032),Vector3(.16,.022,.014),PAPER)
+				box(model,Vector3(0,.1+side*.08,-.032),Vector3(.128,.022,.014),PAPER)
 		Batch.merge_tree(model)
 		Library.remember("quick:"+id,model)
 		return
@@ -172,22 +172,45 @@ static func _group(parent: Node3D, title: String, at := Vector3.ZERO) -> Node3D:
 
 static func clip(parent: Node3D, at: Vector3, scale_value := 1.0, color := METAL) -> void:
 	# Five flat wire bars: visible paperclip silhouette, without transparency.
-	for spec in [[Vector3(-0.04,0,0),Vector3(0.018,0.025,0.18)], [Vector3(0.04,0,0.025),Vector3(0.018,0.025,0.23)], [Vector3(0,0,0.13),Vector3(0.095,0.025,0.018)], [Vector3(0,0,-0.09),Vector3(0.065,0.025,0.018)], [Vector3(0.012,0,0.012),Vector3(0.018,0.025,0.13)]]:
+	for spec in [[Vector3(-0.04,0,0),Vector3(0.018,0.025,0.18)], [Vector3(0.04,0,0.025),Vector3(0.018,0.025,0.23)], [Vector3(0,0,0.13),Vector3(0.095,0.021,0.018)], [Vector3(0,0,-0.09),Vector3(0.065,0.021,0.018)], [Vector3(0.012,0,0.012),Vector3(0.018,0.025,0.13)]]:
 		box(parent, at + spec[0]*scale_value, spec[1]*scale_value, color)
 
+# One voxel skin per local pivot. The same shapes are used for remote
+# avatars, with their own world lighting and ordinary material.
+static func _field_prop(model:Node3D, id:String) -> void:
+	var tokens := _group(model,"Magazine",Vector3(.0013,-.1447,-.3323))
+	Night.Watch.add(model,"Field_"+id,Night.Watch.paint("room"),false)
+	Night.Watch.add(tokens,"Token_"+id,Night.Watch.paint("room"),false)
+	var centre := Marker3D.new()
+	centre.name="AimAnchor"
+	centre.position=Vector3(0,AimProfile.sight_height(id),-.13)
+	model.add_child(centre)
+	var marker:=Marker3D.new()
+	marker.name="Muzzle"
+	marker.position=muzzle_offset(id)
+	model.add_child(marker)
+	var glow:=box(marker,Vector3(0,0,-.057),Vector3(.094,.094,.112),Color("ffc965"),true)
+	glow.name="Flash"
+	glow.visible=false
+	glow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	animate_tool(model,id,0.,false,0.)
+
 static func build(model: Node3D, id: String) -> void:
+	if Night.watch and AimProfile.is_gun(id):
+		_field_prop(model,id)
+		return
 	if Night.active and (is_quick(id) or id=="knife" or (id in AimProfile.GUNS and id!="carbine")):
 		Night.stationery(model,id)
 		if not id in AimProfile.GUNS:return
 		var holder:=_group(model,"Magazine",Vector3(0,-.14,-.33))
-		Night.stationery(holder,id,"Pages")
+		Night.stationery(holder,id,"Pages").position=Vector3(.002,.0016,-.0023)
 		if id=="shotgun":
-			Night.stationery(_group(model,"Pump",Vector3(0,-.08,-.61)),id,"Pump")
+			Night.stationery(_group(model,"Pump",Vector3(0,-.08,-.61)),id,"Pump").position=Vector3(.0017,-.0021,-.0025)
 			for side in [-1,1]:
 				var title:="ClipBadge"+str(side)
 				Night.stationery(_group(model,title,Vector3(side*.166,.045,-.29)),id,title)
 		if id=="doublebarrel":
-			Night.stationery(_group(model,"BreakAction",Vector3(0,.01,-.2)),id,"BreakAction")
+			Night.stationery(_group(model,"BreakAction",Vector3(0,.01,-.2)),id,"BreakAction").position=Vector3(.0027,.0019,-.0021)
 		_open_sight(model,id)
 		_gun_hardware(model,id)
 		animate_tool(model,id,0,false,0)
@@ -235,13 +258,10 @@ static func build(model: Node3D, id: String) -> void:
 	var magazine := _group(model,"Magazine",Vector3(0,-0.14,-0.33))
 	if id == "carbine":
 		var jaw := _group(model,"TopJaw",Vector3(0,0.11,0.10))
-		if Night.watch:
-			Night.Watch.add(model,"Binder",Night.Watch.paint("hand"),false)
-			Night.Watch.add(jaw,"Lid",Night.Watch.paint("hand"),false)
-		elif Night.active:
+		if Night.active:
 			Night.prime("campus")
 			Night.add(model,"shift__Binder")
-			Night.add(jaw,"shift__Lid")
+			Night.add(jaw,"shift__Lid").position=Vector3(.0014,.0018,-.0024)
 		else:
 			# A broad base, open mouth, rear hinge and raised pressing arm make a stapler.
 			box(model,Vector3(0,-0.06,-0.40),Vector3(0.25,0.07,0.97),INK)
@@ -315,7 +335,7 @@ static func build(model: Node3D, id: String) -> void:
 
 static func _gun_hardware(model: Node3D, id: String) -> void:
 	var side := float({"carbine":0.10,"shotgun":0.15,"rifle":0.082,"pistol":0.10,"smg":0.11,"lmg":0.181}.get(id,0.14))
-	var bolt := box(model,Vector3(side,-0.015 if id=="carbine" else 0.045,-0.20),Vector3(0.045,0.055,0.115),METAL)
+	var bolt := box(model,Vector3(side+.0013,-0.015 if id=="carbine" else 0.045,-0.20),Vector3(0.045,0.055,0.115),METAL)
 	bolt.name="Bolt"
 	var muzzle := Marker3D.new()
 	muzzle.name="Muzzle"
@@ -332,9 +352,9 @@ static func _open_sight(model: Node3D, id: String) -> void:
 	var tint: Color = OfficeTheme.EQUIPMENT_COLORS.get(id,STAPLER)
 	# Rear aperture: side posts and a lower bridge, with clear air at its center.
 	for side in [-1,1]:
-		box(model,Vector3(side*width*0.5,height,-0.13),Vector3(0.022,0.15,0.045),INK)
+		box(model,Vector3(side*width*0.5,height,-0.13),Vector3(0.022,0.172,0.045),INK)
 		box(model,Vector3(side*width*0.5,height+0.046,-0.105),Vector3(0.014,0.028,0.014),tint,true)
-	box(model,Vector3(0,height-0.075,-0.13),Vector3(width+0.022,0.022,0.045),INK)
+	box(model,Vector3(0,height-0.075,-0.13),Vector3(width-0.022,0.022,0.045),INK)
 	# Apertures must be attached, not hover above the receiver. Supports stop at
 	# the bridge plane (opposing contact normals) and leave the central aim ray free.
 	var rear_base := float({"carbine":0.15,"shotgun":0.13,"rifle":0.08,"pistol":0.07,"smg":0.08,"lmg":0.10}.get(id,0.08))
@@ -343,7 +363,7 @@ static func _open_sight(model: Node3D, id: String) -> void:
 		var rear_side := 0.055 if id=="rifle" else width*0.5
 		box(model,Vector3(side*rear_side,(rear_base+rear_top)*0.5,-0.13),Vector3(0.018,rear_top-rear_base,0.042),INK)
 	if id == "rifle":
-		box(model,Vector3(0,height+0.075,-0.13),Vector3(width+0.022,0.022,0.045),INK)
+		box(model,Vector3(0,height+0.075,-0.13),Vector3(width-0.022,0.022,0.045),INK)
 	else:
 		# Two small front guides preserve a sight picture without blocking the dot.
 		for side in [-1,1]:
@@ -362,6 +382,13 @@ static func _no_shadows(parent: Node) -> void:
 		_no_shadows(child)
 
 static func animate_tool(model: Node3D, id: String, recoil: float, reloading: bool, reload_elapsed: float, reload_duration: float = 1.7) -> void:
+	if Night.watch and AimProfile.is_gun(id):
+		var progress:=clampf(reload_elapsed/maxf(.1,reload_duration),0.,1.)
+		var arc:=smoothstep(.04,.35,progress)*(1.-smoothstep(.56,.88,progress)) if reloading else 0.
+		var token:Node3D=model.get_node("Magazine")
+		token.position=Vector3(.0013-.084*arc,-.1447-arc*.26,-.3323+.038*arc)
+		token.rotation.z=-.16*arc
+		return
 	if id=="doublebarrel":
 		var progress := clampf(reload_elapsed/maxf(.1,reload_duration),0,1)
 		var opening := smoothstep(.04,.22,progress)*(1.0-smoothstep(.72,.96,progress)) if reloading else 0.0
@@ -398,12 +425,14 @@ static func apply_fittings(model: Node3D, id: String, core: String, accessory: S
 	var is_rod := id in ROD_IDS
 	if not core.is_empty():
 		var at := Vector3(.14,.055,-.36) if not is_rod else Vector3(.10,.23,.02)
+		if Night.watch and not is_rod:
+			at=Vector3(.01*float({"shotgun":11,"lmg":14,"doublebarrel":11,"pistol":7,"carbine":9}.get(id,8))+.0073,.0367,-.2412)
 		box(fittings,at,Vector3(.036,.065,.13),Color("f5d089"))
 		box(fittings,at+Vector3(.020,0,0),Vector3(.009,.033,.070),INK)
 	if accessory=="gun_grip":
-		box(fittings,Vector3(.13,-.19,-.36),Vector3(.067,.18,.10),Color("596b6f"))
+		box(fittings,Vector3(.0695,-.1237,-.2724) if Night.watch else Vector3(.13,-.19,-.36),Vector3(.067,.18,.10),Color("596b6f"))
 	elif accessory=="gun_brake":
-		box(fittings,Vector3(0,-.05,.37),Vector3(.24,.19,.055),Color("735784"))
+		box(fittings,Vector3(.0009,-.0593,.0417) if Night.watch else Vector3(0,-.05,.37),Vector3(.144,.11,.055) if Night.watch else Vector3(.24,.19,.055),Color("735784"))
 	elif accessory=="rod_marker":
 		box(fittings,Vector3(.13,.45,.02),Vector3(.065,.075,.055),Color("f5d089"),true)
 	elif accessory=="rod_keeper":

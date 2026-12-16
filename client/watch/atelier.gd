@@ -4,6 +4,7 @@ extends RefCounted
 # a private plate mesh reference carries its missing studs, never global state.
 const Grade = preload("res://nightshift/profile.gd")
 const SURFACE = preload("res://watch/enamel.gdshader")
+const FOREGROUND = preload("res://watch/foreground.gdshader")
 const STAFF := ["stapler", "barista", "printer", "broadcaster"]
 const SEARCH := ["archive_cabinet","supply_locker","cable_reel","punch_clock","notice_board"]
 static var pieces := {}
@@ -39,7 +40,9 @@ static func add(parent: Node3D, key: String, material: Material = null, shadow :
 static func cabinet(group: Node3D, kind: String, damaged: bool) -> void:
 	var ink := paint("worn" if damaged else "room")
 	if kind=="wall":
-		add(group,"BayBroken" if damaged else "Bay",ink)
+		var bay:=add(group,"BayBroken" if damaged else "Bay",ink)
+		var index:=int(str(group.get_parent().name).trim_prefix("W"))
+		if index in [5,8,12,15]:bay.position=Vector3(.0041,.0087,.0063)
 	else:
 		add(group,"Portal",ink)
 		for side in ["Left","Right"]:
@@ -52,7 +55,9 @@ static func cabinet(group: Node3D, kind: String, damaged: bool) -> void:
 static func shelves(group: Node3D, id: String) -> void:
 	var t := int(id.trim_prefix("W"))
 	var index := 2 if t%4==0 else 0 if t in [1,6,9,14] else 1 if t in [3,7,10,13] else -1
-	if index>=0: add(group,"Trim"+str(index),null,false)
+	if index>=0:
+		var trim:=add(group,"Trim"+str(index),null,false)
+		trim.position=Vector3(-.0035,.0025,.0045)
 
 static func state(data: Dictionary) -> String:
 	var kind := str(data.get("kind",""))
@@ -155,6 +160,77 @@ static func animate(a) -> void:
 	else:
 		root.rotation.x += sin(stride*2.+.19)*energy*.036
 
+# Compatibility mode has both vertex-coloured and solid-colour meshes.
+# Leave shared world materials, attachments and animated lines untouched.
+static func classic_set(part:Node3D,anchors:Dictionary) -> void:
+	for mesh in part.find_children("*","MeshInstance3D",true,false):
+		if mesh.mesh==null or mesh.mesh.get_surface_count()!=1:continue
+		var original:=mesh.get_active_material(0) as StandardMaterial3D
+		if not original or original.transparency or original.albedo_texture or original.emission_enabled:continue
+		var ink:=ShaderMaterial.new()
+		ink.shader=preload("res://watch/classic_foreground.gdshader")
+		ink.set_shader_parameter("flat_color",original.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED)
+		ink.set_shader_parameter("tint",original.albedo_color)
+		ink.set_shader_parameter("roughness",original.roughness)
+		mesh.material_override=ink
+		if not anchors.has(part):anchors[part]=[]
+		anchors[part].append(mesh)
+
+static func close_set(root: Node3D, anchors:Dictionary) -> void:
+	for child in root.find_children("*","MeshInstance3D",true,false):
+		child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if child.name.begins_with("Watch_") or (child.name.begins_with("NS_kit_") and "rod" not in str(child.name)):
+			var ink:=ShaderMaterial.new()
+			ink.shader=FOREGROUND
+			child.material_override=ink
+			var part:Node3D=child
+			while part.get_parent()!=root:part=part.get_parent()
+			if not anchors.has(part):anchors[part]=[]
+			anchors[part].append(child)
+		elif child.material_override is StandardMaterial3D:
+			var local:StandardMaterial3D=child.material_override.duplicate()
+			local.disable_receive_shadows=true
+			child.material_override=local
+
+static func pose(root:Node3D,anchors:Dictionary,model:Node3D,arms:Array) -> void:
+	var base:Transform3D=root.get_parent().transform*root.transform
+	for part in [model,arms[0],arms[1]]:
+		if not part or not part.visible or not anchors.has(part):continue
+		for mesh in anchors[part]:
+			var pivot:Node3D=mesh
+			var local:=Transform3D.IDENTITY
+			while pivot!=root:
+				local=pivot.transform*local
+				pivot=pivot.get_parent()
+			mesh.material_override.set_shader_parameter("eye_space",base*local)
+
+# Relative grip poses follow both the idle/focus transition and avatar motion.
+# Keep the free arm off-screen unless a real action calls for it.
+static func hold(v,model:Node3D,amount:float) -> void:
+	var id:String=v.weapon
+	var single:=id=="pistol"
+	var idle:=smoothstep(0.,1.,amount)
+	var base:Vector3=Vector3(-.041,-.043,-.12) if not single else Vector3(-.065,-.007,-.17)
+	model.position+=base*idle
+	var tilt:float={"pistol":-.018,"smg":-.096,"doublebarrel":-.04,"dmr":-.024,"lmg":-.116}.get(id,-.065)
+	model.rotation=Vector3(.021,.104,tilt)*idle
+	model.scale*=1.-.09*idle
+	var left:Node3D=v.hands[0]
+	var right:Node3D=v.hands[1]
+	right.position=model.transform*Vector3(.039,-.175,.014)
+	right.rotation=Vector3(-.12,.19,-.12)+model.rotation
+	var far:float={"carbine":.596,"shotgun":.564,"smg":.471,"lmg":.633,"rifle":.64,"dmr":.643,"doublebarrel":.545}.get(id,.34)
+	var span:float=.158 if id in ["shotgun","lmg","doublebarrel"] else .128
+	var home:=Vector3(-span,-.135,-far)
+	if single:home=Vector3(-.33,-.96,-.14)
+	var cycle:=clampf(float(v.reload_elapsed)/maxf(.1,float(v.context.get("_reloadDuration",1.7))),0.,1.) if v.reload_active else 0.
+	var reach:=smoothstep(.0,.17,cycle)*(1.-smoothstep(.76,1.,cycle))
+	var token:Node3D=model.get_node("Magazine")
+	var contact:=token.position+Vector3(-.103,-.065,.22 if single else .01)
+	left.visible=not single or reach>.005
+	left.position=model.transform*home.lerp(contact,reach)
+	left.rotation=Vector3(-.18,-.36,-.73).lerp(Vector3(-.26,-.63,-.31),reach)+model.rotation
+
 static func hands(v, dt: float, speed: float, running: bool, carrying: bool, aid: bool) -> void:
 	# Additive animation only. No view matrix or camera shakes, no new hit time.
 	if v.context.has("hp") and str(v.context.get("lifeState","ALIVE"))=="ALIVE":
@@ -177,15 +253,12 @@ static func hands(v, dt: float, speed: float, running: bool, carrying: bool, aid
 	v.watch_work = move_toward(v.watch_work,1. if using_hands else 0.,dt*5.8)
 	v.watch_run = move_toward(v.watch_run,1. if running else 0.,dt*5.1)
 	if aid: return
-	if v.weapon=="carbine" and v.models.carbine.visible:
-		# Ease the starter down and forward outside focus, leaving the
-		# sight alignment untouched at full focus. Rig poses reset every frame.
-		var factor:float = smoothstep(0.,1.,amount)
-		var pos := Vector3(-.039,-.072,-.114)*factor
-		v.models.carbine.position += pos
-		v.models.carbine.scale *= 1.-.10*factor
-		for i in 2:
-			v.hands[i].position += pos+Vector3(.0,.022,.044 if i==0 else -.015)*factor
+	if v.models.has(v.weapon) and v.models[v.weapon].visible:
+		if v.AimProfile.is_gun(v.weapon):
+			hold(v,v.models[v.weapon],amount)
+		elif v.weapon=="knife" or v.OfficeTools.is_quick(v.weapon):
+			v.hands[0].visible=v.bandage_blend>.001
+			v.hands[1].rotation=Vector3(-.084,.16,-.085)
 	var t: float = v.clock
 	var u: float = v.stride
 	var reach: float = smoothstep(0.,1.,v.watch_work)*free
@@ -200,11 +273,8 @@ static func hands(v, dt: float, speed: float, running: bool, carrying: bool, aid
 	if not v.reload_active:
 		v.rig.position += Vector3(.005*sin(t*1.83),.006*cos(t*2.75),.004*cos(u)*speed)*free*minf(dt*19.,1.)
 		v.rig.rotation.z += roll*(.009+v.watch_run*.017)*free*minf(dt*13.,1.)
-		if v.weapon=="carbine":
-			v.hands[0].position += Vector3(-.046,-.002,.035)
-			v.hands[0].rotation.z -= .12
-			v.hands[0].position.y += .008*sin(u-.8)*speed*free
 		if reach>.001:
+			if not v.hands[0].visible:v.hands[0].position=Vector3(-.23,-.98,-.6)
 			v.hands[0].visible = true
 			var action := Vector3(-.18,-.18-.055*k,-.83-.17*k)
 			if work in ["Repair","Build","Upgrade"]:
@@ -212,7 +282,9 @@ static func hands(v, dt: float, speed: float, running: bool, carrying: bool, aid
 			v.hands[0].position = v.hands[0].position.lerp(action,reach)
 			v.hands[0].rotation = v.hands[0].rotation.lerp(Vector3(-.55,.22,-.7+.31*k),reach)
 			if v.models.has(v.weapon):
-				v.models[v.weapon].position += Vector3(.08,-.16,.065)*reach
+				var drop:=Vector3(.08,-.16,.065)*reach
+				v.models[v.weapon].position+=drop
+				v.hands[1].position+=drop
 
 static func surroundings(world) -> void:
 	var root: Node3D = world.map_root

@@ -1,5 +1,6 @@
 // One set of combat rules for the approved ten-hero lineup, the garden and the lanes.
 import {Drill,at,clamp,dist,HZ,norm,pos,shift,ticks,towards,unit} from '../lineup/practice.js';
+import {defend,drift,formation,helpSeconds,priority,towerScale} from '../../server/moba/lanes.mjs';
 import {walkRoute,cross} from './connections.js';
 import {jumps,door,deck,lanes,lengths,props,turrets,bases,sites,heal,walls,hiding,lineAt,open,rotate,edge} from './plan.js';
 import {limit,trace,route} from './navigation.js';
@@ -23,7 +24,7 @@ export function init(u,t,hp=u.max){
  return Object.assign(u,pos(u.home),{hp,stride:0,velocity:at(0,0),hit:-600,died:-10000,motion:null,
   resetAt:0,born:t,attackT:t+18,root:0,stun:0,silence:0,slow:0,rate:0,immune:0,lastStop:-99,protectAt:0,
   hot:0,coffee:0,coffeeEnd:0,enhanced:0,haste:0,focus:0,expose:0,freeze:0,signed:0,opened:0,
-  blueUntil:0,redUntil:0,aggro:null,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,crack:0});
+  blueUntil:0,redUntil:0,aggro:null,guarding:false,ramp:0,helpEnd:0,returning:false,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,crack:0});
 }
 export function castWithBoon(actor,slot,def){
  if(slot===4&&actor.jungle)return {...def,cd:30};
@@ -100,16 +101,25 @@ export class Campus extends Drill{
    for(let j=0;j<6;j++){
     const art=['runner','glider','carrier'][j%3];
     const stats=art==='runner'?unitStats(395,35,2.1,1.18,4.25):art==='carrier'?unitStats(542,52,5.15,1.7,4.15):unitStats(307,39,6,1.4,4.2);
-    const u=this.add('minion',art,lineAt(side,l,6),side,stats,{l,rank:j,offset:[-.96,.91,.12][j%3]});
-    this.launch(u,j<3?n-(side==='bot'?1.65:2.32)-1.29*j:Math.max(9,n-47-1.63*(j-3)));
+    const u=this.add('minion',art,lineAt(side,l,6),side,stats,{l,rank:j});
+    this.launch(u,j<3?n-(side==='bot'?1.65:2.32):Math.max(9,n-47));
     this.troops.push(u);
    }
   }
  }
- launch(u,n){
-  const l=u.l;
-  u.travel=n;Object.assign(u,lineAt(u.side,l,n,u.offset));
-  u.d=towards(u,lineAt(u.side,l,n+.5,u.offset));
+ launch(u,n,slot=[0,3,4][u.rank%3]){
+  const wave=this.match?this.wave:((u.batch??Math.floor(u.rank/3))+1);
+  const shape=formation(this.seed??9,wave,u.l,Number(red(u)),slot);
+  u.batch=wave;u.offset=shape.offset;u.phase=shape.phase;u.travel=Math.max(.1,n-shape.delay);
+  Object.assign(u,this.station(u,u.travel));u.d=towards(u,this.station(u,u.travel+.75));
+ }
+ station(u,n){
+  // Use a local tangent across corners, so the side offset never flips at a vertex.
+  const a=lineAt(u.side,u.l,n),lo=lineAt(u.side,u.l,Math.max(0,n-2.4)),hi=lineAt(u.side,u.l,n+2.4);
+  const d=towards(lo,hi),off=u.offset+drift(u.phase,n);
+  let target=shift(a,d,0,off);
+  if(!this.free(a,target,.57))target=this.limit(a,target,.57);
+  return target;
  }
  free(a,b,r=0){return trace(a,b,r)===Infinity}
  limit(a,b,r=.56,blink=false){return limit(a,b,r,blink)}
@@ -308,6 +318,7 @@ export class Campus extends Drill{
   if(value<=0)return 0;
   const down=!u.hp,stage=hpStage(u),crack=stage!==pre||u.kind==='hero'&&wound(u)>part;
   u.stage=stage;u.crack=crack?t:u.crack;u.combat=t;source.spotted=t+41;
+  if(source.kind==='hero'&&u.kind==='hero'&&source.side!==u.side)this.protect(u,source,why==='普攻'||why==='同事普攻');
   if(u.site&&!u.station&&!u.back){
    for(const q of u.pack||[u])if(q.hp&&!q.back){q.aggro=source;q.away=t+ticks(6)}
   }
@@ -354,7 +365,7 @@ export class Campus extends Drill{
  }
  nextWave(u){
   init(u,this.t,u.max*(u.ratio||1));
-  if(u.kind==='minion')this.launch(u,7+u.rank%3*1.6);
+  if(u.kind==='minion')this.launch(u,8.35);
   if(u===this.p){this.rescue=this.t+60;this.info('已重组 · 短时保护')}
  }
  // The AI shares the hit path with the player. Distant pairs skip effects, never simulation.
@@ -362,7 +373,7 @@ export class Campus extends Drill{
   let first=null,lowest=Infinity;
   for(const v of this.faction[other(u.side)]){
    if(!alive(v)||Math.abs(u.x-v.x)>range||Math.abs(u.z-v.z)>range)continue;
-   const n=dist(u,v);if(n>range||!this.known(v,u))continue;
+   const n=dist(u,v);if(n>range||dist(u.home,v)>range||!this.known(v,u))continue;
    const w=n+(v.kind==='minion'?-1.6:solid(v)?.91:v.player?.26:0);
    if(w>=lowest||!this.free(u,v))continue;
    first=v;lowest=w;
@@ -380,39 +391,123 @@ export class Campus extends Drill{
    this.fx('delivery',duration/HZ,{a:start,b:end,unit:u,enemy:v,side:u.side,solid:solid(u)});
    if(solid(u))this.sound('tray',u,.38,.78);
   }
-  const version=v.born;
+  const version=v.born,guard=solid(u)&&v.kind==='hero';
+  const power=stat.attack*(guard?towerScale(u.ramp):1);
+  if(solid(u))u.ramp=guard?Math.min(5,u.ramp+1):0;
   this.after(duration/HZ,()=>{
    if(!alive(v)||v.born!==version||dist(u,v)>stat.range+1.95||!this.free(u,v)||u.stun>this.t)return;
    if(u.kind==='hero'&&u.side==='ally'&&isClose)return this.attack(u,v);
-   this.harm(v,stat.attack,'ad',u.title,u);
+   this.harm(v,power,'ad',u.kind==='hero'?'同事普攻':u.title,u);
   },u);
  }
  drive(u,t){
   if(!alive(u)||u.motion||u.stun>t)return;
-  const n=u.stats.range,l=u.l,isTroop=u.kind==='minion';
-  if((t+u.id)%5===0||u.aggro&&!alive(u.aggro))u.aggro=this.find(u,n+(u.kind==='hero'?2.15:0));
+  if(u.kind!=='hero')return this.laneAction(u,t);
+  const n=u.stats.range;
+  // Look for a wave anywhere reachable from the patrol, including
+  // staggered front ranks. Keep a valid target through the wind-up.
+  const hadTarget=!!u.aggro;
+  if(!alive(u.aggro)||dist(u,u.aggro)>n+6.2||!this.visible(u,u.aggro)||
+      dist(u.home,u.aggro)>n+6.1&&dist(u,u.aggro)>n+2.15)u.aggro=null;
+  if(!u.aggro&&(hadTarget||(t+u.id)%5===0))u.aggro=this.find(u,n+5.72);
   const v=u.aggro;
   const inReach=v&&dist(u,v)<=n+.04&&this.known(v,u)&&this.free(u,v);
-  if(inReach){this.shot(u,v);return}
-  if(solid(u)||!this.canWalk(u))return;
-  if(!isTroop){
-   // A practice defender can hold the edge of its patrol. Switching between
-   // two opposite goals at radius 6 used to reverse every single tick.
-   const home=u.home,radius=6;
-   const to=!v?home:dist(home,v)>radius?shift(home,towards(home,v),radius):v;
-   const gap=dist(u,to);
-   if(gap<(v?.06:.42)){
-    if(v)u.d=towards(u,v,u.d);
-    return;
-   }
-   u.d=towards(u,to);
-   // Ease through the last step, including under a temporary speed boost.
-   this.walk(u,u.d,Math.min(u.stats.speed*.64,gap*HZ*.7));return;
+  if(inReach){
+   if(t-u.fire>6&&dist(u,v)>.65)u.d=towards(u,v,u.d);
+   this.shot(u,v);return;
   }
-  const target=lineAt(u.side,l,u.travel+1.8,u.offset);
-  if(dist(u,target)<2.4)u.travel=Math.min(lengths[l],u.travel+u.stats.speed/HZ*(u.slow>t?1-u.rate:1));
-  if(dist(u,target)>.08){u.d=towards(u,target);this.walk(u,u.d,u.stats.speed)}
-  if(u.travel>=lengths[l]-.1&&!v){u.hp=0;u.resetAt=this.match?0:t+ticks(4);u.died=-99}
+  if(!this.canWalk(u))return;
+  // A practice defender can hold the edge of its patrol. Switching between
+  // two opposite goals at radius 6 used to reverse every single tick.
+  const home=u.home,radius=6;
+  const to=!v?home:dist(home,v)>radius?shift(home,towards(home,v),radius):v;
+  const gap=dist(u,to);
+  if(gap<(v?.06:.42)){
+   if(v)u.d=towards(u,v,u.d);
+   return;
+  }
+  u.d=towards(u,to);
+  // Ease through the last step, including under a temporary speed boost.
+  this.walk(u,u.d,Math.min(u.stats.speed*.64,gap*HZ*.7));return;
+ }
+ protect(ally,source,basic){
+  if(!alive(source)||!this.faction[ally.side]||source.station||ally.station)return;
+  for(const u of this.faction[ally.side]){
+   if(!alive(u)||(!solid(u)&&u.kind!=='minion'))continue;
+   const tower=solid(u),r=tower?u.stats.range:6.75;
+   if(dist(u,ally)>r||dist(u,source)>r||!this.visible(u,source))continue;
+   const held=u.guarding&&alive(u.aggro)&&dist(u,u.aggro)<=r&&this.visible(u,u.aggro);
+   if(!defend(u.kind,basic,held)||!tower&&u.returning)continue;
+   if(u.aggro!==source)u.ramp=0;
+   u.guarding=tower;u.aggro=source;u.helpEnd=this.t+ticks(helpSeconds);
+  }
+ }
+ laneAction(u,t){
+  const tower=solid(u),n=u.stats.range,r=tower?n:Math.max(4.85,n+.55);
+  const home=!tower&&(u.aggro||u.returning||(t+u.id)%4===0)&&this.station(u,u.travel);
+  let v=u.aggro;
+  if(v&&(!alive(v)||!this.visible(u,v)||solid(v)&&this.locked?.(v)||
+      dist(u,v)>(tower?r:u.helpEnd>t?7.4:r+1.25)||
+      !tower&&(dist(home,v)>9||u.helpEnd&&u.helpEnd<=t))){
+   v=u.aggro=null;u.guarding=false;u.ramp=u.helpEnd=0;
+   if(!tower&&dist(home,u)>3.2){
+    // Keep the distance already covered in-lane. Only a lateral chase
+    // needs a return trip, even if a target died on the way forward.
+    const d=towards(home,this.station(u,u.travel+1.8));
+    const advance=clamp((u.x-home.x)*d.x+(u.z-home.z)*d.z,0,8);
+    u.travel=Math.min(lengths[u.l],u.travel+advance);
+    u.returning=dist(this.station(u,u.travel),u)>3.2;
+   }
+  }
+  if(u.returning&&dist(home,u)<1.5)u.returning=false;
+  if(!v&&!u.returning&&(tower||(t+u.id)%4===0)){
+   let best=Infinity;
+   for(const q of this.faction[other(u.side)]){
+    if(!alive(q)||(!living(q)&&(tower||!solid(q)))||Math.abs(q.x-u.x)>r||Math.abs(q.z-u.z)>r)continue;
+    const d=dist(u,q);
+    if(d>r||solid(q)&&this.locked?.(q)||!tower&&dist(home,q)>8.5)continue;
+    const score=tower?d+(q.kind==='hero'?r+1:0):priority(q.kind,d);
+    if(score>=best||!this.visible(u,q))continue;
+    v=q;best=score;
+   }
+   u.aggro=v;
+  }
+  if(v&&dist(u,v)<=n+.04){this.shot(u,v);return}
+  if(tower||!this.canWalk(u))return;
+  if(v){
+   const d=dist(u,v),flank=clamp((d-n)*.31,0,.68)*Math.sin(u.phase);
+   const to=shift(v,towards(u,v),0,flank);
+   u.d=towards(u,to);this.walk(u,u.d,Math.min(u.stats.speed,(d-n+.18)*HZ));
+   return;
+  }
+  const goal=this.station(u,u.travel+1.8),gap=dist(u,goal);
+  if(gap<2.52)u.travel=Math.min(lengths[u.l],u.travel+u.stats.speed/HZ*(u.slow>t?1-u.rate:1));
+  if(gap>.08){u.d=towards(u,goal);this.walk(u,u.d,Math.min(u.stats.speed,gap*HZ))}
+  if(u.travel>=lengths[u.l]-.1){u.hp=0;u.resetAt=this.match?0:t+ticks(4);u.died=-99}
+ }
+ march(t){
+  const troops=this.troops;
+  for(const u of troops){
+   if(!alive(u))continue;
+   this.drive(u,t);u.pushX=u.pushZ=0;
+  }
+  // Gather impulses before moving anyone. Rooted and displaced units cannot be
+  // pushed, and repulsion never overrides the facing of an attacking minion.
+  for(let i=0;i<troops.length;i++){
+   const a=troops[i];if(!alive(a))continue;
+   for(let j=i+1;j<troops.length;j++){
+    const b=troops[j];if(!alive(b)||Math.abs(a.x-b.x)>2||Math.abs(a.z-b.z)>2)continue;
+    const n=dist(a,b),space=a.side===b.side?1.68+Number(a.art==='carrier'||b.art==='carrier')*.14:1.14;
+    if(n>=space)continue;
+    const x=n>.001?(a.x-b.x)/n:Math.sin(a.phase),z=n>.001?(a.z-b.z)/n:Math.cos(a.phase);
+    const force=Math.min(.125,(space-n)*.46);
+    a.pushX+=x*force;a.pushZ+=z*force;b.pushX-=x*force;b.pushZ-=z*force;
+   }
+  }
+  for(const u of troops)if((u.pushX||u.pushZ)&&this.canWalk(u)){
+   const k=.14/Math.max(.14,Math.hypot(u.pushX,u.pushZ));
+   Object.assign(u,this.limit(u,at(u.x+u.pushX*k,u.z+u.pushZ*k)));
+  }
  }
  campActs(u,t){
   if(!alive(u)||u.motion||u.stun>t)return;
@@ -465,7 +560,7 @@ export class Campus extends Drill{
   const {p,t}=this;
   if(this.activeBots){
    for(const u of this.forts)this.drive(u,t);
-   for(const u of this.troops)this.drive(u,t);
+   this.march(t);
    for(const u of this.rivals)this.drive(u,t);
    for(const u of this.wild)this.campActs(u,t);
    if(p.hp>0)this.classwork(t);

@@ -282,15 +282,15 @@
       "files": {
         "rod_magnet.gltf": {
           "bytes": 2096,
-          "sha256": "bc6e8e1e13d055491f81d536cc55dcad12ef19eaec84ea645ae591cf3b49261e"
+          "sha256": "977e3097de2fc8506961ce37babaa1beff3c3974d6fac7e419cd74410687165d"
         },
         "rod_magnet.bin": {
           "bytes": 30000,
-          "sha256": "e9902859288879d8588550144d09855fcee66d3ad8bf3f2dafd39949e261b379"
+          "sha256": "f5afd9911bb0c48b9406b31fa89a7789055ae1d439a2afe6e9abaeac3d13627f"
         },
         "rod_magnet.blend": {
-          "bytes": 94303,
-          "sha256": "39717fcf9700c1b81ccaf654662cac99d57cd5efd6b3d174dae0ea9561e6f12f"
+          "bytes": 94305,
+          "sha256": "1937a8e04df3575242a261b725ba3ffbb332a888ebebc8c0060fbf0fb758bc02"
         }
       },
       "originGodot": [

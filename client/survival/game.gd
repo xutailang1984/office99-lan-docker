@@ -1027,7 +1027,7 @@ func _event(event: Dictionary) -> void:
 		var to := _v(payload.get("to",{}))
 		view.copier_chain(from,to)
 	elif kind == "GearPierced":
-		view.tracer(_v(payload.get("from",{})),_v(payload.get("to",{})),"rifle")
+		view.tracer(_v(payload.get("from",{})),_v(payload.get("to",{})),"rifle",false)
 	elif kind=="ReloadBeat":
 		var cue := "reload_insert_shotgun" if str(payload.get("beat",""))=="shells" else "reload_doublebarrel"
 		if mine: _cue(cue,.85,0.0,72,false,self_id)
@@ -1061,11 +1061,15 @@ func _event(event: Dictionary) -> void:
 		if payload.has("from") and payload.has("to"):
 			var start := _v(payload.from)
 			var end := _v(payload.to)
-			if mine and start.distance_to(end)>2:
+			if mine:
 				start = view.muzzle_position()
+				# Preserve the projected origin on very close contacts.
+				var origin := camera.to_local(start)
+				var depth:float=maxf(.05,-camera.to_local(end).z*.62)
+				if -origin.z>depth:start=camera.to_global(origin*(depth/-origin.z))
 			elif actors.has(actor_id) and start.distance_to(end)>2:
 				start = actors[actor_id].get_node("Rig").muzzle_position()
-			view.tracer(start,end,gun)
+			view.tracer(start,end,gun,mine,int(payload.get("pellet",0)),int(payload.get("pelletCount",1)))
 	elif kind == "Impact":
 		var at := _v(payload.get("position",payload.get("to",{})))
 		var surface := str(payload.get("surface","ground"))
@@ -3738,6 +3742,9 @@ func _update_browser_state() -> void:
 	readable.mission = mission.data() if mission.active() else {}
 	readable.fov = snappedf(camera.fov,0.1)
 	readable.ads = bool(player.get("ads",false))
+	if Night.watch:
+		readable.shots = int(view.stats.shots)
+		readable.trails = int(view.stats.local_trails)
 	readable.scope = snappedf(view.scope_alpha(),0.01)
 	readable.perks = player.get("perks",[]).size()
 	readable.rewardChoices = InventoryUI.pending(self)

@@ -77,9 +77,12 @@ await local(async(p,ctx)=>{
    await place(-41,-15.85);
    const q=await p.evaluate(([x,z])=>office99.view.point({x,z}),[x,z]);
    await p.mouse.click(q.x,q.y);
-   const goal=await p.evaluate(()=>office99.sim.paths.at(-1)||office99.sim.goal);
+   const {goal,pointer,pixel}=await p.evaluate(()=>{
+    const {sim,view}=office99;
+    return {goal:sim.paths.at(-1)||sim.goal,pointer:office99.snapshot().pointer,pixel:view.span/view.w};
+   });
    await step(50);
-   result.clicks.push({match,x,z,goal,end:await get()});record();
+   result.clicks.push({match,x,z,goal,pixel,pointer,q,end:await get()});record();
   }
   for(const {x,z,along,gap,length}of shortcuts){
    const l=length/2+.85;
@@ -98,8 +101,13 @@ await local(async(p,ctx)=>{
  }
 },label);
 
-if(!baseline)for(const {x,goal,end}of result.clicks){
- assert(goal&&Math.abs(x-goal.x)<.002&&Math.abs(x-end[0])<.24);
+if(!baseline)for(const {x,goal,end,pixel,pointer,q}of result.clicks){
+ // Pointer-lock deltas from Chromium are integer CSS pixels. Verify both
+ // the virtual cursor and the world position at native pixel precision.
+ if(pointer.locked){
+  assert(Math.abs(pointer.x*1024-q.x)<1&&Math.abs(pointer.y*640-q.y)<1);
+ }
+ assert(goal&&Math.abs(x-goal.x)<(pointer.locked?pixel:.002)&&Math.abs(x-end[0])<.24);
  assert(Math.abs(end[1]+15.85)<.09);
 }
 for(const q of result.passages){

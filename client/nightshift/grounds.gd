@@ -14,7 +14,7 @@ static func item(world,id:String,pos:Vector3,yaw:=0.) -> MeshInstance3D:
 static func signpost(world,id:String,at:Vector3) -> void:
 	var tag:String={"fishing_near":"water","fishing_outer":"water","emergency":"rest"}.get(id,id)
 	var pos:=at+Vector3(2.4,0,0)
-	pos.y=world.ground_height(pos.x,pos.z)
+	pos.y=world.ground_height(pos.x,pos.z)+.013
 	item(world,"Sign_"+tag,pos,atan2(pos.x,pos.z))
 
 static func trails(world,origin:Vector2,dest:Vector2,width:float,steps:int) -> void:
@@ -32,7 +32,7 @@ static func trails(world,origin:Vector2,dest:Vector2,width:float,steps:int) -> v
 		for j in 3:
 			var p:=origin.lerp(dest,fraction)+edge*(j-1)
 			var height:=float(world.ground_height(p.x,p.y))
-			vertices.push_back(Vector3(p.x,height+.065,p.y))
+			vertices.push_back(Vector3(p.x,height+.065+fposmod(origin.x*.017+origin.y*.023,.014),p.y))
 			normals.push_back(Vector3.UP)
 			coords.push_back(Vector2(j*.5,fraction))
 		if i==steps:continue
@@ -99,6 +99,7 @@ static func verges(world) -> void:
 			if maxf(absf(p.x-site.x),absf(p.y-site.y)) < (10.34 if absf(site.x)>40. else 4.52):continue
 			var y:=float(world.ground_height(p.x,p.y))
 			if y<.96 or absf(world.ground_height(p.x+.34,p.y)-y)>.12:continue
+			if world.ROCKS.any(func(o):return absf(p.x-o.x)<o.width*.5+.44 and absf(p.y-o.z)<o.depth*.5+.44):continue
 			var pose:=Basis(Vector3.UP,a).scaled(Vector3.ONE*(.50+.21*sin(i*4.)))
 			var loc:=Transform3D(pose,Vector3(p.x,y-.01,p.y))
 			if i%4==0:flowers.append(loc)

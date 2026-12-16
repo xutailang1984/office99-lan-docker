@@ -97,14 +97,18 @@ func _voxel_labels() -> void:
 			var start:=p-Vector2(w*.5,0.)
 			draw_rect(Rect2(start-Vector2.ONE,Vector2(w+2,5)),OUTLINE)
 			draw_rect(Rect2(start,Vector2(roundf(w*fraction),3)),tint)
+			if s.get("escort",false):
+				draw_rect(Rect2(start+Vector2(-6,-1),Vector2(5,5)),OUTLINE)
+				draw_rect(Rect2(start+Vector2(-5,0),Vector2(3,3)),Color("ffcf62"))
 			continue
-		var title:=_caption(s)
+		var danger:=building and str(s.get("tracking",""))==self_id and not self_id.is_empty()
+		var title:="锁定你" if danger else _caption(s)
 		var px:=13 if hero else 12
 		var length:=ceilf(font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
 		var width:=maxf(70.,length+27.) if hero else maxf(46.,length+10.)
 		var box:=_place(reserved,p,width,hero) if not title.is_empty() else Rect2()
 		var ratio:=clampf(float(s.get("shield",0))/maxf(float(s.maxHp),1.),0,1)
-		titles.append([p,box,width,hero,tint,title,px,side,fraction,ratio])
+		titles.append([p,box,width,hero,tint,title,px,side,fraction,ratio,danger])
 	_damage(true)
 	titles.reverse()
 	for data in titles:
@@ -123,7 +127,7 @@ func _voxel_labels() -> void:
 			draw_rect(box.grow(1.),OUTLINE)
 			draw_rect(box,Color("293451") if side!=0 else Color("253048"))
 			if hero:_marker(box.position+Vector2(9,10),side,tint)
-			var text_color:=LOCAL if side==0 else Color("edf6ff") if side==1 or not hero else Color("ffd0bc")
+			var text_color:=Color("ffad79") if data[10] else LOCAL if side==0 else Color("edf6ff") if side==1 or not hero else Color("ffd0bc")
 			draw_string(font,box.position+Vector2(19 if hero else 5,15 if hero else 13),data[5],HORIZONTAL_ALIGNMENT_LEFT,-1,data[6],text_color)
 		elif hero:
 			width=33.

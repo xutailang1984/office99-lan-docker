@@ -48,12 +48,13 @@ export function bars(c,v,s,{film=false,stats=true}={}){
    else if(self)circle(c,left-8.7*k,y0,3.83*k,col);
    else {c.save();c.translate(left-8.8*k,y0);c.rotate(.785);bar(c,-3.46*k,-3.46*k,6.92*k,6.92*k,col,.87);c.restore()}
   }
-  const status=s.status(u);
+  const threat=gate&&u.aggro===s.p&&s.p.hp>0;
+  const status=threat?'锁定你':s.status(u);
   let caption=self&&u.hidden?(u.spotted>s.t?'已暴露':'草中'):status||
    (u.back?'归巢':punish?'可惩戒':u.kind==='scout'?'巡园鸥':u.siege?'重装运输兵':u.escort?'加急运输兵':
     chosen||u.boss||u.site?.grant||u.site?.zone==='side'||gate?u.title+(s.jungle&&u.kind==='camp'?' '+Math.ceil(u.hp):''):'');
   if(self&&s.gauge>0)for(let i=0;i<3;i++)bar(c,x-19*k+i*13*k,y+11*k,11*k,4.08*k,i<s.gauge?'#ffdd75':'#192b38bb',1);
-  if(caption&&(!tiny||status||chosen||u.boss||punish||self))text(x,y-11.3*k,caption,Math.max(tiny?10:11,(film?13:12.5)*k),status?'#ffe68d':chosen?'#fff3b3':'#f5ffed');
+  if(caption&&(!tiny||status||chosen||u.boss||punish||self))text(x,y-11.3*k,caption,Math.max(tiny?10:11,(film?13:12.5)*k),threat?'#ffad79':status?'#ffe68d':chosen?'#fff3b3':'#f5ffed');
  }
  if(!stats)return;
  const stack=[];

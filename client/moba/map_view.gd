@@ -64,16 +64,19 @@ func build(data: Dictionary) -> void:
 		Style.slab(self,Vector3(0.,-2.42,0.),Vector2.ONE*size*2.,7)
 	box(self,Vector3(0,-1.3,0),Vector3(size+4,.5,size+4),Color("233c43"))
 	# Quiet floor trails make jungle routes legible; walls alone block movement.
+	var trail_index:=0
 	for trail in data.get("trails",[]):
-		var a:=Vector3(float(trail[0]),-.045,float(trail[1]))
-		var b:=Vector3(float(trail[2]),-.045,float(trail[3]))
+		trail_index+=1
+		var bed:=-.077+trail_index*.0014
+		var a:=Vector3(float(trail[0]),bed,float(trail[1]))
+		var b:=Vector3(float(trail[2]),bed,float(trail[3]))
 		if Night.active:
 			Style.slab(self,(a+b)*.5,Vector2(5,a.distance_to(b)+2.),4,atan2((b-a).x,(b-a).z))
 			continue
-		var path_floor:=box(self,(a+b)*.5,Vector3(5,.02,a.distance_to(b)+2.0),Color("486257"))
+		var path_floor:=box(self,(a+b)*.5,Vector3(5,.015,a.distance_to(b)+2.0),Color("486257"))
 		path_floor.rotation.y=atan2((b-a).x,(b-a).z)
 	# Shallow central canal is walkable; visible blockers remain the office walls.
-	var river:=box(self,Vector3(0,-.025,0),Vector3(river_width,.04,river_length),Color("437a84"))
+	var river:=box(self,Vector3(0,-.0243,0),Vector3(river_width,.04,river_length),Color("437a84"))
 	river.rotation.y=PI*.25
 	if Night.active:river.material_override=Style.paint(5)
 	for i in range(-int(size/12),int(size/12)+1):
@@ -82,7 +85,7 @@ func build(data: Dictionary) -> void:
 		var ripple:=box(self,at,Vector3(2.3,.02,.16),Color("60949a"))
 		ripple.rotation.y=-PI*.25
 	for side in [-1,1]:
-		var bank:=box(self,Vector3(side*river_width*.3535,-.015,-side*river_width*.3535),Vector3(.25,.06,river_length),Color("a0ad9b"))
+		var bank:=box(self,Vector3(side*river_width*.3535,-.011,-side*river_width*.3535),Vector3(.25,.057,river_length+.12),Color("a0ad9b"))
 		bank.rotation.y=PI*.25
 	var road_index:=0
 	for lane in data.lanes:
@@ -111,6 +114,7 @@ func build(data: Dictionary) -> void:
 		if Night.active:
 			Style.cover(node,w,d)
 			continue
+		if w>d:node.position+=Vector3(.008,.013,-.012)
 		box(node,Vector3(0,1.15,0),Vector3(w,2.3,d),Color("4d6966"))
 		box(node,Vector3(0,2.42,0),Vector3(w+.14,.24,d+.14),Color("d4cfb4"))
 		for i in range(int(maxf(w,d)/2)):
@@ -164,8 +168,8 @@ func build(data: Dictionary) -> void:
 				var arrow:=box(node,Vector3(-2.0+i*2,.10,-10.0*sign),Vector3(.8,.04,2.0),Color("b3bd9a"))
 				arrow.rotation.y=PI*.25
 		if Night.active:continue
-		ring(node,5.5 if epic else 2.5,Color("b8ad76"),.12)
-		box(node,Vector3(0,-.01,0),Vector3(6,.10,6),Color("607966"))
+		ring(node,5.5 if epic else 2.5,Color("b8ad76"),.12).position.y=.202
+		box(node,Vector3(0,-.0071,0),Vector3(6,.10,6),Color("607966"))
 		for i in range(6):
 			var a:=i*TAU/6
 			box(node,Vector3(cos(a)*3.1,.13,sin(a)*3.1),Vector3(.6,.26,.6),Color("9eac93"))
@@ -188,5 +192,5 @@ func build(data: Dictionary) -> void:
 		return
 	for side in [-1.0,1.0]:
 		box(self,Vector3(side*(boundary+.5),1,0),Vector3(1,2,boundary*2+2),Color("263e44"))
-		box(self,Vector3(0,1,side*(boundary+.5)),Vector3(boundary*2+2,2,1),Color("263e44"))
+		box(self,Vector3(0,1,side*(boundary+.5)),Vector3(boundary*2,2,1),Color("263e44"))
 	Batch.merge_tree(self)

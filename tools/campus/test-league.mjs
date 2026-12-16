@@ -8,7 +8,7 @@ const label=(old?'previous-':'')+'league-turns',rows=[];
 await local(async p=>{
  await p.addInitScript(()=>{try{localStorage.setItem('office99.roof.garden.v1',JSON.stringify({tier:1}))}catch{}});
  await p.setViewportSize({width:960,height:600});
- for(const [kind,hz,seconds] of [['tower',60,8],['kite',60,3],['retreat',60,4],['chase',60,3.5],['defend',60,3],['tower',30,8],['kite',120,3]]){
+ for(const [kind,hz,seconds] of [['tower',60,8],['retaliate',60,8],['retaliate',30,8],['kite',60,3],['retreat',60,4],['chase',60,3.5],['defend',60,3],['tower',30,8],['kite',120,3]]){
   await p.goto(uri(source)+'?hero=printer');
   await p.waitForFunction(()=>window.office99?.sim.t>=1);
   await chooseMatch(p);
@@ -38,6 +38,16 @@ if(!old){
   if(r.kind==='tower'){
    assert(r.hold<.001&&r.at3>11&&r.at6<8.8&&r.finish>11);
    assert(r.flips<=3&&r.attacks>0);
+   const escort=r.data.filter(q=>q[1]>=4*r.hz&&q[1]<6*r.hz);
+   assert(escort.some(q=>q[13])&&escort.every(q=>!q[12]));
+   assert(r.data.some(q=>q[1]>=6*r.hz&&q[12]));
+   assert(r.data.filter(q=>q[0]>=6030&&q[0]<6120).every(q=>q[5]>11&&q[8]==null));
+  }else if(r.kind==='retaliate'){
+   assert(r.hold<.001&&r.at3>11&&r.finish>11&&r.flips<=3&&r.attacks>0);
+   const dive=r.data.findIndex(q=>q[12]&&q[5]<8.8);
+   assert(dive>0&&r.data.slice(0,dive).some(q=>q[13]));
+   const exit=r.data.findIndex((q,i)=>i>dive&&q[5]>8.8);
+   assert(exit>dive&&r.data.slice(exit).every(q=>q[5]>8.8));
    assert(r.data.filter(q=>q[0]>=6030&&q[0]<6120).every(q=>q[5]>11&&q[8]==null));
   }else if(r.kind==='kite'){
    assert(r.turn<2&&r.journey>12&&r.attacks>=3);

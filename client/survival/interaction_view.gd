@@ -1,5 +1,6 @@
 extends Node3D
 const Night = preload("res://nightshift/look.gd")
+const Traces = preload("res://watch/traces.gd")
 const Studs = preload("res://watch/burst.gd")
 const Magic = preload("res://nightshift/magic.gd")
 const Style = preload("res://nightshift/scenery.gd")
@@ -16,6 +17,7 @@ const FONT = preload("res://fonts/IslandSans.ttf")
 # A uniform scale about the eye preserves projection, including the iron sights.
 const WATCH_HAND_SCALE := .115
 const OLD_ROD = preload("res://assets/rod.gltf")
+var near_parts:Dictionary={}
 var rig: Node3D
 var camera: Camera3D
 var models: Dictionary = {}
@@ -57,7 +59,8 @@ var context: Dictionary = {}
 var carry_model: Node3D
 var weapon_configs: Array = []
 var look_motion := Vector2.ZERO
-var stats := {"shots":0,"tracers":0,"impacts":0,"casts":0,"casings":0,"punches":0,"enemy_strikes":0}
+var last_trail_time := -10.
+var stats := {"shots":0,"local_trails":0,"tracers":0,"impacts":0,"casts":0,"casings":0,"punches":0,"enemy_strikes":0}
 var enemy_strike_seen: Dictionary = {}
 
 func material(color: Color, emissive := false) -> StandardMaterial3D:
@@ -87,15 +90,12 @@ func box(parent: Node, at: Vector3, size: Vector3, color: Color, emissive := fal
 func setup(owner_camera: Camera3D) -> void:
 	camera = owner_camera
 	rig = Node3D.new()
-	if Night.watch:
-		var mount:=Node3D.new()
-		mount.name="FirstPerson"
-		camera.add_child(mount)
-		mount.scale=Vector3.ONE*WATCH_HAND_SCALE
-		mount.add_child(rig)
-		camera.near=.024
-	else:
-		camera.add_child(rig)
+	var mount:=Node3D.new()
+	mount.name="FirstPerson"
+	camera.add_child(mount)
+	mount.scale=Vector3.ONE*WATCH_HAND_SCALE
+	mount.add_child(rig)
+	camera.near=.024
 	for side in [-1, 1]:
 		var hand := Node3D.new()
 		rig.add_child(hand)
@@ -118,6 +118,11 @@ func setup(owner_camera: Camera3D) -> void:
 			_build_gun(model, id)
 	StaticMeshBatch.merge_tree(rig, ["Bolt", "Pump", "Flash", "BreakAction", "NetMesh", "AssemblyFittings"])
 	if Night.active: Style.gear(hands)
+	if Night.watch:
+		Night.Watch.close_set(rig,near_parts)
+	elif not Night.active:
+		for part in hands:Night.Watch.classic_set(part,near_parts)
+		for id in AimProfile.GUNS:Night.Watch.classic_set(models[id],near_parts)
 	equip(weapon)
 
 func _build_gun(model: Node3D, id: String) -> void:
@@ -127,6 +132,10 @@ func equip(id: String) -> void:
 	if weapon != id:
 		equip_time = float(_weapon_def(id).get("equip_seconds",0.35))
 		punch_time = 0
+		muzzle_time = 0.
+		recoil = 0.
+		reload_active = false
+		reload_elapsed = 0.
 		aim_blend = 0
 		aim_ready = false
 		aim_requested = false
@@ -152,7 +161,7 @@ func muzzle_position() -> Vector3:
 	if models.has(weapon) and models[weapon].has_node("Muzzle"):
 		var marker:Vector3=models[weapon].get_node("Muzzle").global_position
 		# Keep the fishing line and world effects at their original depth.
-		return camera.to_global(camera.to_local(marker)/WATCH_HAND_SCALE) if Night.watch else marker
+		return camera.to_global(camera.to_local(marker)/WATCH_HAND_SCALE)
 	return camera.global_transform * Vector3(0.28,-0.15,-1.2)
 
 func scope_alpha() -> float:
@@ -204,9 +213,6 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 		hands[i].visible = show_rig
 		hands[i].position = Vector3(-0.12 if i==0 else 0.26,-0.43,-0.91 if i==0 else -0.53)
 		hands[i].rotation = Vector3(0,0,0.2 if i==0 else 0)
-		if Night.active and i==0 and weapon=="carbine":
-			hands[i].position=Vector3(.105,-.427,-.927)
-			hands[i].rotation=Vector3(.024,-.22,-.63)
 		if not models.has(weapon):
 			hands[i].position=Vector3(-0.28 if i==0 else 0.28,-0.5,-0.55)
 			hands[i].rotation.z=0.16 if i==0 else -0.16
@@ -280,25 +286,33 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 			model.position+=Vector3(-0.18,0.02+sin(clock*6)*0.015,-0.03)*wrap_blend
 			hands[0].position=Vector3(-0.27,-0.49,-0.55).lerp(Vector3(0.04,-0.34,-0.69),wrap_blend)
 			hands[1].position=model.position+Vector3(0,-0.10,0.04)
+			hands[1].rotation=Vector3(-.084,.16,-.085)
 		else:
-			if weapon=="pistol": hands[0].position=Vector3(0.10,-0.42,-0.56)
-			elif weapon=="smg": hands[0].position=Vector3(-0.04,-0.44,-0.77)
 			model.get_node("Muzzle/Flash").visible = muzzle_time>0
 			model.get_node("Muzzle/Flash").rotation.z = clock*31
-			model.get_node("Bolt").position.z = -0.20 + recoil*0.9
-			if model.has_node("Pump"):
-				model.get_node("Pump").position.z = -0.61 + sin(swing_time*PI)*0.16
-			var magazine: Node3D = model.get_node("Magazine")
-			magazine.position.y = -0.14
-			if reloading:
-				var cycle := sin(minf(reload_elapsed/maxf(0.1,float(context.get("_reloadDuration",1.7))),1)*PI)
-				magazine.position.y -= cycle*0.30
-				# Reach from the support grip and return to it. A fixed end pose put
-				# the left sleeve and right hand on the same plane, causing flicker.
-				hands[0].position = hands[0].position.lerp(Vector3(0.06,-0.46,-0.72),cycle) + Vector3(0,-cycle*0.30,0)
-				hands[0].rotation.x = cycle*0.65
-				if weapon == "shotgun":
-					hands[0].position = Vector3(0.05,-0.47-absf(sin(reload_elapsed*5.7))*0.18,-0.65)
+			if Night.watch:
+				var flash:Node3D=model.get_node("Muzzle/Flash")
+				flash.scale=Vector3.ONE*(.22+.78*muzzle_time/.065)
+			else:
+				hands[0].visible=weapon!="pistol" or reloading
+				hands[1].rotation=Vector3(-.08,.09,-.1)
+				if weapon!="pistol":
+					hands[0].position=model.transform*Vector3(-.139,-.12,-.495 if weapon=="smg" else -.591)
+					hands[0].rotation=Vector3(-.11,-.32,-.66)
+				model.get_node("Bolt").position.z = -0.20 + recoil*0.9
+				if model.has_node("Pump"):
+					model.get_node("Pump").position.z = -0.61 + sin(swing_time*PI)*0.16
+				var magazine: Node3D = model.get_node("Magazine")
+				magazine.position.y = -0.14
+				if reloading:
+					var cycle := sin(minf(reload_elapsed/maxf(0.1,float(context.get("_reloadDuration",1.7))),1)*PI)
+					magazine.position.y -= cycle*0.30
+					# Reach from the support grip and return to it. A fixed end pose put
+					# the left sleeve and right hand on the same plane, causing flicker.
+					hands[0].position = hands[0].position.lerp(Vector3(0.06,-0.46,-0.72),cycle) + Vector3(0,-cycle*0.30,0)
+					hands[0].rotation.x = cycle*0.65
+					if weapon == "shotgun":
+						hands[0].position = Vector3(0.05,-0.47-absf(sin(reload_elapsed*5.7))*0.18,-0.65)
 			OfficeTools.animate_tool(model,weapon,recoil,reloading,reload_elapsed,float(context.get("_reloadDuration",1.7)))
 	var social_action := str(context.get("action",""))
 	var social_progress := clampf((float(context.get("_serverTime",0))-float(context.get("actionStartedAt",0)))/maxf(.1,float(context.get("actionDuration",.6))),0,1)
@@ -340,7 +354,9 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 			hands[i].visible=show_rig
 			hands[i].position=Vector3(-.35 if i==0 else .35,-.58,-.73)
 			hands[i].rotation=Vector3(-.4,0,.15 if i==0 else -.15)
-	if Night.watch and show_rig: Night.Watch.hands(self,delta,moving,sprinting,carrying,aid or downed)
+	if show_rig:
+		if Night.watch:Night.Watch.hands(self,delta,moving,sprinting,carrying,aid or downed)
+		Night.Watch.pose(rig,near_parts,models.get(weapon),hands)
 	_update_effects(delta)
 
 func punch() -> void:
@@ -365,7 +381,7 @@ func fire() -> void:
 	shake = maxf(shake,0.012 if weapon=="carbine" else 0.026)
 	if Night.watch:
 		if weapon!="doublebarrel":
-			Studs.emit(self,camera.global_transform*Vector3(.30,-.18,-.81),Color("ffe4a1"),3,.28,Studs.PAPER,camera.global_basis.x)
+			Studs.emit(self,camera.global_transform*Vector3(.43,-.22,-.81),Color("ffcf86"),1,.16,Studs.FLECK,camera.global_basis.x)
 			stats.casings+=1
 		return
 	if weapon=="doublebarrel": return # Break action keeps shells until reload opens the breech.
@@ -413,6 +429,9 @@ func _update_effects(delta: float) -> void:
 		if not is_instance_valid(effect.node) or effect.node.is_queued_for_deletion():
 			effects.erase(effect)
 			continue
+		if effect.kind=="trail" and not effect.has("presented"):
+			effect.presented=true
+			continue
 		effect.life -= delta
 		var submerged: bool = effect.kind == "surface_mark" and effect.node.global_position.y < effect_water_y+0.02
 		if effect.life<=0 or submerged:
@@ -420,6 +439,9 @@ func _update_effects(delta: float) -> void:
 			effects.erase(effect)
 			continue
 		effect.node.position += effect.velocity*delta
+		if effect.kind=="trail":
+			effect.node.material_override.set_shader_parameter("age",1.-float(effect.life)/float(effect.duration))
+			continue
 		if effect.kind=="studs":
 			effect.node.material_override.set_shader_parameter("age",effect.duration-effect.life)
 			continue
@@ -435,29 +457,16 @@ func _update_effects(delta: float) -> void:
 		var fade: float = clampf(float(effect.life)/minf(float(effect.duration)*0.4,0.2),0,1)
 		if effect.node is Label3D:
 			effect.node.modulate.a = fade
-		elif effect.kind == "beam":
-			effect.node.scale = Vector3(fade,fade,1)
 		elif effect.kind == "ring":
 			var growth: float = 1+(1-float(effect.life)/float(effect.duration))*2.5
 			effect.node.scale = Vector3(growth,0.08,growth)*fade
 		else:
 			effect.node.scale = effect.scale*fade
 
-func tracer(from: Vector3, to: Vector3, id := "carbine") -> void:
-	if id == "fist": return
-	var difference := to-from
-	if difference.length()<0.03:
-		return
-	if Night.watch:
-		stats.tracers+=1
-		if camera.global_position.distance_squared_to(from)<110.:
-			Studs.emit(self,from+difference.normalized()*.08,Color("ffeab7"),3,.095,Studs.GLINT,difference.normalized())
-		return
-	var width := 0.032 if id=="shotgun" else (0.046 if id=="rifle" else 0.037)
-	var beam := box(self,(from+to)*0.5,Vector3(width,width,difference.length()),(Color("a9e9eb") if id=="shotgun" else (Color("79cedf") if id=="rifle" else Color("ffe9a5"))),true)
-	beam.look_at(to)
-	_add_effect(beam,0.18 if id=="rifle" else 0.14,Vector3.ZERO,false,"beam")
-	stats.tracers += 1
+func tracer(from: Vector3, to: Vector3, id := "carbine", mine := true, part := 0, count := 1) -> void:
+	if not AimProfile.is_gun(id) and id!="fortress_turret":return
+	if from.distance_squared_to(to)<.0009:return
+	Traces.emit(self,from,to,mine,part,count)
 
 func remote_muzzle(at: Vector3) -> void:
 	burst(at,Color("fff3af"),4,0.09)

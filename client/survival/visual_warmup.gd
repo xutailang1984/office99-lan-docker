@@ -35,7 +35,7 @@ static func run(view) -> void:
 	var real_effects: Array = view.effects
 	view.effects = []
 	var previous_motion := {}
-	for key in ["recoil", "shake", "muzzle_time", "swing_time", "bloom", "equip_time", "hit_time", "reload_active", "reload_elapsed", "aim_blend", "aim_ready", "aim_requested", "punch_time"]:
+	for key in ["last_trail_time", "recoil", "shake", "muzzle_time", "swing_time", "bloom", "equip_time", "hit_time", "reload_active", "reload_elapsed", "aim_blend", "aim_ready", "aim_requested", "punch_time"]:
 		previous_motion[key] = view.get(key)
 	var previous_stats: Dictionary = view.stats.duplicate(true)
 	var scene_lights: Array = []

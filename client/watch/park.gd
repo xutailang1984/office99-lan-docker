@@ -23,11 +23,19 @@ static func store(world,id:String,at:Vector3,size:Vector3) -> void:
 static func bunch(root:Node3D,key:String,rows:Array,until:float) -> void:
 	if rows.is_empty():return
 	var group:=MultiMeshInstance3D.new()
+	group.name="Grove_"+key
 	var data:=MultiMesh.new()
 	data.transform_format=MultiMesh.TRANSFORM_3D
 	data.mesh=Art.pieces[key]
 	data.instance_count=rows.size()
-	for j in rows.size():data.set_instance_transform(j,rows[j])
+	for j in rows.size():
+		var pose:Transform3D=rows[j]
+		# Bedding depth is stable per instance, including along a flat bank.
+		if key in ["Bank","Hedge","Rushes"] or key.begins_with("Verge"):
+			pose.origin.y-=.0037+fposmod(float(j)*.61731,.0267)
+			pose.basis=pose.basis.rotated(Vector3.FORWARD,.012+.01*sin(j*1.23))
+			if key=="Rushes":pose.basis=pose.basis.rotated(Vector3.UP,.13)
+		data.set_instance_transform(j,pose)
 	group.multimesh=data
 	group.material_override=Art.paint()
 	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -71,7 +79,7 @@ static func trim(world) -> void:
 		var arc:=Vector2(cos(angle),-sin(angle))
 		for j in [-1,0,1]:
 			var p:Vector2=pos+arc*j*3.6
-			banners.append(Transform3D(Basis(Vector3.UP,angle),Vector3(p.x,world.ground_height(p.x,p.y)+4.97,p.y)))
+			banners.append(Transform3D(Basis(Vector3.UP,angle),Vector3(p.x,world.ground_height(p.x,p.y)+4.97-.025*j,p.y)))
 		bunch(world.map_root,"Bunting"+str(i),banners,54.)
 	if Night.lite:return
 	plant(world,Vector2(-28,20),2,5.92)

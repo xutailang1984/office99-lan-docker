@@ -636,8 +636,9 @@ func _animate_fisherman(velocity: Vector3, delta := 0.0166667) -> void:
 		_rotate("ArmL", Vector3(0.95 + pitch * 0.40, 0, 0.82))
 		_rotate("ForearmL", Vector3(0.75, 0, 0.30))
 		if equipment_id=="pistol":
-			_rotate("ArmL",Vector3(0.9+pitch*0.4,0,0.45))
-			_rotate("ForearmL",Vector3(0.85,0,0.15))
+			# The free arm follows the gait until a dedicated action takes over.
+			_rotate("ArmL",Vector3(-walking*.54+.08,0,.1))
+			_rotate("ForearmL",Vector3(.24+move_weight*.2,0,0))
 		if ads: joints.Head.position.z -= 0.045; joints.Torso.rotation.x += 0.055
 		var recoil := _pulse("shot")
 		joints.ArmR.rotation.x += recoil * 0.18

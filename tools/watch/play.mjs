@@ -30,8 +30,8 @@ const snap=async key=>page.screenshot({path:path.join(out,key+'.png')});
 const save=()=>writeFile(path.join(out,'walk.json'),JSON.stringify(report,null,2));
 const state=()=>frame.evaluate(()=>{
  const d=document.body.dataset;
- const {watch,mode,x,z,hp,ammo,backpack,credits,day,weapon,phase,ads,life,heldSlot,fps,drawCalls,overlay,fishState,notice,joined,gridMm,water,lifeDetail}=JSON.parse(d.gameState||'{}');
- return {watch,mode,x,z,hp,ammo,backpack,credits,day,weapon,phase,ads,life,heldSlot,fps,drawCalls,overlay,fishState,notice,joined,gridMm,water,target:lifeDetail?.target,controls:JSON.parse(d.controlsState||'{}'),mix:window.office99Mix?.audit(),cue:d.audioLastCue,record:!!window.top.captureWatch,theme:d.watchTheme};
+ const {watch,mode,x,z,hp,ammo,shots,trails,backpack,credits,day,weapon,phase,ads,life,heldSlot,fps,drawCalls,overlay,fishState,notice,joined,gridMm,water,lifeDetail}=JSON.parse(d.gameState||'{}');
+ return {watch,mode,x,z,hp,ammo,shots,trails,backpack,credits,day,weapon,phase,ads,life,heldSlot,fps,drawCalls,overlay,fishState,notice,joined,gridMm,water,target:lifeDetail?.target,controls:JSON.parse(d.controlsState||'{}'),mix:window.office99Mix?.audit(),cue:d.audioLastCue,record:!!window.top.captureWatch,theme:d.watchTheme};
 });
 const step=async key=>{
  const row={key,at:now(),...await state()};
@@ -171,6 +171,10 @@ try{
  const c=await step('focus');assert(c.ads);
  await page.mouse.down();await delay(320);await page.mouse.up();await page.mouse.up({button:'right'});
  await delay(250);const d=await step('impact');assert(d.ammo<c.ammo);
+ if(d.watch){
+   assert(d.shots>c.shots&&d.trails-c.trails>=d.shots-c.shots,'Missing post-shot feedback');
+   log('Local visual cues',d.shots-c.shots,d.trails-c.trails);
+ }
  await press('r');await delay(2040);const reloaded=await step('reload');assert(reloaded.ammo>d.ammo);
  for(const [key,slot] of [['2','rod'],['3','melee'],['1','weapon']]){
    await press(key);await delay(450);const v=await step('slot-'+slot);assert.equal(v.heldSlot,slot);

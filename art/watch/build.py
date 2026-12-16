@@ -122,65 +122,6 @@ def glove(side,wear=0):
         f(2,-1,9,2,2,1,I,LIT)
     save(('GloveL' if side<0 else 'GloveR')+(str(wear) if wear else ''))
 
-def binder():
-    # The starter's badge punch. Moving enamel top, brass paper jaws,
-    # pivot medallions and sheet stack use the game's existing pivots.
-    start(.012,True)
-    sl(-12,-7,10,43,N,cut=3,z=-28)
-    sl(-10,-6,11,44,A,PA,3,z=-27)
-    sl(-7,-4,11,43,T,PA,2,z=-27)
-    sl(-5,-2,9,40,M,BR,2,z=-29)
-    sl(-3,-1,8,39,W,PA,1,z=-29)
-    for q in sides:
-        f(q*8,0,-27,1,3,75,B,BR)
-        f(q*10,-6,-23,2,1,50,F,PA)
-        p(q*8,-1,10,6,19,16,D,BR)
-        for r,col in [(10,N),(8,U),(7,O),(5,H),(3,WOOD)]:
-            for j in range(-r+1,r):
-                f(q*(10+(10-r)*.46),j-1,9,2,1,2*round((r*r-j*j)**.5),col,BR)
-        f(q*13,0,9,1.5,2,6,K)
-    p(0,1,12,17,20,13,A,PA,3)
-    p(0,0,18,15,16,4,T,PA,3)
-    p(0,0,20,13,12,2,K,PA,2)
-    for j in range(4):f(-4+j*2.5,0,21,1.6,4+j,1,F if j<3 else G,LIT)
-    sl(-15,-11,8,25,K,cut=2,z=-14)
-    if detail:
-        for j in range(7):f(0,-.5,-63+j*2,14,.8,1,H if j%3 else O,BR)
-        f(0,-7,-69,17,4,4,J)
-    save('Binder')
-    start(.012,True)
-    sl(-9,-5,9,39,N,cut=3,z=-39)
-    sl(-6,-2,11,41,A,PA,3,z=-38)
-    sl(-3,3,11,41,W,PA,3,z=-38)
-    sl(3,6,11,40,I,PA,3,z=-37)
-    sl(6,8,10,38,P,PA,3,z=-37)
-    sl(8,9,8,36,I,PA,2,z=-37)
-    sl(8,10,8,22,T,PA,2,z=-43)
-    sl(10,11,7,20,L,PA,2,z=-43)
-    for q in sides:
-        f(q*11,1,-51,1,4,37,O,PA)
-        f(q*11,1,-24,1,4,12,T,PA)
-        if detail:
-            for j in range(4):f(q*11,1,-9-j*2,1,5,1,D)
-            f(q*7,11,-45,1,1,21,F,PA)
-        f(q*5,11,-16,3,4,3,J,PA)
-        f(q*5,13,-16,2,2,2,O)
-    # Tiny fox-face pressed into the thumb end. No popup art on the sightline.
-    p(0,4,1,18,15,6,J,PA,3)
-    p(0,5,3,17,13,4,O,PA,2)
-    p(0,3,5,15,7,1,H,PA)
-    for q in sides:
-        f(q*3,6,5,2,3,2,K)
-        if fine:f(q*3-.5,7,6,.8,.8,.5,P,LIT)
-        f(q*5,3,5,3,1,1,C)
-    f(0,4,5,3,2,2,U)
-    f(0,3,6,2,1,1,K)
-    # Real embossed return ticket.
-    for j in range(3):
-        for q in sides:f(q*(4-j),11.5,-50+j*2,2,1,2,P)
-    for j in range(3):f(0,11.5,-36+j*3,10 if j!=2 else 6,1,1,A)
-    save('Lid')
-
 def crew():
     samples=json.loads((here/'tailors.json').read_text())
     for idx,who in enumerate(('stapler','barista','printer','broadcaster')):
@@ -577,7 +518,7 @@ def lightbox():
 
 for side in sides:
     for wear in range(3):glove(side,wear)
-binder()
+exec(compile((here/'fieldkit.py').read_text(), 'fieldkit.py', 'exec'))
 for worn in [False, True]:cabinets(worn)
 shutter()
 for tag in range(3):notice(tag)

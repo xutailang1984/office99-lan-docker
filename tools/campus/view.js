@@ -112,6 +112,10 @@ export class CampusView{
   let span=max(min(27.6,ar*16.4),ar*10.8,ar<1.1?16.8:21.3)*this.zoom;
   const padX=ar<1.1?1.9:Math.min(3.54,ar*1.89);
   let x=p.x+padX,z=p.z+(ar<1.1?1.1:1.18);
+  if(this.look&&!held&&!this.fixed){
+   x+=this.look.x*span*.23;
+   z+=this.look.z*span/ar*.26;
+  }
   if(held){
    x=mix(p.x,held.x,.36);z=mix(p.z,held.z,.37);
    span=max(span,abs(held.x-p.x)*1.39+6,(abs(held.z-p.z)*1.35+6)*ar*.81);

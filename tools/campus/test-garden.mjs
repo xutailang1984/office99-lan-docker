@@ -12,7 +12,7 @@ await local(async p=>{
  await p.setViewportSize({width:960,height:600});
  // Live encounters in the top, centre and bottom lanes. The last fixtures
  // isolate centre crossings and the patrol radius without other targets.
- for(const [zone,start,lane,kind]of [[4,2080,0,'lane'],[1,130,1,'lane'],[5,316,2,'lane'],[0,60,0,'partner'],[0,60,0,'patrol']]){
+ for(const [zone,start,lane,kind]of [[4,2080,0,'handoff'],[4,2130,0,'lane'],[1,130,1,'lane'],[5,316,2,'lane'],[0,60,0,'partner'],[0,60,0,'patrol']]){
   await p.goto(uri(file)+'?hero=printer&zone='+zone);
   await p.waitForFunction(()=>window.office99?.sim.t>=1);
   await p.evaluate(useClock);
@@ -72,7 +72,13 @@ await local(async p=>{
   if(!baseline){
    assert.equal(row.gl,0);assert.equal(row.visible,168);
    assert.ok(row.peak<=9.01,'Excessive speed');
-   assert.ok(row.travel<24,'Turning between attacks');
+   // The original window now contains one real change of target. Check
+   // the turn itself and also a whole second window on a stable target.
+   if(kind==='handoff'){
+    const targets=row.data.map(u=>u.target).filter(id=>id!=null);
+    assert.equal(new Set(targets).size,2);
+    assert(row.changes===0&&row.travel<65&&row.moved<.01);
+   }else assert.ok(row.travel<24,'Turning between attacks');
    if(kind==='partner')assert.ok(Math.abs(row.endAngle)<1,'Stopped following the player');
    else if(kind==='patrol'){
     assert.ok(row.held<=.061&&row.peakDrift<.001&&row.shots.length>0&&row.last<5,'Failed to hold, attack or return');

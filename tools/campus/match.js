@@ -6,11 +6,11 @@ import {openers,courierStop,dropoff} from './habitats.js';
 import {Campus,castWithBoon,init,flip,solid,unitHero,unitStats,other,hpStage,teamInk} from './battle.js';
 import {lanes,lengths,bases,jumps,sites,lineAt,open,safe,hiding,door} from './plan.js';
 import {limit,trace,route} from './navigation.js';
+import {towerSlow} from '../../server/moba/lanes.mjs';
 import * as team from './shared-actions.js';
 const {min,max,round,floor,abs}=Math;
 const roleLanes=[1,2,-1,2,0];
 const living=u=>u?.hp>0;
-const exposed=u=>u.kind==='hero'||u.kind==='minion';
 const forward=(u,n,off=0)=>lineAt(u.side,u.l,n,off);
 const dir=(u,target,n)=>shift(u,towards(u,target),n);
 const score=(a,p)=>a.reduce((b,u)=>b+!!p(u),0);
@@ -55,7 +55,7 @@ export class League extends Campus{
    }
    for(let l=0;l<3;l++)for(let j=0;j<12;j++){
     const art=['runner','runner','glider','glider','runner','carrier'][j%6];
-    const u=this.add('minion',art,flip(bases[0],side),side,unitStats(330,29,2.16,1.2,5.08),{l,rank:j,offset:(j%2?1:-1)*1.02});
+    const u=this.add('minion',art,flip(bases[0],side),side,unitStats(330,29,2.16,1.2,5.08),{l,rank:j,offset:0,phase:0,travel:0});
     u.hp=0;this.troops.push(u);
    }
   }
@@ -320,7 +320,7 @@ export class League extends Campus{
    for(const u of allies)this.award(u,90,100);
    if(dead.kind==='tower'){
     for(const v of this.troops)if(v.side===side&&v.hp&&v.l===dead.l&&dist(v,dead)<12){
-     v.slow=this.t+ticks(3);v.rate=[.90,.6,.3][dead.j];
+     v.slow=this.t+ticks(3);v.rate=towerSlow(2-dead.j);
     }
     if(dead.j===1&&dead.l!==1)this.launchScout(dead);
    }
@@ -413,24 +413,18 @@ export class League extends Campus{
    const siege=remaining===0?1+clamp((this.seconds-780)/260,0,1.2):1;
    const extra=this.seconds>=1200&&remaining===0;
    const fierce=this.buff[side].pushThrough>=this.wave;
-   for(let j=0;j<min(6,ready.length);j++){
-    const u=ready[j],big=u.art==='carrier',long=u.art!=='runner';
+   for(let j=0;j<6;j++){
+    const u=ready.find(v=>v.rank%6===j);if(!u)continue;
+    const big=u.art==='carrier',long=u.art!=='runner';
     const speed=(lengths[l]*.5-6.1)*speedup/(O99_PACE.c.meet-O99_PACE.c.first);
     const n=1+min(.91,this.wave*.039)+clamp((this.seconds-1199)/80,0,1.6)+(fierce?.32:0)+(this.seconds>720?.46:0)+(push?.35:0);
     const stats=unitStats((big?417:long?238:289)*n*siege,(big?42:long?31:27)*n*(extra?1.65:1),long?big?6.2:5.8:2.03,big?1.63:1.29,speed,8);
     u.siege=remaining===0&&big;u.escort=fierce&&big;
     if(u.siege){stats.health*=1.68;stats.attack*=1.46}
     u.max=stats.health;u.stats=stats;
-    init(u,this.t);this.launch(u,6.1-(j>>1)*1.54);u.batch=this.wave;
+    init(u,this.t);this.launch(u,6.1,[0,1,3,4,2,5][j]);
    }
   }
- }
- find(u,range){
-  if(u.kind!=='tower'&&u.kind!=='core')return super.find(u,range);
-  const nearby=this.faction[other(u.side)].filter(a=>exposed(a)&&living(a)&&dist(a,u)<range&&this.free(u,a));
-  if(!nearby.length)return;
-  if(u.aggro&&living(u.aggro)&&nearby.includes(u.aggro)&&u.aggro.kind==='minion')return u.aggro;
-  return nearby.sort((a,b)=>Number(a.kind==='hero')-Number(b.kind==='hero')||dist(u,a)-dist(u,b))[0];
  }
  advance(){
   if(this.result){
@@ -451,7 +445,7 @@ export class League extends Campus{
   if(this.result)return;
   for(const q of this.scouts)if(q.hp)this.patrol(q,t);
   for(const u of this.forts)this.drive(u,t);
-  for(const u of this.troops)this.drive(u,t);
+  this.march(t);
   for(const u of this.wild)this.campActs(u,t);
   for(const c of this.captains)c.turn(t);
   if(t%12===0)for(const q of this.wild)if(!q.hp&&q.site.owner)
@@ -756,7 +750,11 @@ class Driver extends Drill{
    if(n>16)continue;
    // Only re-enter after the wave has survived the first decision.
    // A dying minion on the edge is not enough to turn the group around.
-   if(!w.troops.some(a=>a.side===so&&a.hp&&dist(a,f)<8.8))this.waitFor.set(f,t+12);
+   // Finish disengaging after drawing tower fire. One tick outside
+   // its radius, with the original wave still alive, is not a new opening.
+   if(f.aggro===p)this.waitFor.set(f,t+ticks(1.65));
+   else if(!w.troops.some(a=>a.side===so&&a.hp&&dist(a,f)<f.stats.range))
+    this.waitFor.set(f,max(this.waitFor.get(f)??0,t+12));
    if((this.waitFor.get(f)??0)<=t)continue;
    forts.push(f);
    if(n<10.95&&(!danger||n<dist(p,danger)))danger=f;

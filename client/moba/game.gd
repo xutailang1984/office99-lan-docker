@@ -112,6 +112,7 @@ func _ready() -> void:
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_PERSPECTIVE
 	camera.fov=45
+	camera.near=.65 # Overhead camera stays well above the tallest roof.
 	camera.far=350
 	add_child(camera)
 	camera.make_current()
@@ -221,6 +222,19 @@ func _process(delta: float) -> void:
 		var rig=node.get_node_or_null("Rig")
 		if rig!=null:
 			rig.animate(delta,(node.position-before)/maxf(delta,.001))
+		elif node.visible and data.kind=="minion" and Night.active:
+			# Drive the local gait from the rendered displacement. Keep collision,
+			# label position and network interpolation on the unmodified parent.
+			var marcher:=node.get_meta("marcher",null) as Node3D
+			if marcher:
+				var rate:=clampf(node.position.distance_to(before)/maxf(delta,.001)/4.4,0.,1.)
+				var cycle:=elapsed*11.+float(hash(id)%257)*.37
+				var age:=float(snapshot.get("time",0))+advance-float(data.get("actionAt",-1))
+				var strike:=sin(clampf(age/.31,0.,1.)*PI) if data.get("action")=="attack" else 0.
+				var flight:bool=data.get("ranged",false)
+				marcher.position.y=(.045+.04*sin(cycle*.42) if flight else .05*absf(sin(cycle))*rate)+.064*strike
+				marcher.rotation.z=cos(cycle)*rate*(.024 if flight else .047)
+				marcher.rotation.x=rate*.036+strike*(-.14 if flight or data.get("siege",false) else .2)
 		var aura=node.get_node_or_null("Shield")
 		if aura!=null: aura.visible=float(data.get("shield",0))>0
 	_update_camera(delta)
@@ -422,7 +436,7 @@ func _update_camera(delta: float) -> void:
 		elif middle_dragging and _pointer_can_command():
 			camera_center+=middle_anchor-_ground(_cursor_position())
 			following=false
-		elif not following and edge_pan and pointer_inside:
+		elif not following and edge_pan and pointer_inside and not pointer_over_ui:
 			var mouse := _cursor_position()
 			var size := get_viewport().get_visible_rect().size
 			# Native fallback uses viewport pixels; web coordinates are normalized.
@@ -578,11 +592,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Apply older HUD transitions before this native input, not a frame after it.
 	_poll_bridge()
 	# DOM menu close and the next key can arrive before the next process() poll.
-	if bridge!=null and (event is InputEventKey or event is InputEventMouseButton):
+	if bridge!=null and (event is InputEventKey or event is InputEventMouse):
 		_read_web_controls(false)
 	if event is InputEventMouse:
-		mouse_world=_ground(event.position)
-		selected=_hover_target(event.position)
+		var cursor:Vector2=web_pointer if web_pointer_active else event.position
+		mouse_world=_ground(cursor)
+		selected=_hover_target(cursor)
 	if event is InputEventKey:
 		var key: int=event.physical_keycode
 		last_key_event={"key":key,"pressed":event.pressed,"echo":event.echo,"blocked":blocked_input}
@@ -644,7 +659,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			focus_key=""
 			right_order_held=false
 			middle_dragging=true
-			middle_anchor=_ground(event.position)
+			middle_anchor=mouse_world
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP: camera_zoom=maxf(28,camera_zoom-3)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: camera_zoom=minf(44,camera_zoom+3)
 		if event.button_index==MOUSE_BUTTON_RIGHT:
@@ -660,7 +675,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_send({"type":"attack_move","x":mouse_world.x,"z":mouse_world.z})
 				attack_move=false
 	if event is InputEventMouseMotion and middle_dragging and _pointer_can_command():
-		camera_center+=middle_anchor-_ground(event.position)
+		camera_center+=middle_anchor-mouse_world
 		_clamp_camera(false)
 
 func _accept_state(data: Dictionary) -> void:

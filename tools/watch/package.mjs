@@ -8,6 +8,7 @@ const root=path.resolve(import.meta.dirname,'../..'),home=path.resolve(process.e
 assert(/^watch-[a-z0-9-]+$/.test(path.relative(path.join(root,'.runtime'),home)));
 const pack=process.env.WATCH_PACKAGE||'Office99-守夜';
 assert(/^Office99-守夜(-[0-9]+)?$/.test(pack));
+const preview=process.env.WATCH_CHANNEL==='playfeel';
 const parent=path.join(home,'deliverables'),dest=path.join(parent,pack),web=path.join(home,'web');
 const target=path.join(dest,'Game');
 const copy=async(from,to)=>{
@@ -31,7 +32,7 @@ await chmod(path.join(target,'bin','node'),0o755);
 await copy(path.resolve(process.execPath,'../../LICENSE'),path.join(target,'bin','LICENSE'));
 for(const [local,flag] of [['开始办公守夜',''],['局域网组队','--lan']]){
  const file=path.join(dest,local+'.command');
- await writeFile(file,'#!/bin/zsh\nset -eu\ncd "${0:A:h}/Game"\nif [[ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]]; then\n  echo "此包适用于 Apple 芯片的 Mac。"\n  exit 1\nfi\nexec /usr/bin/arch -arm64 "$PWD/bin/node" "$PWD/start.mjs" '+flag+' "$@"\n',{mode:0o755});
+ await writeFile(file,'#!/bin/zsh\nset -eu\ncd "${0:A:h}/Game"\nif [[ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]]; then\n  echo "此包适用于 Apple 芯片的 Mac。"\n  exit 1\nfi\nexec /usr/bin/arch -arm64 "$PWD/bin/node" "$PWD/start.mjs" '+flag+(preview?' --playfeel':'')+' "$@"\n',{mode:0o755});
 }
 await copy(path.join(import.meta.dirname,'start.mjs'),path.join(target,'start.mjs'));
 await copy(path.join(root,'server/platform/asset-delivery.mjs'),path.join(target,'delivery.mjs'));
@@ -47,7 +48,9 @@ await writeFile(path.join(target,'NOTICE.md'),legal.replaceAll('release/web','we
 'https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e\n'+
 '拟音基于本项目的同事动作与办公室素材、原有音库和 OpenGameArt 上的 CC0 录音，分别为 MoreSounds.zip、100-CC0-wood-metal-SFX.zip、RPGsounds_Kenney.zip 和 150gameeffectsounds.zip。后者的逐项来源见 third-party-licenses/CC0-sources.txt。\n'+
 'Node.js 授权正文见 bin/LICENSE，ws 授权正文见 server/node_modules/ws/LICENSE。\n');
-await copy(path.join(import.meta.dirname,'play-guide.txt'),path.join(dest,'先读我.txt'));
+let guide=await readFile(path.join(import.meta.dirname,'play-guide.txt'),'utf8');
+if(preview)guide=guide.replaceAll('Office99-AfterHours','Office99-Playfeel').replaceAll('18996','18997');
+await writeFile(path.join(dest,'先读我.txt'),guide);
 const all={};
 for(const name of (await readdir(dest,{recursive:true})).sort()){
  const f=path.join(dest,name);
