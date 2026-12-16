@@ -1,11 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const browserPackage = new URL('../.runtime/browser/package.json', import.meta.url);
-const viewport = { width: 1440, height: 900 };
+const desktop = { width: 1440, height: 900 };
 
 async function readStatus(origin, route) {
   const response = await fetch(origin + route, { redirect: 'error', signal: AbortSignal.timeout(5000) });
@@ -31,6 +30,12 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
   const { chromium } = createRequire(pkg)('playwright');
   const errors = { page: 0, engine: 0 };
   const checks = [];
+  // Hosted VMs supply a CPU renderer. Keep real desktop input and WebGL
+  // checks with a smaller framebuffer. Local measurements use full resolution.
+  const software = Boolean(process.env.CI) && !observeStage;
+  const viewport = software ? { width: 960, height: 600 } : desktop;
+  const center = { x: viewport.width / 2, y: viewport.height * 4 / 9 };
+  const timings = {};
   let browser;
   let page;
   let stage = 'launch Chromium';
@@ -47,7 +52,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
   }
   try {
     const args = ['--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader'];
-    if (process.platform === 'darwin' && process.env.CI) args.push('--use-gl=angle', '--use-angle=swiftshader');
+    if (software) args.push('--use-gl=angle', '--use-angle=swiftshader');
     browser = await chromium.launch({
       headless: true,
       executablePath: process.env.OFFICE99_SMOKE_CHROMIUM || undefined,
@@ -67,7 +72,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     }, { pve: health.build, moba: moba.version.replace(/^moba-/, '') });
     checks.push('dual version badges');
     if (observeStage) await observeStage('entry', page);
-    if (process.platform === 'darwin' && process.env.CI && !observeStage) {
+    if (software) {
       // Hosted runners use a CPU renderer. Load real lightweight packs for both scenes.
       await page.locator('#night-profile').selectOption('light');
     }
@@ -89,6 +94,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     await page.locator('#create').click();
     if (observeStage) await observeStage('roster', page);
     await page.locator('#ready').click();
+    const mobaStart = performance.now();
     await page.locator('#begin').click();
     await page.waitForFunction(() => {
       const d = window.mobaDiagnostics?.();
@@ -97,12 +103,13 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     }, undefined, { timeout: 120000 });
     const started = await page.evaluate(() => window.mobaDiagnostics?.().frameReady);
     if (!started) throw new Error('Godot reported a loading failure');
+    timings.mobaMs = Math.round(performance.now() - mobaStart);
     checks.push('MOBA Godot frame and 10-seat match');
     if (observeStage) await observeStage('moba', page);
 
     stage = 'move a MOBA hero with a canvas right click';
     const frame = page.locator('#game-frame');
-    await frame.click({ position: { x: 720, y: 400 } });
+    await frame.click({ position: center });
     await page.keyboard.press('y');
     await page.waitForFunction(() => window.mobaRenderDiagnostics?.cameraLocked);
     const point = await page.evaluate(() => {
@@ -110,7 +117,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
       const hero = s.entities.find(entity => entity.id === s.selfId);
       return { x: hero.x, z: hero.z };
     });
-    await frame.click({ position: { x: 860, y: 405 }, button: 'right' });
+    await frame.click({ position: { x: center.x + viewport.width * .1, y: center.y + 5 }, button: 'right' });
     await page.waitForFunction(before => {
       const s = window.mobaDiagnostics()?.state;
       const hero = s?.entities.find(entity => entity.id === s.selfId);
@@ -133,13 +140,15 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     observe(page);
     await page.goto(origin);
     stage = 'open the PVE onboarding room';
+    const pveStart = performance.now();
     await page.locator('#mission-entry-primary').click();
     await page.waitForFunction(() => window.tidalDiagnostics?.().room?.status === 'running');
     stage = 'render the PVE onboarding scene';
     await page.waitForFunction(() => {
       const d = window.tidalDiagnostics?.();
       return d?.workerReady && d.gameLoaded;
-    }, undefined, { timeout: process.platform === 'darwin' && process.env.CI ? 240000 : 120000 });
+    }, undefined, { timeout: software ? 240000 : 120000 });
+    timings.pveMs = Math.round(performance.now() - pveStart);
     await page.locator('#game-enter').click();
     const pve = page.frames().find(candidate => new URL(candidate.url()).pathname === '/play.html');
     if (!pve) throw new Error('PVE game frame not found');
@@ -155,12 +164,14 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
       return { x, z };
     });
     await page.keyboard.down('d');
-    await delay(700);
-    await page.keyboard.up('d');
-    await pve.waitForFunction(before => {
-      const state = JSON.parse(document.body.dataset.gameState ?? '{}');
-      return Math.hypot(state.x - before.x, state.z - before.z) > 0.3;
-    }, startingPosition, { timeout: 10000 });
+    try {
+      await pve.waitForFunction(before => {
+        const state = JSON.parse(document.body.dataset.gameState ?? '{}');
+        return Math.hypot(state.x - before.x, state.z - before.z) > 0.3;
+      }, startingPosition, { timeout: 10000 });
+    } finally {
+      await page.keyboard.up('d');
+    }
     checks.push('PVE pointer lock and keyboard movement');
     if (observeStage) await observeStage('pve', page);
 
@@ -168,7 +179,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     if (errors.page || errors.engine) {
       throw new Error(`page errors ${errors.page}, engine errors ${errors.engine}`);
     }
-    return { passed: true, hostPlatform: process.platform, hostArch: process.arch, browser: 'Chromium', checks, errors };
+    return { passed: true, hostPlatform: process.platform, hostArch: process.arch, browser: 'Chromium', browserVersion: browser.version(), viewport, timings, checks, errors };
   } catch (error) {
     const state = await page?.evaluate(() => ({
       frame: Boolean(document.querySelector('#game-frame')),
@@ -177,7 +188,10 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
       runtimeFault: Boolean(window.mobaDiagnostics?.().runtimeFault),
       pveRoomStatus: window.tidalDiagnostics?.().room?.status || null,
       pveWorkerReady: Boolean(window.tidalDiagnostics?.().workerReady),
-      pveLoadingMessage: document.querySelector('#game-loading b')?.textContent || null
+      pveLoadingMessage: document.querySelector('#game-loading b')?.textContent || null,
+      pveProgress: document.querySelector('#game-download')?.value,
+      pvePointer: window.tidalDiagnostics?.().pointer,
+      pveReady: window.tidalDiagnostics?.().gameLoaded
     })).catch(() => undefined);
     console.error(JSON.stringify({stage, checks, errors, state}));
     if (observeStage && page && !page.isClosed()) await observeStage('failure', page);

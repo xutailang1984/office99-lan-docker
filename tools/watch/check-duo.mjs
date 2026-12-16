@@ -85,11 +85,21 @@ try {
  await a.waitForSelector('#create');
  await b.waitForFunction(when=>{
   const d=mobaDiagnostics();
-  return d?.hosting&&d?.frameReady&&d.room?.status==='running'&&d.room.epoch>when.room.epoch&&d.state.tick>when.tick+10;
+  // Renderer readiness can precede the first snapshot of a new host epoch.
+  return d?.hosting&&d?.frameReady&&d.room?.status==='running'&&d.room.epoch>when.room.epoch&&d.state?.tick>when.tick+10;
  },resumed,{timeout:45000});
  const migrated=await observe(b);
  assert.equal(migrated.self,initial[1].self);
  await stamp('host-handoff',{migrated});await shot('handoff');
+ await b.locator('#game-frame').click({position:{x:720,y:400}});
+ if(!(await observe(b)).locked)await b.keyboard.press('y');
+ await b.waitForFunction(()=>window.mobaRenderDiagnostics?.cameraLocked);
+ await b.locator('#game-frame').click({position:{x:585,y:405},button:'right'});
+ await b.waitForFunction(before=>{
+  const d=mobaDiagnostics(),hero=d?.state?.entities?.find(e=>e.id===before.self);
+  return d?.hosting&&hero&&d.state.tick>before.tick&&Math.hypot(hero.x-before.hero.x,hero.z-before.hero.z)>1;
+ },migrated,{timeout:12000});
+ await stamp('new-host-moved',{after:await observe(b)});
  await b.locator('#menu-open').click();await b.locator('#exit-match').click();
  await b.waitForSelector('#create');await Promise.all(pages.map(p=>p.locator('#back').click()));
  await Promise.all(pages.map(p=>p.waitForSelector('#moba-open')));

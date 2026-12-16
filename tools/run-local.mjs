@@ -59,6 +59,7 @@ try {
   };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
+  if (process.channel) process.once('disconnect', stop);
   console.log(JSON.stringify({ready: true, url: 'http://127.0.0.1:' + server.port, platform: process.platform, arch: process.arch}));
 } catch (error) {
   console.error(error.code === 'EADDRINUSE' ? 'Port already in use. Choose another port with --port.' : error.message);

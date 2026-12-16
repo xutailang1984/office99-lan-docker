@@ -15,7 +15,7 @@ let restarted = false;
 
 async function launch() {
   child = spawn(process.execPath, ['tools/run-local.mjs', '--port', origin ? new URL(origin).port : '0', '--data-dir', data], {
-    cwd: root, stdio: ['ignore', 'pipe', 'inherit']
+    cwd: root, stdio: ['ignore', 'pipe', 'inherit', ...(process.platform === 'win32' ? ['ipc'] : [])]
   });
   child.on('error', error => console.error(error.message));
   const output = createInterface({input: child.stdout});
@@ -41,9 +41,12 @@ async function stop() {
   const closed = once(current, 'exit');
   const deadline = setTimeout(() => current.kill('SIGKILL'), 20_000);
   try {
-    current.kill('SIGTERM');
+    // Windows terminates immediately on SIGTERM. Retire our private Node
+    // channel to request the same awaited shutdown used by Ctrl+C.
+    if (current.connected) current.disconnect();
+    else current.kill('SIGTERM');
     const [code, signal] = await closed;
-    if (process.platform !== 'win32' && (code !== 0 || signal)) throw Error('Server did not shut down cleanly');
+    if (code !== 0 || signal) throw Error('Server did not shut down cleanly');
   } finally {
     clearTimeout(deadline);
   }
@@ -52,7 +55,7 @@ try {
   await launch();
   const result = await verifyPortableRelease(origin, {
     isolated: true,
-    restart: process.platform === 'win32' ? undefined : async () => {
+    restart: async () => {
       await stop();
       restarted = true;
       await launch();

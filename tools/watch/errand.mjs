@@ -104,12 +104,25 @@ export async function errand({page,frame,state,step,turn,press,log,delay,begin})
  await press('e',275);await delay(415);
  const cancel=await step('early-release');
  assert.equal(cancel.backpack,pick.backpack);assert(!cancel.mix.byMaterial.collect);
- await page.keyboard.down('e');
- try{
-   await delay(493);
-   await step('rummage');await delay(845);
- }finally{await page.keyboard.up('e')}
- await delay(205);
+ // Damage explicitly cancels work. Only a verified hit on the same live
+ // target allows another interaction. Never repeat a credited search.
+ let before=cancel;
+ for(let i=0;i<4;i++){
+   await page.keyboard.down('e');
+   try{
+     await delay(493);
+     await step(i?'rummage-'+(i+1):'rummage');await delay(845);
+   }finally{await page.keyboard.up('e')}
+   await delay(205);
+   const current=await get();
+   if(current.backpack>pick.backpack||current.mix.byMaterial.collect)break;
+   const interrupted=await step('interrupted-'+(i+1));
+   assert(interrupted.hp<before.hp&&interrupted.target==='node'&&dist(interrupted,pick)<.25,
+     'Search did not complete and no damage interruption was observed');
+   assert.equal(interrupted.backpack,pick.backpack);
+   assert(!interrupted.mix.byMaterial.collect);
+   before=interrupted;
+ }
  const success=await step('collected');
  assert(success.backpack>pick.backpack&&success.mix.byMaterial.collect===1&&success.mix.byMaterial.archive_rummage>=2,'no collection');
  await delay(920);await tilt(-.08);
