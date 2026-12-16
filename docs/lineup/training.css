@@ -1,0 +1,320 @@
+/* Interactive practice occupies a native modal. The field itself has no scrolling. */
+.go-strip{display:flex;align-items:center;justify-content:space-between;padding:4px 18px 15px 22px;gap:18px}
+.go-strip .notice{padding:0}
+#enterTraining{background:linear-gradient(110deg,#ffd774,#ffb95d);color:#251e27;padding:4px 15px;display:flex;align-items:center;justify-content:center;font-weight:780;gap:6px;border-radius:8px;white-space:nowrap;min-height:43px;font-size:15px;flex:none;box-shadow:0 3px 0 #a45c32}
+#enterTraining:hover{background:#ffe593;transform:translateY(-1px)}
+#enterTraining:active{transform:translateY(1px)}
+body.dojo-open{overflow:hidden}
+#dojo{inset:0;position:fixed;margin:0;border:0;padding:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;overflow:hidden;background:#101d33;color:#f8f6ef;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color-scheme:dark;overscroll-behavior:none;--edge:#425979;--green:#71e6c9;--dull:#bfcee0;--focus:#ffcd69;--pad:max(14px,env(safe-area-inset-left));--end:max(14px,env(safe-area-inset-right))}
+#dojo::backdrop{background:#0e1b2f}
+#dojo button:focus-visible,#dojo select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#dojo:focus{outline:none}
+#dojo select{padding:0;background:#16253d;color:#fff;font:inherit;border:0;min-height:28px;cursor:pointer}
+.arena-shell{height:100%;position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:2160px;margin:auto}
+.arena-head,.dojo-actions,.trainee,.dojo-task,#totals,#dojoGuide,.dojo-status,#arenaKeys,#dojoPanel,#dojoReset,.dojo-controls,.dojo-controls label{display:flex;align-items:center}
+.arena-head{width:100%;gap:18px;background:#15253d;padding:max(9px,env(safe-area-inset-top)) var(--end) 10px var(--pad);min-height:70px;border-bottom:1px solid #2d425d;position:relative;z-index:2}
+.trainee{gap:12px;flex:none}
+.trainee img{display:block;border-radius:15px;box-shadow:0 0 0 2px var(--accent);object-fit:cover}
+#dojoTitle{display:block;color:#b7cbe1;font-size:12px;line-height:1.1;letter-spacing:.04em}
+#dojo #dojoHero{font-size:18px;font-weight:750;padding:0 2px;margin-left:-3px}
+#leaveDojo,#dojoPause,#dojoMenu,#dojoReset,#dojoCloseCfg{min-width:41px;min-height:40px;border-radius:10px;display:grid;place-content:center;line-height:1.2;color:#dcecff;background:#243956}
+#leaveDojo{background:transparent}
+#leaveDojo svg,#dojoMenu svg{width:23px;height:23px}
+#dojoPause{font-size:14px;padding:0 13px}
+#dojoPause:disabled{opacity:.5}
+#dojoReset{display:flex;gap:7px;background:var(--focus);color:#172034;font-size:15px;font-weight:800;padding:0 16px;justify-content:center}
+#dojoReset svg{width:18px;height:18px}
+.dojo-actions{gap:8px;flex:none;margin-left:auto}
+#dojo .arena-head button:hover,#dojoNext:hover{filter:brightness(1.18)}
+.vitals{flex:1;max-width:256px;min-width:96px;display:grid;gap:5px;align-content:center}
+.vitals .meter{border-radius:6px;height:17px;overflow:hidden;position:relative;background:#081526}
+.vitals i{height:100%;display:block;position:absolute;width:100%;background:linear-gradient(90deg,#0f997e,#23c18a);transition:width .13s ease}
+.vitals .mp i{background:linear-gradient(90deg,#3666b9,#3991df)}
+.vitals span{display:block;text-align:center;font-weight:720;line-height:17px;white-space:nowrap;position:relative;color:white;text-shadow:0 1px 2px #0d1836;font-variant-numeric:tabular-nums;font-size:12px}
+.dojo-split{height:32px;width:1px;background:#324965}
+#totals{display:flex;align-items:center;gap:clamp(18px,3vw,53px);justify-content:center;flex:1;font-size:13px;color:#bdd2e9}
+#totals span{white-space:nowrap}
+#totals b{color:white;display:inline-block;font-size:20px;min-width:3.3ch;padding-left:5px;line-height:1.2;font-variant-numeric:tabular-nums}
+#totals span:nth-child(2) b{color:var(--green)}
+#totals span:last-child b{color:#a7c7fd}
+.dojo-task{background:#1c3351;min-height:43px;gap:13px;padding:3px var(--end) 3px var(--pad);font-size:15px}
+#dojoBadge{font-size:12px;color:var(--focus);background:#403b37;border:1px solid #8d6d43;padding:2px 8px;border-radius:5px;white-space:nowrap}
+.completed #dojoBadge{color:var(--green);border-color:#3b987d;background:#185150}
+.completed #dojoGoal{color:var(--green)}
+#dojoCombo{margin-left:12px;font-size:14px;color:#ccdbed}
+#dojoNext{color:var(--green);margin-left:auto;font-weight:650;font-size:14px;min-height:36px;white-space:nowrap}
+#dojoMap{position:relative;min-height:0;min-width:0;overflow:hidden;isolation:isolate;background:#223a58}
+#dojoCanvas{display:block;touch-action:none;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;outline:0}
+#dojoWords,#dojoMap:after{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+#dojoMap:after{content:"";box-shadow:inset 0 0 51px #08172957}
+#dojoWords{z-index:1}
+#dojoWords b{display:block;position:absolute;left:0;top:0;white-space:nowrap;text-align:center;line-height:1.1}
+#dojoWords .state{font-size:12px;letter-spacing:.03em;border-radius:5px;padding:4px 7px;background:#0d1a2fe8;font-weight:750;color:var(--focus)}
+#dojoWords .ours{color:var(--green)}
+#dojoWords .theirs{color:#ffd586}
+#dojoWords .amount{color:#fff5d5;font-size:22px;font-weight:880;-webkit-text-stroke:3px #1d253b;paint-order:stroke;text-shadow:0 2px 3px #182234a6;font-variant-numeric:tabular-nums}
+#dojoWords .ap{color:#f0d7ff}
+#dojoWords .enemy{color:#ff9f95}
+#dojoWords .health{color:#7bffd1}
+#dojoWords .heavy{color:#ffd25c;font-size:28px}
+#dojoCaption,#dojoAssist{position:absolute;pointer-events:none;color:#fff2ce;font-size:14px;font-weight:660;left:50%;top:13px;transform:translateX(-50%);padding:7px 16px;background:#10243cdb;border:1px solid #ccae694b;border-radius:22px;white-space:nowrap;max-width:98%;z-index:3}
+#dojoCaption:empty{display:none}
+#dojoAssist{transform:none;left:var(--pad);bottom:12px;top:auto;font-size:12px;padding:4px 10px;color:#cee1ef;background:#10223cba;border-color:transparent}
+#dojoPanel{position:relative;padding:10px var(--end) max(14px,env(safe-area-inset-bottom)) var(--pad);gap:2.1vw;background:linear-gradient(152deg,#1a2b47,#0e1d34);border-top:1px solid #456382}
+#dojoGuide{flex:1;min-width:140px;flex-direction:column;align-items:stretch;gap:6px;order:2}
+.dojo-status{gap:10px;flex-wrap:wrap;font-size:14px}
+#dojoTrait{display:flex;align-items:center;gap:7px;color:var(--dull)}
+#dojoTrait svg{width:26px;height:26px;color:var(--focus)}
+#dojoState{font-size:16px;color:#fff1b9}
+#dojoCC{font-size:12px;color:var(--green);font-style:normal}
+#dojoMessage{color:#c3d3e4;font-size:14px;line-height:1.4;max-width:460px}
+#stick{width:103px;aspect-ratio:1;flex:none;border-radius:50%;touch-action:none;position:relative;font-size:13px;color:#b9d2f0;cursor:move;background:radial-gradient(#375578 12%,#203959 66%,#1e3048 68%);border:2px solid #69839d;box-shadow:inset 0 0 0 4px #152944,0 3px 10px #07142075}
+#stick span{position:absolute;inset:10%;display:grid;place-items:center;border-radius:50%;border:1px dashed #8094ad91}
+#stick i{background:radial-gradient(circle at 40% 20%,#8ca6c4,#526d90 57%,#385a83);display:block;width:56%;aspect-ratio:1;border-radius:50%;box-shadow:0 3px 6px #0c1d3985;border:2px solid #bcd4df}
+#stick b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#stick.active b{display:none}
+#stick.active i{background:var(--green)}
+.dojo-help{color:#a5bfd8;font-size:12px;line-height:1.85}
+.dojo-help b{color:var(--green)}
+#arenaKeys{display:flex;order:3;align-items:flex-end;justify-content:flex-end;gap:clamp(8px,1.42vw,28px);isolation:isolate}
+.cast-key{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;touch-action:none!important;font-weight:650;line-height:1.3;gap:7px;--dim:72px;--hue:var(--accent);--wait:0%}
+.cast-key .medal{display:grid;place-items:center;position:relative;width:var(--dim);height:var(--dim);border-radius:100%;border:2px solid var(--hue);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--hue) 46%,#203857),#17213b 75%);box-shadow:0 3px 8px #0004,inset 0 0 0 3px #0b162e;border-bottom-width:4px}
+.medal:before{content:"";position:absolute;inset:2px;border-radius:50%;background:conic-gradient(#09132dd9 var(--wait),transparent 0);z-index:1}
+.cast-key svg{color:#fff4d4;width:56%;height:56%;filter:drop-shadow(0 2px 2px #0c183b99)}
+.cast-key strong{font-size:14px;white-space:nowrap;font-weight:580}
+.cast-key.unavailable svg{opacity:.36}
+.cast-key.press .medal,.cast-key.wind .medal{transform:scale(.94);border-color:#fffecc;filter:brightness(1.37)}
+.cast-key.again .medal,.cast-key.targeting .medal{border-color:var(--green);box-shadow:0 0 0 3px #6af7cc45,0 0 12px #54ffd26b}
+.cast-key.again strong{color:var(--green)}
+.cast-key b{position:absolute;left:-4px;bottom:-2px;min-width:22px;background:#293f60;border-radius:6px;font-size:12px;border:1px solid #7b94ab;padding:2px 4px;line-height:1.14;z-index:2}
+.cast-key em{font-style:normal;font-size:19px;position:absolute;z-index:2;line-height:1;text-shadow:0 1px 3px #041332}
+.cast-0{--dim:84px;--hue:#7dd4fa}
+.cast-3{--dim:78px;--hue:#ffcd6a}
+.cast-4{--dim:57px;--hue:#97d8ba;margin-right:1vw}
+.cast-4 strong{font-size:13px;color:#cddeed}
+#dojoMask,#dojoConfig{position:absolute;inset:0;background:#0b1c3796;display:grid;place-items:center;z-index:4;text-align:center;backdrop-filter:blur(4px)}
+#dojoMask>div{display:grid;gap:15px;justify-items:center;max-width:540px;padding:20px}
+#dojoMask strong{color:var(--focus);font-size:26px;font-weight:800}
+#dojoMask p{color:white;font-weight:570;font-size:15px;line-height:1.62}
+#dojoAgain,#dojoApply{background:var(--focus);color:#10213a;padding:0 20px;border-radius:9px;font-weight:750;min-height:44px}
+#dojoConfig{z-index:6;display:block;overflow:auto;padding:max(4vh,env(safe-area-inset-top)) 13px max(4vh,env(safe-area-inset-bottom));text-align:left;background:#0c1c35be;overscroll-behavior:contain}
+#dojoConfig>div{position:relative;max-width:588px;margin:auto;padding:25px 27px;background:#192d4a;border:1px solid #497091;border-radius:19px;box-shadow:0 8px 36px #050e2266}
+#dojoConfig h2{margin-bottom:20px}
+#dojoConfig h3{margin:20px 0 14px;font-size:18px;color:#fff2c5}
+#dojoCloseCfg{position:absolute;right:16px;top:14px;font-size:26px}
+.dojo-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dojo-controls button,.dojo-controls label{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;min-height:45px;border-radius:9px;background:#233e5d;font-size:14px}
+.dojo-controls select{max-width:110px}
+.dojo-controls button:after{content:"关";display:inline-block;padding:1px 7px;color:#c9d4e6;background:#142742;border-radius:6px}
+.dojo-controls button[aria-pressed=true]:after{content:"开";color:var(--green);background:#114654}
+#dojoConfig p{margin:9px 0;color:#b1c8dd;line-height:1.68;font-size:14px}
+#dojoMoves>div{margin-top:10px;display:flex;align-items:center;gap:12px}
+#dojoMoves>div>span{width:46px;height:46px;flex:none;background:#263e60;color:var(--focus);border:1px solid #516888;border-radius:14px;display:grid;place-items:center}
+#dojoMoves svg{height:28px;width:28px}
+#dojoMoves p{margin:3px 0;font-size:14px}
+#dojoMoves em{font-size:13px;font-style:normal;margin-left:10px;color:#a2b8cf}
+#dojoBreakdown{white-space:pre-line;margin:17px 0;color:var(--green);font-size:14px;line-height:1.65}
+#dojoApply{width:100%;display:block;margin-top:15px}
+@media(max-width:1200px){
+ .dojo-help{display:none}
+ .arena-head{gap:11px}
+ #totals{gap:14px}
+ #totals b{font-size:16px}
+ #dojoPanel{gap:1.6vw}
+ #dojoMessage{font-size:13px}
+ .cast-key{--dim:64px}.cast-0{--dim:75px}.cast-3{--dim:71px}.cast-4{--dim:54px}
+}
+@media(max-width:940px){
+ .trainee img{width:38px;height:38px}
+ #dojo #dojoHero{font-size:16px}
+ #totals{gap:8px}
+ #totals span{display:grid;font-size:11px}
+ #totals b{padding:0;font-size:14px}
+ .arena-head{gap:8px;min-height:59px}
+ .dojo-task{font-size:14px;gap:10px}
+ #dojoCombo{margin-left:2px;font-size:13px}
+ #dojoMessage{font-size:12px}
+ #dojoPanel{gap:14px}#stick{width:94px}
+ #arenaKeys{gap:8px}
+ .cast-key{--dim:58px}.cast-0{--dim:65px}.cast-3{--dim:62px}.cast-4{--dim:50px;margin-right:2px}
+ .cast-key strong,.cast-4 strong{font-size:12px}
+ #dojoState{font-size:14px}
+}
+@media(max-width:749px) and (min-height:521px){
+ #dojo{--pad:max(11px,env(safe-area-inset-left));--end:max(11px,env(safe-area-inset-right))}
+ .arena-head{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px 8px;padding-top:max(9px,env(safe-area-inset-top))}
+ #dojoTitle{font-size:11px}
+ #dojo #dojoHero{font-size:15px;max-width:140px}
+ #leaveDojo{min-width:28px;grid-area:1/1}
+ .trainee{grid-area:1/2;gap:9px}
+ .vitals{grid-area:2/1/3/4;min-width:0;max-width:none;grid-template-columns:1fr 1fr;gap:6px}
+ #totals{grid-area:2/4;gap:6px}
+ #totals span{display:inline;line-height:1;font-size:11px}
+ #totals b{display:inline;padding-left:2px;font-size:12px}
+ .dojo-actions{grid-area:1/3/2/-1;gap:5px}
+ #dojoPause,#dojoMenu,#dojoReset{min-width:38px;min-height:38px;padding:0 8px;font-size:13px}
+ #dojoReset svg,.dojo-split{display:none}
+ .vitals .meter{height:15px}
+ .vitals span{font-size:10px;line-height:15px}
+ .dojo-task{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding-top:7px;padding-bottom:9px}
+ #dojoBadge{font-size:11px}
+ #dojoCombo{grid-column:1/-1;grid-row:2;line-height:1.45;font-size:13px}
+ #dojoNext{grid-area:1/3;min-height:31px}
+ #dojoPanel{display:grid;grid-template-rows:auto auto;grid-template-columns:1fr auto;align-items:center;gap:12px 4px;padding-top:12px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+ #dojoGuide{grid-area:1/1/2/3;gap:4px;min-height:62px}
+ #dojoMessage{font-size:13px}
+ #arenaKeys{position:relative;width:clamp(217px,60vw,290px);height:150px;display:block;grid-area:2/2}
+ #stick{width:clamp(91px,28vw,131px);grid-area:2/1;justify-self:center}
+ #arenaKeys .cast-key{position:absolute;gap:4px;--dim:clamp(49px,13.51vw,66px)}
+ #arenaKeys .cast-0{right:4px;bottom:4px;--dim:clamp(63px,17vw,78px)}
+ #arenaKeys .cast-1{bottom:0;left:28%}
+ #arenaKeys .cast-2{top:0;left:28%}
+ #arenaKeys .cast-3{top:0;right:18%;--dim:clamp(53px,14.4vw,65px)}
+ #arenaKeys .cast-4{left:0;bottom:39px;--dim:clamp(41px,11vw,53px)}
+ .cast-key b{display:none}
+ .cast-key strong{font-size:12px}
+ .cast-key em{font-size:16px}
+ #dojoAssist{font-size:10px;bottom:7px}
+ #dojoCaption{font-size:12px;top:9px}
+ #dojoWords .amount{font-size:17px}
+ #dojoWords .heavy{font-size:21px}
+ #dojoWords .state{font-size:10px;padding:3px 5px}
+ #dojoMask strong{font-size:22px}#dojoMask p{font-size:13px}
+}
+@media(max-width:540px){
+ .go-strip{padding:4px 12px 12px;gap:10px}
+ .go-strip .notice{font-size:11px;line-height:1.5}
+ #enterTraining{font-size:13px;padding:0 11px;min-height:39px;gap:4px}
+ #dojoConfig>div{padding:16px}
+ #dojoConfig h2{font-size:20px}
+ #dojoCloseCfg{height:33px;top:8px;right:9px}
+ .dojo-controls{gap:7px}
+ .dojo-controls button,.dojo-controls label{font-size:13px;padding:7px}
+ #dojoConfig p,#dojoMoves p{font-size:13px}
+ #dojoMoves>div>span{height:40px;width:40px}
+}
+@media(max-width:385px) and (min-height:521px){
+ #dojo{--pad:8px;--end:8px}
+ .trainee img{display:none}
+ #dojo #dojoHero{font-size:14px;max-width:105px}
+ #totals span:last-child{display:none}
+ #dojoMenu,#dojoReset,#dojoPause{padding:0 6px}
+ #dojoPanel{padding-top:6px;gap:6px 0}
+ #dojoGuide{min-height:58px}
+ #dojoTrait svg{height:22px;width:22px}
+ #arenaKeys{height:143px;width:clamp(212px,60vw,246px)}
+ #arenaKeys .cast-key{gap:2px}
+ #arenaKeys .cast-0{right:0;bottom:0}
+ #stick{width:clamp(82px,25vw,98px)}
+ .cast-key strong{font-size:11px}
+ #dojoMessage,#dojoCombo{font-size:12px}
+ #dojoTitle{line-height:1}
+ .dojo-task{padding-top:4px;padding-bottom:6px}
+}
+@media(max-height:705px) and (min-height:521px) and (max-width:749px){
+ #dojoPanel{padding-bottom:max(10px,env(safe-area-inset-bottom));padding-top:6px;gap:5px}
+ #dojoMessage{display:none}
+ #dojoGuide{min-height:24px}
+ .dojo-task{padding:3px 10px 6px}
+ .arena-head{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:6px;row-gap:5px}
+}
+@media(min-width:505px) and (max-height:520px){
+ #dojo{--pad:max(7px,env(safe-area-inset-left));--end:max(7px,env(safe-area-inset-right))}
+ .arena-head{min-height:40px;padding-top:max(3px,env(safe-area-inset-top));padding-bottom:3px;gap:7px}
+ #dojoTitle,.trainee img,.dojo-split,#dojoReset svg,#dojoMessage,#dojoTrait b,.dojo-help{display:none}
+ #dojo #dojoHero,#dojoGoal{font-size:13px}
+ #dojoMenu,#dojoReset,#leaveDojo,#dojoPause{font-size:12px;min-width:34px;min-height:34px;padding:0 7px;border-radius:8px}
+ #totals{gap:8px}
+ #totals span{display:inline;font-size:10px}
+ #totals b{font-size:12px;padding-left:2px}
+ .vitals{min-width:70px;max-width:156px;gap:3px}
+ .vitals .meter{height:12px}
+ .vitals span{font-size:10px;line-height:12px}
+ .dojo-task{min-height:30px;padding:1px var(--end) 1px var(--pad);gap:7px}
+ #dojoBadge{font-size:10px;padding:2px 5px}
+ #dojoNext{font-size:12px;min-height:28px}
+ #dojoCombo{font-size:11px;line-height:1.28;margin:0}
+ #dojoPanel{padding:4px var(--end) max(5px,env(safe-area-inset-bottom)) var(--pad);gap:10px}
+ #stick{width:70px}#stick b{font-size:11px}
+ #dojoGuide{min-width:72px}
+ #dojoState,#dojoCC{font-size:12px}
+ .dojo-status{gap:5px}
+ #dojoTrait svg{width:20px;height:20px}
+ .cast-key,.cast-3,.cast-4,.cast-0{--dim:49px;gap:2px}
+ .cast-4{--dim:43px}.cast-0{--dim:53px}
+ .cast-key b{display:none}
+ .cast-key strong,.cast-4 strong{font-size:11px}
+ .cast-key em{font-size:15px}
+ #arenaKeys{gap:10px}
+ #dojoAssist{bottom:4px;font-size:10px}
+ #dojoCaption{top:3px;font-size:11px;padding:3px 12px}
+ #dojoWords .amount{font-size:16px}
+ #dojoWords .state{font-size:10px}
+ #dojoMask strong{font-size:19px}
+ #dojoMask p{font-size:12px}
+ #dojoMask>div{gap:6px;padding:5px}
+ #dojoAgain{min-height:35px;font-size:13px}
+}
+@media(max-width:681px) and (max-height:520px){
+ #totals span:last-child,#dojoBadge{display:none}
+ #arenaKeys{gap:6px}
+ .dojo-actions{gap:4px}
+}
+@media(max-width:504px) and (max-height:520px){
+ #dojoPanel{display:grid;grid-template-columns:auto 1fr;gap:5px;padding:4px}
+ #arenaKeys{gap:4px;justify-content:space-around}
+ .cast-key,.cast-0,.cast-3,.cast-4{--dim:40px;gap:1px}
+ .cast-key strong,.cast-4 strong{font-size:10px}
+ .cast-key b,#dojoGuide,.dojo-split,.trainee img,#dojoTitle,#totals,#dojoReset svg,#dojoBadge{display:none}
+ #stick{width:59px}#stick b{font-size:10px}
+ .arena-head{padding:2px 4px;min-height:43px;gap:3px}
+ #dojo #dojoHero{font-size:12px;max-width:88px}
+ #dojoReset,#leaveDojo,#dojoPause,#dojoMenu{min-width:26px;min-height:32px;font-size:11px;padding:0 5px}
+ .dojo-actions{gap:2px}
+ .vitals{min-width:49px;gap:3px}.vitals .meter{height:11px}.vitals span{font-size:8px;line-height:11px}
+ .dojo-task{min-height:28px;gap:3px;padding:2px 5px}#dojoCombo{font-size:10px}
+ #dojoGoal,#dojoNext{font-size:11px;min-height:18px}
+}
+.dojo-sound{display:flex;position:absolute;right:var(--end);bottom:9px;gap:6px;z-index:2}
+.dojo-sound button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 10px;border-radius:10px;border:1px solid #7692ad78;min-height:37px;background:#10223ed9;font-size:12px;color:#c4d5e8;font-weight:650;box-shadow:0 3px 7px #1226422b}
+.dojo-sound svg{width:18px;height:18px}
+.dojo-sound button[aria-pressed=true]{color:var(--green);border-color:#76d6c3;background:#103b49e6}
+.dojo-sound button[aria-pressed=false] svg{opacity:.73}
+.dojo-sound button[aria-pressed=false]:after{content:"关";color:#a8bdd3}
+.dojo-sound button[aria-pressed=true]:after{content:"开"}
+@media(max-width:749px) and (min-height:521px){
+ #arenaKeys{height:clamp(165px,44vw,202px)}
+ #arenaKeys .cast-0{right:2px;bottom:0}
+ #arenaKeys .cast-3{right:8%}
+ #arenaKeys .cast-1,#arenaKeys .cast-2{left:29%}
+ #arenaKeys .cast-4{bottom:30%}
+ #dojoPanel{gap:7px 4px}
+ .dojo-sound{bottom:6px;gap:4px}
+ .dojo-sound button{padding:4px 7px;min-height:35px;gap:3px;font-size:11px}
+ .dojo-sound svg{width:14px;height:14px}
+}
+@media(max-height:520px){
+ .dojo-sound{bottom:4px;gap:5px}
+ .dojo-sound button{font-size:10px;min-height:29px;padding:2px 6px;gap:3px}
+ .dojo-sound svg{width:14px;height:14px}
+}
+@media(max-width:385px) and (min-height:521px){
+ #arenaKeys{height:153px}
+ #arenaKeys .cast-4{left:4px}
+}
+@media(min-height:521px){#leaveDojo{min-width:38px}}
+@media(max-width:385px) and (min-height:521px){
+ .arena-head{column-gap:4px}
+ #dojo #dojoHero{max-width:110px}
+}
+/* Screen-space health, independent of the model and of the pixel ratio. */
+#dojoWords .life-strip{display:block;position:absolute;left:0;top:0;--team:#ff5b72;border:1.5px solid #0c1629;border-radius:2px;height:8px;background:#273147;box-shadow:0 1px 1px #08172976}
+#dojoWords .life-strip i{display:block;width:100%;height:100%;transform-origin:left;background:var(--team)}
+#dojoWords .life-strip:before{content:"";position:absolute;top:-2px;left:-9px;width:7px;height:7px;background:var(--team);transform:rotate(45deg);border:1px solid #18213a}
+#dojoWords .life-strip:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#090e2761 calc(25% - 1px),#090e2761 25%)}
+#dojoWords .life-strip.friend{--team:#4af2be}
+#dojoWords .life-strip.friend:before{transform:none;clip-path:polygon(31% 0,69% 0,69% 31%,100% 31%,100% 69%,69% 69%,69% 100%,31% 100%,31% 69%,0 69%,0 31%,31% 31%);border:none;width:9px;height:9px;left:-12px}
+#dojoWords .life-strip.focus{box-shadow:0 0 0 1.4px #fff2ad,0 0 7px 1px #ffb737c7}
+#dojoWords .life-strip[hidden]{display:none}
+@media(max-width:720px),(max-height:490px){#dojoWords .life-strip{height:6px}#dojoWords .life-strip:before{width:5px;height:5px;left:-8px}#dojoWords .life-strip.friend:before{width:7px;height:7px;left:-9px}}
+#dojoRate{color:#96edd7;background:#0a1c32;font-size:13px;font-weight:580;font-variant-numeric:tabular-nums;padding:9px 12px;line-height:1.55;margin-top:10px;border-radius:8px}

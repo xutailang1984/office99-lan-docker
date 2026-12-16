@@ -1,0 +1,169 @@
+/** Build an isolated visual candidate with the matching single-threaded Web runtime.
+ * No write to release, accounts, .env, current LAN services or game rules.
+ */
+import {spawnSync} from 'node:child_process';
+import {readFile, writeFile, copyFile, mkdir, stat, access, cp, readdir} from 'node:fs/promises';
+import path from 'node:path';
+import {strict as assert} from 'node:assert';
+import {createHash} from 'node:crypto';
+import {HEROES,ITEMS,VERSION,RULES} from '../../server/moba/catalog.mjs';
+import {MAP} from '../../server/moba/map.mjs';
+import {buildTiers} from './tiers.mjs';
+import {emblemStyles} from './emblems.mjs';
+const root=path.resolve(import.meta.dirname,'../..');
+const watch=process.env.WATCH_ROOT && path.resolve(process.env.WATCH_ROOT);
+if(watch)assert(/^watch-[a-z0-9-]+$/.test(path.relative(path.join(root,'.runtime'),watch)));
+const web=watch?path.join(watch,'web'):path.join(root,'.runtime/nightshift-web');
+const base=path.join(root,'release/web');
+const project=path.join(root,'client');
+const godot=process.env.GODOT || (process.platform==='darwin'?'/Applications/Godot.app/Contents/MacOS/Godot':'godot');
+function run(command,args,strict=false){
+  const r=spawnSync(command,args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
+  if(r.error) throw r.error;
+  const log=r.stdout+'\n'+r.stderr;
+  if(r.status!==0 || (strict && /(^|\s)(SCRIPT |SHADER )?ERROR:/m.test(log)))throw new Error(log);
+  return log.trim();
+}
+const digest=async file=>createHash('sha256').update(await readFile(file)).digest('hex');
+const engineVersion=run(godot,['--version']);
+assert.match(engineVersion,/^4\.7\.2\./,'The bundled Web engine requires Godot 4.7.2');
+assert.deepEqual(JSON.parse(await readFile(path.join(project,'moba/data.json'))),{version:VERSION,rules:RULES,map:MAP,heroes:HEROES,items:ITEMS},'Run node tools/moba/sync-data.mjs before packaging');
+const read=name=>readFile(path.join(web,name),'utf8');
+const write=(name,data)=>writeFile(path.join(web,name),data);
+await mkdir(web,{recursive:true});
+try{
+  await access(path.join(web,'index.html'));
+  assert.equal((await read('.owner')).trim(),'office99-nightshift');
+}catch(e){if(e.code!=='ENOENT'||!e.path.endsWith('/index.html'))throw e;}
+await write('.owner','office99-nightshift\n');
+console.log('1/4',engineVersion,'Importing meshes and scripts');
+if(!watch)run(godot,['--headless','--path',project,'--import'],true);
+console.log('2/4 Exporting Web pack');
+const work=process.env.OFFICE99_TIER_EVIDENCE;
+const options={watch};
+if(work){
+  assert(path.isAbsolute(work)&&work.startsWith(path.join(root,'.runtime')+path.sep));
+  options.logDir=path.join(work,'logs');
+  await mkdir(options.logDir,{recursive:true});
+  if(process.env.OFFICE99_TIER_STUDY==='1'){
+    const {studyTier}=await import('./capture-tier.mjs');
+    options.study=ctx=>studyTier({...ctx,work});
+  }
+}
+const {catalog,tiers}=await buildTiers(web,options);
+const gamePacks={pve:catalog.studio.pve,moba:catalog.studio.moba};
+const clientInfo=Object.fromEntries(Object.entries(tiers).map(([k,v])=>[k,{
+  head:v.head,overview:v.overview,scale:v.scale,label:v.label,msaa:v.msaa,
+  packs:Object.fromEntries(Object.entries(catalog[k]).map(([mode,{file,bytes}])=>[mode,{file,bytes}]))
+}]));
+const settings='<script>window.office99Tiers='+JSON.stringify(clientInfo)+'</script><script src="/quality.js"></script>';
+console.log('3/4 Copying verified runtime and finalizing both game modes');
+for(const file of ['index.wasm','index.js','index.png','index.audio.position.worklet.js','index.audio.worklet.js']){
+  await copyFile(path.join(base,file),path.join(web,file));
+  assert.equal(await digest(path.join(base,file)),await digest(path.join(web,file)));
+}
+const original=await readFile(path.join(base,'play.html'),'utf8');
+const config=JSON.parse(original.match(/^const config=(\{[^\n]+\});/m)[1]);
+config.fileSizes['index.pck']=(await stat(path.join(web,'index.pck'))).size;
+await write('index.html','const GODOT_CONFIG = '+JSON.stringify(config)+';\n');
+console.log(run(process.execPath,['tools/finalize_web.mjs',web]));
+console.log('4/4 Adding showroom, portraits and local quality selector');
+for(const file of ['play.html','moba-play.html']){
+  const data=await read(file);
+  const marker='const engine=new Engine(config);';
+  assert(data.includes(marker));
+  const mode=file.startsWith('moba')?'moba':'pve';
+  const select='window.office99Graphics.configure("'+mode+'",config);\n';
+  await write(file,data.replace('</head>',settings+'</head>').replace('<script src="index.js">','<script src="/touch.js"></script><script src="index.js">').replace(marker,select+marker));
+  const text=await read(file);
+  assert(text.includes('/touch.js')&&text.includes('/quality.js')&&text.includes('--moba')===file.startsWith('moba'));
+}
+const platform=await read('platform/app.mjs');
+assert(platform.includes('pointerGuard?.request(capture);')&&platform.includes('capture:nativeUI.resumeCapture'));
+await write('platform/app.mjs',platform.replace("pointerGuard?.request(capture);","pointerGuard?.request(capture&&!frame.contentWindow?.office99Touch);")
+  .replace('capture:nativeUI.resumeCapture','capture:nativeUI.resumeCapture&&!child.office99Touch'));
+const lobby=await read('index.html');
+const menu=`<a class="studio-link" href="/studio.html">角色展示厅</a><label class="night-chooser">画质<select id="night-profile" aria-label="画质，进入场景时加载所选模型"></select></label>`;
+const script=`<script>window.office99Graphics.bind(document.getElementById('night-profile'),'pve')</script>`;
+assert(lobby.includes('<div class="top-right">'));
+await write('index.html',lobby.replace('<div class="top-right">','<div class="top-right">'+menu)
+  .replace('账号与冒险保存在办公室服务器。','独立试玩存档 · 首次试玩请创建账号。')
+  .replace('同事围在协作灯旁，身后是文件柜防线和自动订书塔','英雄小队在协作灯前集合')
+  .replace('</head>','<link href="/nightshift.css" rel="stylesheet">'+settings+'</head>')
+  .replace('</body>',script+'</body>'));
+const assets=path.join(import.meta.dirname,'web');
+await cp(assets,web,{recursive:true,filter:p=>!p.endsWith('.gitattributes')});
+const glyphs=emblemStyles(HEROES);
+await write('studio.css',await read('studio.css')+'\n'+glyphs.studio);
+const studio=await read('studio.html');
+assert(studio.includes('$GODOT_CONFIG') && studio.includes('$HEROES') && studio.includes('$PROFILE_SETTINGS'));
+await write('studio.html',studio.replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
+const mobaLobby=await read('moba/index.html');
+const mobaMenu='<label class="setting">画质<select id="match-profile"></select></label><p class="quality-note" id="match-note"></p><p class="mobile-help">点地移动，点对手攻击。选技能后点落点，再点同一技能可取消。</p>';
+const mobaScript=`<script>
+const qualityPanel=window.office99Graphics;
+const matchQuality=()=>{
+  const game=document.getElementById('game-frame').contentWindow?.office99Graphics;
+  document.getElementById('match-note').textContent=(game?.describe()||qualityPanel.describe())+'。'+(qualityPanel.preference()==='auto'?'光影自动调整，模型进场时载入。':'已记住选择。');
+};
+qualityPanel.bind(document.getElementById('moba-profile'),'moba');
+qualityPanel.bind(document.getElementById('match-profile'),'moba',matchQuality);
+new MutationObserver(matchQuality).observe(document.getElementById('menu'),{attributes:true,attributeFilter:['open']});
+</script>`;
+assert(mobaLobby.includes('<span id="connection">')&&mobaLobby.includes('<p>对局仍在进行。</p>'));
+await write('moba/index.html',mobaLobby.replace('</head>','<link rel="stylesheet" href="/nightshift.css">'+settings+'</head>')
+  .replace('<span id="connection">','<label class="night-chooser">画质<select id="moba-profile" aria-label="对战画质"></select></label><span id="connection">')
+  .replace('<p>对局仍在进行。</p>','<p>对局仍在进行。</p>'+mobaMenu)
+  .replace('</body>',mobaScript+'</body>'));
+const mobaApp=await read('moba/app.mjs');
+assert(mobaApp.includes('function loadGame(){if(loadedURL)return;'));
+assert(mobaApp.includes("$('self-icon').innerHTML="));
+assert(mobaApp.includes("const box=$('skill-buttons');box.replaceChildren()"));
+const touchAiming=`
+let touchSelection='';
+addEventListener('pointerdown',event=>{
+  const button=event.target.closest?.('.skill');
+  touchSelection=event.pointerType==='touch'&&button?.id==='skill-'+aiming?aiming:'';
+},true);
+function armSkill(k){
+  push({type:'aim',key:touchSelection===k?'':k});
+  touchSelection='';focusGame();
+}
+`;
+assert.equal(mobaApp.split("push({type:'aim',key:k});focusGame();").length,3);
+await write('moba/app.mjs',touchAiming+mobaApp
+  .replaceAll("push({type:'aim',key:k});focusGame();","armSkill(k);")
+  .replace('function loadGame(){if(loadedURL)return;', "function loadGame(){if(loadedURL)return;if(matchMedia('(pointer:coarse)').matches&&!chatCollapsed)$('chat-toggle').click();")
+  .replace("aim:key=>{aiming=String(key);","aim:key=>{aiming=String(key);document.getElementById('hud').classList.toggle('placing',!!aiming);")
+  .replace("$('self-icon').innerHTML=","$('self-icon').dataset.hero=m.heroId;$('self-icon').innerHTML=")
+  .replace("const box=$('skill-buttons');box.replaceChildren()","const box=$('skill-buttons');box.dataset.presenting=m.heroId;box.replaceChildren()"));
+let css=await readFile(path.join(import.meta.dirname,'nightshift.css'),'utf8');
+for(const [id,h] of Object.entries(HEROES)){
+  await access(path.join(web,'portraits',id+'.webp'));
+  css+='[data-hero="'+id+'"]{--coat:'+h.color+';--portrait:url("/portraits/'+id+'.webp")}\n';
+}
+await write('nightshift.css',css+'\n'+glyphs.match);
+assert((await read('index.html')).includes('office99Graphics.bind'));
+const files={};
+if(watch){
+  const {finish}=await import('../watch/finish.mjs');
+  await finish(web,watch);
+  const {linkCampus}=await import('../watch/lobby.mjs');
+  await linkCampus(web);
+  files['campus.html']=await digest(path.join(web,'campus.html'));
+  for(const name of await readdir(path.join(web,'watch'),{recursive:true})){
+    const key='watch/'+name;
+    if((await stat(path.join(web,key))).isFile())files[key]=await digest(path.join(web,key));
+  }
+}
+for(const file of ['index.wasm','index.js','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','studio.js','measure.js','studio.css','studio.html','cover.webp',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
+  files[file]=await digest(path.join(web,file));
+}
+const bytes={...config.fileSizes};
+for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){
+  files[pack.file]=pack.sha256;
+  bytes[pack.file]=pack.bytes;
+}
+const proof={engineVersion,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto','studio','balanced','light','classic']};
+await write('candidate.json',JSON.stringify(proof,null,2)+'\n');
+console.log('NIGHTSHIFT_BUILT',proof.engineVersion,proof.sha256,proof.bytes);

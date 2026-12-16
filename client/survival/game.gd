@@ -1,4 +1,6 @@
 extends Node3D
+const Night=preload("res://nightshift/look.gd")
+const Style=preload("res://nightshift/scenery.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
 
 const ExplorationView = preload("res://survival/exploration_view.gd")
@@ -8,7 +10,7 @@ const SocialView = preload("res://survival/social_view.gd")
 var social_ui := SocialUI.new()
 var social_view
 var query_only_physics := false
-const CLIENT_BUILD := "0.18.0"
+const CLIENT_BUILD := "0.19.0"
 const SaleUI := preload("res://survival/sale_ui.gd")
 var sale_ui := SaleUI.new()
 const InventoryUI = preload("res://survival/inventory_ui.gd")
@@ -93,13 +95,22 @@ var secondary_held := false
 var interaction_held := false
 var rescue_retry_at := 0.0
 var jump_held := false
+var watch_jump_edge := false
 var drag_look := false
 var free_mouse := false
+var touch_bridge: JavaScriptObject
+var touch_axis := Vector2.ZERO
+const TOUCH_KEYS := {"one":KEY_1,"two":KEY_2,"three":KEY_3,"four":KEY_4,"use":KEY_E,"other":KEY_F,"reload":KEY_R,"menu":KEY_ESCAPE,"jump":KEY_SPACE,"bag":KEY_TAB}
+const TOUCH_SLOTS := ["weapon","rod","melee","quick"]
 var sensitivity := 0.0024
 var base_fov := 80.0
 var invert_y := false
 var shake_enabled := true
 var volume := 0.45
+var watch_music := .55
+var watch_audio := false
+var watch_was_live := false
+var watch_bag := preload("res://watch/receipt.gd").new()
 var overlay := "lobby"
 var station_context: Dictionary = {}
 var storage_category := 0
@@ -130,6 +141,9 @@ var last_hit_killed := false
 var gear_feedback_text := ""
 var gear_feedback_until := 0
 var last_grounded := true
+var watch_wet := false
+var watch_destination := Vector3.ZERO
+var watch_arrival_tick := -1
 var footstep_time := 0.0
 var eye_height := 1.65
 var look_motion := Vector2.ZERO
@@ -184,6 +198,13 @@ var ui_audit_enabled := false
 func _ready() -> void:
 	QueryPhysics.configure(OS.has_feature("web") or query_only_physics)
 	if OS.has_feature("web"):
+		watch_audio=Night.watch and bool(JavaScriptBridge.eval("!!window.office99Mix",true))
+		if watch_audio:
+			var setting=JavaScriptBridge.eval("(()=>{try{return localStorage.getItem('office99.watch.music')}catch{return null}})()",true)
+			if setting!=null and str(setting).is_valid_float():watch_music=clampf(float(setting),0.,1.)
+		if bool(JavaScriptBridge.eval("!!window.office99Touch",true)):
+			touch_bridge = JavaScriptBridge.get_interface("office99Touch")
+			free_mouse = true
 		ui_audit_enabled = bool(JavaScriptBridge.eval("new URLSearchParams(window.parent.location.search).get('ui_audit')==='1'"))
 	var loaded = JSON.parse_string(FileAccess.get_file_as_string("res://survival/balance.json"))
 	if not loaded is Dictionary:
@@ -607,6 +628,9 @@ func _command(command: String, target_id := "", payload := {}) -> void:
 	if not target_id.is_empty():
 		message.targetId = target_id
 	pending[request_seq] = command
+	if Night.watch and command in ["Search","SearchArchive","Pickup"]:
+		var bag:=str(player.get("backpackId",""))
+		watch_bag.start(elapsed,request_seq,bag,_items_in(bag))
 	_send(message)
 
 func _sell_command(payload: Dictionary, expected_revision: int) -> int:
@@ -721,6 +745,9 @@ func _receive(message: Dictionary) -> void:
 			_clear_projectile_views()
 			sale_ui.reconnected()
 			network_state.reset()
+			if Night.watch:
+				watch_arrival_tick=-1
+				watch_bag=preload("res://watch/receipt.gd").new()
 			self_id = str(message.get("selfId", ""))
 			token = str(message.get("token", token))
 			spectator = bool(message.get("spectator", false))
@@ -770,10 +797,15 @@ func _receive(message: Dictionary) -> void:
 				spectator = false
 				request_seq = maxi(request_seq, int(player.get("requestHighWater", 0)))
 				input_seq = maxi(input_seq, int(player.get("inputAck", 0)))
-				var mission_teleport := mission.active() and local_pos.distance_to(_v(player)) > 8
+				var waiting:=watch_arrival_tick>=0
+				if waiting and preload("res://watch/attention.gd").arrived(watch_arrival_tick,int(state.get("serverTick",-1)),watch_destination,_v(player)):
+					watch_arrival_tick=-1
+				var mission_teleport := mission.active() and not waiting and local_pos.distance_to(_v(player)) > 8
 				if previous_empty or mission_teleport:
 					local_pos = _v(player)
-				if previous_empty or mission_teleport:
+					if Night.watch:
+						watch_wet=false
+						last_grounded=true
 					yaw = float(player.get("yaw", 0))
 					pitch = float(player.get("pitch", -0.06))
 				var hp := int(player.get("hp", 100))
@@ -781,6 +813,9 @@ func _receive(message: Dictionary) -> void:
 					health_flash.color.a = maxf(health_flash.color.a,0.28)
 					if shake_enabled: hurt_kick = maxf(hurt_kick,clampf(.4+(last_hp-hp)*.015,.4,1))
 				last_hp = hp
+				if Night.watch and watch_bag.ready(elapsed,str(player.get("backpackId",""))):
+					if watch_bag.confirm(elapsed,_items_in(str(player.backpackId))) and watch_audio:
+						_cue("collect",.91,0.,68,false,self_id)
 			if previous_phase != str(state.get("phase", "")) or previous_life != str(player.get("lifeState", "")):
 				selected_work = {}
 				_stop_actions()
@@ -805,6 +840,7 @@ func _receive(message: Dictionary) -> void:
 			pending.erase(int(message.get("requestId", 0)))
 			last_panel_signature=""
 			if not bool(message.get("ok", false)):
+				if Night.watch:watch_bag.cancel(int(message.get("requestId",0)))
 				if command_name not in ["Fire","Melee"] or str(message.get("code",""))!="BUSY":
 					_toast(str(message.get("message", "操作未完成")))
 			else:
@@ -874,9 +910,20 @@ func _event(event: Dictionary) -> void:
 		_toast("建筑修好了，已帮你移到旁边。", 3)
 	elif kind == "MissionTeleported" and mine:
 		local_pos = _v(payload.get("position", player))
+		if Night.watch:
+			# This event can beat the next snapshot. Do not drift back toward
+			# the old station and reacquire a stale heading in the meantime.
+			watch_destination=local_pos
+			watch_arrival_tick=int(event.get("serverTick",state.get("serverTick",-1)))
+			last_grounded=true
+			watch_wet=false
 		yaw = float(payload.get("yaw", yaw))
 		pitch = float(payload.get("pitch", pitch))
 		_stop_actions()
+	elif kind=="InventoryChanged" and Night.watch:
+		watch_bag.moved(elapsed,payload)
+	elif kind=="EnemyAttackWarning" and watch_audio:
+		preload("res://watch/attention.gd").signal_enemy(self,payload,str(payload.get("enemyId",event_id)))
 	elif kind == "EnemyAttackWarning":
 		var attack := str(payload.get("attackKind",""))
 		var cue := "broadcast" if attack == "rally" else ("motor_start" if attack in ["shredder_advance","printer_shift","coffee_line","coffee_ring"] else ("stamp" if attack=="stamp_press" else "paper_wave"))
@@ -915,10 +962,16 @@ func _event(event: Dictionary) -> void:
 			view.enemy_strike(strike_payload)
 			var attack := str(payload.get("attackKind","melee"))
 			var cue := "paper_wave" if attack in ["shredder_fan","printer_wave","paper_lob"] else "stamp" if attack in ["slam","stamp_press","stamp_marks"] else "impact_metal" if attack in ["overload_ring","power_burst","breach"] else "swing"
+			if watch_audio and attack=="paper_lob":
+				cue="paper_land"
+				# The rustle comes from the thrower. The impact belongs to the locked mark.
+				var points:Array=zone.get("points",[])
+				if not points.is_empty():at=_v(points[0])
 			if float(strike_payload.age)<.6: _cue_at(cue,at,32,.85 if str(payload.get("definitionId","")).begins_with("boss") else .6,66,enemy_id)
 		if str(payload.get("definitionId",""))=="ink_cuttle":
 			if at.distance_to(local_pos)<30: view.ink_spray(at,float(zone.get("yaw",0)))
 	elif kind=="ObjectiveCompleted":
+		if watch_audio:_cue("clear",.85)
 		_toast("目标完成 · 奖励在办公室 · C 选能力",4)
 	elif kind=="RewardsAvailable":
 		_toast("获得新能力 · 按 C 选择",4)
@@ -929,7 +982,13 @@ func _event(event: Dictionary) -> void:
 		var action_key := action.to_lower()
 		if actors.has(actor_id):
 			actors[actor_id].get_node("Rig").play_action(action,payload)
-		if action_key=="interact" and str(payload.get("workKind",""))=="SearchArchive":
+		var labor:=str(payload.get("workKind",""))
+		if watch_audio and action_key=="interact" and labor not in ["SearchArchive","Search"]:
+			var sound_key:="aid" if labor in ["Bandage","Revive","SelfRevive"] else "repair" if labor in ["Repair","Upgrade","RepairTurret","Build","RecoveryWork","InstallTurret","UpgradeTurret"] else ""
+			if not sound_key.is_empty():
+				if mine: _cue(sound_key,.72,0.,60,false,self_id)
+				elif actors.has(actor_id):_cue_at(sound_key,actors[actor_id].position,12.,.41,39,actor_id)
+		if action_key=="interact" and (labor=="SearchArchive" or (watch_audio and labor=="Search")):
 			if mine:
 				_cue("archive_rummage",0.9,0.0,70,false,self_id)
 			elif actors.has(actor_id):
@@ -955,6 +1014,7 @@ func _event(event: Dictionary) -> void:
 				_cue_at(action_key,actors[actor_id].position,20.0,0.45,42,actor_id)
 	elif kind=="ArchiveOpened":
 		var at := _v(payload.get("position",{}))
+		if Night.watch:view.Studs.emit(view,at+Vector3.UP*1.1,Color("ffe092"),10,.59,view.Studs.PAPER)
 		_cue_at("archive_open",at,20.0,0.9,58,str(payload.get("targetId",event_id)))
 		if mine:
 			_toast("档案柜已打开 · 物资在前方",3)
@@ -1041,7 +1101,7 @@ func _event(event: Dictionary) -> void:
 		var weak := bool(payload.get("weak",false))
 		if mine:
 			last_hit_killed = killed
-		view.confirm_hit(at,int(payload.get("damage",0)),killed,mine,weak,bool(payload.get("shielded",false)))
+		view.confirm_hit(at,int(payload.get("damage",0)),killed,mine,weak,bool(payload.get("shielded",false)),target_id)
 		var target_node = enemies.get(target_id,actors.get(target_id))
 		if target_node != null:
 			target_node.get_node("Rig").play_action("hit",payload)
@@ -1101,7 +1161,8 @@ func _event(event: Dictionary) -> void:
 		if payload.has("message"):
 			_toast(str(payload.message),5)
 		if kind=="PhaseChanged":
-			_cue("phase",0.6)
+			var next:=str(payload.get("phase",state.get("phase","")))
+			_cue("alarm" if watch_audio and next in ["RETURN","NIGHT"] else "phase",0.76 if watch_audio else .60)
 	elif kind=="LifeChanged":
 		var id := str(event.get("entityId",""))
 		if actors.has(id):
@@ -1178,6 +1239,27 @@ func _label3d(parent: Node3D, value: String, at: Vector3, color := CREAM) -> Lab
 	label.position = at
 	return label
 
+func _watch_changes(values:Array) -> void:
+	for record in values:
+		var id:String = "core" if str(record.get("definitionId",""))=="core" else str(record.get("socketId",record.get("id","")))
+		if not world.building_nodes.has(id):continue
+		var building:Node3D = world.building_nodes[id]
+		var old:Dictionary = building.get_meta("surface_data",{})
+		if old.is_empty() or not record.has("hp"):continue
+		if watch_was_live and bool(record.get("gateOpen",false))!=bool(old.get("gateOpen",false)):
+			if watch_audio:_cue_at("gate",building.position,20.,.89,55,id)
+			preload("res://watch/attention.gd").panel(self,building,bool(record.get("gateOpen",false)))
+		var amount:=float(record.hp)-float(old.hp)
+		if is_zero_approx(amount) or local_pos.distance_squared_to(building.position)>32.*32.:continue
+		var at:=building.global_position
+		if float(record.hp)<=0. and old.hp>0:
+			view.destruction(at,str(record.get("definitionId","wall")),int(state.get("serverTick",1)))
+		elif amount>0. and (old.hp<=0. or amount>=5.):
+			var spot:=at+Vector3.UP*1.35+(camera.global_position-at).normalized()*(1.65 if id=="core" else .35)
+			view.Studs.emit(view,spot,Color("a7fcd8"),9,.46,view.Studs.MEND)
+		elif amount<0. and old.hp>float(old.maxHp)*.5 and float(record.hp)<=float(old.maxHp)*.5:
+			view.Studs.emit(view,at+Vector3.UP*1.6,Color("70aeb8"),10,.66,view.Studs.PAPER,Vector3.UP,true)
+
 func _sync_world(changed: Array) -> void:
 	world.show_training_area(state.get("world",{}).get("terminals",[]))
 	if "waterY" in changed or "phase" in changed:
@@ -1185,6 +1267,8 @@ func _sync_world(changed: Array) -> void:
 	if "clock" in changed and state.get("clock") is Dictionary:
 		world.set_clock(float(state.clock.get("progress",0.5)))
 	if "buildings" in changed:
+		if Night.watch and watch_was_live and not state.get("buildings",[]).is_empty() and joined:
+			_watch_changes(state.buildings)
 		world.sync_buildings(state.get("buildings", []))
 	if "turrets" in changed:
 		_sync_turrets()
@@ -1245,12 +1329,17 @@ func _sync_actors() -> void:
 			rig.name = "Rig"
 			node.add_child(rig)
 			rig.setup("fisherman",maxi(0,int(data.get("slotId",1))-1))
+			if Night.active:Style.foot_shadow(node,"fisherman")
 			_label3d(node, "", Vector3(0, 2.3, 0), MINT)
 			actors[id] = node
 		var actor: Node3D = actors[id]
 		actor.set_meta("data", data)
 		actor.set_meta("target", _v(data))
 		var visual_data: Dictionary = data.duplicate()
+		if Night.watch:
+			visual_data["grounded"]=preload("res://watch/attention.gd").foot_contact(data,world) or bool(data.get("swimming",false))
+		if Night.active:
+			actor.get_node("FloorContact").visible=bool(visual_data.get("grounded",true)) and not bool(data.get("swimming",false)) and str(data.get("lifeState",""))!="DEAD_WAIT"
 		visual_data["serverTime"] = state.get("time",0)
 		var held_definition = data.get("heldDefinitionId", "")
 		actor.get_node("Rig").apply_state(visual_data, "" if held_definition == null else str(held_definition))
@@ -1275,6 +1364,7 @@ func _sync_enemies() -> void:
 			# Only warmed, distant normal enemies use their existing silhouette
 			# first. Nearby threats, bosses and initial loading stay immediate.
 			rig.setup(kind, 0, visual_warmup_done and local_pos.distance_squared_to(node.position) > 576.0)
+			if Night.active:Style.foot_shadow(node,kind)
 			var warning := CombatZone.new()
 			warning.name = "Warning"
 			node.add_child(warning)
@@ -1545,6 +1635,8 @@ func _cleanup(nodes: Dictionary, ids: Array) -> void:
 			nodes.erase(id)
 
 func _reset_world_views() -> void:
+	watch_arrival_tick=-1
+	if Night.watch:watch_bag=preload("res://watch/receipt.gd").new()
 	if is_instance_valid(social_view): social_view.sync({})
 	if is_instance_valid(exploration_view): exploration_view.clear()
 	_clear_projectile_views()
@@ -1605,10 +1697,12 @@ func _resume(allow_capture := true) -> void:
 		platform_transport.capture()
 
 func _stop_actions() -> void:
+	touch_axis = Vector2.ZERO
 	primary_held = false
 	secondary_held = false
 	interaction_held = false
 	jump_held = false
+	watch_jump_edge = false
 	drag_look = false
 	move_direction = Vector2.ZERO
 	rod_charge_started = -1.0
@@ -2510,9 +2604,30 @@ func _turret_work_button(label: String, command: String, turret: Dictionary, cos
 	_action_state(button,reason,"选定后朝向炮台，按住 E")
 
 func _settings_panel() -> void:
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.office99Graphics",true)):
+		var display=JavaScriptBridge.get_interface("office99Graphics")
+		if display!=null:
+			var box:=HBoxContainer.new()
+			panel_content.add_child(box)
+			var name_label:=_text(box,"画质",16)
+			name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			var option:=OptionButton.new()
+			var keys:=["auto","studio","balanced","light","classic"]
+			for key in keys:option.add_item(str(display.forMenu(key)))
+			option.select(maxi(0,keys.find(str(display.preference()))))
+			option.custom_minimum_size=Vector2(165,36)
+			box.add_child(option)
+			var explanation:=_text(panel_content,str(display.describe())+" · 模型下次进场更换",13,MINT)
+			explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			option.item_selected.connect(func(index:int):
+				display.choose(keys[index])
+				explanation.text=str(display.describe())+" · 模型下次进场更换")
 	_slider("视野",70,100,base_fov,func(value: float): base_fov=value,"degrees","越大看得越宽")
-	_slider("鼠标灵敏度",0.0008,0.005,sensitivity,func(value: float): sensitivity=value,"sensitivity","越大转身越快")
-	_slider("音量",0,1,volume,func(value: float): volume=value,"percent","调整游戏音效")
+	_slider("滑动灵敏度" if touch_bridge!=null else "鼠标灵敏度",0.0008,0.005,sensitivity,func(value: float): sensitivity=value,"sensitivity","越大转身越快")
+	_slider("音效" if watch_audio else "音量",0,1,volume,func(value: float): volume=value,"percent","调整游戏音效")
+	if watch_audio:
+		_slider("音乐",0,1,watch_music,func(value: float): watch_music=value,"percent","调整探索、返程和守夜配乐")
 	panel_content.add_child(HSeparator.new())
 	_toggle_setting("反转上下视角",invert_y,func(value: bool): invert_y=value)
 	_toggle_setting("受伤时画面震动",shake_enabled,func(value: bool): shake_enabled=value)
@@ -3319,7 +3434,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E:
 				interaction_held = true
 				_interact()
-			KEY_SPACE: jump_held = true
+			KEY_SPACE:
+				jump_held = true
+				watch_jump_edge = Night.watch
 	elif event is InputEventKey and not event.pressed:
 		var key: Key = event.physical_keycode if event.physical_keycode != 0 else event.keycode
 		if key == KEY_E:
@@ -3330,10 +3447,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			jump_held = false
 	elif event is InputEventMouseMotion and joined and overlay.is_empty() and accepting_controls:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or drag_look:
-			look_motion += event.relative
-			var aim_sensitivity := sensitivity * AimProfile.sensitivity_scale(base_fov,camera.fov)
-			yaw -= event.relative.x * aim_sensitivity
-			pitch = clampf(pitch - event.relative.y * aim_sensitivity * (-1 if invert_y else 1), -1.48, 1.48)
+			_turn_view(event.relative)
 	elif event is InputEventMouseButton and joined and overlay.is_empty() and accepting_controls:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_primary(event.pressed)
@@ -3344,6 +3458,46 @@ func _unhandled_input(event: InputEvent) -> void:
 				rod_charge_started=-1.0
 				primary_held=false
 				if player.get("fishing")!=null: _command("CancelFish")
+
+func _turn_view(movement: Vector2) -> void:
+	look_motion += movement
+	var aim_sensitivity := sensitivity * AimProfile.sensitivity_scale(base_fov,camera.fov)
+	yaw -= movement.x * aim_sensitivity
+	pitch = clampf(pitch - movement.y * aim_sensitivity * (-1 if invert_y else 1), -1.48, 1.48)
+
+func _read_touch(enabled: bool) -> void:
+	var slot := TOUCH_SLOTS.find(str(player.get("heldSlot","")))
+	var hint := ""
+	if enabled:
+		hint = str(action_label.text)
+		if hint.is_empty() and not target.is_empty():
+			hint = str(context_label.text)
+		if hint.is_empty() and slot==0 and not _equipped("weapon").is_empty():
+			hint = "%s  ·  %d" % [_name(current_weapon),int(_equipped("weapon").get("magazineAmmo",0))]
+		hint = hint.replace("E ","交互 ").replace("F ","维护 ").replace("左键","行动").replace("右键","瞄准").replace("R ","装填 ")
+	var raw := str(touch_bridge.poll(enabled,slot,hint))
+	if not enabled:
+		touch_axis = Vector2.ZERO
+		return
+	if raw.is_empty(): return
+	var packet = JSON.parse_string(raw)
+	if not packet is Array or packet.size()!=5: return
+	touch_axis = Vector2(packet[0],packet[1]).limit_length()
+	_turn_view(Vector2(packet[2],packet[3]))
+	for action in packet[4]:
+		if not overlay.is_empty(): break
+		var name_key := str(action[0])
+		var pressed := bool(action[1])
+		if name_key in ["act","focus"]:
+			var button := InputEventMouseButton.new()
+			button.pressed = pressed
+			button.button_index = MOUSE_BUTTON_LEFT if name_key=="act" else MOUSE_BUTTON_RIGHT
+			_unhandled_input(button)
+		elif TOUCH_KEYS.has(name_key):
+			var key := InputEventKey.new()
+			key.physical_keycode = TOUCH_KEYS[name_key]
+			key.pressed = pressed
+			_unhandled_input(key)
 
 func _key(key: Key) -> bool:
 	return Input.is_physical_key_pressed(key) or Input.is_key_pressed(key)
@@ -3376,11 +3530,16 @@ func _process(delta: float) -> void:
 	var mobile := active or (joined and overlay.is_empty() and str(player.get("lifeState", "")) == "DOWNED" and str(state.get("phase", "")) != "COMPLETE")
 	if platform_transport != null:
 		mobile = mobile and platform_game_entered and elapsed >= platform_input_after and not platform_controls_blocked
+	if touch_bridge!=null:
+		_read_touch(mobile)
+		if not overlay.is_empty():
+			active = false
+			mobile = false
 	move_direction = Vector2.ZERO
 	if mobile:
 		yaw += (float(_key(KEY_LEFT)) - float(_key(KEY_RIGHT))) * delta * 1.8
 		pitch = clampf(pitch + (float(_key(KEY_UP)) - float(_key(KEY_DOWN))) * delta, -1.48, 1.48)
-		move_direction = (Vector2(cos(yaw), -sin(yaw)) * (float(_key(KEY_D)) - float(_key(KEY_A))) + Vector2(-sin(yaw), -cos(yaw)) * (float(_key(KEY_W)) - float(_key(KEY_S)))).limit_length()
+		move_direction = (Vector2(cos(yaw), -sin(yaw)) * (float(_key(KEY_D)) - float(_key(KEY_A)) + touch_axis.x) + Vector2(-sin(yaw), -cos(yaw)) * (float(_key(KEY_W)) - float(_key(KEY_S)) - touch_axis.y)).limit_length()
 		if active and primary_held and (str(player.get("heldSlot", "")) == "melee" or _equipped(str(player.get("heldSlot", "weapon"))).is_empty()):
 			_melee()
 	var ads := _ads_requested(active)
@@ -3394,7 +3553,8 @@ func _process(delta: float) -> void:
 	if joined and input_timer >= 1.0 / 30.0:
 		input_timer = 0
 		input_seq += 1
-		_send({"type":"input", "seq":input_seq, "dx":move_direction.x, "dz":move_direction.y, "yaw":yaw, "pitch":pitch, "sprint":sprint, "crouch":active and _key(KEY_CTRL), "jump":active and jump_held, "fire":active and primary_held and str(player.get("heldSlot", "")) == "weapon" and not _equipped("weapon").is_empty() and str(_weapon_config().get("fire_mode","auto"))!="semi", "ads":ads, "reel":active and primary_held and str(player.get("heldSlot", "")) == "rod", "interact":mobile and interaction_held})
+		_send({"type":"input", "seq":input_seq, "dx":move_direction.x, "dz":move_direction.y, "yaw":yaw, "pitch":pitch, "sprint":sprint, "crouch":active and _key(KEY_CTRL), "jump":active and (jump_held or watch_jump_edge), "fire":active and primary_held and str(player.get("heldSlot", "")) == "weapon" and not _equipped("weapon").is_empty() and str(_weapon_config().get("fire_mode","auto"))!="semi", "ads":ads, "reel":active and primary_held and str(player.get("heldSlot", "")) == "rod", "interact":mobile and interaction_held})
+		watch_jump_edge = false
 	if joined and not player.is_empty():
 		var speed := float(config.player.crawl_speed) if str(player.get("lifeState", "")) == "DOWNED" else (6.5 if sprint else (2.5 if active and _key(KEY_CTRL) else 4.5))
 		if bool(player.get("swimming", false)) and str(player.get("lifeState", "")) == "ALIVE":
@@ -3414,19 +3574,29 @@ func _process(delta: float) -> void:
 		if move_direction.length() > 0 and player.get("velocity") is Dictionary:
 			var velocity := _v(player.velocity)
 			authoritative += Vector3(velocity.x, 0, velocity.z) * state_age
-		local_pos = local_pos.lerp(authoritative, 1.0 - exp(-delta * (8 if move_direction.length() > 0 else 14)))
+		if watch_arrival_tick<0:
+			local_pos = local_pos.lerp(authoritative, 1.0 - exp(-delta * (8 if move_direction.length() > 0 else 14)))
 		var target_eye := 0.52 if str(player.get("lifeState", "")) == "DOWNED" else (1.05 if bool(player.get("crouching", false)) else float(config.player.camera_height))
 		eye_height = lerpf(eye_height,target_eye,1.0-exp(-delta*9.0))
 		var eye := eye_height
+		var swimming:=bool(player.get("swimming",false))
 		var grounded := bool(player.get("grounded",true))
-		if grounded and not last_grounded and not bool(player.get("swimming",false)):
+		if Night.watch:grounded=preload("res://watch/attention.gd").foot_contact(player,world)
+		if grounded and not last_grounded and not swimming and not (Night.watch and watch_wet):
 			view.land(0.5)
 			_cue("land",0.6)
+			if Night.watch:footstep_time=0.
+		watch_wet=swimming
 		last_grounded=grounded
 		footstep_time+=delta
-		if active and move_direction.length()>0.1 and footstep_time>(0.29 if sprint else 0.43) and grounded:
+		if active and move_direction.length()>0.1 and footstep_time>(.59 if watch_audio and swimming else .29 if sprint else .43) and (grounded or (watch_audio and swimming)):
 			footstep_time=0
-			_cue("swim" if bool(player.get("swimming",false)) else "step",0.30 if sprint else 0.19)
+			var step:="swim" if swimming else "step"
+			if watch_audio and not swimming:
+				var xz:=Vector2(local_pos.x,local_pos.z)
+				var paved:=preload("res://watch/routes.gd").paved(xz,world.training_water_enabled)
+				step="step_jetty" if local_pos.y<2. and not paved else "step" if paved else "step_lawn"
+			_cue(step,0.30 if sprint else 0.19)
 		camera.position = local_pos + Vector3(0,eye,0)
 		camera.rotation = Vector3(pitch+sin(elapsed*27)*hurt_kick*.018,yaw,cos(elapsed*21)*hurt_kick*.012)
 		var target_fov := AimProfile.target_fov(base_fov,_weapon_config(),ads) + (5 if sprint and not ads else 0)
@@ -3532,13 +3702,27 @@ func _update_browser_state() -> void:
 	_publish_platform_ui()
 	if not OS.has_feature("web"):
 		return
+	if Night.watch:
+		watch_was_live=joined and not player.is_empty() and (platform_transport==null or platform_game_entered)
+		if watch_audio:
+			var music_phase:=str(state.get("phase","PREP"))
+			var following:="" if mission.active() or float(state.get("phaseRemaining",999.))>12. else str({"DAY":"return","RETURN":"night","NIGHT":"day"}.get(music_phase,""))
+			var danger:=.4 if music_phase=="NIGHT" else 0.
+			for foe in state.get("enemies",[]):
+				if float(foe.get("hp",0))<=0.:continue
+				var d:=Vector2(local_pos.x-float(foe.get("x",0)),local_pos.z-float(foe.get("z",0))).length_squared()
+				if d<64.:danger=maxf(danger,.75)
+				if d<324. and str(foe.get("tier",""))=="boss":danger=1.
+			var score:={"joined":watch_was_live,"phase":music_phase,"music":watch_music,"volume":volume,"danger":danger,"next":following,"overlay":not overlay.is_empty() or bool(state.get("paused",false))}
+			JavaScriptBridge.eval("window.office99Mix?.mix(%s)" % JSON.stringify(score))
 	var rectangle := name_input.get_global_rect()
 	var viewport_size := get_viewport().get_visible_rect().size
 	var layout := JSON.stringify({"visible":lobby.visible and not joined, "x":rectangle.position.x, "y":rectangle.position.y, "w":rectangle.size.x, "h":rectangle.size.y, "vw":viewport_size.x, "vh":viewport_size.y, "value":name_input.text})
 	if layout != last_layout:
 		JavaScriptBridge.eval("window.updateNameField(%s)" % layout)
 		last_layout = layout
-	var readable := {"fps":Engine.get_frames_per_second(), "queryOnlyPhysics":QueryPhysics.enabled, "staticMemoryBytes":OS.get_static_memory_usage(), "drawCalls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "networkKiBps":snappedf(network_kib_per_second,0.1), "snapshotIntervalMs":snappedf(snapshot_interval_ms,0.1), "snapshotApplyMs":snappedf(snapshot_apply_ms,0.1), "deltaFrames":network_delta_frames, "fullFrames":network_full_frames, "build":CLIENT_BUILD, "onlinePlayers":_online_count(), "inputSeq":input_seq, "inputAck":int(player.get("inputAck", 0)), "heldSlot":str(player.get("heldSlot", "")), "notice":toast_label.text if elapsed < toast_until else "", "mode":str(state.get("mode", "survival")), "joined":joined, "overlay":overlay, "phase":str(state.get("phase", "")), "day":int(state.get("dayIndex", 0)), "threat":int(state.get("threatStage", 0)), "players":state.get("players", []).size(), "hp":int(player.get("hp", 0)), "life":str(player.get("lifeState", "")), "weapon":current_weapon, "ammo":int(_equipped("weapon").get("magazineAmmo", 0)), "backpack":_items_in(str(player.get("backpackId", ""))).size(), "credits":int(state.get("bank", {}).get("credits", 0)), "materials":int(state.get("bank", {}).get("materials", 0)), "water":float(state.get("waterY", 0)), "fishState":str(player.get("fishing", {}).get("state", "")) if player.get("fishing") is Dictionary else "", "x":snappedf(local_pos.x, 0.01), "z":snappedf(local_pos.z, 0.01)}
+	var readable := {"fps":Engine.get_frames_per_second(), "look":Night.active, "lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief, "msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale, "queryOnlyPhysics":QueryPhysics.enabled, "staticMemoryBytes":OS.get_static_memory_usage(), "drawCalls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "networkKiBps":snappedf(network_kib_per_second,0.1), "snapshotIntervalMs":snappedf(snapshot_interval_ms,0.1), "snapshotApplyMs":snappedf(snapshot_apply_ms,0.1), "deltaFrames":network_delta_frames, "fullFrames":network_full_frames, "build":CLIENT_BUILD, "onlinePlayers":_online_count(), "inputSeq":input_seq, "inputAck":int(player.get("inputAck", 0)), "heldSlot":str(player.get("heldSlot", "")), "notice":toast_label.text if elapsed < toast_until else "", "mode":str(state.get("mode", "survival")), "joined":joined, "overlay":overlay, "phase":str(state.get("phase", "")), "day":int(state.get("dayIndex", 0)), "threat":int(state.get("threatStage", 0)), "players":state.get("players", []).size(), "hp":int(player.get("hp", 0)), "life":str(player.get("lifeState", "")), "weapon":current_weapon, "ammo":int(_equipped("weapon").get("magazineAmmo", 0)), "backpack":_items_in(str(player.get("backpackId", ""))).size(), "credits":int(state.get("bank", {}).get("credits", 0)), "materials":int(state.get("bank", {}).get("materials", 0)), "water":float(state.get("waterY", 0)), "fishState":str(player.get("fishing", {}).get("state", "")) if player.get("fishing") is Dictionary else "", "x":snappedf(local_pos.x, 0.01), "z":snappedf(local_pos.z, 0.01)}
+	readable.watch = Night.watch
 	readable.presence = _presence_metrics()
 	var life_peers: Array = []
 	for id in actors:
@@ -3558,11 +3742,17 @@ func _update_browser_state() -> void:
 	readable.perks = player.get("perks",[]).size()
 	readable.rewardChoices = InventoryUI.pending(self)
 	JavaScriptBridge.eval("document.body.dataset.gameState=%s;document.body.dataset.uiMode=%s" % [JSON.stringify(JSON.stringify(readable)), JSON.stringify(overlay)])
-	JavaScriptBridge.eval("document.body.dataset.controlsState=%s" % JSON.stringify(JSON.stringify({"entered":platform_game_entered,"ready":platform_transport == null or (platform_game_entered and elapsed >= platform_input_after),"mouseCaptured":Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,"controlsBlocked":platform_controls_blocked,"pointerLocked":bool(JavaScriptBridge.eval("!!document.pointerLockElement",true)),"yaw":yaw,"pitch":pitch})))
+	JavaScriptBridge.eval("document.body.dataset.controlsState=%s" % JSON.stringify(JSON.stringify({"entered":platform_game_entered,"ready":platform_transport == null or (platform_game_entered and elapsed >= platform_input_after),"mouseCaptured":Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,"controlsBlocked":platform_controls_blocked,"touch":touch_bridge!=null,"touchX":touch_axis.x,"touchY":touch_axis.y,"pointerLocked":bool(JavaScriptBridge.eval("!!document.pointerLockElement",true)),"yaw":yaw,"pitch":pitch})))
 	if ui_audit_enabled:
 		var buttons: Array = []
 		var tabs: Array = []
+		var sliders: Array = []
 		if panel.visible:
+			for node in panel.find_children("*","HSlider",true,false):
+				if not node.is_visible_in_tree() or node.is_queued_for_deletion():continue
+				var slider_bounds:=_audit_rect(node)
+				slider_bounds.title=node.tooltip_text.get_slice(" · ",0)
+				sliders.append(slider_bounds)
 			for node in panel.find_children("*","Button",true,false):
 				if not node.is_visible_in_tree() or node.is_queued_for_deletion(): continue
 				var bounds := _audit_rect(node)
@@ -3576,7 +3766,7 @@ func _update_browser_state() -> void:
 					tabs.append({"text":node.get_tab_title(index),"selected":node.current_tab==index,"x":tab_rect.position.x,"y":tab_rect.position.y,"w":tab_rect.size.x,"h":tab_rect.size.y})
 		var scroll_bounds := _audit_rect(panel_scroll)
 		scroll_bounds.value=panel_scroll.scroll_vertical
-		JavaScriptBridge.eval("document.body.dataset.uiAudit=%s" % JSON.stringify(JSON.stringify({"viewport":{"w":viewport_size.x,"h":viewport_size.y},"panel":_audit_rect(panel),"scroll":scroll_bounds,"buttons":buttons,"tabs":tabs})))
+		JavaScriptBridge.eval("document.body.dataset.uiAudit=%s" % JSON.stringify(JSON.stringify({"viewport":{"w":viewport_size.x,"h":viewport_size.y},"panel":_audit_rect(panel),"scroll":scroll_bounds,"buttons":buttons,"tabs":tabs,"sliders":sliders})))
 
 func _audit_rect(control: Control) -> Dictionary:
 	var bounds := control.get_global_rect()

@@ -1,4 +1,5 @@
 extends RefCounted
+const Night = preload("res://nightshift/look.gd")
 
 # Original voxel office tools. Existing weapon IDs and animated node paths stay stable.
 const Assets = preload("res://survival/office_assets.gd")
@@ -28,6 +29,9 @@ static func build_rod(model: Node3D, id: String) -> void:
 	if id=="rod_net":
 		build_net(model)
 		return
+	if Night.active:
+		_styled_rod(model,id,1.)
+		return
 	Assets.attach(model,id)
 	var tip := Marker3D.new()
 	tip.name="Muzzle"
@@ -37,6 +41,14 @@ static func build_rod(model: Node3D, id: String) -> void:
 	RodFlex.attach(model)
 
 static func build_net(model: Node3D) -> void:
+	if Night.active:
+		Night.stationery(model,"rod_net")
+		Night.stationery(_group(model,"NetMesh",Vector3(0,.51,0)),"rod_net","NetMesh")
+		var anchor:=Marker3D.new()
+		anchor.name="Muzzle"
+		anchor.position=Vector3(0,.78,0)
+		model.add_child(anchor)
+		return
 	if Library.reuse("tool:rod_net",model): return
 	var tint: Color = OfficeTheme.EQUIPMENT_COLORS.rod_net
 	box(model,Vector3(0,0.22,0),Vector3(0.075,0.44,0.075),INK)
@@ -68,7 +80,28 @@ static func animate_net(model: Node3D, fishing: Dictionary, clock: float, castin
 static func FishingWeight(fishing: Dictionary) -> float:
 	return .7 if str(fishing.get("state",""))=="REEL" and str(fishing.get("cue",""))=="net_pull" else .15
 
+static func _styled_rod(model:Node3D,id:String,scale_value:float) -> void:
+	# Preserve the original bend function and a private material per angler.
+	var pole:=Night.stationery(model,id)
+	pole.scale=Vector3.ONE*scale_value
+	var paint:=ShaderMaterial.new()
+	paint.shader=Night.Watch.SURFACE if Night.watch else Night.PAINT
+	paint.set_shader_parameter("rod_scale",scale_value)
+	pole.material_override=paint
+	var tip:Marker3D=model.get_node_or_null("Muzzle")
+	if not tip:
+		tip=Marker3D.new()
+		tip.name="Muzzle"
+		model.add_child(tip)
+	tip.position=Vector3(0,1.84288,-.143)*scale_value if id in ["rod_basic","rod_pro"] else Vector3(0,1.325,-.057)
+	model.set_meta("flex_materials",[paint])
+	model.set_meta("flex_tip",tip.position)
+	model.set_meta("flex_load",0.)
+
 static func build_legacy_rod(model: Node3D, id: String, scale_value: float) -> void:
+	if Night.active:
+		_styled_rod(model,id,scale_value)
+		return
 	var original: Node3D = OLD_ROD.instantiate()
 	model.add_child(original)
 	original.scale=Vector3.ONE*scale_value
@@ -143,6 +176,24 @@ static func clip(parent: Node3D, at: Vector3, scale_value := 1.0, color := METAL
 		box(parent, at + spec[0]*scale_value, spec[1]*scale_value, color)
 
 static func build(model: Node3D, id: String) -> void:
+	if Night.active and (is_quick(id) or id=="knife" or (id in AimProfile.GUNS and id!="carbine")):
+		Night.stationery(model,id)
+		if not id in AimProfile.GUNS:return
+		var holder:=_group(model,"Magazine",Vector3(0,-.14,-.33))
+		Night.stationery(holder,id,"Pages")
+		if id=="shotgun":
+			Night.stationery(_group(model,"Pump",Vector3(0,-.08,-.61)),id,"Pump")
+			for side in [-1,1]:
+				var title:="ClipBadge"+str(side)
+				Night.stationery(_group(model,title,Vector3(side*.166,.045,-.29)),id,title)
+		if id=="doublebarrel":
+			Night.stationery(_group(model,"BreakAction",Vector3(0,.01,-.2)),id,"BreakAction")
+		_open_sight(model,id)
+		_gun_hardware(model,id)
+		animate_tool(model,id,0,false,0)
+		Batch.merge_tree(model,["Bolt","Pump","Flash","BreakAction"])
+		_no_shadows(model)
+		return
 	if is_quick(id):
 		# Imported scenes already share meshes/materials. Repacking their ownership
 		# into a second PackedScene can orphan imported children on reinstancing.
@@ -183,16 +234,24 @@ static func build(model: Node3D, id: String) -> void:
 		return
 	var magazine := _group(model,"Magazine",Vector3(0,-0.14,-0.33))
 	if id == "carbine":
-		# A broad base, open mouth, rear hinge and raised pressing arm make a stapler.
-		box(model,Vector3(0,-0.06,-0.40),Vector3(0.25,0.07,0.97),INK)
-		box(model,Vector3(0,-0.015,-0.44),Vector3(0.18,0.028,0.84),METAL)
-		box(model,Vector3(0,0.055,0.04),Vector3(0.23,0.22,0.18),STAPLER)
-		box(model,Vector3(0,-0.075,0.11),Vector3(0.19,0.18,0.22),STAPLER)
 		var jaw := _group(model,"TopJaw",Vector3(0,0.11,0.10))
-		box(jaw,Vector3(0,0.045,-0.45),Vector3(0.265,0.105,0.91),STAPLER)
-		box(jaw,Vector3(0,-0.045,-0.93),Vector3(0.24,0.23,0.09),STAPLER)
-		box(jaw,Vector3(0,0.105,-0.25),Vector3(0.18,0.022,0.33),PAPER)
-		for side in [-1,1]: box(model,Vector3(side*0.132,0.058,0.04),Vector3(0.020,0.11,0.11),METAL)
+		if Night.watch:
+			Night.Watch.add(model,"Binder",Night.Watch.paint("hand"),false)
+			Night.Watch.add(jaw,"Lid",Night.Watch.paint("hand"),false)
+		elif Night.active:
+			Night.prime("campus")
+			Night.add(model,"shift__Binder")
+			Night.add(jaw,"shift__Lid")
+		else:
+			# A broad base, open mouth, rear hinge and raised pressing arm make a stapler.
+			box(model,Vector3(0,-0.06,-0.40),Vector3(0.25,0.07,0.97),INK)
+			box(model,Vector3(0,-0.015,-0.44),Vector3(0.18,0.028,0.84),METAL)
+			box(model,Vector3(0,0.055,0.04),Vector3(0.23,0.22,0.18),STAPLER)
+			box(model,Vector3(0,-0.075,0.11),Vector3(0.19,0.18,0.22),STAPLER)
+			box(jaw,Vector3(0,0.045,-0.45),Vector3(0.265,0.105,0.91),STAPLER)
+			box(jaw,Vector3(0,-0.045,-0.93),Vector3(0.24,0.23,0.09),STAPLER)
+			box(jaw,Vector3(0,0.105,-0.25),Vector3(0.18,0.022,0.33),PAPER)
+			for side in [-1,1]: box(model,Vector3(side*0.132,0.058,0.04),Vector3(0.020,0.11,0.11),METAL)
 		box(magazine,Vector3(0,0.035,0),Vector3(0.115,0.07,0.36),METAL)
 		for z in [-0.10,-0.05,0.0,0.05,0.10]: box(magazine,Vector3(0,0.08,z),Vector3(0.12,0.020,0.012),PAPER)
 	elif id == "shotgun":

@@ -1,0 +1,122 @@
+{
+  "distant": {
+    "meshes": 14,
+    "triangles": 6890,
+    "anchors": [
+      "archive_guard",
+      "breaker",
+      "bubble_puffer",
+      "courier",
+      "crab",
+      "eel",
+      "jammer",
+      "lantern_fish",
+      "medic_bug",
+      "paper_drone",
+      "shield_bug",
+      "silverfish",
+      "spore_slug",
+      "stamp_bat"
+    ],
+    "voxel": {
+      "archive_guard": {
+        "pitch": 0.105,
+        "cells": 654,
+        "exposed": 808,
+        "quads": 241,
+        "layers": 1
+      },
+      "breaker": {
+        "pitch": 0.105,
+        "cells": 219,
+        "exposed": 392,
+        "quads": 265,
+        "layers": 1
+      },
+      "bubble_puffer": {
+        "pitch": 0.105,
+        "cells": 184,
+        "exposed": 280,
+        "quads": 190,
+        "layers": 1
+      },
+      "courier": {
+        "pitch": 0.105,
+        "cells": 306,
+        "exposed": 528,
+        "quads": 251,
+        "layers": 1
+      },
+      "crab": {
+        "pitch": 0.105,
+        "cells": 602,
+        "exposed": 984,
+        "quads": 631,
+        "layers": 1
+      },
+      "eel": {
+        "pitch": 0.105,
+        "cells": 196,
+        "exposed": 412,
+        "quads": 253,
+        "layers": 1
+      },
+      "jammer": {
+        "pitch": 0.105,
+        "cells": 222,
+        "exposed": 460,
+        "quads": 233,
+        "layers": 1
+      },
+      "lantern_fish": {
+        "pitch": 0.105,
+        "cells": 141,
+        "exposed": 272,
+        "quads": 162,
+        "layers": 1
+      },
+      "medic_bug": {
+        "pitch": 0.105,
+        "cells": 220,
+        "exposed": 378,
+        "quads": 188,
+        "layers": 1
+      },
+      "paper_drone": {
+        "pitch": 0.105,
+        "cells": 108,
+        "exposed": 382,
+        "quads": 260,
+        "layers": 1
+      },
+      "shield_bug": {
+        "pitch": 0.105,
+        "cells": 309,
+        "exposed": 530,
+        "quads": 253,
+        "layers": 1
+      },
+      "silverfish": {
+        "pitch": 0.105,
+        "cells": 81,
+        "exposed": 176,
+        "quads": 111,
+        "layers": 1
+      },
+      "spore_slug": {
+        "pitch": 0.105,
+        "cells": 144,
+        "exposed": 260,
+        "quads": 143,
+        "layers": 1
+      },
+      "stamp_bat": {
+        "pitch": 0.105,
+        "cells": 123,
+        "exposed": 414,
+        "quads": 264,
+        "layers": 1
+      }
+    }
+  }
+}

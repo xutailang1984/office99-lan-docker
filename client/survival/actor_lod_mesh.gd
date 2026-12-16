@@ -17,7 +17,7 @@ static func _gather(parent: Node3D, relative: Transform3D, entries: Array) -> vo
 			entries.append({"node":child, "transform":transform})
 		_gather(child, transform, entries)
 
-static func prepare(body: Node3D, expected_material: ShaderMaterial, kind: String) -> Dictionary:
+static func prepare(body: Node3D, expected_material: ShaderMaterial, kind: String, baked: ArrayMesh = null) -> Dictionary:
 	if kind not in NORMAL_KINDS or not is_instance_valid(body) or expected_material == null: return {}
 	var entries: Array = []
 	_gather(body, Transform3D.IDENTITY, entries)
@@ -37,7 +37,10 @@ static func prepare(body: Node3D, expected_material: ShaderMaterial, kind: Strin
 			if ancestor is Node3D and not ancestor.visible: return {}
 			ancestor = ancestor.get_parent()
 		source_nodes.append(visual)
-	if not _cache.has(kind):
+	# An authored rest silhouette keeps the imported UV response and does not
+	# share the original design's cache. Validate the source nodes just as above.
+	if baked != null and baked.get_surface_count()!=1: return {}
+	if baked == null and not _cache.has(kind):
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var colors := PackedColorArray()
@@ -69,7 +72,7 @@ static func prepare(body: Node3D, expected_material: ShaderMaterial, kind: Strin
 		_cache[kind] = merged
 	var proxy := MeshInstance3D.new()
 	proxy.name = "FarSilhouette"
-	proxy.mesh = _cache[kind]
+	proxy.mesh = baked if baked!=null else _cache[kind]
 	proxy.material_override = expected_material
 	proxy.cast_shadow = shadow_mode
 	proxy.layers = render_layers

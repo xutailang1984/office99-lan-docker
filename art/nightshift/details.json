@@ -1,0 +1,58 @@
+{
+  "fixtures": {
+    "meshes": 4,
+    "triangles": 11428,
+    "anchors": [
+      "Memo",
+      "Files",
+      "Awards",
+      "Notices"
+    ],
+    "voxel": {
+      "Memo": {
+        "pitch": 0.022,
+        "cells": 42824,
+        "exposed": 20214,
+        "quads": 1179,
+        "layers": 1
+      },
+      "Files": {
+        "pitch": 0.022,
+        "cells": 69735,
+        "exposed": 35444,
+        "quads": 1933,
+        "layers": 1
+      },
+      "Awards": {
+        "pitch": 0.022,
+        "cells": 70856,
+        "exposed": 35634,
+        "quads": 1423,
+        "layers": 1
+      },
+      "Notices": {
+        "pitch": 0.022,
+        "cells": 42824,
+        "exposed": 20214,
+        "quads": 1179,
+        "layers": 1
+      }
+    }
+  },
+  "welcome": {
+    "meshes": 1,
+    "triangles": 554,
+    "anchors": [
+      "Badges"
+    ],
+    "voxel": {
+      "Badges": {
+        "pitch": 0.014,
+        "cells": 42772,
+        "exposed": 23684,
+        "quads": 277,
+        "layers": 1
+      }
+    }
+  }
+}

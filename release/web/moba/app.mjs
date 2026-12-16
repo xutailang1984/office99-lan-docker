@@ -1,3 +1,13 @@
+
+let touchSelection='';
+addEventListener('pointerdown',event=>{
+  const button=event.target.closest?.('.skill');
+  touchSelection=event.pointerType==='touch'&&button?.id==='skill-'+aiming?aiming:'';
+},true);
+function armSkill(k){
+  push({type:'aim',key:touchSelection===k?'':k});
+  touchSelection='';focusGame();
+}
 import {HEROES,HERO_IDS,ITEMS,RECOMMENDED,VERSION,LANES,ROLE_IDS,ROLE_HEROES,TACTICS,upgradePrice,RULES} from './sim/catalog.mjs';
 import {MAP} from './sim/map.mjs';
 import {createInputRouter,guardRendererApi} from './input-router.mjs';
@@ -58,7 +68,7 @@ function renderRoom(){
  $('ready').textContent=mine.ready?'取消准备':'准备';$('begin').hidden=!hosting();$('begin').disabled=room.roster.some(s=>!s.ready);$('ready-hint').textContent=hosting()?'所有同事准备后即可开始。':'准备好后，由房主开始。';
  if(!['waiting','finished'].includes(room.status)){loadGame();if(room.status==='migrating'){push({type:'control',blocked:true});toast('主机正在交接，对局暂时暂停。');}if(room.status==='running'){block();$('loading').hidden=frameReady;}}
 }
-function loadGame(){if(loadedURL)return;loadedURL=true;rendererToken++;document.body.classList.add('playing');$('game').hidden=false;$('loading').hidden=false;$('loading-title').textContent='正在准备战场';$('loading-note').textContent='首次进入需要加载游戏资源。';const f=$('game-frame');f.hidden=false;const token=rendererToken;void rendererRetirement.then(()=>{if(loadedURL&&rendererToken===token)f.src='/moba-play.html?renderer='+token;});}
+function loadGame(){if(loadedURL)return;if(matchMedia('(pointer:coarse)').matches&&!chatCollapsed)$('chat-toggle').click();loadedURL=true;rendererToken++;document.body.classList.add('playing');$('game').hidden=false;$('loading').hidden=false;$('loading-title').textContent='正在准备战场';$('loading-note').textContent='首次进入需要加载游戏资源。';const f=$('game-frame');f.hidden=false;const token=rendererToken;void rendererRetirement.then(()=>{if(loadedURL&&rendererToken===token)f.src='/moba-play.html?renderer='+token;});}
 function onRoom(next,reason){
  const changedEpoch=next&&next.epoch!==epoch;
  if(!next){finishLocal();room=null;epoch=0;if(reason)toast(reason);renderRoom();send({type:'list'});return;}
@@ -115,7 +125,7 @@ const api={
  feedback:seq=>{const sent=inputTimes.get(Number(seq));if(sent){feedbackSamples.push({type:sent.type,ms:performance.now()-sent.at,at:performance.now()});if(feedbackSamples.length>256)feedbackSamples.shift();inputTimes.delete(Number(seq));}},
  loaded:()=>{frameReady=true;$('hud').hidden=false;send({type:'loaded'});if(lastState)push(lastState);push({type:'map',map:MAP,heroes:HEROES});block();if(room?.status==='running')$('loading').hidden=true;else{$('loading-title').textContent='等待队友';$('loading-note').textContent='大家加载完成后，一起开始。';}},
  ui:action=>{if(action==='score_hold'){scoreHeld=true;renderScore($('score-preview-rows'));$('score-preview').hidden=false;return;}if(action==='score_hide'){scoreHeld=false;$('score-preview').hidden=true;return;}if(action==='menu')openDialog('menu');if(action==='shop')openDialog('shop');if(action==='score')openDialog('scoreboard');if(action==='chat'){$('chat-body').hidden=false;chatCollapsed=false;$('chat-input').focus();block();}},
- aim:key=>{aiming=String(key);updateSkills();},
+ aim:key=>{aiming=String(key);document.getElementById('hud').classList.toggle('placing',!!aiming);updateSkills();},
  ping:(kind,x,z)=>send({type:'map_ping',kind:String(kind),x:Number(x),z:Number(z)}),
  diagnostic:raw=>{try{window.mobaRenderDiagnostics={...window.mobaRenderDiagnostics,...JSON.parse(raw)};}catch{}},
  loading:m=>{if(m.phase==='error'){$('loading-title').textContent='战场加载失败';$('loading-note').textContent='请返回大厅重试。';}}
@@ -126,7 +136,7 @@ function updateSkills(){if(!lastState?.self)return;const mine=lastState.self,her
 let hudHero='';
 function renderHUD(){
  const s=lastState,m=s.self;if(!m)return;const h=HEROES[m.heroId];
- if(hudHero!==m.heroId){hudHero=m.heroId;$('self-icon').innerHTML=icon(h.icon,h.color);$('self-name').textContent=h.name;const box=$('skill-buttons');box.replaceChildren();for(const k of ['q','w','e','r']){const b=button('',()=>{push({type:'aim',key:k});focusGame();},'skill');b.id='skill-'+k;b.title=h.skills[k].name+' · '+h.skills[k].hint;b.innerHTML=`<span class="key">${k.toUpperCase()}</span><span class="skill-symbol">${icon(h.skills[k].icon,h.color)}</span><b>${h.skills[k].name}</b><span class="cooldown" hidden></span>`;const cell=text('div','','skill-cell'),learn=button('+',()=>{command({type:'learn',skill:k});focusGame();},'learn');learn.title='升级 '+k.toUpperCase()+'（Ctrl+'+k.toUpperCase()+'）';learn.setAttribute('aria-label','升级 '+k.toUpperCase());cell.append(learn,b,text('small','','rank'));box.append(cell);}}
+ if(hudHero!==m.heroId){hudHero=m.heroId;$('self-icon').dataset.hero=m.heroId;$('self-icon').innerHTML=icon(h.icon,h.color);$('self-name').textContent=h.name;const box=$('skill-buttons');box.dataset.presenting=m.heroId;box.replaceChildren();for(const k of ['q','w','e','r']){const b=button('',()=>{armSkill(k);},'skill');b.id='skill-'+k;b.title=h.skills[k].name+' · '+h.skills[k].hint;b.innerHTML=`<span class="key">${k.toUpperCase()}</span><span class="skill-symbol">${icon(h.skills[k].icon,h.color)}</span><b>${h.skills[k].name}</b><span class="cooldown" hidden></span>`;const cell=text('div','','skill-cell'),learn=button('+',()=>{command({type:'learn',skill:k});focusGame();},'learn');learn.title='升级 '+k.toUpperCase()+'（Ctrl+'+k.toUpperCase()+'）';learn.setAttribute('aria-label','升级 '+k.toUpperCase());cell.append(learn,b,text('small','','rank'));box.append(cell);}}
  $('clock').textContent=String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0');const kills=[0,1].map(t=>s.score.filter(h=>h.team===t).reduce((sum,h)=>sum+h.kills,0));$('score').textContent=kills[0]+' : '+kills[1];
  $('net').textContent=hosting()?'本地主机':(peers.get(room.hostPeerId)?.mode==='direct'?'直连 ':'中转 ')+Math.round(rtt)+'ms';$('self-level').textContent='Lv.'+m.level+' · '+h.role+' · 补刀 '+(m.cs??0);$('economy-note').textContent=h.roleId==='support'?'协作收入 '+Math.floor(m.supportGold??0)+' 金':'末击得金币 · 附近共享经验';$('self-card').title='累计收入 '+Math.floor(m.totalGold??m.gold)+' 金 · 护甲 '+Math.round(m.stats.armor)+' · 魔抗 '+Math.round(m.stats.magicResist??0);
  $('hp-fill').style.width=(m.hp/m.maxHp*100)+'%';$('hp-label').textContent=Math.ceil(m.hp)+' / '+m.maxHp;$('mana-fill').style.width=(m.mana/m.maxMana*100)+'%';$('mana-label').textContent=Math.floor(m.mana)+' / '+m.maxMana;$('xp-fill').style.width=(m.level===RULES.maxLevel?100:m.xp/m.nextXp*100)+'%';$('gold').textContent=m.gold+' 金';updateSkills();
@@ -228,7 +238,7 @@ $('minimap').addEventListener('pointermove',e=>{if(mapDragging)push({type:'camer
 $('minimap').addEventListener('pointerup',()=>{endMapDrag();focusGame();});
 for(const event of ['pointercancel','lostpointercapture'])$('minimap').addEventListener(event,()=>endMapDrag('cancel'));
 $('minimap').addEventListener('contextmenu',e=>e.preventDefault());
-for(const k of ['d','f','ward'])$('skill-'+k).onclick=()=>{push({type:'aim',key:k});focusGame();};
+for(const k of ['d','f','ward'])$('skill-'+k).onclick=()=>{armSkill(k);};
 window.addEventListener('keyup',e=>{if(e.key==='Tab'&&scoreHeld){scoreHeld=false;$('score-preview').hidden=true;focusGame();}});
 window.addEventListener('blur',()=>setTimeout(()=>{if(document.hasFocus())return;scoreHeld=false;$('score-preview').hidden=true;push({type:'focus_lost'});},0));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&loadedURL&&room?.status==='running')openDialog('menu');});

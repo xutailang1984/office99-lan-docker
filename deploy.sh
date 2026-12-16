@@ -75,7 +75,7 @@ export OFFICE99_DATA_DIR="$data_path"
 export OFFICE99_DOCKER_USER="$host_uid:$host_gid"
 cd -- "$release_root"
 docker compose config --quiet
-node tools/build-docker-release.mjs . --tag office99-lan:moba-050
+node tools/build-docker-release.mjs . --tag office99-lan:v0.19.0
 if ! docker compose run --rm --no-deps --entrypoint node game -e '
   const {writeFileSync,unlinkSync}=require("node:fs");
   const filename="/data/.office99-"+require("node:crypto").randomUUID();

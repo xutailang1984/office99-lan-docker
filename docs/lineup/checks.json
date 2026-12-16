@@ -1,0 +1,803 @@
+{
+  "summary": {
+    "roleStudies": 10,
+    "mappedSkills": 40,
+    "slots": 40,
+    "heroes": 10,
+    "roles": 5,
+    "teams": 32,
+    "synergies": 12,
+    "variants": 8,
+    "probes": 1718,
+    "cases": 23,
+    "references": 24
+  },
+  "probes": {
+    "printer": {
+      "tested": 273,
+      "success": 132
+    },
+    "lecturer": {
+      "tested": 243,
+      "success": 112
+    },
+    "stapler": {
+      "tested": 66,
+      "success": 31
+    },
+    "archer": {
+      "tested": 202,
+      "success": 41
+    },
+    "courier": {
+      "tested": 129,
+      "success": 35
+    },
+    "mechanic": {
+      "tested": 12,
+      "success": 1
+    },
+    "barista": {
+      "tested": 162,
+      "success": 21
+    },
+    "broadcaster": {
+      "tested": 129,
+      "success": 60
+    },
+    "guardian": {
+      "tested": 362,
+      "success": 61
+    },
+    "custodian": {
+      "tested": 140,
+      "success": 23
+    }
+  },
+  "comparison": [
+    {
+      "v": 4,
+      "equipped": false,
+      "rank": [
+        2,
+        1,
+        1
+      ],
+      "target": {
+        "attackSpeed": 0,
+        "healing": 0,
+        "haste": 0,
+        "health": 1020,
+        "mana": 386,
+        "attack": 78,
+        "range": 10,
+        "speed": 6.6,
+        "interval": 0.85,
+        "armor": 24.2,
+        "mr": 29.5,
+        "power": 12
+      },
+      "burst": [
+        {
+          "raw": 765.2,
+          "hp": 591,
+          "pct": 57.9,
+          "tankPct": 35.1
+        },
+        {
+          "raw": 469.4,
+          "hp": 362,
+          "pct": 35.5,
+          "tankPct": 21.6
+        },
+        {
+          "raw": 198.6,
+          "hp": 153,
+          "pct": 15,
+          "tankPct": 9.1
+        },
+        {
+          "raw": 546.2,
+          "hp": 422,
+          "pct": 41.4,
+          "tankPct": 25.1
+        },
+        {
+          "raw": 412.8,
+          "hp": 319,
+          "pct": 31.3,
+          "tankPct": 19
+        }
+      ],
+      "farm": {
+        "n": 6,
+        "main": 487,
+        "back": 173,
+        "nAway": 4,
+        "away": 251,
+        "rn": 4,
+        "still": 271,
+        "mobile": 304,
+        "sweep": 380,
+        "edge": 214
+      },
+      "jungle": {
+        "solo": {
+          "left": 0,
+          "total": 682,
+          "threshold": 66.5
+        },
+        "guarded": {
+          "left": 30,
+          "total": 623,
+          "threshold": 61.4
+        },
+        "wall": 271,
+        "open": 178
+      },
+      "roam": {
+        "one": 151,
+        "three": 543,
+        "echo": 91
+      },
+      "clash": {
+        "front": 324,
+        "behind": 476,
+        "repair": 140,
+        "guardHP": 1550,
+        "cleanHP": 1460
+      }
+    },
+    {
+      "v": 4,
+      "equipped": true,
+      "rank": [
+        2,
+        1,
+        1
+      ],
+      "target": {
+        "attackSpeed": 0.2,
+        "healing": 0,
+        "haste": 0,
+        "health": 1020,
+        "mana": 386,
+        "attack": 112,
+        "range": 10,
+        "speed": 7.6,
+        "interval": 0.85,
+        "armor": 24.2,
+        "mr": 29.5,
+        "power": 12
+      },
+      "burst": [
+        {
+          "raw": 882.2,
+          "hp": 681,
+          "pct": 66.8,
+          "tankPct": 31
+        },
+        {
+          "raw": 545.9,
+          "hp": 422,
+          "pct": 41.3,
+          "tankPct": 19.2
+        },
+        {
+          "raw": 234.6,
+          "hp": 181,
+          "pct": 17.8,
+          "tankPct": 8.2
+        },
+        {
+          "raw": 640.7,
+          "hp": 495,
+          "pct": 48.5,
+          "tankPct": 22.5
+        },
+        {
+          "raw": 487.05,
+          "hp": 376,
+          "pct": 36.9,
+          "tankPct": 17.1
+        }
+      ],
+      "farm": {
+        "n": 7,
+        "main": 779,
+        "back": 290,
+        "nAway": 5,
+        "away": 451,
+        "rn": 4,
+        "still": 352,
+        "mobile": 394,
+        "sweep": 477,
+        "edge": 232
+      },
+      "jungle": {
+        "solo": {
+          "left": 0,
+          "total": 739,
+          "threshold": 71.3
+        },
+        "guarded": {
+          "left": 0,
+          "total": 680,
+          "threshold": 66.3
+        },
+        "wall": 283,
+        "open": 190
+      },
+      "roam": {
+        "one": 187,
+        "three": 674,
+        "echo": 100
+      },
+      "clash": {
+        "front": 283,
+        "behind": 416,
+        "repair": 158,
+        "guardHP": 1750,
+        "cleanHP": 1660
+      }
+    },
+    {
+      "v": 8,
+      "equipped": false,
+      "rank": [
+        4,
+        2,
+        2
+      ],
+      "target": {
+        "attackSpeed": 0,
+        "healing": 0,
+        "haste": 0,
+        "health": 1300,
+        "mana": 474,
+        "attack": 94,
+        "range": 10,
+        "speed": 6.6,
+        "interval": 0.85,
+        "armor": 33.8,
+        "mr": 35.5,
+        "power": 28
+      },
+      "burst": [
+        {
+          "raw": 1007.8,
+          "hp": 744,
+          "pct": 57.2,
+          "tankPct": 37.6
+        },
+        {
+          "raw": 618.6,
+          "hp": 457,
+          "pct": 35.1,
+          "tankPct": 23.1
+        },
+        {
+          "raw": 269.4,
+          "hp": 199,
+          "pct": 15.3,
+          "tankPct": 10
+        },
+        {
+          "raw": 704.8,
+          "hp": 520,
+          "pct": 40,
+          "tankPct": 26.3
+        },
+        {
+          "raw": 532.2,
+          "hp": 393,
+          "pct": 30.2,
+          "tankPct": 19.9
+        }
+      ],
+      "farm": {
+        "n": 6,
+        "main": 558,
+        "back": 194,
+        "nAway": 4,
+        "away": 281,
+        "rn": 4,
+        "still": 306,
+        "mobile": 343,
+        "sweep": 430,
+        "edge": 250
+      },
+      "jungle": {
+        "solo": {
+          "left": 55,
+          "total": 777,
+          "threshold": 60.2
+        },
+        "guarded": {
+          "left": 127,
+          "total": 705,
+          "threshold": 55.4
+        },
+        "wall": 291,
+        "open": 205
+      },
+      "roam": {
+        "one": 194,
+        "three": 700,
+        "echo": 116
+      },
+      "clash": {
+        "front": 291,
+        "behind": 448,
+        "repair": 165,
+        "guardHP": 1830,
+        "cleanHP": 1740
+      }
+    },
+    {
+      "v": 8,
+      "equipped": true,
+      "rank": [
+        4,
+        2,
+        2
+      ],
+      "target": {
+        "attackSpeed": 0.2,
+        "healing": 0,
+        "haste": 0,
+        "health": 1300,
+        "mana": 474,
+        "attack": 128,
+        "range": 10,
+        "speed": 7.6,
+        "interval": 0.85,
+        "armor": 33.8,
+        "mr": 35.5,
+        "power": 28
+      },
+      "burst": [
+        {
+          "raw": 1124.8,
+          "hp": 830,
+          "pct": 63.9,
+          "tankPct": 32.9
+        },
+        {
+          "raw": 695.1,
+          "hp": 513,
+          "pct": 39.5,
+          "tankPct": 20.3
+        },
+        {
+          "raw": 305.4,
+          "hp": 225,
+          "pct": 17.3,
+          "tankPct": 8.9
+        },
+        {
+          "raw": 799.3,
+          "hp": 590,
+          "pct": 45.4,
+          "tankPct": 23.4
+        },
+        {
+          "raw": 606.45,
+          "hp": 448,
+          "pct": 34.4,
+          "tankPct": 17.7
+        }
+      ],
+      "farm": {
+        "n": 7,
+        "main": 846,
+        "back": 308,
+        "nAway": 5,
+        "away": 478,
+        "rn": 4,
+        "still": 381,
+        "mobile": 427,
+        "sweep": 520,
+        "edge": 267
+      },
+      "jungle": {
+        "solo": {
+          "left": 3,
+          "total": 829,
+          "threshold": 63.8
+        },
+        "guarded": {
+          "left": 74,
+          "total": 758,
+          "threshold": 58.9
+        },
+        "wall": 302,
+        "open": 216
+      },
+      "roam": {
+        "one": 237,
+        "three": 855,
+        "echo": 118
+      },
+      "clash": {
+        "front": 256,
+        "behind": 394,
+        "repair": 183,
+        "guardHP": 2030,
+        "cleanHP": 1940
+      }
+    },
+    {
+      "v": 12,
+      "equipped": false,
+      "rank": [
+        6,
+        3,
+        3
+      ],
+      "target": {
+        "attackSpeed": 0,
+        "healing": 0,
+        "haste": 0,
+        "health": 1580,
+        "mana": 562,
+        "attack": 110,
+        "range": 10,
+        "speed": 6.6,
+        "interval": 0.85,
+        "armor": 43.4,
+        "mr": 41.5,
+        "power": 44
+      },
+      "burst": [
+        {
+          "raw": 1250.4,
+          "hp": 884,
+          "pct": 55.9,
+          "tankPct": 38.9
+        },
+        {
+          "raw": 767.8,
+          "hp": 543,
+          "pct": 34.3,
+          "tankPct": 23.9
+        },
+        {
+          "raw": 340.2,
+          "hp": 240,
+          "pct": 15.2,
+          "tankPct": 10.6
+        },
+        {
+          "raw": 863.4,
+          "hp": 610,
+          "pct": 38.6,
+          "tankPct": 26.8
+        },
+        {
+          "raw": 651.6,
+          "hp": 460,
+          "pct": 29.1,
+          "tankPct": 20.3
+        }
+      ],
+      "farm": {
+        "n": 6,
+        "main": 619,
+        "back": 212,
+        "nAway": 4,
+        "away": 307,
+        "rn": 4,
+        "still": 336,
+        "mobile": 377,
+        "sweep": 473,
+        "edge": 282
+      },
+      "jungle": {
+        "solo": {
+          "left": 154,
+          "total": 858,
+          "threshold": 54.4
+        },
+        "guarded": {
+          "left": 235,
+          "total": 776,
+          "threshold": 49.8
+        },
+        "wall": 309,
+        "open": 228
+      },
+      "roam": {
+        "one": 238,
+        "three": 857,
+        "echo": 127
+      },
+      "clash": {
+        "front": 262,
+        "behind": 423,
+        "repair": 190,
+        "guardHP": 2110,
+        "cleanHP": 2020
+      }
+    },
+    {
+      "v": 12,
+      "equipped": true,
+      "rank": [
+        6,
+        3,
+        3
+      ],
+      "target": {
+        "attackSpeed": 0.2,
+        "healing": 0,
+        "haste": 0,
+        "health": 1580,
+        "mana": 562,
+        "attack": 144,
+        "range": 10,
+        "speed": 7.6,
+        "interval": 0.85,
+        "armor": 43.4,
+        "mr": 41.5,
+        "power": 44
+      },
+      "burst": [
+        {
+          "raw": 1367.4,
+          "hp": 966,
+          "pct": 61.2,
+          "tankPct": 33.9
+        },
+        {
+          "raw": 844.3,
+          "hp": 597,
+          "pct": 37.8,
+          "tankPct": 20.9
+        },
+        {
+          "raw": 376.2,
+          "hp": 266,
+          "pct": 16.8,
+          "tankPct": 9.3
+        },
+        {
+          "raw": 957.9,
+          "hp": 677,
+          "pct": 42.8,
+          "tankPct": 23.8
+        },
+        {
+          "raw": 725.85,
+          "hp": 513,
+          "pct": 32.5,
+          "tankPct": 18
+        }
+      ],
+      "farm": {
+        "n": 7,
+        "main": 905,
+        "back": 323,
+        "nAway": 5,
+        "away": 502,
+        "rn": 4,
+        "still": 406,
+        "mobile": 455,
+        "sweep": 557,
+        "edge": 298
+      },
+      "jungle": {
+        "solo": {
+          "left": 106,
+          "total": 905,
+          "threshold": 57.2
+        },
+        "guarded": {
+          "left": 186,
+          "total": 825,
+          "threshold": 52.7
+        },
+        "wall": 319,
+        "open": 238
+      },
+      "roam": {
+        "one": 288,
+        "three": 1035,
+        "echo": 127
+      },
+      "clash": {
+        "front": 232,
+        "behind": 374,
+        "repair": 208,
+        "guardHP": 2310,
+        "cleanHP": 2220
+      }
+    },
+    {
+      "v": 15,
+      "equipped": false,
+      "rank": [
+        6,
+        6,
+        3
+      ],
+      "target": {
+        "attackSpeed": 0,
+        "healing": 0,
+        "haste": 0,
+        "health": 1790,
+        "mana": 628,
+        "attack": 122,
+        "range": 10,
+        "speed": 6.6,
+        "interval": 0.85,
+        "armor": 50.6,
+        "mr": 46,
+        "power": 56
+      },
+      "burst": [
+        {
+          "raw": 1323.6,
+          "hp": 907,
+          "pct": 50.6,
+          "tankPct": 36.3
+        },
+        {
+          "raw": 830.2,
+          "hp": 569,
+          "pct": 31.8,
+          "tankPct": 22.8
+        },
+        {
+          "raw": 391.8,
+          "hp": 268,
+          "pct": 15,
+          "tankPct": 10.8
+        },
+        {
+          "raw": 945.6,
+          "hp": 648,
+          "pct": 36.2,
+          "tankPct": 26
+        },
+        {
+          "raw": 728.4,
+          "hp": 499,
+          "pct": 27.9,
+          "tankPct": 20
+        }
+      ],
+      "farm": {
+        "n": 6,
+        "main": 642,
+        "back": 224,
+        "nAway": 4,
+        "away": 324,
+        "rn": 4,
+        "still": 357,
+        "mobile": 400,
+        "sweep": 524,
+        "edge": 276
+      },
+      "jungle": {
+        "solo": {
+          "left": 261,
+          "total": 885,
+          "threshold": 49.4
+        },
+        "guarded": {
+          "left": 340,
+          "total": 806,
+          "threshold": 45
+        },
+        "wall": 299,
+        "open": 222
+      },
+      "roam": {
+        "one": 244,
+        "three": 878,
+        "echo": 123
+      },
+      "clash": {
+        "front": 215,
+        "behind": 405,
+        "repair": 209,
+        "guardHP": 2320,
+        "cleanHP": 2230
+      }
+    },
+    {
+      "v": 15,
+      "equipped": true,
+      "rank": [
+        6,
+        6,
+        3
+      ],
+      "target": {
+        "attackSpeed": 0.2,
+        "healing": 0,
+        "haste": 0,
+        "health": 1790,
+        "mana": 628,
+        "attack": 156,
+        "range": 10,
+        "speed": 7.6,
+        "interval": 0.85,
+        "armor": 50.6,
+        "mr": 46,
+        "power": 56
+      },
+      "burst": [
+        {
+          "raw": 1440.6,
+          "hp": 987,
+          "pct": 55.1,
+          "tankPct": 31.9
+        },
+        {
+          "raw": 906.7,
+          "hp": 621,
+          "pct": 34.7,
+          "tankPct": 20.1
+        },
+        {
+          "raw": 427.8,
+          "hp": 293,
+          "pct": 16.4,
+          "tankPct": 9.5
+        },
+        {
+          "raw": 1040.1,
+          "hp": 712,
+          "pct": 39.8,
+          "tankPct": 23.1
+        },
+        {
+          "raw": 802.65,
+          "hp": 550,
+          "pct": 30.7,
+          "tankPct": 17.8
+        }
+      ],
+      "farm": {
+        "n": 7,
+        "main": 923,
+        "back": 334,
+        "nAway": 5,
+        "away": 518,
+        "rn": 4,
+        "still": 423,
+        "mobile": 474,
+        "sweep": 604,
+        "edge": 292
+      },
+      "jungle": {
+        "solo": {
+          "left": 219,
+          "total": 927,
+          "threshold": 51.7
+        },
+        "guarded": {
+          "left": 298,
+          "total": 848,
+          "threshold": 47.3
+        },
+        "wall": 309,
+        "open": 232
+      },
+      "roam": {
+        "one": 294,
+        "three": 1059,
+        "echo": 123
+      },
+      "clash": {
+        "front": 191,
+        "behind": 361,
+        "repair": 227,
+        "guardHP": 2520,
+        "cleanHP": 2430
+      }
+    }
+  ]
+}

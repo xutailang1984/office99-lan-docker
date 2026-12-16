@@ -1,0 +1,586 @@
+{
+  "boss_crab": {
+    "meshes": 14,
+    "triangles": 19844,
+    "anchors": [
+      "Torso",
+      "LegL0",
+      "LegL1",
+      "LegL2",
+      "ClawL",
+      "PincerL",
+      "LegR0",
+      "LegR1",
+      "LegR2",
+      "ClawR",
+      "PincerR",
+      "PaperStack",
+      "AuditStamp",
+      "PowerCoils"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.027,
+        "cells": 20152,
+        "exposed": 6724,
+        "quads": 2344,
+        "layers": 1
+      },
+      "LegL0": {
+        "pitch": 0.027,
+        "cells": 635,
+        "exposed": 788,
+        "quads": 408,
+        "layers": 1
+      },
+      "LegL1": {
+        "pitch": 0.027,
+        "cells": 628,
+        "exposed": 762,
+        "quads": 378,
+        "layers": 1
+      },
+      "LegL2": {
+        "pitch": 0.027,
+        "cells": 640,
+        "exposed": 794,
+        "quads": 405,
+        "layers": 1
+      },
+      "ClawL": {
+        "pitch": 0.027,
+        "cells": 2735,
+        "exposed": 1864,
+        "quads": 929,
+        "layers": 1
+      },
+      "PincerL": {
+        "pitch": 0.027,
+        "cells": 457,
+        "exposed": 580,
+        "quads": 350,
+        "layers": 1
+      },
+      "LegR0": {
+        "pitch": 0.027,
+        "cells": 628,
+        "exposed": 774,
+        "quads": 410,
+        "layers": 1
+      },
+      "LegR1": {
+        "pitch": 0.027,
+        "cells": 617,
+        "exposed": 748,
+        "quads": 380,
+        "layers": 1
+      },
+      "LegR2": {
+        "pitch": 0.027,
+        "cells": 629,
+        "exposed": 784,
+        "quads": 415,
+        "layers": 1
+      },
+      "ClawR": {
+        "pitch": 0.027,
+        "cells": 2748,
+        "exposed": 1862,
+        "quads": 940,
+        "layers": 1
+      },
+      "PincerR": {
+        "pitch": 0.027,
+        "cells": 456,
+        "exposed": 562,
+        "quads": 341,
+        "layers": 1
+      },
+      "PaperStack": {
+        "pitch": 0.027,
+        "cells": 3918,
+        "exposed": 3504,
+        "quads": 312,
+        "layers": 1
+      },
+      "AuditStamp": {
+        "pitch": 0.027,
+        "cells": 4805,
+        "exposed": 2816,
+        "quads": 1201,
+        "layers": 1
+      },
+      "PowerCoils": {
+        "pitch": 0.027,
+        "cells": 2021,
+        "exposed": 2614,
+        "quads": 1109,
+        "layers": 1
+      }
+    }
+  },
+  "crab": {
+    "meshes": 11,
+    "triangles": 6076,
+    "anchors": [
+      "Torso",
+      "LegL0",
+      "LegL1",
+      "LegL2",
+      "ClawL",
+      "PincerL",
+      "LegR0",
+      "LegR1",
+      "LegR2",
+      "ClawR",
+      "PincerR"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.044,
+        "cells": 4879,
+        "exposed": 2444,
+        "quads": 983,
+        "layers": 1
+      },
+      "LegL0": {
+        "pitch": 0.044,
+        "cells": 154,
+        "exposed": 298,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegL1": {
+        "pitch": 0.044,
+        "cells": 153,
+        "exposed": 296,
+        "quads": 167,
+        "layers": 1
+      },
+      "LegL2": {
+        "pitch": 0.044,
+        "cells": 153,
+        "exposed": 296,
+        "quads": 178,
+        "layers": 1
+      },
+      "ClawL": {
+        "pitch": 0.044,
+        "cells": 651,
+        "exposed": 686,
+        "quads": 350,
+        "layers": 1
+      },
+      "PincerL": {
+        "pitch": 0.044,
+        "cells": 112,
+        "exposed": 220,
+        "quads": 142,
+        "layers": 1
+      },
+      "LegR0": {
+        "pitch": 0.044,
+        "cells": 155,
+        "exposed": 302,
+        "quads": 189,
+        "layers": 1
+      },
+      "LegR1": {
+        "pitch": 0.044,
+        "cells": 155,
+        "exposed": 300,
+        "quads": 174,
+        "layers": 1
+      },
+      "LegR2": {
+        "pitch": 0.044,
+        "cells": 156,
+        "exposed": 300,
+        "quads": 184,
+        "layers": 1
+      },
+      "ClawR": {
+        "pitch": 0.044,
+        "cells": 652,
+        "exposed": 686,
+        "quads": 349,
+        "layers": 1
+      },
+      "PincerR": {
+        "pitch": 0.044,
+        "cells": 111,
+        "exposed": 218,
+        "quads": 138,
+        "layers": 1
+      }
+    }
+  },
+  "boss_shredder": {
+    "meshes": 9,
+    "triangles": 4132,
+    "anchors": [
+      "Torso",
+      "Teeth",
+      "MotorCoverL",
+      "MotorCoverR",
+      "FeedPaper",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 79887,
+        "exposed": 14148,
+        "quads": 1231,
+        "layers": 1
+      },
+      "Teeth": {
+        "pitch": 0.036,
+        "cells": 326,
+        "exposed": 756,
+        "quads": 173,
+        "layers": 1
+      },
+      "MotorCoverL": {
+        "pitch": 0.036,
+        "cells": 536,
+        "exposed": 700,
+        "quads": 32,
+        "layers": 1
+      },
+      "MotorCoverR": {
+        "pitch": 0.036,
+        "cells": 536,
+        "exposed": 700,
+        "quads": 32,
+        "layers": 1
+      },
+      "FeedPaper": {
+        "pitch": 0.036,
+        "cells": 1014,
+        "exposed": 1222,
+        "quads": 26,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      }
+    }
+  },
+  "boss_printer": {
+    "meshes": 8,
+    "triangles": 4594,
+    "anchors": [
+      "Torso",
+      "PrinterLid",
+      "OutputPaper",
+      "JamDoor",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 65494,
+        "exposed": 11776,
+        "quads": 1237,
+        "layers": 1
+      },
+      "PrinterLid": {
+        "pitch": 0.036,
+        "cells": 12874,
+        "exposed": 9472,
+        "quads": 336,
+        "layers": 1
+      },
+      "OutputPaper": {
+        "pitch": 0.036,
+        "cells": 900,
+        "exposed": 1172,
+        "quads": 130,
+        "layers": 1
+      },
+      "JamDoor": {
+        "pitch": 0.036,
+        "cells": 932,
+        "exposed": 1116,
+        "quads": 22,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      }
+    }
+  },
+  "boss_stamp_press": {
+    "meshes": 8,
+    "triangles": 5520,
+    "anchors": [
+      "Torso",
+      "ValveCoverLeft",
+      "ValveCover",
+      "WorkArm",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 48772,
+        "exposed": 9444,
+        "quads": 948,
+        "layers": 1
+      },
+      "ValveCoverLeft": {
+        "pitch": 0.036,
+        "cells": 1595,
+        "exposed": 1580,
+        "quads": 78,
+        "layers": 1
+      },
+      "ValveCover": {
+        "pitch": 0.036,
+        "cells": 2226,
+        "exposed": 2362,
+        "quads": 151,
+        "layers": 1
+      },
+      "WorkArm": {
+        "pitch": 0.036,
+        "cells": 10305,
+        "exposed": 4780,
+        "quads": 1011,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      }
+    }
+  },
+  "boss_coffee_boiler": {
+    "meshes": 7,
+    "triangles": 11620,
+    "anchors": [
+      "Torso",
+      "ValveCover",
+      "WorkArm",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 42191,
+        "exposed": 10158,
+        "quads": 3237,
+        "layers": 1
+      },
+      "ValveCover": {
+        "pitch": 0.036,
+        "cells": 416,
+        "exposed": 624,
+        "quads": 143,
+        "layers": 1
+      },
+      "WorkArm": {
+        "pitch": 0.036,
+        "cells": 6799,
+        "exposed": 4284,
+        "quads": 1858,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 142,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.036,
+        "cells": 682,
+        "exposed": 528,
+        "quads": 144,
+        "layers": 1
+      }
+    }
+  },
+  "paper_drone": {
+    "meshes": 4,
+    "triangles": 1744,
+    "anchors": [
+      "Torso",
+      "WingL",
+      "WingR",
+      "Nozzle"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.044,
+        "cells": 556,
+        "exposed": 526,
+        "quads": 190,
+        "layers": 1
+      },
+      "WingL": {
+        "pitch": 0.044,
+        "cells": 189,
+        "exposed": 638,
+        "quads": 310,
+        "layers": 1
+      },
+      "WingR": {
+        "pitch": 0.044,
+        "cells": 189,
+        "exposed": 638,
+        "quads": 308,
+        "layers": 1
+      },
+      "Nozzle": {
+        "pitch": 0.0266667,
+        "cells": 114,
+        "exposed": 172,
+        "quads": 64,
+        "layers": 1
+      }
+    }
+  },
+  "stamp_bat": {
+    "meshes": 4,
+    "triangles": 1672,
+    "anchors": [
+      "Torso",
+      "WingL",
+      "WingR",
+      "Stamp"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.044,
+        "cells": 556,
+        "exposed": 526,
+        "quads": 190,
+        "layers": 1
+      },
+      "WingL": {
+        "pitch": 0.044,
+        "cells": 189,
+        "exposed": 638,
+        "quads": 310,
+        "layers": 1
+      },
+      "WingR": {
+        "pitch": 0.044,
+        "cells": 189,
+        "exposed": 638,
+        "quads": 308,
+        "layers": 1
+      },
+      "Stamp": {
+        "pitch": 0.044,
+        "cells": 264,
+        "exposed": 300,
+        "quads": 28,
+        "layers": 1
+      }
+    }
+  }
+}

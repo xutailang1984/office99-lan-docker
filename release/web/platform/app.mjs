@@ -256,7 +256,7 @@ async function completeMission(){
 window.makeGameTransport=child=>{
  if(child!==frame?.contentWindow)throw Error('Unknown game frame');
  pointerGuard?.dispose();
- pointerGuard=createPointerGuard({child,button:$('game-resume'),state:()=>({enabled:child===frame?.contentWindow&&gameEntered&&frameLoaded&&!workerFailed&&!leaving,overlay:chatOpen?'chat':nativeUI.overlay,capture:nativeUI.resumeCapture}),deliver:json=>{if(child===frame?.contentWindow)pushPacket(json);}});
+ pointerGuard=createPointerGuard({child,button:$('game-resume'),state:()=>({enabled:child===frame?.contentWindow&&gameEntered&&frameLoaded&&!workerFailed&&!leaving,overlay:chatOpen?'chat':nativeUI.overlay,capture:nativeUI.resumeCapture&&!child.office99Touch}),deliver:json=>{if(child===frame?.contentWindow)pushPacket(json);}});
  const guide=createOnboardingChannel({api,currentAccount:()=>account,isCurrent:()=>child===frame?.contentWindow&&!leaving,deliver:m=>pushPacket(JSON.stringify(m))});
  return {
   guideState:()=>child===frame?.contentWindow?guide.state():'{}',
@@ -325,7 +325,7 @@ function focusChat(){
  chatUnread=0;renderChat();$('chat-input').focus();
 }
 function focusGame(capture=false){
- if(!frame)return;if(capture)frame.contentWindow?.prepareTidalAudio?.();pointerGuard?.request(capture);
+ if(!frame)return;if(capture)frame.contentWindow?.prepareTidalAudio?.();pointerGuard?.request(capture&&!frame.contentWindow?.office99Touch);
 }
 function blurChat({restore=true}={}){
  if(!frame){$('chat-input').blur();$('chat').classList.add('collapsed');renderChat();return;}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c162e">
+<title>办公室的99夜 · 角色展示厅</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body data-scene="heroes">
+<canvas id="canvas" tabindex="0" aria-label="三维展示区，拖动转向，滚轮缩放"></canvas>
+<div id="screen" aria-hidden="true"></div>
+<header>
+  <a class="brand" href="/studio.html" aria-label="办公室的99夜，返回初始展示"><em>99</em><b>办公室的99夜<small id="active-grid">精细体素展示厅</small></b></a>
+  <nav aria-label="切换场景">
+    <button data-scene="heroes">英雄</button><button data-scene="bosses">首领</button><button data-scene="camp">灯塔营地</button><button data-scene="arena">十人同屏</button>
+  </nav>
+  <div class="tools"><select id="quality" aria-label="画质和模型颗粒度"></select><a id="play" href="/">进入大厅 <span>↗</span></a></div>
+</header>
+<section id="info">
+  <span id="counter"></span>
+  <h1 id="name"></h1>
+  <div id="special"></div>
+  <p id="detail"></p>
+  <div id="action-set" aria-label="动作与光照"></div>
+  <p id="hint"></p>
+  <div id="measure" hidden>
+    <button type="button" id="run-test">测一下这台设备</button>
+    <span>12 秒 · 保持当前视角</span>
+    <output id="result" aria-live="polite" hidden></output>
+  </div>
+</section>
+<section id="readout" title="读数来自当前 Godot 场景，稳定后再比较"><strong id="fps">—</strong><small>帧 / 秒</small><span id="meter"></span></section>
+<div class="orbit">
+  <button id="closeup" aria-pressed="false" title="查看眼睛、发丝与材质">特写</button>
+  <button id="spin" aria-pressed="false" title="自动旋转"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9a8.5 8.5 0 1 0 0 6M20 3v6h-6"/></svg><span>旋转</span></button>
+  <button id="less" aria-label="缩小">−</button><button id="reset" aria-label="重置视角">复位</button><button id="more" aria-label="放大">＋</button>
+</div>
+<div id="swipe">拖动旋转 · 滚轮缩放</div>
+<footer><div id="actors" aria-label="角色选择"></div></footer>
+<div id="splash" role="status">
+  <div><em>99</em><h2>办公室的99夜</h2><p id="loading">准备打开三维展示厅…</p><progress id="load" max="100" value="0"></progress><a href="/" hidden id="back">返回大厅</a></div>
+</div>
+$PROFILE_SETTINGS
+<script src="index.js"></script>
+<script>window.officeConfig=$GODOT_CONFIG;window.officeHeroes=$HEROES;</script>
+<script src="studio.js"></script>
+<script src="measure.js"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+{
+  "park": {
+    "meshes": 13,
+    "triangles": 6278,
+    "anchors": [
+      "Daisies",
+      "Reed",
+      "Sedge",
+      "FarMarker",
+      "Canopy",
+      "Plinth0",
+      "Plinth1",
+      "Plinth2",
+      "Sign_water",
+      "Sign_salvage",
+      "Sign_hunt",
+      "Sign_supply",
+      "Sign_rest"
+    ],
+    "voxel": {
+      "Daisies": {
+        "pitch": 0.068,
+        "cells": 110,
+        "exposed": 446,
+        "quads": 319,
+        "layers": 1
+      },
+      "Reed": {
+        "pitch": 0.068,
+        "cells": 98,
+        "exposed": 342,
+        "quads": 129,
+        "layers": 1
+      },
+      "Sedge": {
+        "pitch": 0.068,
+        "cells": 68,
+        "exposed": 256,
+        "quads": 156,
+        "layers": 1
+      },
+      "FarMarker": {
+        "pitch": 0.068,
+        "cells": 574,
+        "exposed": 768,
+        "quads": 308,
+        "layers": 1
+      },
+      "Canopy": {
+        "pitch": 0.135,
+        "cells": 7546,
+        "exposed": 9536,
+        "quads": 808,
+        "layers": 1
+      },
+      "Plinth0": {
+        "pitch": 0.068,
+        "cells": 3452,
+        "exposed": 1464,
+        "quads": 178,
+        "layers": 1
+      },
+      "Plinth1": {
+        "pitch": 0.068,
+        "cells": 3452,
+        "exposed": 1464,
+        "quads": 178,
+        "layers": 1
+      },
+      "Plinth2": {
+        "pitch": 0.068,
+        "cells": 3452,
+        "exposed": 1464,
+        "quads": 178,
+        "layers": 1
+      },
+      "Sign_water": {
+        "pitch": 0.068,
+        "cells": 856,
+        "exposed": 912,
+        "quads": 169,
+        "layers": 1
+      },
+      "Sign_salvage": {
+        "pitch": 0.068,
+        "cells": 896,
+        "exposed": 932,
+        "quads": 154,
+        "layers": 1
+      },
+      "Sign_hunt": {
+        "pitch": 0.068,
+        "cells": 854,
+        "exposed": 948,
+        "quads": 218,
+        "layers": 1
+      },
+      "Sign_supply": {
+        "pitch": 0.068,
+        "cells": 900,
+        "exposed": 916,
+        "quads": 156,
+        "layers": 1
+      },
+      "Sign_rest": {
+        "pitch": 0.068,
+        "cells": 868,
+        "exposed": 948,
+        "quads": 188,
+        "layers": 1
+      }
+    }
+  },
+  "landmark": {
+    "meshes": 4,
+    "triangles": 16324,
+    "anchors": [
+      "supply",
+      "hunt",
+      "salvage",
+      "water"
+    ],
+    "voxel": {
+      "supply": {
+        "pitch": 0.068,
+        "cells": 19353,
+        "exposed": 7052,
+        "quads": 2852,
+        "layers": 1
+      },
+      "hunt": {
+        "pitch": 0.068,
+        "cells": 11468,
+        "exposed": 6204,
+        "quads": 2353,
+        "layers": 1
+      },
+      "salvage": {
+        "pitch": 0.068,
+        "cells": 16230,
+        "exposed": 5942,
+        "quads": 766,
+        "layers": 1
+      },
+      "water": {
+        "pitch": 0.068,
+        "cells": 12697,
+        "exposed": 5530,
+        "quads": 2191,
+        "layers": 1
+      }
+    }
+  }
+}

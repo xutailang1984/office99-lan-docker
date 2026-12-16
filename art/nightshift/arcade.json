@@ -1,0 +1,98 @@
+{
+  "arcade": {
+    "meshes": 4,
+    "triangles": 10020,
+    "anchors": [
+      "Rail",
+      "Timebird",
+      "Ledge",
+      "Pad"
+    ],
+    "voxel": {
+      "Rail": {
+        "pitch": 0.142,
+        "cells": 8908,
+        "exposed": 4220,
+        "quads": 157,
+        "layers": 1
+      },
+      "Timebird": {
+        "pitch": 0.142,
+        "cells": 14194,
+        "exposed": 7506,
+        "quads": 3323,
+        "layers": 1
+      },
+      "Ledge": {
+        "pitch": 0.142,
+        "cells": 39332,
+        "exposed": 11374,
+        "quads": 1404,
+        "layers": 1
+      },
+      "Pad": {
+        "pitch": 0.142,
+        "cells": 156,
+        "exposed": 368,
+        "quads": 126,
+        "layers": 1
+      }
+    }
+  },
+  "charms": {
+    "meshes": 6,
+    "triangles": 5448,
+    "anchors": [
+      "Stun",
+      "Ink",
+      "Shield",
+      "Boost",
+      "Mute",
+      "Bind"
+    ],
+    "voxel": {
+      "Stun": {
+        "pitch": 0.053,
+        "cells": 145,
+        "exposed": 540,
+        "quads": 281,
+        "layers": 1
+      },
+      "Ink": {
+        "pitch": 0.053,
+        "cells": 88,
+        "exposed": 152,
+        "quads": 102,
+        "layers": 1
+      },
+      "Shield": {
+        "pitch": 0.053,
+        "cells": 1966,
+        "exposed": 4056,
+        "quads": 882,
+        "layers": 1
+      },
+      "Boost": {
+        "pitch": 0.053,
+        "cells": 224,
+        "exposed": 696,
+        "quads": 266,
+        "layers": 1
+      },
+      "Mute": {
+        "pitch": 0.053,
+        "cells": 126,
+        "exposed": 360,
+        "quads": 178,
+        "layers": 1
+      },
+      "Bind": {
+        "pitch": 0.053,
+        "cells": 805,
+        "exposed": 2154,
+        "quads": 1015,
+        "layers": 1
+      }
+    }
+  }
+}

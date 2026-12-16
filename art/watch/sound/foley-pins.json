@@ -1,0 +1,22 @@
+{
+  "50-rpg-sound-effects": {
+    "sha": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231",
+    "bytes": 690952,
+    "reused": false
+  },
+  "202-more-sound-effects": {
+    "sha": "9428c1437137d9ea06ba94e13da12488d4c57990a1c32d83db9e7707e69fb3af",
+    "bytes": 14937403,
+    "reused": false
+  },
+  "100-cc0-metal-and-wood-sfx": {
+    "sha": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+    "bytes": 1990361,
+    "reused": false
+  },
+  "og": {
+    "sha": "11891df177ed5f74bcf6798e149733258e5550dc1a4951af323bbf66be30cd47",
+    "bytes": 38273150,
+    "reused": false
+  }
+}

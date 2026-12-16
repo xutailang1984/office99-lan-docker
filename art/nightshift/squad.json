@@ -1,0 +1,1042 @@
+{
+  "squad_stapler": {
+    "meshes": 11,
+    "triangles": 7612,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1718,
+        "exposed": 2322,
+        "quads": 1375,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 2981,
+        "exposed": 2390,
+        "quads": 1263,
+        "layers": 4
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 815,
+        "exposed": 1062,
+        "quads": 437,
+        "layers": 1
+      }
+    }
+  },
+  "squad_courier": {
+    "meshes": 14,
+    "triangles": 7114,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Tail0",
+      "Tail1",
+      "Tail2",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 2639,
+        "exposed": 2820,
+        "quads": 1445,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 2880,
+        "exposed": 2206,
+        "quads": 1201,
+        "layers": 2
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Tail0": {
+        "pitch": 0.056,
+        "cells": 28,
+        "exposed": 106,
+        "quads": 48,
+        "layers": 1
+      },
+      "Tail1": {
+        "pitch": 0.056,
+        "cells": 28,
+        "exposed": 106,
+        "quads": 48,
+        "layers": 1
+      },
+      "Tail2": {
+        "pitch": 0.056,
+        "cells": 21,
+        "exposed": 78,
+        "quads": 40,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 39,
+        "exposed": 116,
+        "quads": 44,
+        "layers": 1
+      }
+    }
+  },
+  "squad_printer": {
+    "meshes": 11,
+    "triangles": 9706,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Press"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1696,
+        "exposed": 2718,
+        "quads": 1578,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 5053,
+        "exposed": 4858,
+        "quads": 2438,
+        "layers": 5
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Press": {
+        "pitch": 0.052,
+        "cells": 3818,
+        "exposed": 2126,
+        "quads": 106,
+        "layers": 1
+      }
+    }
+  },
+  "squad_guardian": {
+    "meshes": 12,
+    "triangles": 6944,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Archive",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 2080,
+        "exposed": 1732,
+        "quads": 700,
+        "layers": 1
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 3007,
+        "exposed": 2250,
+        "quads": 1013,
+        "layers": 2
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 211,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 213,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "Archive": {
+        "pitch": 0.056,
+        "cells": 2019,
+        "exposed": 1502,
+        "quads": 410,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 654,
+        "exposed": 496,
+        "quads": 95,
+        "layers": 1
+      }
+    }
+  },
+  "squad_barista": {
+    "meshes": 12,
+    "triangles": 9232,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Saucer",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1732,
+        "exposed": 2624,
+        "quads": 1446,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 5080,
+        "exposed": 4036,
+        "quads": 2102,
+        "layers": 5
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Saucer": {
+        "pitch": 0.056,
+        "cells": 308,
+        "exposed": 610,
+        "quads": 187,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 228,
+        "exposed": 292,
+        "quads": 150,
+        "layers": 1
+      }
+    }
+  },
+  "squad_archer": {
+    "meshes": 12,
+    "triangles": 9264,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Ribbon",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1626,
+        "exposed": 2396,
+        "quads": 1448,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 3886,
+        "exposed": 3782,
+        "quads": 2101,
+        "layers": 5
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Ribbon": {
+        "pitch": 0.056,
+        "cells": 332,
+        "exposed": 734,
+        "quads": 313,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 52,
+        "exposed": 108,
+        "quads": 39,
+        "layers": 1
+      }
+    }
+  },
+  "squad_mechanic": {
+    "meshes": 11,
+    "triangles": 6312,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 2180,
+        "exposed": 1770,
+        "quads": 729,
+        "layers": 1
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 2839,
+        "exposed": 2040,
+        "quads": 945,
+        "layers": 2
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 211,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 213,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 488,
+        "exposed": 732,
+        "quads": 228,
+        "layers": 1
+      }
+    }
+  },
+  "squad_lecturer": {
+    "meshes": 13,
+    "triangles": 13232,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Lens",
+      "StandL",
+      "StandR"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1860,
+        "exposed": 3212,
+        "quads": 1845,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 6311,
+        "exposed": 6294,
+        "quads": 3106,
+        "layers": 5
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Lens": {
+        "pitch": 0.052,
+        "cells": 2499,
+        "exposed": 2096,
+        "quads": 860,
+        "layers": 1
+      },
+      "StandL": {
+        "pitch": 0.056,
+        "cells": 89,
+        "exposed": 220,
+        "quads": 37,
+        "layers": 1
+      },
+      "StandR": {
+        "pitch": 0.056,
+        "cells": 89,
+        "exposed": 220,
+        "quads": 37,
+        "layers": 1
+      }
+    }
+  },
+  "squad_custodian": {
+    "meshes": 13,
+    "triangles": 8698,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Skiff",
+      "Baffle",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 2180,
+        "exposed": 1770,
+        "quads": 764,
+        "layers": 1
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 3582,
+        "exposed": 2804,
+        "quads": 1155,
+        "layers": 2
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 211,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 420,
+        "exposed": 434,
+        "quads": 213,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 286,
+        "exposed": 336,
+        "quads": 184,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 230,
+        "exposed": 268,
+        "quads": 80,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 222,
+        "exposed": 278,
+        "quads": 151,
+        "layers": 1
+      },
+      "Skiff": {
+        "pitch": 0.056,
+        "cells": 5816,
+        "exposed": 2780,
+        "quads": 1010,
+        "layers": 1
+      },
+      "Baffle": {
+        "pitch": 0.056,
+        "cells": 564,
+        "exposed": 726,
+        "quads": 94,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 572,
+        "exposed": 762,
+        "quads": 72,
+        "layers": 1
+      }
+    }
+  },
+  "squad_broadcaster": {
+    "meshes": 11,
+    "triangles": 9284,
+    "anchors": [
+      "Torso",
+      "Head",
+      "ArmL",
+      "ForearmL",
+      "LegL",
+      "KneeL",
+      "ArmR",
+      "ForearmR",
+      "LegR",
+      "KneeR",
+      "Prop"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.052,
+        "cells": 1660,
+        "exposed": 2564,
+        "quads": 1474,
+        "layers": 2
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 3683,
+        "exposed": 3828,
+        "quads": 1914,
+        "layers": 5
+      },
+      "ArmL": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmL": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 86,
+        "layers": 1
+      },
+      "LegL": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeL": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "ArmR": {
+        "pitch": 0.056,
+        "cells": 174,
+        "exposed": 244,
+        "quads": 141,
+        "layers": 1
+      },
+      "ForearmR": {
+        "pitch": 0.056,
+        "cells": 115,
+        "exposed": 176,
+        "quads": 85,
+        "layers": 1
+      },
+      "LegR": {
+        "pitch": 0.056,
+        "cells": 138,
+        "exposed": 192,
+        "quads": 48,
+        "layers": 1
+      },
+      "KneeR": {
+        "pitch": 0.056,
+        "cells": 146,
+        "exposed": 206,
+        "quads": 91,
+        "layers": 1
+      },
+      "Prop": {
+        "pitch": 0.056,
+        "cells": 1203,
+        "exposed": 972,
+        "quads": 523,
+        "layers": 1
+      }
+    }
+  }
+}

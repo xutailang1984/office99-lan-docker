@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office99 · 天台夜班 · 十人造型与技能</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}
+body{margin:0;background:#0b1424;color:#f9f6ee;font:15px/1.55 system-ui,"PingFang SC",sans-serif;--gold:#ffd375;--muted:#a8b9d2;--line:#2e405a;--panel:#152439}
+a{text-decoration:none;color:inherit}button,a{touch-action:manipulation}button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+:focus-visible{outline:3px solid #62e9d1;outline-offset:2px}
+button:hover,a:hover{filter:brightness(1.16)}button:active{transform:translateY(1px)}
+main,header,.foot{width:min(1440px,94%);margin:auto}
+header,nav,.row,.tags,.watch,.jump,.tools,.foot{display:flex;align-items:center}
+header{gap:17px;min-height:78px;border-bottom:1px solid var(--line)}
+header svg{width:34px}header strong{font-size:22px;letter-spacing:-1px;font-weight:880}
+header strong b{color:var(--gold)}header h1{font-size:18px;letter-spacing:2px;font-weight:740;margin:0 0 0 4px;padding-left:22px;border-left:1px solid #48607e}
+header nav{margin-left:auto;gap:26px;color:#ccd8e5;font-weight:620;font-size:15px}
+header nav a:hover{color:var(--gold)}header .solid,.solo-cta{background:var(--gold);color:#182331;padding:10px 19px;border-radius:10px;font-weight:740}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:26px;align-items:start;padding-top:23px}
+.top,.cut,.ears,.tools,.tags{display:flex;align-items:center}
+.top{justify-content:space-between;gap:16px;margin-bottom:14px;min-height:43px}
+h2{font-size:21px;margin:0;font-weight:780;letter-spacing:.5px}
+.top small{color:var(--muted);padding-left:8px;font-size:13px;font-weight:500;letter-spacing:0}
+.cut,.ears{gap:4px;border-radius:10px;background:var(--panel);padding:4px}
+.cut button,.ears button{border-radius:7px;color:#bdcbdf;font-size:14px;line-height:31px;padding:0 16px;white-space:nowrap;font-weight:620}
+.cut [aria-pressed=true]{background:#ffdb88;color:#13243e}
+.film{position:relative;border-radius:16px;overflow:hidden;background:#020811;box-shadow:0 12px 32px #02071344;isolation:isolate}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+#start{position:absolute;left:4.6%;bottom:16.3%;display:flex;align-items:center;gap:8px;background:#fcf8eb;color:#11203b;border-radius:8px;font-size:15px;padding:9px 17px 9px 13px;font-weight:720;box-shadow:0 3px 10px #0a142970}
+#start svg{width:20px;height:20px;fill:currentColor}#start[hidden]{display:none}
+#warning{padding:10px;color:#ffb696}#warning:empty{display:none}
+#piece{font-variant-numeric:tabular-nums;color:var(--gold);font-size:12px;margin-left:auto}
+.tools{gap:13px;padding:15px 0 16px;border-bottom:1px solid var(--line)}
+.tags{gap:7px;color:#e3e9f5;white-space:nowrap}
+.tags svg{width:19px;stroke:#5beace;stroke-width:1.65;fill:none;stroke-linecap:round}
+.ears button[aria-pressed=true]{background:#27465c;color:#74f2d5}
+#replay{margin-left:auto;color:#d7deef;font-size:14px;white-space:nowrap}
+.watch{padding-top:17px;gap:15px}
+.watch div{flex:1;min-width:0}
+.watch small,.watch p{color:var(--muted);margin:0}
+.watch strong{font-size:20px;margin-right:12px}
+.watch p{margin-top:3px;color:#c3d0e4;font-size:15px;letter-spacing:.24px}
+.watch a{flex:none}
+aside .top{margin-bottom:14px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.roster button{border-radius:13px;border:1px solid #30415a;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 13%,#142338),#142338);padding:13px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:background .2s}
+.roster button:hover{background:#203350}
+.roster img{width:68px;height:68px;object-fit:cover;border-radius:50%;background:var(--accent);box-shadow:0 7px 12px #08122155}
+.roster strong{font-size:16px;line-height:1.6;display:block;white-space:nowrap}
+.roster small{font-size:12px;display:flex;gap:9px;justify-content:center;color:#becde3}
+.roster em{font-style:normal;font-variant-numeric:tabular-nums}
+.roster button[aria-pressed=true]{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,#213047),#1e3048);border-color:#ffdb88;box-shadow:inset 0 0 0 1px #ffdb88}
+.roster button[aria-pressed=true] strong{color:var(--gold)}
+.roster button[aria-pressed=true] img{outline:2px solid var(--gold);outline-offset:2px}
+.exports{margin:28px 0 30px;border-top:1px solid var(--line);padding-top:20px}
+.exports h2{font-size:17px}
+.links{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:13px}
+.links a{background:var(--panel);padding:14px 18px;font-size:16px;font-weight:710;border-radius:12px}
+.links a span{color:#83dccd;float:right}.links small{display:block;color:#b7c5d7;font-size:13px;font-weight:450;margin-top:2px}
+.foot{padding:0 0 29px;justify-content:space-between;color:#96a9c3;font-size:13px}
+.foot nav{flex-wrap:wrap;row-gap:10px}.foot nav #portrait{color:#90f1d2;font-weight:650}.foot a{color:#c6d5ee;margin-inline-start:14px;white-space:nowrap}
+@media(min-width:1021px) and (max-width:1360px){.grid{grid-template-columns:minmax(0,1fr) 275px;gap:22px}.roster img{width:52px;height:52px}.roster button{padding:10px 5px;gap:3px}.roster strong{font-size:15px}}
+@media(max-width:1020px){
+.grid{grid-template-columns:minmax(0,1fr);gap:24px}.roster{grid-template-columns:repeat(5,1fr)}.roster img{width:58px;height:58px}
+.roster button{padding:11px 5px;gap:5px}.roster strong{font-size:15px}header{gap:10px}header h1{padding-left:15px}
+header nav{gap:16px}.links{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:750px){
+body{font-size:14px}header{min-height:60px}header nav a:not(.solid){display:none}header nav .solid{font-size:13px;padding:7px 10px}
+header h1{font-size:15px;margin:0;letter-spacing:1px;padding-left:10px}
+header strong{font-size:18px}header svg{width:24px}header{gap:7px}main,header,.foot{width:93%}
+.grid{padding-top:14px;gap:18px}.roster{grid-template-columns:repeat(2,1fr);gap:9px}
+.roster button{flex-direction:row;text-align:left;gap:10px;padding:8px}.roster img{width:45px;height:45px}
+.roster small{justify-content:flex-start;gap:7px}.roster strong{font-size:14px}
+.top,aside .top{gap:8px;margin-bottom:9px;min-height:33px}.top h2{font-size:17px}.top small{display:none}
+.cut button,.ears button{padding:0 10px;font-size:13px;line-height:30px}.tools{gap:6px;padding:9px 0}.tags{display:none}
+#start{font-size:12px;padding:5px 10px;gap:3px;bottom:16.3%;border-radius:6px}#start svg{width:14px;height:14px}
+#replay{font-size:12px;padding:0 4px}.film{border-radius:10px}
+.watch{padding-top:11px;gap:8px}.watch strong{font-size:17px;display:block}.watch p{font-size:13px}.watch small{font-size:12px}
+.solo-cta{font-size:13px;padding:8px 10px}.links{gap:8px}.links small{font-size:12px;line-height:1.45}
+.links a{padding:12px;font-size:14px}.foot{display:block}.foot nav{margin-top:12px;column-gap:clamp(9px,3.6vw,16px)}.foot a{margin:0}
+}
+@media(max-width:370px){.cut button,.ears button{font-size:12px;padding:0 6px}.roster button{gap:6px;padding:6px}.roster img{width:36px;height:36px}.roster strong{font-size:13px}.roster small{font-size:11px}.watch strong{font-size:16px}header nav .solid,.solo-cta{padding:7px}}
+header nav .compare{color:#90f1d2;font-weight:710;white-space:nowrap}
+@media(max-width:750px){header nav{gap:12px}header nav .compare:not(.solid){display:inline-flex;font-size:13px}header:has(.compare) h1{display:none}}
+.art{border-top:1px solid var(--line);margin-top:25px;padding-top:21px}
+.art h2{font-size:17px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.art h2 a{font-size:14px;color:#90f1d2;font-weight:650}
+.studies{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}
+.studies a{display:block;overflow:hidden;background:var(--panel);border:1px solid #30415a;border-radius:12px}
+.studies img{display:block;width:100%;height:auto;aspect-ratio:1.41;object-fit:contain}
+.studies span{display:block;padding:8px 11px;font-weight:690}
+.studies span:after{content:"↗";float:right;color:#8bdfcf}
+[hidden]{display:none!important}
+#fittingNote{color:#b7c7d9;font-size:14px}
+@media(max-width:1060px){.studies{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.studies{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.studies span{padding:6px 9px;font-size:13px}
+.cut button{padding:0 8px}.top h2{white-space:nowrap}.top:has([data-cut=turn]){gap:3px}#fittingNote{font-size:12px}}
+@media(max-width:390px){.top:has([data-cut=turn]) .cut button{font-size:12px;padding:0 5px}.top:has([data-cut=turn]) h2{font-size:15px}.cut{gap:2px;padding:3px}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 14 19 4l17 10-16 10z" fill="#ffe087"/><path d="m3 17 15 9v11L3 28z" fill="#f24f53"/><path d="m21 26 15-9v11l-15 9z" fill="#f79d36"/><path d="m12 11 9-6 6 4v6l-7 5-8-4z" fill="#fff8e3"/><path d="m14 13 6-4 5 3-6 4z" fill="#202641"/></svg>
+<strong>OFFICE<b>99</b></strong><h1>天台夜班</h1>
+<nav>@@compare@@<a href="Office99.html#research">设计依据</a><a href="Office99.html#listening">分轨试听</a><a href="Office99.html" class="solid">进战术室　↗</a></nav>
+</header>
+<main>
+<div class="grid">
+<section>
+<div class="top"><h2>十人短片<small>01:10</small></h2>
+<div class="cut" role="group" aria-label="选择短片">@@turn@@<button data-cut="solo" aria-pressed="@@solo@@">逐人亮相</button><button data-cut="pair" aria-pressed="false">同路对照</button></div></div>
+<div class="film">
+<video playsinline preload="metadata" aria-label="十位同事的造型与技能短片" src="@@initial@@" poster="data:image/jpeg;base64,@@cover@@"></video>
+<button id="start"><svg viewBox="0 0 20 20"><path d="M4 2 L18 10 L4 18Z"/></svg>播放短片</button>
+</div>
+<div id="warning" role="status"></div>
+<div class="tools">
+<div id="fittingNote" hidden>左边是上一版，右边是本次造型</div>
+<div class="tags"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 10v3m4-9v14m4-11v8m4-12v16m4-9v2"/></svg>声音</div>
+<div class="ears" role="group" aria-label="试听音轨"><button data-track="full" aria-pressed="true">完整混音</button><button data-track="fx" aria-pressed="false">只听动作</button><button data-track="music" aria-pressed="false">只听配乐</button></div>
+<button id="replay">↺　重播本段</button>
+</div>
+<div class="watch"><div><strong id="who">印章术师</strong><small id="what"></small><p id="hint"></p></div>
+<a class="solo-cta" id="enter" href="Office99.html#practice/printer">动手练习　→</a></div>
+</section>
+<aside><div class="top"><h2>选一位同事</h2><span id="piece">01 / 10</span></div>
+<div class="roster">@@roster@@</div></aside>
+</div>
+@@studies@@
+<section class="exports">
+<h2>创作与设计</h2>
+<div class="links">
+<a href="Office99.html#listening"><span>↗</span>拟音与配乐<small>单听 64 个动作与 5 段音乐</small></a>
+<a href="Office99.html#research"><span>↗</span>分路与技能<small>查看 40 项设计与依据</small></a>
+<a href="Office99-models.zip" download><span>↓</span>角色与动作<small>Blender · Godot · 20 份 GLB</small></a>
+<a href="Office99-audio.zip" download><span>↓</span>声音工程<small>MIDI · 六组乐器 · 无损音轨</small></a>
+</div>
+</section>
+</main>
+<footer class="foot"><span>Office99　·　PVP 四级训练场　/　独立预览</span>
+<nav>@@portrait@@@@match@@<a href="Office99.html#draft">配队</a><a href="Office99.html#pace">对局节奏</a><a href="Office99-icons.svg">技能图标</a><a href="Office99-theme.mp3">主题曲</a><a href="Office99-mix.m4a">同路混音</a></nav></footer>
+<script>
+(()=>{
+'use strict';
+const tracks=@@files@@,people=@@list@@;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const buttons=all('[data-jump]'),video=$('video');
+let selected=0,mode=$('[data-cut=turn]')?'turn':'solo',sound='full',pointer=null,aux=null,trackId=0,waiting=false;
+const sources={solo:'Office99-solo.mp4',pair:'Office99.mp4',turn:'Office99-portraits.mp4'};
+const stems=Object.fromEntries(Object.entries(tracks).map(([k,file])=>{
+ const item=new Audio();item.preload='none';item.src=file;
+ item.addEventListener('error',()=>{if(item===aux)restore('此音轨暂时无法播放，已切回完整混音。')});
+ return [k,item];
+}));
+const pressed=(el,value)=>el.setAttribute('aria-pressed',String(!!value));
+const cue=i=>mode==='pair'?Math.floor(i/2)*14:i*7;
+const current=t=>Math.min(9,Math.floor(Math.max(0,t)/7));
+function select(i){
+ selected=i;
+ const hero=people[i],lane=Math.floor(i/2),a=people[2*lane],b=people[2*lane+1],pair=mode==='pair';
+ $('#who').textContent=pair?a.name+' × '+b.name:hero.name;
+ const turn=mode==='turn',detail=hero.face?'portrait':'shape';
+ const compare='Office99-compare.html#'+detail+'/'+hero.id;
+ if($('#compare'))$('#compare').href=compare;
+ $('#fittingNote').hidden=!turn;
+ $('.ears').hidden=$('.tags').hidden=turn;
+ $('#what').textContent=hero.lane+' · '+(pair?'连招与破解':hero.role);
+ $('#hint').textContent=pair?hero.pair:turn?hero.shape:hero.motto;
+ $('#piece').textContent=pair?'0'+(1+lane)+' / 05':String(i+1).padStart(2,'0')+' / 10';
+ $('#enter').href=pair?'Office99.html#heroes/'+a.id+'/pair':'Office99.html#practice/'+hero.id;
+ $('#enter').textContent=pair?'对比分镜　→':'动手练习　→';
+ if(turn&&$('#compare')){$('#enter').href=compare;$('#enter').textContent='转动模型　→'}
+ buttons.forEach((el,j)=>{
+  pressed(el,pair?Math.floor(j/2)===lane:j===i);
+  el.querySelector('em').textContent='0'+Math.floor(cue(j)/60)+':'+String(cue(j)%60).padStart(2,'0');
+ });
+}
+function restore(s){setSound('full');$('#warning').textContent=s}
+function sync(force=false){
+ if(!aux)return;
+ const track=aux,version=trackId;
+ if(track.readyState===0&&track.networkState===3&&track.error){restore('音轨载入失败，请使用完整混音。');return}
+ const t=video.currentTime;
+ track.volume=video.volume;track.playbackRate=video.playbackRate;
+ if(force||Math.abs(track.currentTime-t)>.07)track.currentTime=t;
+ if(waiting||video.paused||video.ended||video.seeking){track.pause();return}
+ if(track.paused)track.play().then(()=>{
+  if(version===trackId&&track===aux&&Math.abs(track.currentTime-video.currentTime)>.055)track.currentTime=video.currentTime;
+ }).catch(e=>{if(e.name!=='AbortError'&&track===aux&&version===trackId)restore('此设备没有允许独立音轨播放，已切回完整混音。')});
+}
+function setSound(k){
+ $('#warning').textContent='';
+ if(aux)aux.pause();
+ sound=k;trackId++;
+ aux=sound==='full'?null:stems[sound==='music'?'music':mode];
+ all('[data-track]').forEach(b=>pressed(b,b.dataset.track===sound));
+ video.muted=!!aux;
+ if(aux){if(aux.preload==='none'){aux.preload='auto';aux.load()}sync(true)}
+}
+function play(){
+ $('#start').hidden=true;
+ video.controls=true;
+ video.play().catch(e=>{if(e.name!=='AbortError')$('#warning').textContent='点击画面中的播放按钮继续，或直接打开短片。'});
+}
+function jump(i,go=true){
+ select(i);
+ const t=cue(i);
+ if(video.readyState===0)pointer=t;
+ else{pointer=null;video.currentTime=t}
+ if(go)play();
+}
+function chooseCut(k){
+ if(mode===k)return;
+ const i=selected;
+ video.pause();mode=k;
+ waiting=false;
+ video.src=sources[k];video.load();
+ all('[data-cut]').forEach(b=>pressed(b,b.dataset.cut===mode));
+ setSound(k==='turn'?'full':sound);jump(i);
+}
+for(const b of buttons)b.onclick=()=>jump(Number(b.dataset.jump));
+for(const b of all('[data-cut]'))b.onclick=()=>chooseCut(b.dataset.cut);
+for(const b of all('[data-track]'))b.onclick=()=>{setSound(b.dataset.track);if(video.paused)play()};
+$('#replay').onclick=()=>jump(selected);
+$('#start').onclick=play;
+video.addEventListener('loadedmetadata',()=>{
+ if(pointer!==null){video.currentTime=pointer;pointer=null}
+});
+video.addEventListener('playing',()=>{waiting=false;sync(true)});
+video.addEventListener('waiting',()=>{waiting=true;aux?.pause()});
+video.addEventListener('seeking',()=>aux?.pause());
+video.addEventListener('seeked',()=>{waiting=false;sync(true)});
+video.addEventListener('pause',()=>aux?.pause());
+video.addEventListener('ended',()=>aux?.pause());
+video.addEventListener('volumechange',()=>{
+ if(aux&&!video.muted)setSound('full');
+ else if(aux)aux.volume=video.volume;
+});
+video.addEventListener('ratechange',()=>sync(true));
+video.addEventListener('timeupdate',()=>{
+ if(pointer!==null||video.readyState===0)return;
+ const i=current(video.currentTime);
+ if(mode!=='pair'?i!==selected:Math.floor(i/2)!==Math.floor(selected/2))select(i);
+ if(!video.seeking)sync();
+});
+video.addEventListener('error',()=>{$('#warning').textContent='找不到短片。请将交付文件放在同一目录再打开。'});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause()});
+window.addEventListener('pagehide',()=>{video.pause();aux?.pause()});
+const part=location.hash.slice(1).split('/');
+const i=people.findIndex(h=>h.id===part[1]);
+const tab=all('[data-cut]').find(b=>b.dataset.cut===part[0]);
+const change=tab&&tab.dataset.cut!==mode;
+if(change){
+ mode=tab.dataset.cut;video.src=sources[mode];
+ all('[data-cut]').forEach(b=>pressed(b,b.dataset.cut===mode));
+}
+select(i<0?0:i);
+if(i>=0||change||mode==='pair'){jump(selected,false);video.removeAttribute('poster');video.preload='auto';video.controls=true;$('#start').hidden=true}
+})();
+</script>
+</body>
+</html>

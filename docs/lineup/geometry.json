@@ -1,0 +1,136 @@
+{
+  "studio": {
+    "gridMM": 16,
+    "faceMM": 8,
+    "cells": 5548118,
+    "exposed": 1157434,
+    "operations": 6700,
+    "verifiedVertices": 434380,
+    "sha256": "88399f5972c9e74b982f6d7e4f51176e96180f56f20bdd16826c4f0f622292be",
+    "heroes": 10,
+    "parts": 154,
+    "vertices": 434380,
+    "triangles": 217190,
+    "bytes": 1380863,
+    "headMM": 16,
+    "byId": {
+      "printer": {
+        "parts": 14,
+        "triangles": 24684,
+        "cells": 553376
+      },
+      "lecturer": {
+        "parts": 17,
+        "triangles": 28466,
+        "cells": 691596
+      },
+      "stapler": {
+        "parts": 15,
+        "triangles": 19916,
+        "cells": 495444
+      },
+      "archer": {
+        "parts": 14,
+        "triangles": 24108,
+        "cells": 416889
+      },
+      "courier": {
+        "parts": 16,
+        "triangles": 14902,
+        "cells": 200220
+      },
+      "mechanic": {
+        "parts": 17,
+        "triangles": 18216,
+        "cells": 354446
+      },
+      "barista": {
+        "parts": 14,
+        "triangles": 24220,
+        "cells": 570718
+      },
+      "broadcaster": {
+        "parts": 15,
+        "triangles": 21344,
+        "cells": 455703
+      },
+      "guardian": {
+        "parts": 15,
+        "triangles": 19524,
+        "cells": 881832
+      },
+      "custodian": {
+        "parts": 17,
+        "triangles": 21810,
+        "cells": 927894
+      }
+    }
+  },
+  "light": {
+    "gridMM": 32,
+    "faceMM": 16,
+    "cells": 696347,
+    "exposed": 285268,
+    "operations": 6300,
+    "verifiedVertices": 206032,
+    "sha256": "b6a69cfc225bbbd86ce6cdcaa44f20a3cd6781666c15c86dd749841be3d80696",
+    "heroes": 10,
+    "parts": 154,
+    "vertices": 206032,
+    "triangles": 103016,
+    "bytes": 696792,
+    "headMM": 32,
+    "byId": {
+      "printer": {
+        "parts": 14,
+        "triangles": 11582,
+        "cells": 69176
+      },
+      "lecturer": {
+        "parts": 17,
+        "triangles": 13804,
+        "cells": 87433
+      },
+      "stapler": {
+        "parts": 15,
+        "triangles": 9120,
+        "cells": 62302
+      },
+      "archer": {
+        "parts": 14,
+        "triangles": 11766,
+        "cells": 52223
+      },
+      "courier": {
+        "parts": 16,
+        "triangles": 6636,
+        "cells": 24752
+      },
+      "mechanic": {
+        "parts": 17,
+        "triangles": 8526,
+        "cells": 44184
+      },
+      "barista": {
+        "parts": 14,
+        "triangles": 11674,
+        "cells": 71674
+      },
+      "broadcaster": {
+        "parts": 15,
+        "triangles": 9614,
+        "cells": 57229
+      },
+      "guardian": {
+        "parts": 15,
+        "triangles": 9398,
+        "cells": 111502
+      },
+      "custodian": {
+        "parts": 17,
+        "triangles": 10896,
+        "cells": 115872
+      }
+    }
+  }
+}

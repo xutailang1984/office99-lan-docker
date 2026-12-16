@@ -1,0 +1,154 @@
+'use strict';
+(() => {
+const $ = id=>document.getElementById(id);
+const heroes=window.officeHeroes;
+const bosses={
+  boss_crab:{name:'加单巨蟹',color:'#ff7143',style:'双钳 · 重击',detail:'两只巨钳依次收紧，跟着身体的下沉，看清重击的节奏。'},
+  auditor:{name:'审计巨蟹',color:'#ff476b',style:'红印 · 三连盖章',detail:'头顶的印章开始抬升。观察三处红印，从蓄力、落印到火花散开。'},
+  overload:{name:'过载巨蟹',color:'#4ebae5',style:'线圈 · 电流环',detail:'看两侧电圈和扩散的电流。切到侧面，可以看清钳臂的回弹。'},
+  boss_shredder:{name:'暴走碎纸机',color:'#ea5e45',style:'齿轮 · 碎纸',detail:'旋转侧身，看进纸口、滚齿与底盘如何配合。'},
+  boss_printer:{name:'堵塞打印机',color:'#4ac8c8',style:'出纸口 · 纸浪',detail:'注意顶部纸张和后盖，转到背面查看弱点。'},
+  boss_coffee_boiler:{name:'暴走咖啡炉',color:'#ef9653',style:'黄铜 · 咖啡浪',detail:'看铜壶表面随角度变化的高光，以及正面仪表。'},
+  boss_stamp_press:{name:'打卡冲压机',color:'#b680ea',style:'打卡 · 冲压',detail:'沿侧面看印章升起，下压后底盘会短暂回弹。'}
+};
+const scenes={
+  heroes:{items:heroes,initial:'lecturer',motion:'idle',angle:-.32,label:'PVP  /  英雄'},
+  bosses:{items:bosses,initial:'auditor',motion:'windup',angle:-.26,label:'PVE  /  首领'},
+  camp:{initial:'',motion:'cycle',angle:.41,label:'PVE  /  协作灯广场',name:'守夜营地',style:'倒计时 · 日夜交替',detail:'绕协作灯转一圈，看看夜色下的补给台和文件柜防线。',hint:'昼夜循环已加速，仅演示光照变化。'},
+  arena:{initial:'',motion:'cast',angle:0,label:'PVP  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处法阵和 6 道飞行特效。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
+};
+const actions={heroes:{idle:'待机',run:'奔跑',attack:'普攻',q:'Q',w:'W',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
+const quality=$('quality');
+const policy=window.office99Graphics;
+const query=new URLSearchParams(location.search);
+const start=Object.hasOwn(scenes,query.get('view'))?query.get('view'):'heroes';
+const state={view:'',selected:'',action:'',stamp:0,yaw:0,zoom:1,spinning:false,closeup:false};
+let dirty=true,drag=null,ready=false;
+function push(){dirty=true}
+function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
+function move(key) {
+  if(!Object.hasOwn(actions[state.view],key))return;
+  state.action=key;state.stamp++;
+  for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
+  const h=heroes[state.selected],skill=h?.skills[key];
+  $('hint').textContent=skill?skill.name+' · '+skill.hint+' 近景为动作预览。':scenes[state.view].hint||(state.view==='heroes'?'按 Q、W、E、R 可查看施法动作。':'首领动作循环展示，印记按展台等比缩小。');
+  push();
+}
+function render(scene,id) {
+  const current=scenes[scene],table=current.items||{};
+  const item=table[id]||current;
+  const num=Object.keys(table).indexOf(id)+1;
+  document.body.dataset.scene=scene;
+  document.body.dataset.presenting=scene==='heroes'?id:'';
+  for(const b of document.querySelectorAll('nav button'))pressed(b,b.dataset.scene===scene);
+  $('counter').textContent=current.label+(num?'  '+String(num).padStart(2,'0')+' / '+Object.keys(table).length:'');
+  $('name').textContent=item.name;
+  $('special').textContent=(item.role?item.role+' · ':'')+item.style;
+  $('detail').textContent=item.detail||item.passive;
+  $('actors').replaceChildren();
+  document.querySelector('footer').hidden=!current.items;
+  $('closeup').hidden=!current.items;
+  for(const [key,h] of Object.entries(table)){
+    const b=document.createElement('button'),img=new Image(),label=document.createElement('b');
+    b.dataset.actor=key;pressed(b,key===id);b.style.setProperty('--color',h.color);
+    img.src='portraits/'+key+'.webp';img.alt='';img.draggable=false;
+    label.textContent=h.name;b.append(img,label);b.onclick=()=>choose(scene,key);
+    $('actors').append(b);
+  }
+  const active=$('actors').querySelector('[aria-pressed=true]');
+  if(active) $('actors').scrollLeft=active.offsetLeft-($('actors').offsetWidth-active.offsetWidth)/2;
+  $('action-set').replaceChildren();
+  for(const [key,label] of Object.entries(actions[scene])){
+    if(key==='q'){const br=document.createElement('span');br.className='wrap';$('action-set').append(br)}
+    const b=document.createElement('button');b.dataset.move=key;b.textContent=label;
+    const skill=item.skills?.[key];
+    if(skill){
+      b.title=skill.name+' · '+skill.hint;b.setAttribute('aria-label',label+' '+skill.name);
+      b.className='preview-skill';
+      const name=document.createElement('span'),keycap=document.createElement('kbd');
+      name.textContent=skill.name;keycap.textContent=label;
+      b.replaceChildren(keycap,name);
+    }
+    b.onclick=()=>move(key);$('action-set').append(b);
+  }
+}
+function choose(scene,selected,action){
+  const tab=scenes[scene];
+  const keepClose=scene===state.view&&state.closeup;
+  state.view=scene;state.selected=Object.hasOwn(tab.items||{},selected)?selected:tab.initial;
+  focusFace(keepClose);
+  render(scene,state.selected);
+  move(Object.hasOwn(actions[scene],action)?action:tab.motion);
+}
+function spin(on){state.spinning=on;pressed($('spin'),on);push()}
+function focusFace(on) {
+  state.closeup=on&&!!scenes[state.view].items;
+  state.yaw=state.closeup?-.18:scenes[state.view].angle;
+  state.zoom=1;spin(false);
+  pressed($('closeup'),state.closeup);
+  $('closeup').textContent=state.closeup?'全身':'特写';
+  $('closeup').title=state.closeup?'回到全身视角':'查看眼睛、发丝与材质';
+}
+function reset(){focusFace(false)}
+$('closeup').onclick=()=>focusFace(!state.closeup);
+function scale(step){state.zoom=Math.max(.79,Math.min(1.44,state.zoom+step));push()}
+$('spin').onclick=()=>spin(!state.spinning);
+$('reset').onclick=reset;
+$('more').onclick=()=>scale(.12);
+$('less').onclick=()=>scale(-.12);
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.dataset.scene);
+const canvas=$('canvas');
+canvas.addEventListener('pointerdown',e=>{if(e.isPrimary){spin(false);drag={id:e.pointerId,x:e.clientX,yaw:state.yaw};canvas.setPointerCapture(e.pointerId)}});
+canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){state.yaw=drag.yaw+(e.clientX-drag.x)*.011;push()}});
+canvas.addEventListener('lostpointercapture',()=>{drag=null});
+canvas.addEventListener('wheel',e=>{if(!e.ctrlKey){e.preventDefault();scale(-Math.sign(e.deltaY)*.064)}},{passive:false});
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target===quality)return;
+  const key=e.key.toLowerCase();
+  if(['q','w','e','r'].includes(key)&&state.view==='heroes')move(key);
+  if(key==='arrowleft'||key==='arrowright'){
+    const keys=Object.keys(scenes[state.view].items||{});
+    if(keys.length)choose(state.view,keys[(keys.indexOf(state.selected)+(key==='arrowleft'?-1:1)+keys.length)%keys.length]);
+  }
+});
+policy.bind(quality,'index',()=>{
+  const params=new URLSearchParams({quality:quality.value,view:state.view,id:state.selected,action:state.action,closeup:state.closeup?'1':'0',yaw:state.yaw.toFixed(3),zoom:state.zoom.toFixed(2)});
+  const next=new URL(location.href);
+  next.search=params.toString();next.hash='';
+  location.replace(next.href);
+});
+choose(start,query.get('id'),query.get('action'));
+if(query.get('closeup')==='1')focusFace(true);
+if(query.has('yaw')&&Number.isFinite(+query.get('yaw')))state.yaw=Number(query.get('yaw'))%(2*Math.PI);
+if(query.has('zoom')&&Number.isFinite(+query.get('zoom')))scale(Number(query.get('zoom'))-1);
+window.officeStudio={
+  poll(){if(!dirty)return '';dirty=false;return JSON.stringify(state)},
+  note(raw){
+    const result=JSON.parse(raw);window.lastStudio=result;
+    if(state.spinning&&!dirty)state.yaw=result.yaw;
+    if(!ready){ready=true;$('splash').hidden=true}
+    $('fps').textContent=result.fps>1?result.fps:'—';
+    $('meter').textContent=result.draw.toLocaleString('zh-CN')+' 次绘制\n'+(result.faces/10000).toFixed(1)+' 万图元';
+  }
+};
+const config=window.officeConfig;
+config.args=['--audio-driver','Dummy','--','--showcase'];
+policy.configure('index',config,query.get('quality'));
+function reportGrid(){
+  const s=policy.state();
+  $('active-grid').textContent=s.grid?s.grid+' mm · '+(s.relief?'动态减负':policy.forMenu(s.active).split(' · ')[0]):'原版对照';
+  $('quality').title=policy.describe()+'。手动选择后锁定画质。';
+}
+window.addEventListener('office99:quality',reportGrid);
+reportGrid();
+function failure(err){
+  console.error(err);
+  $('splash').hidden=false;
+  $('loading').textContent='无法启动三维画面。请使用支持 WebGL 2 的浏览器，打开图形加速后重试。';
+  $('load').hidden=true;$('back').hidden=false;
+}
+try{
+  const engine=new Engine(config);
+  engine.startGame({canvas,onProgress:(a,b)=>{if(b>0){$('load').value=a*100/b;$('loading').textContent=a>=b?'正在预热角色和材质…':'载入展示厅 · '+Math.floor(a*100/b)+'%'}}}).catch(failure);
+}catch(e){failure(e)}
+})();

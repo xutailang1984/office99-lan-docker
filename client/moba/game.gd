@@ -1,4 +1,7 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
+const Magic = preload("res://nightshift/magic.gd")
+const Style = preload("res://nightshift/scenery.gd")
 
 const Actor = preload("res://survival/actor.gd")
 const HeroRig = preload("res://moba/hero_rig.gd")
@@ -34,6 +37,7 @@ var right_order_held := false
 var feedback_seq := -1
 var volume := .6
 var camera_locked := false
+var touch_bridge: JavaScriptObject
 var temporary_center := false
 var edge_pan := true
 var pointer_inside := false
@@ -79,6 +83,9 @@ var attack_range: Node3D
 var attack_range_base := 0.0
 
 func _ready() -> void:
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.office99Touch",true)):
+		touch_bridge = JavaScriptBridge.get_interface("office99Touch")
+		camera_locked = touch_bridge!=null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://moba/data.json"))
 	var environment := WorldEnvironment.new()
@@ -98,6 +105,7 @@ func _ready() -> void:
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=85
 	add_child(sun)
+	if Night.active: Night.arena_light(env,sun)
 	var map := MapView.new()
 	add_child(map)
 	map.build(config.map)
@@ -108,6 +116,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_update_camera(1.0)
+	if "--showcase" not in OS.get_cmdline_user_args():Magic.warm(camera)
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
 	labels=Labels.new()
@@ -139,9 +148,10 @@ func _ready() -> void:
 	target_marker.hide()
 	attack_range=Node3D.new()
 	add_child(attack_range)
-	get_viewport().mouse_entered.connect(func():pointer_inside=true)
-	get_viewport().mouse_exited.connect(func():pointer_inside=false)
+	get_window().mouse_entered.connect(func():pointer_inside=true)
+	get_window().mouse_exited.connect(func():pointer_inside=false)
 	if OS.has_feature("web"):
+		if "--showcase" in OS.get_cmdline_user_args():return
 		bridge=JavaScriptBridge.get_interface("mobaTransport")
 		if bridge!=null:
 			# Web queues keys until process_events, but flushes mouse events immediately.
@@ -179,7 +189,7 @@ func _poll_bridge() -> void:
 						if blocked_input: _release_held()
 					"aim":
 						_read_web_controls(false)
-						if not blocked_input: _set_aim(str(p.key))
+						if not blocked_input: _set_aim("" if touch_bridge!=null and aiming==str(p.key) else str(p.key))
 					"focus_lost": _release_held();pointer_inside=false
 					"transport_reset":
 						last_event=0
@@ -195,13 +205,9 @@ func _process(delta: float) -> void:
 	snapshot_age+=delta
 	_poll_bridge()
 	_read_web_controls()
-	_update_camera(delta)
-	mouse_world=_ground(_cursor_position())
-	if right_order_held and _pointer_can_command() and elapsed>=right_repeat_at:
-		right_repeat_at=elapsed+.09
-		_right_order()
-	selected=_hover_target(_cursor_position()) if _pointer_can_command() else ""
-	labels.selected=selected
+	if touch_bridge!=null: edge_pan=false
+	# Follow and hit-test the same pose we will render. Sampling the old
+	# transform here left the locked camera a variable frame behind.
 	for id in visuals:
 		if not entities.has(id): continue
 		var node: Node3D=visuals[id]
@@ -217,6 +223,14 @@ func _process(delta: float) -> void:
 			rig.animate(delta,(node.position-before)/maxf(delta,.001))
 		var aura=node.get_node_or_null("Shield")
 		if aura!=null: aura.visible=float(data.get("shield",0))>0
+	_update_camera(delta)
+	mouse_world=_ground(_cursor_position())
+	if touch_bridge!=null: _read_tap()
+	if right_order_held and _pointer_can_command() and elapsed>=right_repeat_at:
+		right_repeat_at=elapsed+.09
+		_right_order()
+	selected=_hover_target(_cursor_position()) if _pointer_can_command() else ""
+	labels.selected=selected
 	_update_aim()
 	target_marker.visible=not blocked_input and entities.has(selected) and selected!=self_id
 	if target_marker.visible:
@@ -233,6 +247,7 @@ func _process(delta: float) -> void:
 	for e in effects:
 		e.life-=delta
 		if is_instance_valid(e.node):
+			if Night.active and e.get("has_seal",false):Magic.advance(e.node,clampf(1.0-float(e.life)/float(e.duration),0.,1.))
 			if str(e.kind)=="flight": e.node.position=e.from.lerp(e.to,clampf(1.0-float(e.life)/float(e.duration),0,1))
 			if str(e.kind)=="ring": e.node.scale=Vector3.ONE*(.6+(1.0-float(e.life)/float(e.duration))*.4)
 			if str(e.kind)=="stamp_windup": e.node.position.y=.15+3*float(e.life)/float(e.duration)
@@ -258,7 +273,7 @@ func _process(delta: float) -> void:
 				var point:=camera.unproject_position(visuals[id].position+Vector3(0,1,0))
 				screen_heroes.append({"id":id,"heroId":e.heroId,"team":e.team,"x":point.x,"y":point.y})
 			bridge.diagnostic(JSON.stringify({"screenHeroes":screen_heroes,"effectCount":effects.size(),"selectedTarget":selected}))
-			bridge.diagnostic(JSON.stringify({"ready":true,"geometryInstances":geometry_count,"threadedCullThreshold":ProjectSettings.get_setting_with_override("rendering/limits/spatial_indexer/threaded_cull_minimum_instances"),"selfId":self_id,"x":player.get("x",0),"z":player.get("z",0),"entities":entities.size(),"aim":aiming,"attackMove":attack_move,"lastKey":last_key_event,"blocked":blocked_input,"cameraLocked":camera_locked,"temporaryCenter":temporary_center,"cameraX":camera_center.x,"cameraZ":camera_center.z,"fps":Engine.get_frames_per_second(),"snapshotAge":snapshot_age,"viewport":{"w":get_viewport().get_visible_rect().size.x,"h":get_viewport().get_visible_rect().size.y},"cursor":{"x":mouse_world.x,"z":mouse_world.z}}))
+			bridge.diagnostic(JSON.stringify({"ready":true,"geometryInstances":geometry_count,"drawCalls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"look":Night.active,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief,"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"threadedCullThreshold":ProjectSettings.get_setting_with_override("rendering/limits/spatial_indexer/threaded_cull_minimum_instances"),"selfId":self_id,"x":player.get("x",0),"z":player.get("z",0),"entities":entities.size(),"aim":aiming,"attackMove":attack_move,"lastKey":last_key_event,"blocked":blocked_input,"cameraLocked":camera_locked,"temporaryCenter":temporary_center,"cameraX":camera_center.x,"cameraZ":camera_center.z,"fps":Engine.get_frames_per_second(),"snapshotAge":snapshot_age,"viewport":{"w":get_viewport().get_visible_rect().size.x,"h":get_viewport().get_visible_rect().size.y},"cursor":{"x":mouse_world.x,"z":mouse_world.z}}))
 	if offline_frames>0:
 		offline_frames-=1
 		if offline_frames==0:
@@ -472,6 +487,9 @@ func _set_aim(key: String) -> void:
 	if bridge!=null: bridge.aim(key)
 	if key.is_empty() or not snapshot.has("self") or snapshot.self==null: return
 	var skill: Dictionary=_skill_data(key)
+	if Night.active:
+		Magic.target(aim_cursor,str(snapshot.self.heroId),key,skill)
+		return
 	var radius:=float(skill.get("radius",0))
 	var mode:=str(skill.get("target","direction"))
 	if mode in ["enemy","ally"]:
@@ -541,7 +559,22 @@ func _right_order() -> void:
 	else: _send({"type":"move","x":mouse_world.x,"z":mouse_world.z})
 
 
+func _read_tap() -> void:
+	var raw := str(touch_bridge.tap())
+	if raw.is_empty() or blocked_input or minimap_peeking: return
+	var point = JSON.parse_string(raw)
+	if not point is Array or point.size()!=2: return
+	web_pointer_active=true
+	web_pointer=Vector2(point[0],point[1])*get_viewport().get_visible_rect().size
+	pointer_inside=true
+	pointer_over_ui=false
+	mouse_world=_ground(web_pointer)
+	if aiming.is_empty(): _right_order()
+	else: _cast()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if touch_bridge!=null and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.device<0:
+		return
 	# Apply older HUD transitions before this native input, not a frame after it.
 	_poll_bridge()
 	# DOM menu close and the next key can arrive before the next process() poll.
@@ -682,7 +715,7 @@ func _accept_state(data: Dictionary) -> void:
 			var age:=maxf(0,float(data.time)-float(e.time))
 			if age<.8: _effect(e,age)
 
-func _make_entity(e: Dictionary) -> Node3D:
+func _make_entity(e: Dictionary, portrait:=false) -> Node3D:
 	var node:=Node3D.new()
 	add_child(node)
 	node.position=Vector3(float(e.x),0,float(e.z))
@@ -694,7 +727,11 @@ func _make_entity(e: Dictionary) -> Node3D:
 		rig.name="Rig"
 		node.add_child(rig)
 		var hero:=str(e.heroId)
+		rig.overview=Night.active and not portrait
 		rig.setup(hero,int(e.team),Color(str(config.heroes[hero].color)))
+		if Night.active:
+			rig.scale=Vector3.ONE*1.14
+			Style.ring_shadow(node,2.61,.174)
 	elif kind=="monster":
 		var rig:=Actor.new()
 		rig.name="Rig"
@@ -703,6 +740,17 @@ func _make_entity(e: Dictionary) -> Node3D:
 		rig.setup("boss_crab" if species=="crab" else "boss_printer" if species in ["printer","archive"] else "boss_coffee_boiler" if species=="coffee" else "paper_lobber",0)
 		if species=="archive": rig.scale=Vector3.ONE*1.3
 		elif species!="crab": rig.scale=Vector3.ONE*.8
+	elif Night.active and kind in ["tower","ward","inhibitor","core","minion"]:
+		Style.unit(node,e,tint)
+		if kind=="tower":
+			for i in clampi(int(e.get("tier",0))+1,1,3):
+				MapView.ring(node,1.25,tint,.105).position.y=1.1+i*.32
+			if str(e.get("role",""))=="nexus":
+				for side in [-1,1]:
+					var beacon:=Night.add(node,"boulevard__Beacon",Night.material("team"+str(int(e.team)),tint))
+					beacon.position=Vector3(float(side)*.94,3.04,0)
+					beacon.scale=Vector3.ONE*.6
+		elif kind=="core":MapView.ring(node,3.1,tint,.18)
 	elif kind=="tower":
 		MapView.box(node,Vector3(0,.25,0),Vector3(2.8,.5,2.8),Color("394f55"))
 		MapView.box(node,Vector3(0,1.8,0),Vector3(1.9,3.1,1.9),Color("c4c6b3"))
@@ -880,7 +928,9 @@ func _effect(e: Dictionary, age := 0.0) -> void:
 			var hero:=str(e.get("hero",""))
 			var tint:=Color(str(config.heroes[hero].color)) if config.heroes.has(hero) else Color("ffdc8a")
 			var ink_pop:=str(e.get("style",""))=="ink_pop"
-			for i in range(8 if ink_pop else 4):
+			if Night.active:
+				Magic.sparks(root,Vector3(0,1.23,0),tint,12 if ink_pop else 7,1.37 if ink_pop else 1.)
+			for i in range(0 if Night.active else 8 if ink_pop else 4):
 				var a:=i*TAU/(8 if ink_pop else 4)
 				var fragment:=MapView.box(root,Vector3(cos(a)*(.65 if ink_pop else .3),1.15+sin(a)*.25,sin(a)*.3),Vector3(.27,.05,.2) if hero=="printer" else Vector3(.13,.17,.13),tint,true)
 				fragment.rotation.z=a
@@ -908,7 +958,10 @@ func _effect(e: Dictionary, age := 0.0) -> void:
 			cue=HeroFX.sound(str(e.hero),str(e.skill)=="r")
 			if str(e.hero)=="lecturer" or (str(e.hero)=="stapler" and str(e.skill)=="e"):
 				root.position=Vector3(float(e.to.x),.17,float(e.to.z))
-				MapView.ring(root,float(e.radius),Color("ac88d4"),.1)
+				if Night.active:
+					Magic.disc(root,"warning",float(e.radius),Color("e7a2ff"),int(entities.get(source,{}).get("team",team))!=team)
+				else:
+					MapView.ring(root,float(e.radius),Color("ac88d4"),.1)
 				duration=float(e.windup)
 			if str(e.hero)=="printer" and str(e.skill)=="r":
 				root.position=Vector3(float(e.to.x),3.15,float(e.to.z))
@@ -945,13 +998,14 @@ func _effect(e: Dictionary, age := 0.0) -> void:
 					for i in range(5): MapView.box(root,end*float(i)/5+Vector3(0,.15,0),Vector3(.35,.2,.35),Color("aaa18b"))
 			cue="paper_throw"
 		"slam":
-			MapView.ring(root,float(e.radius),Color("edc883"),.22)
-			for i in range(12):
-				var a:=i*TAU/12.0
-				MapView.box(root,Vector3(cos(a)*float(e.radius)*.7,.3,sin(a)*float(e.radius)*.7),Vector3(.3,.5,.3),Color("b6a488"))
-				MapView.beam(root,Vector3(cos(a)*.8,.1,sin(a)*.8),Vector3(cos(a)*float(e.radius)*.9,.1,sin(a)*float(e.radius)*.9),Color("eddcb3"),.09)
-			style="ring"
-			cue="break_partition"
+			if Night.active:
+				Magic.disc(root,"slam",float(e.radius),Color("ffb243"),int(entities.get(source,{}).get("team",team))!=team)
+				Magic.sparks(root,Vector3.UP*.28,Color("ffb246"),13,float(e.radius)*.87)
+				cue="break_partition"
+			else:
+				_old_slam(root,float(e.radius))
+				style="ring"
+				cue="break_partition"
 		"crab_prepare":
 			if visuals.has(source):
 				var rig=visuals[source].get_node_or_null("Rig")
@@ -967,7 +1021,7 @@ func _effect(e: Dictionary, age := 0.0) -> void:
 		"level","victory","objective": cue="highfive"
 	var remaining:=duration-age if kind=="cast" else duration
 	if style=="stamp_windup": root.position.y=.15+3*remaining/duration
-	effects.append({"node":root,"life":remaining,"duration":duration,"kind":style,"cast_source":source if kind=="cast" else "","cast_seq":int(entities.get(source,{}).get("actionSeq",0))})
+	effects.append({"has_seal":Night.active and (root.has_node("Seal") or root.has_node("Spark")),"node":root,"life":remaining,"duration":duration,"kind":style,"cast_source":source if kind=="cast" else "","cast_seq":int(entities.get(source,{}).get("actionSeq",0))})
 	if not cue.is_empty() and camera_center.distance_to(p)<32:
 		var pan:=clampf((p.x-camera_center.x)/20,-1,1)
 		var priority:=85 if kind=="cast" and str(e.get("skill",""))=="r" else 65 if kind in ["ability","execute","slam"] else 25 if kind=="hit" else -1
@@ -1016,3 +1070,10 @@ func _ping_effect(p: Dictionary) -> void:
 	MapView.box(root,Vector3(0,1,0),Vector3(.2,1.4,.2),tint,true)
 	MapView.box(root,Vector3(.4,1.6,0),Vector3(.8,.4,.1),tint,true)
 	effects.append({"node":root,"life":2.5,"duration":2.5,"kind":"ping"})
+
+func _old_slam(root:Node3D,radius:float) -> void:
+	MapView.ring(root,radius,Color("edc883"),.22)
+	for i in range(12):
+		var a:=i*TAU/12.0
+		MapView.box(root,Vector3(cos(a)*radius*.7,.3,sin(a)*radius*.7),Vector3(.3,.5,.3),Color("b6a488"))
+		MapView.beam(root,Vector3(cos(a)*.8,.1,sin(a)*.8),Vector3(cos(a)*radius*.9,.1,sin(a)*radius*.9),Color("eddcb3"),.09)

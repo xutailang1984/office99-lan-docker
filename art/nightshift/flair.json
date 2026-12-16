@@ -1,0 +1,178 @@
+{
+  "sign": {
+    "meshes": 10,
+    "triangles": 16958,
+    "anchors": [
+      "leaf",
+      "sun",
+      "chime",
+      "prism",
+      "folio",
+      "latte",
+      "ink",
+      "clip",
+      "loop",
+      "press"
+    ],
+    "voxel": {
+      "leaf": {
+        "pitch": 0.045,
+        "cells": 1580,
+        "exposed": 2394,
+        "quads": 1386,
+        "layers": 1
+      },
+      "sun": {
+        "pitch": 0.045,
+        "cells": 1807,
+        "exposed": 3030,
+        "quads": 1682,
+        "layers": 1
+      },
+      "chime": {
+        "pitch": 0.045,
+        "cells": 946,
+        "exposed": 1824,
+        "quads": 586,
+        "layers": 1
+      },
+      "prism": {
+        "pitch": 0.045,
+        "cells": 861,
+        "exposed": 1694,
+        "quads": 525,
+        "layers": 1
+      },
+      "folio": {
+        "pitch": 0.045,
+        "cells": 584,
+        "exposed": 1612,
+        "quads": 882,
+        "layers": 1
+      },
+      "latte": {
+        "pitch": 0.045,
+        "cells": 3070,
+        "exposed": 2198,
+        "quads": 879,
+        "layers": 1
+      },
+      "ink": {
+        "pitch": 0.045,
+        "cells": 2875,
+        "exposed": 2276,
+        "quads": 864,
+        "layers": 1
+      },
+      "clip": {
+        "pitch": 0.045,
+        "cells": 1240,
+        "exposed": 1672,
+        "quads": 391,
+        "layers": 1
+      },
+      "loop": {
+        "pitch": 0.045,
+        "cells": 1127,
+        "exposed": 1958,
+        "quads": 835,
+        "layers": 1
+      },
+      "press": {
+        "pitch": 0.045,
+        "cells": 4029,
+        "exposed": 2052,
+        "quads": 449,
+        "layers": 1
+      }
+    }
+  },
+  "glint": {
+    "meshes": 5,
+    "triangles": 1686,
+    "anchors": [
+      "slow_bolt",
+      "paper_bolt",
+      "archive_spread",
+      "power_bolt",
+      "electric_bolt"
+    ],
+    "voxel": {
+      "slow_bolt": {
+        "pitch": 0.045,
+        "cells": 144,
+        "exposed": 334,
+        "quads": 189,
+        "layers": 1
+      },
+      "paper_bolt": {
+        "pitch": 0.045,
+        "cells": 78,
+        "exposed": 266,
+        "quads": 146,
+        "layers": 1
+      },
+      "archive_spread": {
+        "pitch": 0.045,
+        "cells": 78,
+        "exposed": 266,
+        "quads": 146,
+        "layers": 1
+      },
+      "power_bolt": {
+        "pitch": 0.045,
+        "cells": 146,
+        "exposed": 346,
+        "quads": 184,
+        "layers": 1
+      },
+      "electric_bolt": {
+        "pitch": 0.045,
+        "cells": 148,
+        "exposed": 342,
+        "quads": 178,
+        "layers": 1
+      }
+    }
+  },
+  "sigil": {
+    "meshes": 4,
+    "triangles": 7754,
+    "anchors": [
+      "haste",
+      "guard",
+      "bind",
+      "overload"
+    ],
+    "voxel": {
+      "haste": {
+        "pitch": 0.045,
+        "cells": 206,
+        "exposed": 652,
+        "quads": 288,
+        "layers": 1
+      },
+      "guard": {
+        "pitch": 0.045,
+        "cells": 1832,
+        "exposed": 4116,
+        "quads": 883,
+        "layers": 1
+      },
+      "bind": {
+        "pitch": 0.045,
+        "cells": 1660,
+        "exposed": 3062,
+        "quads": 1507,
+        "layers": 1
+      },
+      "overload": {
+        "pitch": 0.045,
+        "cells": 1460,
+        "exposed": 2504,
+        "quads": 1199,
+        "layers": 1
+      }
+    }
+  }
+}

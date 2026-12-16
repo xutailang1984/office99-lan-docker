@@ -1,0 +1,19 @@
+// Use the built-in Core Image encoder and decoder. No URL leaves this Mac.
+ObjC.import("AppKit");
+ObjC.import("Quartz");
+function run(args) {
+  const text=args[0];
+  const f=$.CIFilter.filterWithName("CIQRCodeGenerator");
+  f.setValueForKey($(text).dataUsingEncoding($.NSUTF8StringEncoding),"inputMessage");
+  f.setValueForKey("M","inputCorrectionLevel");
+  const code=f.outputImage.imageByApplyingTransform($.CGAffineTransformMakeScale(10,10));
+  const white=$.CIImage.imageWithColor($.CIColor.colorWithRedGreenBlue(1,1,1));
+  const w=code.extent.size.width;
+  const paper=white.imageByCroppingToRect($.CGRectMake(-40,-40,w+80,w+80));
+  const bitmap=$.NSBitmapImageRep.alloc.initWithCIImage(code.imageByCompositingOverImage(paper));
+  const png=bitmap.representationUsingTypeProperties($.NSBitmapImageFileTypePNG,$({}));
+  const checker=$.CIDetector.detectorOfTypeContextOptions("CIDetectorTypeQRCode",$.CIContext.contextWithOptions($({})), $({}));
+  const symbols=checker.featuresInImage($.CIImage.imageWithData(png));
+  if(Number(symbols.count)!==1||ObjC.unwrap(symbols.firstObject.messageString)!==text)throw Error("QR verification failed ("+symbols.count+")");
+  return ObjC.unwrap(png.base64EncodedStringWithOptions(0));
+}

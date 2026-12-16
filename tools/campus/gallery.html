@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Office99 · 天台花园放映室</title>
+<meta name="theme-color" content="#111f31"><link rel="icon" href="data:,">
+<style>/*PAGE*/</style></head>
+<body>
+<header class="line"><div class="shell">
+ <a class="logo" href="#heroes" aria-label="Office99 放映室"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="#ffcd5a" d="M0 0h12v12H0zM15 0h12v12H15zM0 15h12v12H0z"/><path fill="#fff4d7" d="M19.5 14 28 19.5 22.5 28 14 22.5Z"/></svg>OFFICE99</a>
+ <nav aria-label="本页导航"><a href="Office99-field.html">地图册</a><a class="pick-map" href="#map">地图选点</a><a href="Office99-studio.zip" download>模型工程</a></nav>
+ <a class="start" href="Office99-campus.html" target="_blank" rel="noopener">进入花园 <span>↗</span></a>
+</div></header>
+<main>
+ <section class="cinema">
+ <div class="shell">
+ <div class="top"><h1>天台花园<span>放映室</span></h1><div class="choices" id="choices" aria-label="切换影片"></div></div>
+ <div class="stage">
+  <div class="player">
+   <div class="movie"><video controls playsinline preload="metadata" id="film" aria-label="Office99 展示片"></video><button id="watch" aria-label="开始播放"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3.5 21 12 6 20.5Z"/></svg></button></div>
+   <div class="controls"><span id="counter"></span><button id="repeat" aria-pressed="false" title="循环当前章节">单段循环</button><label class="rate"><select id="rate" aria-label="播放速度"><option value="0.5">0.5 倍速</option><option value="0.75">0.75 倍速</option><option value="1" selected>1.0 倍速</option><option value="1.25">1.25 倍速</option><option value="1.5">1.5 倍速</option></select></label><a download id="download">下载影片 ↓</a></div>
+  </div>
+  <aside><div class="railhead"><h2 id="chap-title">选段</h2><small>点击播放</small></div><div class="rail" id="chapters"></div></aside>
+  <article id="detail">
+   <div class="intro"><div><div class="meta" id="badge"></div><h2 id="title"></h2></div>
+   <div class="buttons"><a class="secondary" id="zoom" target="_blank" rel="noopener">受击近景</a><a class="primary" id="try" target="_blank" rel="noopener">上场试招 ↗</a></div></div>
+   <div class="compare" id="comparison"><span id="tempo"></span><button id="compare"></button></div>
+   <p id="description"></p><div class="skills" id="skills"></div>
+  </article>
+ </div>
+ <p class="notice" id="problem" hidden role="status">浏览器无法直接播放本地影片，请下载后打开。</p>
+ </div></section>
+ <section id="map" class="shell">
+  <div class="guide"><div class="index"><span></span>天台花园<span></span>三路战场</div><h2>在地图上选个落点</h2>
+   <p>点编号直接抵达。打开<a class="field-link" href="Office99-field.html">三路天台地图册 ↗</a>，检查路口、看红蓝开局回放，或选一个营地试招。进入游戏后按 M 或点小地图切换图层。</p>
+   <div id="zones"></div>
+   <div class="actions"><a class="primary" target="_blank" rel="noopener" href="Office99-campus.html?hero=printer&amp;mode=match">开一局 5 对 5 ↗</a><a href="Office99-map.jpg" target="_blank" rel="noopener">查看无标记全图 ↗</a></div>
+   <small>练习时可以快速转场。人机对局由你和九名本地电脑玩家共同完成。</small>
+  </div>
+  <figure><img src="Office99-map.jpg" alt="天台全图，蓝方在左下，红方在右上。河道从西北贯穿东南。"><div id="pins"></div><figcaption id="readout"></figcaption></figure>
+ </section>
+</main>
+<footer><div class="shell"><b>OFFICE99</b><span>天台花园　·　离线试玩版</span><a class="compact-download" href="Office99-studio.zip" download>模型工程 ↓</a><a href="#heroes">回到放映室 ↑</a></div></footer>
+<script>/*PROGRAM*/</script></body></html>

@@ -6,8 +6,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
 
+import { previewDelivery } from './platform/asset-delivery.mjs';
+
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.wasm': 'application/wasm', '.pck': 'application/octet-stream', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.wasm': 'application/wasm', '.pck': 'application/octet-stream', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const FISH_TYPES = [
   { kind: '蓝鳍方鱼', value: 12, hp: 50, speed: 1.4, damage: 5, radius: 0.55, model: 'fish' },
   { kind: '赤尾方鱼', value: 20, hp: 75, speed: 1.7, damage: 7, radius: 0.6, model: 'fish' },
@@ -58,6 +60,14 @@ export async function createGameServer(options = {}) {
     throw new Error('Legacy test modes require loopback and an explicit isolated saveFile');
   }
   const realWebRoot = await realpath(webRoot);
+  let serveVerifiedAsset = options.serveVerifiedAsset;
+  if (!serveVerifiedAsset && options.cacheWeb) {
+    const proof = await readFile(path.join(webRoot, 'candidate.json'), 'utf8').catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (proof !== null) serveVerifiedAsset = await previewDelivery(webRoot, JSON.parse(proof));
+  }
   const tickMs = options.tickMs ?? 100;
   const waitingMinMs = options.waitingMinMs ?? 3000;
   const waitingMaxMs = options.waitingMaxMs ?? 7000;
@@ -505,7 +515,7 @@ export async function createGameServer(options = {}) {
       const survivalStatus = survival?.status() ?? null;
       const ready = !closed && (!survivalStatus || survivalStatus.ready) && (!platformStatus || platformStatus.ready);
       response.setHeader('Content-Type', MIME['.json']);
-      response.end(JSON.stringify({ ok: ready, service: 'voxel-fishing', build: '0.18.0', pid: process.pid, ready, players: players.size + (survivalStatus?.players ?? 0), classicPlayers: players.size, maxPlayers: testLegacyModes ? maxPlayers : 8, mode: testLegacyModes ? 'isolated-legacy-test' : 'latest-only', legacyEnabled: testLegacyModes, survival: survivalStatus, platform: platformStatus,...(moba?{moba:moba.status()}: {}) }));
+      response.end(JSON.stringify({ ok: ready, service: 'voxel-fishing', build: '0.19.0', pid: process.pid, ready, players: players.size + (survivalStatus?.players ?? 0), classicPlayers: players.size, maxPlayers: testLegacyModes ? maxPlayers : 8, mode: testLegacyModes ? 'isolated-legacy-test' : 'latest-only', legacyEnabled: testLegacyModes, survival: survivalStatus, platform: platformStatus,...(moba?{moba:moba.status()}: {}) }));
       return;
     }
     if (closed) { response.writeHead(503); response.end(); return; }
@@ -517,7 +527,9 @@ export async function createGameServer(options = {}) {
       if (!resolved.startsWith(realWebRoot + path.sep)) { response.writeHead(403); response.end(); return; }
       const info = await stat(target);
       if (!info.isFile()) throw new Error('not a file');
-      response.writeHead(200, { 'Content-Type': MIME[path.extname(target).toLowerCase()] ?? 'application/octet-stream', 'Content-Length': info.size });
+      const type = MIME[path.extname(target).toLowerCase()] ?? 'application/octet-stream';
+      if (serveVerifiedAsset?.(request, response, target, info, type)) return;
+      response.writeHead(200, { 'Content-Type': type, 'Content-Length': info.size });
       if (request.method === 'HEAD') { response.end(); return; }
       const stream = createReadStream(target); stream.on('error', () => response.destroy()); stream.pipe(response);
     } catch { response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end('网页文件尚未导出。请将 Godot Web 导出文件放入 web 目录。'); }
@@ -665,7 +677,7 @@ export async function createGameServer(options = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    const server = await createGameServer({ platform: true });
+    const server = await createGameServer({ platform: true, cacheWeb: true });
     console.log(`体素钓鱼服务已启动，端口 ${server.port}。按 Ctrl+C 保存并退出。`);
     let stopping = false;
     const shutdown = async () => { if (stopping) return; stopping = true; try { await server.stop(); process.exitCode = 0; } catch { console.error('存档写入失败，请检查服务器目录。'); process.exitCode = 1; } };

@@ -1,0 +1,1042 @@
+{
+ "version": 2,
+ "voice_limit": 24,
+ "cues": {
+  "pistol": {
+   "priority": 80,
+   "cooldown_ms": 45,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.84,
+   "near": [
+    "desk/pistol-0.wav",
+    "desk/pistol-1.wav",
+    "desk/pistol-2.wav"
+   ],
+   "far": [
+    "desk/pistol-f.wav"
+   ]
+  },
+  "smg": {
+   "priority": 78,
+   "cooldown_ms": 40,
+   "pitch_min": 0.99,
+   "pitch_max": 1.02,
+   "gain": 0.84,
+   "near": [
+    "desk/smg-0.wav",
+    "desk/smg-1.wav",
+    "desk/smg-2.wav"
+   ],
+   "far": [
+    "desk/smg-f.wav"
+   ]
+  },
+  "carbine": {
+   "priority": 80,
+   "cooldown_ms": 45,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.84,
+   "near": [
+    "desk/carbine-0.wav",
+    "desk/carbine-1.wav",
+    "desk/carbine-2.wav"
+   ],
+   "far": [
+    "desk/carbine-f.wav"
+   ]
+  },
+  "lmg": {
+   "priority": 82,
+   "cooldown_ms": 40,
+   "pitch_min": 0.985,
+   "pitch_max": 1.012,
+   "gain": 0.84,
+   "near": [
+    "desk/lmg-0.wav",
+    "desk/lmg-1.wav",
+    "desk/lmg-2.wav"
+   ],
+   "far": [
+    "desk/lmg-f.wav"
+   ]
+  },
+  "shotgun": {
+   "priority": 88,
+   "cooldown_ms": 90,
+   "pitch_min": 0.98,
+   "pitch_max": 1.015,
+   "gain": 0.84,
+   "near": [
+    "desk/shotgun-0.wav",
+    "desk/shotgun-1.wav",
+    "desk/shotgun-2.wav"
+   ],
+   "far": [
+    "desk/shotgun-f.wav"
+   ]
+  },
+  "rifle": {
+   "priority": 90,
+   "cooldown_ms": 120,
+   "pitch_min": 0.99,
+   "pitch_max": 1.01,
+   "gain": 0.84,
+   "near": [
+    "desk/rifle-0.wav",
+    "desk/rifle-1.wav",
+    "desk/rifle-2.wav"
+   ],
+   "far": [
+    "desk/rifle-f.wav"
+   ]
+  },
+  "reload_pistol": {
+   "priority": 64,
+   "cooldown_ms": 120,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_pistol-0.wav",
+    "desk/reload_pistol-1.wav"
+   ],
+   "far": []
+  },
+  "reload_smg": {
+   "priority": 62,
+   "cooldown_ms": 120,
+   "pitch_min": 1.08,
+   "pitch_max": 1.12,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_smg-0.wav",
+    "desk/reload_smg-1.wav"
+   ],
+   "far": []
+  },
+  "reload_carbine": {
+   "priority": 64,
+   "cooldown_ms": 120,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_carbine-0.wav",
+    "desk/reload_carbine-1.wav"
+   ],
+   "far": []
+  },
+  "reload_lmg": {
+   "priority": 66,
+   "cooldown_ms": 120,
+   "pitch_min": 0.82,
+   "pitch_max": 0.86,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_lmg-0.wav",
+    "desk/reload_lmg-1.wav"
+   ],
+   "far": []
+  },
+  "reload_rifle": {
+   "priority": 66,
+   "cooldown_ms": 120,
+   "pitch_min": 0.9,
+   "pitch_max": 0.94,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_rifle-0.wav",
+    "desk/reload_rifle-1.wav"
+   ],
+   "far": []
+  },
+  "reload_shotgun": {
+   "priority": 70,
+   "cooldown_ms": 150,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_shotgun-0.wav",
+    "desk/reload_shotgun-1.wav"
+   ],
+   "far": []
+  },
+  "reload_insert_shotgun": {
+   "priority": 68,
+   "cooldown_ms": 80,
+   "pitch_min": 0.96,
+   "pitch_max": 1.04,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_insert_shotgun-0.wav",
+    "desk/reload_insert_shotgun-1.wav"
+   ],
+   "far": []
+  },
+  "impact_wood": {
+   "priority": 52,
+   "cooldown_ms": 45,
+   "pitch_min": 0.92,
+   "pitch_max": 1.08,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_wood-0.wav",
+    "desk/impact_wood-1.wav"
+   ],
+   "far": []
+  },
+  "impact_barricade": {
+   "priority": 54,
+   "cooldown_ms": 45,
+   "pitch_min": 1.13,
+   "pitch_max": 1.2,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_barricade-0.wav",
+    "desk/impact_barricade-1.wav"
+   ],
+   "far": []
+  },
+  "impact_partition": {
+   "priority": 56,
+   "cooldown_ms": 45,
+   "pitch_min": 0.78,
+   "pitch_max": 0.86,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_partition-0.wav",
+    "desk/impact_partition-1.wav"
+   ],
+   "far": []
+  },
+  "impact_copier": {
+   "priority": 56,
+   "cooldown_ms": 55,
+   "pitch_min": 1.14,
+   "pitch_max": 1.22,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_copier-0.wav",
+    "desk/impact_copier-1.wav"
+   ],
+   "far": []
+  },
+  "charge_copier": {
+   "priority": 62,
+   "cooldown_ms": 180,
+   "pitch_min": 1.22,
+   "pitch_max": 1.3,
+   "gain": 0.54,
+   "near": [
+    "desk/charge_copier-0.wav",
+    "desk/charge_copier-1.wav"
+   ],
+   "far": []
+  },
+  "impact_metal": {
+   "priority": 54,
+   "cooldown_ms": 45,
+   "pitch_min": 0.95,
+   "pitch_max": 1.07,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_metal-0.wav",
+    "desk/impact_metal-1.wav"
+   ],
+   "far": []
+  },
+  "impact_hard": {
+   "priority": 50,
+   "cooldown_ms": 45,
+   "pitch_min": 0.92,
+   "pitch_max": 1.06,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_hard-0.wav",
+    "desk/impact_hard-1.wav"
+   ],
+   "far": []
+  },
+  "impact_glass": {
+   "priority": 54,
+   "cooldown_ms": 55,
+   "pitch_min": 0.97,
+   "pitch_max": 1.03,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_glass-0.wav",
+    "desk/impact_glass-1.wav"
+   ],
+   "far": []
+  },
+  "impact_creature": {
+   "priority": 58,
+   "cooldown_ms": 55,
+   "pitch_min": 0.96,
+   "pitch_max": 1.04,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_creature-0.wav",
+    "desk/impact_creature-1.wav"
+   ],
+   "far": []
+  },
+  "impact_armor": {
+   "priority": 60,
+   "cooldown_ms": 55,
+   "pitch_min": 0.97,
+   "pitch_max": 1.04,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_armor-0.wav",
+    "desk/impact_armor-1.wav"
+   ],
+   "far": []
+  },
+  "impact_weak": {
+   "priority": 64,
+   "cooldown_ms": 60,
+   "pitch_min": 0.98,
+   "pitch_max": 1.04,
+   "gain": 0.62,
+   "near": [
+    "desk/impact_weak-0.wav",
+    "desk/impact_weak-1.wav"
+   ],
+   "far": []
+  },
+  "break_wood": {
+   "priority": 58,
+   "cooldown_ms": 90,
+   "pitch_min": 0.92,
+   "pitch_max": 1.05,
+   "gain": 0.69,
+   "near": [
+    "desk/break_wood-0.wav",
+    "desk/break_wood-1.wav"
+   ],
+   "far": []
+  },
+  "break_barricade": {
+   "priority": 59,
+   "cooldown_ms": 90,
+   "pitch_min": 1.1,
+   "pitch_max": 1.18,
+   "gain": 0.69,
+   "near": [
+    "desk/break_barricade-0.wav",
+    "desk/break_barricade-1.wav"
+   ],
+   "far": []
+  },
+  "break_partition": {
+   "priority": 61,
+   "cooldown_ms": 90,
+   "pitch_min": 0.76,
+   "pitch_max": 0.84,
+   "gain": 0.69,
+   "near": [
+    "desk/break_partition-0.wav",
+    "desk/break_partition-1.wav"
+   ],
+   "far": []
+  },
+  "break_copier": {
+   "priority": 63,
+   "cooldown_ms": 110,
+   "pitch_min": 1.14,
+   "pitch_max": 1.22,
+   "gain": 0.69,
+   "near": [
+    "desk/break_copier-0.wav",
+    "desk/break_copier-1.wav"
+   ],
+   "far": []
+  },
+  "break_metal": {
+   "priority": 60,
+   "cooldown_ms": 90,
+   "pitch_min": 0.94,
+   "pitch_max": 1.04,
+   "gain": 0.69,
+   "near": [
+    "desk/break_metal-0.wav",
+    "desk/break_metal-1.wav"
+   ],
+   "far": []
+  },
+  "break_glass": {
+   "priority": 58,
+   "cooldown_ms": 90,
+   "pitch_min": 0.96,
+   "pitch_max": 1.04,
+   "gain": 0.69,
+   "near": [
+    "desk/break_glass-0.wav",
+    "desk/break_glass-1.wav"
+   ],
+   "far": []
+  },
+  "archive_rummage": {
+   "priority": 44,
+   "cooldown_ms": 260,
+   "pitch_min": 0.97,
+   "pitch_max": 1.03,
+   "gain": 0.54,
+   "near": [
+    "desk/archive_rummage-0.wav",
+    "desk/archive_rummage-1.wav"
+   ],
+   "far": []
+  },
+  "archive_open": {
+   "priority": 54,
+   "cooldown_ms": 180,
+   "pitch_min": 0.96,
+   "pitch_max": 1.03,
+   "gain": 0.54,
+   "near": [
+    "desk/archive_open-0.wav",
+    "desk/archive_open-1.wav"
+   ],
+   "far": []
+  },
+  "motor_start": {
+   "priority": 64,
+   "cooldown_ms": 300,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/motor_start-0.wav",
+    "desk/motor_start-1.wav"
+   ],
+   "far": [
+    "desk/motor_start-f.wav"
+   ]
+  },
+  "paper_wave": {
+   "priority": 66,
+   "cooldown_ms": 260,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/paper_wave-0.wav",
+    "desk/paper_wave-1.wav"
+   ],
+   "far": [
+    "desk/paper_wave-f.wav"
+   ]
+  },
+  "broadcast": {
+   "priority": 54,
+   "cooldown_ms": 550,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/broadcast-0.wav",
+    "desk/broadcast-1.wav"
+   ],
+   "far": [
+    "desk/broadcast-f.wav"
+   ]
+  },
+  "coffee_share": {
+   "priority": 48,
+   "cooldown_ms": 450,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/coffee_share-0.wav",
+    "desk/coffee_share-1.wav"
+   ],
+   "far": []
+  },
+  "highfive": {
+   "priority": 48,
+   "cooldown_ms": 400,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/highfive-0.wav",
+    "desk/highfive-1.wav"
+   ],
+   "far": []
+  },
+  "paper_throw": {
+   "priority": 40,
+   "cooldown_ms": 180,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/paper_throw-0.wav",
+    "desk/paper_throw-1.wav"
+   ],
+   "far": []
+  },
+  "stamp": {
+   "priority": 43,
+   "cooldown_ms": 240,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/stamp-0.wav",
+    "desk/stamp-1.wav"
+   ],
+   "far": [
+    "desk/stamp-f.wav"
+   ]
+  },
+  "duck": {
+   "priority": 42,
+   "cooldown_ms": 650,
+   "pitch_min": 0.985,
+   "pitch_max": 1.015,
+   "gain": 0.54,
+   "near": [
+    "desk/duck-0.wav",
+    "desk/duck-1.wav"
+   ],
+   "far": []
+  },
+  "doublebarrel": {
+   "priority": 88,
+   "cooldown_ms": 100,
+   "pitch_min": 0.94,
+   "pitch_max": 0.97,
+   "gain": 0.84,
+   "near": [
+    "desk/doublebarrel-0.wav",
+    "desk/doublebarrel-1.wav",
+    "desk/doublebarrel-2.wav"
+   ],
+   "far": [
+    "desk/doublebarrel-f.wav"
+   ]
+  },
+  "dmr": {
+   "priority": 90,
+   "cooldown_ms": 100,
+   "pitch_min": 1.05,
+   "pitch_max": 1.08,
+   "gain": 0.84,
+   "near": [
+    "desk/dmr-0.wav",
+    "desk/dmr-1.wav",
+    "desk/dmr-2.wav"
+   ],
+   "far": [
+    "desk/dmr-f.wav"
+   ]
+  },
+  "reload_doublebarrel": {
+   "priority": 70,
+   "cooldown_ms": 150,
+   "pitch_min": 1.03,
+   "pitch_max": 1.06,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_doublebarrel-0.wav",
+    "desk/reload_doublebarrel-1.wav"
+   ],
+   "far": []
+  },
+  "reload_dmr": {
+   "priority": 64,
+   "cooldown_ms": 120,
+   "pitch_min": 0.98,
+   "pitch_max": 1.02,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_dmr-0.wav",
+    "desk/reload_dmr-1.wav"
+   ],
+   "far": []
+  },
+  "net_close": {
+   "priority": 48,
+   "cooldown_ms": 200,
+   "pitch_min": 0.75,
+   "pitch_max": 0.8,
+   "gain": 0.54,
+   "near": [
+    "desk/net_close-0.wav",
+    "desk/net_close-1.wav"
+   ],
+   "far": []
+  },
+  "reel": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.4,
+   "near": [
+    "desk/reel-0.wav",
+    "desk/reel-1.wav"
+   ],
+   "far": []
+  },
+  "spool": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/spool-0.wav",
+    "desk/spool-1.wav"
+   ],
+   "far": []
+  },
+  "sonar": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/sonar-0.wav"
+   ],
+   "far": []
+  },
+  "metal_catch": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/metal_catch-0.wav",
+    "desk/metal_catch-1.wav"
+   ],
+   "far": []
+  },
+  "snag": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/snag-0.wav",
+    "desk/snag-1.wav"
+   ],
+   "far": []
+  },
+  "splash": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/splash-0.wav",
+    "desk/splash-1.wav",
+    "desk/splash-2.wav",
+    "desk/splash-3.wav"
+   ],
+   "far": []
+  },
+  "break": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.69,
+   "near": [
+    "desk/break-0.wav",
+    "desk/break-1.wav"
+   ],
+   "far": []
+  },
+  "impact": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.62,
+   "near": [
+    "desk/impact-0.wav",
+    "desk/impact-1.wav"
+   ],
+   "far": []
+  },
+  "step": {
+   "priority": 50,
+   "cooldown_ms": 100,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.89,
+   "near": [
+    "desk/step-0.wav",
+    "desk/step-1.wav",
+    "desk/step-2.wav",
+    "desk/step-3.wav"
+   ],
+   "far": []
+  },
+  "swim": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.76,
+   "near": [
+    "desk/swim-0.wav",
+    "desk/swim-1.wav",
+    "desk/swim-2.wav",
+    "desk/swim-3.wav"
+   ],
+   "far": []
+  },
+  "land": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.71,
+   "near": [
+    "desk/land-0.wav",
+    "desk/land-1.wav"
+   ],
+   "far": []
+  },
+  "reload": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/reload-0.wav",
+    "desk/reload-1.wav"
+   ],
+   "far": []
+  },
+  "reload_insert": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/reload_insert-0.wav",
+    "desk/reload_insert-1.wav"
+   ],
+   "far": []
+  },
+  "equip": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.47,
+   "near": [
+    "desk/equip-0.wav",
+    "desk/equip-1.wav"
+   ],
+   "far": []
+  },
+  "cast": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/cast-0.wav",
+    "desk/cast-1.wav"
+   ],
+   "far": []
+  },
+  "hook": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/hook-0.wav",
+    "desk/hook-1.wav"
+   ],
+   "far": []
+  },
+  "swing": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/swing-0.wav",
+    "desk/swing-1.wav"
+   ],
+   "far": []
+  },
+  "dry": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.54,
+   "near": [
+    "desk/dry-0.wav",
+    "desk/dry-1.wav"
+   ],
+   "far": []
+  },
+  "hit": {
+   "priority": 50,
+   "cooldown_ms": 72,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.59,
+   "near": [
+    "desk/hit-0.wav",
+    "desk/hit-1.wav"
+   ],
+   "far": []
+  },
+  "weak": {
+   "priority": 50,
+   "cooldown_ms": 72,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.67,
+   "near": [
+    "desk/weak-0.wav",
+    "desk/weak-1.wav"
+   ],
+   "far": []
+  },
+  "kill": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.64,
+   "near": [
+    "desk/kill-0.wav",
+    "desk/kill-1.wav"
+   ],
+   "far": []
+  },
+  "hurt": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.74,
+   "near": [
+    "desk/hurt-0.wav",
+    "desk/hurt-1.wav"
+   ],
+   "far": []
+  },
+  "phase": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.66,
+   "near": [
+    "desk/phase-0.wav"
+   ],
+   "far": []
+  },
+  "wind_claw": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.39,
+   "near": [
+    "desk/wind_claw-0.wav",
+    "desk/wind_claw-1.wav",
+    "desk/wind_claw-2.wav",
+    "desk/wind_claw-3.wav"
+   ],
+   "far": [
+    "desk/wind_claw-f.wav"
+   ]
+  },
+  "wind_roll": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.39,
+   "near": [
+    "desk/wind_roll-0.wav",
+    "desk/wind_roll-1.wav"
+   ],
+   "far": [
+    "desk/wind_roll-f.wav"
+   ]
+  },
+  "wind_coffee": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.52,
+   "near": [
+    "desk/wind_coffee-0.wav",
+    "desk/wind_coffee-1.wav"
+   ],
+   "far": [
+    "desk/wind_coffee-f.wav"
+   ]
+  },
+  "wind_tide": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.52,
+   "near": [
+    "desk/wind_tide-0.wav",
+    "desk/wind_tide-1.wav"
+   ],
+   "far": [
+    "desk/wind_tide-f.wav"
+   ]
+  },
+  "wind_press": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.52,
+   "near": [
+    "desk/wind_press-0.wav",
+    "desk/wind_press-1.wav"
+   ],
+   "far": [
+    "desk/wind_press-f.wav"
+   ]
+  },
+  "paper_land": {
+   "priority": 63,
+   "cooldown_ms": 164,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.39,
+   "near": [
+    "desk/paper_land-0.wav",
+    "desk/paper_land-1.wav"
+   ],
+   "far": [
+    "desk/paper_land-f.wav"
+   ]
+  },
+  "step_lawn": {
+   "priority": 50,
+   "cooldown_ms": 100,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.94,
+   "near": [
+    "desk/step_lawn-0.wav",
+    "desk/step_lawn-1.wav",
+    "desk/step_lawn-2.wav",
+    "desk/step_lawn-3.wav"
+   ],
+   "far": []
+  },
+  "step_jetty": {
+   "priority": 50,
+   "cooldown_ms": 100,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.94,
+   "near": [
+    "desk/step_jetty-0.wav",
+    "desk/step_jetty-1.wav",
+    "desk/step_jetty-2.wav",
+    "desk/step_jetty-3.wav"
+   ],
+   "far": []
+  },
+  "repair": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.66,
+   "near": [
+    "desk/repair-0.wav",
+    "desk/repair-1.wav"
+   ],
+   "far": []
+  },
+  "aid": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.51,
+   "near": [
+    "desk/aid-0.wav",
+    "desk/aid-1.wav"
+   ],
+   "far": []
+  },
+  "collect": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.51,
+   "near": [
+    "desk/collect-0.wav"
+   ],
+   "far": []
+  },
+  "gate": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.68,
+   "near": [
+    "desk/gate-0.wav"
+   ],
+   "far": [
+    "desk/gate-f.wav"
+   ]
+  },
+  "clear": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.69,
+   "near": [
+    "desk/clear-0.wav"
+   ],
+   "far": []
+  },
+  "alarm": {
+   "priority": 50,
+   "cooldown_ms": 60,
+   "pitch_min": 0.981,
+   "pitch_max": 1.019,
+   "gain": 0.77,
+   "near": [
+    "desk/alarm-0.wav"
+   ],
+   "far": []
+  }
+ }
+}

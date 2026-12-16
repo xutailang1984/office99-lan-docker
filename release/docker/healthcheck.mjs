@@ -8,7 +8,7 @@ try {
   const moba = await fetch(base + '/moba/status', {signal: AbortSignal.timeout(3000)});
   if (!moba.ok || !(await moba.json()).enabled) throw new Error('MOBA not ready');
   for (const resource of ['/play.html', '/index.pck', '/index.wasm', '/platform/host-worker.mjs', '/platform/balance.json',
-    '/moba-play.html', '/moba/app.mjs', '/moba/input-router.mjs', '/moba/host-worker.mjs', '/moba/sim/world.mjs']) {
+    '/pve.pck', '/campus.html', '/watch/desk.bin', '/watch/music/night.mp3', '/moba.pck', '/moba-play.html', '/moba/app.mjs', '/moba/input-router.mjs', '/moba/host-worker.mjs', '/moba/sim/world.mjs']) {
     const response = await fetch(base + resource, {method: 'HEAD', signal: AbortSignal.timeout(3000)});
     if (!response.ok || Number(response.headers.get('content-length')) <= 0) throw new Error('missing resource');
   }

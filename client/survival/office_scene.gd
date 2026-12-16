@@ -1,4 +1,6 @@
 extends RefCounted
+const Night = preload("res://nightshift/look.gd")
+const Style = preload("res://nightshift/scenery.gd")
 
 # Pure decoration only. Caller retains authority IDs, collision, labels, visibility
 # groups, gate panel translations and all game logic.
@@ -12,6 +14,9 @@ const MINT:=Color("78bbb2")
 const GOLD:=Color("ecc15d")
 
 static func building_visual(group: Node3D, kind: String, damaged: bool) -> void:
+	if Night.active and kind in ["core","wall","gate"]:
+		Style.building(group,kind,damaged)
+		return
 	var cache_key := "building:"+kind+":"+str(damaged)
 	if Library.reuse(cache_key,group): return
 	var cabinet:=Color("958f80") if damaged else MINT
@@ -81,6 +86,9 @@ static func building_visual(group: Node3D, kind: String, damaged: bool) -> void:
 	Library.remember(cache_key,group)
 
 static func terminal_visual(parent: Node3D, id: String) -> void:
+	if Night.active:
+		Style.counter(parent,id)
+		return
 	if id in ["craft","emergency_craft"]:
 		if Library.reuse("station:craft",parent): return
 		# Closed cabinet matches the station's solid 1.65 x 1.1 x 1.0 body.
@@ -103,6 +111,9 @@ static func terminal_visual(parent: Node3D, id: String) -> void:
 	Assets.attach(parent,key)
 
 static func search_visual(parent: Node3D, kind: String) -> void:
+	if Night.active:
+		Night.prop(parent,"Debris" if kind=="scrap" else "Desk")
+		return
 	if Library.reuse("search:"+kind,parent): return
 	if kind=="scrap":
 		for i in range(5):
@@ -121,6 +132,9 @@ static func search_visual(parent: Node3D, kind: String) -> void:
 	Library.remember("search:"+kind,parent)
 
 static func backpack_visual(parent: Node3D) -> void:
+	if Night.active:
+		Night.prop(parent,"Backpack")
+		return
 	if Library.reuse("backpack",parent): return
 	Tools.box(parent,Vector3(0,0.24,0),Vector3(0.48,0.47,0.31),DARK)
 	Tools.box(parent,Vector3(0,0.17,-0.18),Vector3(0.34,0.25,0.09),MINT)

@@ -1,4 +1,7 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
+const Style = preload("res://nightshift/scenery.gd")
+const Grounds = preload("res://nightshift/grounds.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
 
 const OfficeScene = preload("res://survival/office_scene.gd")
@@ -41,6 +44,7 @@ var boundary_buoys: MultiMeshInstance3D
 var sun: DirectionalLight3D
 var environment_settings: Environment
 var font: Font
+var clock_fraction := .35
 var water_height := 0.0
 var tide_phase := "PREP"
 var terrain_triangle_count := 0
@@ -55,6 +59,14 @@ func _process(_delta: float) -> void:
 		for caption in get_tree().get_nodes_in_group("tidal_world_hint"):
 			var offset: Vector3=caption.global_position-camera.global_position
 			caption.visible = caption.name!="Status" and offset.length()<14 and offset.normalized().dot(-camera.global_basis.z)>0.65
+			if Night.active and caption.visible:
+				var dist:=offset.length()
+				caption.pixel_size=clampf(dist*.00128,.001,.013)
+				if dist<.72 or camera.is_position_behind(caption.global_position):
+					caption.visible=false
+				else:
+					var uv:=camera.unproject_position(caption.global_position)/camera.get_viewport().get_visible_rect().size
+					caption.visible=uv.x>.09 and uv.x<.91 and uv.y>.09 and uv.y<.89 and not (uv.x<.26 and uv.y<.44)
 	if building_nodes.has("core"):
 		var core: Node3D = building_nodes.core
 		if bool(core.get_meta("critical", false)):
@@ -89,6 +101,8 @@ func setup(settings: Dictionary, practice_water := false) -> void:
 	_build_landmarks()
 	_build_camp()
 	_flush_decor()
+	if Night.active: Style.install(self)
+	if Night.watch: preload("res://watch/park.gd").trim(self)
 	set_tide(float(config.get("cycle", {}).get("low_water_y", 0)), "PREP")
 	set_clock(0.35)
 
@@ -169,6 +183,11 @@ func box(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color) -> Mes
 func instance(asset: String, parent: Node3D, pos := Vector3.ZERO) -> Node3D:
 	var key := str({"silverfish": "fish", "treasure": "crate", "storage": "crate"}.get(asset, asset))
 	var node: Node3D
+	if Night.active and key=="palm":
+		Night.prime("campus")
+		node=Night.add(parent,"grounds__Palm",Night.material("world"))
+		node.position=pos
+		return node
 	if models.has(key):
 		node = models[key].instantiate()
 	else:
@@ -193,6 +212,9 @@ func label(parent: Node3D, text: String, pos: Vector3, size := 24, color := GOLD
 	node.pixel_size = 0.007
 	node.modulate = color
 	node.outline_size = 5
+	if Night.active:
+		node.outline_size=7
+		node.outline_modulate=Color("152743")
 	node.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	parent.add_child(node)
 	node.position = pos
@@ -293,6 +315,7 @@ func set_tide(height: float, phase: String) -> void:
 	if not is_instance_valid(sea):
 		return
 	sea.position.y = height
+	if Night.watch:map_root.get_node("GroundVisual").material_override.set_shader_parameter("tide",height)
 	if is_instance_valid(boundary_buoys): boundary_buoys.position.y=height
 	# Water can change in a delta whose rounded clock is unchanged. Lighting
 	# belongs solely to set_clock; otherwise RETURN alternates day/dusk every
@@ -306,8 +329,12 @@ func set_clock(progress: float) -> void:
 	sun.light_color=Color("9ebfec").lerp(Color("fff0d0"),daylight)
 	sun.light_energy=lerpf(0.4,0.82,daylight)
 	sun.rotation_degrees=Vector3(-18-daylight*36,-40+progress*150,0)
+	if Night.active:
+		clock_fraction=progress
+		Style.clock(self,daylight)
 	if is_instance_valid(sea):
-		sea.material_override.set_shader_parameter("sea_color",Color("254a61").lerp(Color("347e93"),daylight))
+		var water := Color("143958").lerp(Color("328997"),daylight) if Night.watch else Color("254a61").lerp(Color("347e93"),daylight)
+		sea.material_override.set_shader_parameter("sea_color",water)
 
 func _static_box(id: String, pos: Vector3, dimensions: Vector3, parent: Node3D = null) -> CollisionShape3D:
 	var body := StaticBody3D.new()
@@ -421,6 +448,9 @@ func _road(points: Array, width := 2.0, color := Color("#c6b484")) -> void:
 		var b: Vector2 = points[i + 1]
 		var delta := b - a
 		var steps := maxi(1, int(delta.length() / 0.8))
+		if Night.active:
+			Grounds.trails(self,a,b,width,steps)
+			continue
 		for step in steps:
 			var p := a.lerp(b, (float(step) + 0.5) / steps)
 			var start := a.lerp(b, float(step) / steps)
@@ -429,7 +459,7 @@ func _road(points: Array, width := 2.0, color := Color("#c6b484")) -> void:
 			var run := delta.length() / steps
 			_decor_box(Vector3(p.x, ground_height(p.x, p.y) + 0.055, p.y), Vector3(width, 0.04, sqrt(run * run + rise * rise) + 0.02), color, atan2(delta.x, delta.y), -atan2(rise, run))
 
-func _build_landmarks() -> void:
+func _original_routes() -> void:
 	_road([Vector2(0, 8), Vector2(0, 22)] if training_water_enabled else [Vector2(0, 8), Vector2(0, 42), Vector2(0, 54), Vector2(0, 74)], 3.0)
 	_road([Vector2(0, -8), Vector2(0, -34)], 4.0)
 	_road([Vector2(8, 0), Vector2(34, 0)], 4.0)
@@ -438,10 +468,23 @@ func _build_landmarks() -> void:
 	_road([Vector2(30, 0), Vector2(49, 22), Vector2(62, 38)], 2.3)
 	_road([Vector2(20, -18), Vector2(43, -31), Vector2(68, -48)], 2.2)
 	_road([Vector2(-20, -20), Vector2(-43, -29), Vector2(-57, -35)], 2.0)
+
+func _build_landmarks() -> void:
+	if not Night.watch: _original_routes()
 	for item in ROCKS:
 		var base := ground_height(float(item.x), float(item.z))
 		var size := Vector3(float(item.width), float(item.height), float(item.depth))
 		var pos := Vector3(float(item.x), base + size.y / 2, float(item.z))
+		if Night.active:
+			if Night.watch:
+				preload("res://watch/park.gd").store(self,str(item.id),Vector3(pos.x,base,pos.z),size)
+				_static_box(str(item.id),pos,size)
+				continue
+			var k:=int(absf(pos.x+pos.z))%3
+			var marker:=Grounds.item(self,"Plinth"+str(k),Vector3(pos.x,base,pos.z))
+			marker.scale=size
+			_static_box(str(item.id),pos,size)
+			continue
 		# Permanent concrete office remnants retain the full original obstacle volume.
 		# Surface panels add a landmark silhouette; they do not look like loot crates.
 		_decor_box(pos-Vector3(0,0.07,0),Vector3(size.x,size.y-0.14,size.z),STONE)
@@ -466,11 +509,16 @@ func _build_landmarks() -> void:
 		label(map_root, caption, p + Vector3(0, 3.6, 0), 30, color)
 		if id in ["hunt","salvage","supply"]:
 			label(map_root,{"salvage":"巡逻 · 躲冲刺","hunt":"封路 · 绕护柜","supply":"护送 · 清支援"}[id],p+Vector3(0,2.8,0),20,color)
+		if Night.active:
+			Grounds.signpost(self,id,p)
+			Grounds.district(self,id,p)
+			continue
 		_decor_box(p + Vector3(2.4, 1.0, 0), Vector3(0.18, 2, 0.18), WOOD)
 		_decor_box(p + Vector3(2.4, 2.1, 0), Vector3(0.7, 0.6, 0.10), color)
 	# Flat ruined floor markings replace the old solid-looking, non-colliding tables.
 	# Search desks and harvestable boxes still come only from live game state.
 	for offset in [Vector2(-5,-3),Vector2(5,4),Vector2(0,7)]:
+		if Night.watch: break
 		var p: Vector2 = Vector2(62,38)+offset
 		var y := ground_height(p.x,p.y)
 		_decor_box(Vector3(p.x,y+0.022,p.y),Vector3(3.5,0.028,2.2),Color("839c95"))
@@ -478,8 +526,10 @@ func _build_landmarks() -> void:
 			_decor_box(Vector3(p.x+x,y+0.041,p.y),Vector3(0.12,0.012,1.80),Color("c6b484"))
 		for z in [-0.9,0.9]:
 			_decor_box(Vector3(p.x,y+0.041,p.y+z),Vector3(2.9,0.012,0.12),Color("c6b484"))
+	if Night.active:Grounds.verges(self)
 	# Small park reeds and low ground patches stay away from paths and casting water.
 	for pond in PONDS:
+		if Night.active:break
 		for i in range(9):
 			var angle := float(i)*TAU/9.0+0.2
 			var p := Vector2(float(pond.x),float(pond.z))+Vector2(cos(angle),sin(angle))*8.6
@@ -493,6 +543,9 @@ func _build_landmarks() -> void:
 
 	for p in ([Vector3(0, 5, -34), Vector3(34, 5, 0)] if training_water_enabled else [Vector3(0, 5, -34), Vector3(34, 5, 0), Vector3(0, 5, 34)]):
 		for x in [-2.7, 2.7]:
+			if Night.active:
+				Grounds.item(self,"FarMarker",p+Vector3(x,0.,0.))
+				continue
 			_decor_box(p + Vector3(x, 0.9, 0), Vector3(0.25, 1.8, 0.25), STONE)
 			_decor_box(p + Vector3(x, 1.95, 0), Vector3(0.4, 0.3, 0.4), DANGER)
 
@@ -512,10 +565,11 @@ func _build_camp() -> void:
 	var base_y := ground_height(0, 0)
 	# Office flooring is decoration; authoritative terrain and walkability stay intact.
 	for x in range(-5, 6, 2):
+		if Night.active: break
 		for z in range(-5, 6, 2):
 			_decor_box(Vector3(x, base_y + 0.015, z), Vector3(1.97, 0.025, 1.97), Color("c4c5ab") if (x+z)%4==0 else Color("d8d4b7"))
-	label(map_root, "有事说清楚", Vector3(-4.5, base_y + 2.8, -5.9), 18, MINT)
-	label(map_root, "好东西一起用", Vector3(3.5, base_y + 2.4, -2), 16, GOLD)
+	if not Night.active:label(map_root, "有事说清楚", Vector3(-4.5, base_y + 2.8, -5.9), 18, MINT)
+	if not Night.active:label(map_root, "好东西一起用", Vector3(3.5, base_y + 2.4, -2), 16, GOLD)
 	for slot in building_slots():
 		slot["definitionId"] = slot.kind
 		slot["hp"] = 400
@@ -527,13 +581,16 @@ func _build_camp() -> void:
 	sync_buildings([{"id": "core", "definitionId": "core", "x": 0, "y": base_y, "z": 0, "hp": 1500, "maxHp": 1500, "level": 1}])
 	var emergency := location("emergency", Vector3(-28, 8, 20))
 	label(map_root, "累了歇一会", emergency + Vector3(0, 2.6, -3), 18, GOLD)
+	if Night.active:Grounds.item(self,"Canopy",emergency)
 	for x in [-3.6, 3.6]:
+		if Night.active:break
 		for z in [-3.6, 3.6]:
 			_decor_box(emergency + Vector3(x, 1.7, z), Vector3(0.20, 3.4, 0.20), WOOD)
-	_decor_box(emergency + Vector3(0, 3.5, 0), Vector3(8, 0.2, 8), Color("#668995"))
+	if not Night.active:_decor_box(emergency + Vector3(0, 3.5, 0), Vector3(8, 0.2, 8), Color("#668995"))
 	for station in config.level.terminals:
 		var color: Color = MINT if str(station.type)=="storage" else Color("b3c98a") if str(station.type)=="recycle" else Color("a7bdec") if str(station.type)=="craft" else GOLD
 		_terminal(str(station.id),Vector3(float(station.x),ground_height(float(station.x),float(station.z)),float(station.z)),str(station.label),color)
+	if Night.active:return
 	for i in range(4):
 		_decor_box(Vector3(-1.5 + i, base_y + 0.03, 3), Vector3(0.65, 0.05, 0.65), Color("#96b1ff"))
 
@@ -590,12 +647,16 @@ func show_training_area(terminals: Array) -> void:
 		stand.position = Vector3(float(entry.x),float(entry.y),float(entry.z))
 		training_root.add_child(stand)
 		var accent := MINT if is_rod else GOLD
-		OfficeTools.box(stand,Vector3(0,0.45,0),Vector3(1.65,0.9,1.0),Color("38576a"))
-		OfficeTools.box(stand,Vector3(0,0.92,0),Vector3(1.65,0.07,1.02),accent)
+		if Night.watch:
+			Night.Watch.add(stand,"PoolDesk" if is_rod else "PaperDesk",null,not Night.lite)
+		else:
+			OfficeTools.box(stand,Vector3(0,0.45,0),Vector3(1.65,0.9,1.0),Color("38576a"))
+			OfficeTools.box(stand,Vector3(0,0.92,0),Vector3(1.65,0.07,1.02),accent)
 		var model := Node3D.new()
 		stand.add_child(model)
 		model.position = Vector3(0,1.28,0)
 		model.scale = Vector3.ONE*(0.45 if is_rod else 0.7)
+		if Night.watch and not is_rod: model.rotation.y=1.16
 		if definition_id in OfficeTools.NEW_RODS: OfficeTools.build_rod(model,definition_id)
 		elif is_rod: OfficeTools.build_legacy_rod(model,definition_id,0.52)
 		else: OfficeTools.build(model,definition_id)
@@ -604,7 +665,11 @@ func show_training_area(terminals: Array) -> void:
 			var supplied = entry.get("label")
 			caption = supplied.strip_edges() if supplied is String else ""
 		if caption.is_empty() or caption.to_lower() in ["null", "<null>"]: caption = "试用装备"
-		label(stand,caption,Vector3(0,2.1,0),18,accent)
+		var plaque:=label(stand,caption,Vector3(0,2.1,0),18,accent)
+		if Night.watch:
+			plaque.visibility_range_end=5.75
+			plaque.visibility_range_end_margin=.36
+			plaque.pixel_size=.0055
 		# The practice plinth ends at 0.955 m; the ordinary 1.1 m station
 		# collider would put an invisible lid directly in front of the muzzle.
 		_static_box(id,Vector3(0,0.48,0),Vector3(1.65,0.96,1.0),stand)
@@ -639,7 +704,9 @@ func sync_buildings(buildings: Array) -> void:
 			node.get_node("Reinforced").visible = false
 		if kind == "core":
 			node.set_meta("critical", alive and hp <= maximum * 0.2)
-			node.get_node("CampLight").light_energy = 1.1 if alive else 0.15
+			if Night.active: Style.dial(node,clock_fraction)
+			if not Night.watch: node.get_node("CampLight").light_energy = 1.1 if alive else 0.15
+			elif map_root.has_node("ReturnBeacon"):Night.Watch.power(self,clampf(sin((clock_fraction-.25)*TAU)*3+.25,0.,1.))
 		for shape in node.get_meta("colliders", []):
 			QueryPhysics.set_disabled(shape, not alive or (open_gate and str(shape.get_meta("part", "")) == "panel"))
 		if kind == "gate":
@@ -667,9 +734,13 @@ func _create_building(id: String, kind: String) -> Node3D:
 	for damaged in [false, true]:
 		var group: Node3D = root_node.get_node("Damaged" if damaged else "Intact")
 		OfficeScene.building_visual(group, kind, damaged)
+		if Night.active and kind=="wall" and not damaged:Style.cubicle(group,id)
 	var reinforce: Node3D = root_node.get_node("Reinforced")
-	for x in [-1.10, 1.10]:
-		box(reinforce, Vector3(x, 1.3, -depth * 0.55), Vector3(0.18, 2.36, 0.15), Color("#b9c9c4"))
+	if Night.active and kind in ["wall","gate"]:
+		Night.add(reinforce,"archive__Struts",Night.material("world"))
+	else:
+		for x in [-1.10, 1.10]:
+			box(reinforce, Vector3(x, 1.3, -depth * 0.55), Vector3(0.18, 2.36, 0.15), Color("#b9c9c4"))
 	if kind == "gate":
 		for side in [-1.0, 1.0]:
 			colliders.append(_static_box(id + "_frame", Vector3(side * 1.35, 1.25, 0), Vector3(0.3, 2.5, 0.4), root_node))

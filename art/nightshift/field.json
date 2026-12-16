@@ -1,0 +1,1314 @@
+{
+  "wild_courier": {
+    "meshes": 7,
+    "triangles": 2752,
+    "anchors": [
+      "Torso",
+      "FootL0",
+      "FootL1",
+      "FootR0",
+      "FootR1",
+      "Parcel",
+      "Badge"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2387,
+        "exposed": 1434,
+        "quads": 642,
+        "layers": 1
+      },
+      "FootL0": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootL1": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootR0": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "FootR1": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "Parcel": {
+        "pitch": 0.039,
+        "cells": 2180,
+        "exposed": 1292,
+        "quads": 205,
+        "layers": 1
+      },
+      "Badge": {
+        "pitch": 0.039,
+        "cells": 30,
+        "exposed": 72,
+        "quads": 17,
+        "layers": 1
+      }
+    }
+  },
+  "wild_shield_bug": {
+    "meshes": 6,
+    "triangles": 2910,
+    "anchors": [
+      "Torso",
+      "FootL0",
+      "FootL1",
+      "FootR0",
+      "FootR1",
+      "Shield"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2387,
+        "exposed": 1434,
+        "quads": 642,
+        "layers": 1
+      },
+      "FootL0": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootL1": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootR0": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "FootR1": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "Shield": {
+        "pitch": 0.039,
+        "cells": 1398,
+        "exposed": 1234,
+        "quads": 301,
+        "layers": 1
+      }
+    }
+  },
+  "wild_jammer": {
+    "meshes": 8,
+    "triangles": 2918,
+    "anchors": [
+      "Torso",
+      "FootL0",
+      "FootL1",
+      "FootR0",
+      "FootR1",
+      "AntennaL",
+      "AntennaR",
+      "Screen"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2387,
+        "exposed": 1434,
+        "quads": 642,
+        "layers": 1
+      },
+      "FootL0": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootL1": {
+        "pitch": 0.039,
+        "cells": 273,
+        "exposed": 392,
+        "quads": 129,
+        "layers": 1
+      },
+      "FootR0": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "FootR1": {
+        "pitch": 0.039,
+        "cells": 271,
+        "exposed": 390,
+        "quads": 127,
+        "layers": 1
+      },
+      "AntennaL": {
+        "pitch": 0.039,
+        "cells": 70,
+        "exposed": 210,
+        "quads": 126,
+        "layers": 1
+      },
+      "AntennaR": {
+        "pitch": 0.039,
+        "cells": 70,
+        "exposed": 212,
+        "quads": 124,
+        "layers": 1
+      },
+      "Screen": {
+        "pitch": 0.039,
+        "cells": 42,
+        "exposed": 116,
+        "quads": 55,
+        "layers": 1
+      }
+    }
+  },
+  "wild_medic_bug": {
+    "meshes": 7,
+    "triangles": 2534,
+    "anchors": [
+      "Torso",
+      "FootL0",
+      "FootL1",
+      "FootR0",
+      "FootR1",
+      "Medkit",
+      "Nozzle"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 1878,
+        "exposed": 1244,
+        "quads": 562,
+        "layers": 1
+      },
+      "FootL0": {
+        "pitch": 0.039,
+        "cells": 204,
+        "exposed": 314,
+        "quads": 142,
+        "layers": 1
+      },
+      "FootL1": {
+        "pitch": 0.039,
+        "cells": 204,
+        "exposed": 314,
+        "quads": 142,
+        "layers": 1
+      },
+      "FootR0": {
+        "pitch": 0.039,
+        "cells": 206,
+        "exposed": 316,
+        "quads": 147,
+        "layers": 1
+      },
+      "FootR1": {
+        "pitch": 0.039,
+        "cells": 206,
+        "exposed": 316,
+        "quads": 147,
+        "layers": 1
+      },
+      "Medkit": {
+        "pitch": 0.039,
+        "cells": 1178,
+        "exposed": 714,
+        "quads": 48,
+        "layers": 1
+      },
+      "Nozzle": {
+        "pitch": 0.039,
+        "cells": 156,
+        "exposed": 240,
+        "quads": 79,
+        "layers": 1
+      }
+    }
+  },
+  "wild_breaker": {
+    "meshes": 7,
+    "triangles": 3494,
+    "anchors": [
+      "Torso",
+      "FootL0",
+      "FootL1",
+      "FootR0",
+      "FootR1",
+      "Drill",
+      "Helmet"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 1878,
+        "exposed": 1244,
+        "quads": 562,
+        "layers": 1
+      },
+      "FootL0": {
+        "pitch": 0.039,
+        "cells": 204,
+        "exposed": 314,
+        "quads": 142,
+        "layers": 1
+      },
+      "FootL1": {
+        "pitch": 0.039,
+        "cells": 204,
+        "exposed": 314,
+        "quads": 142,
+        "layers": 1
+      },
+      "FootR0": {
+        "pitch": 0.039,
+        "cells": 206,
+        "exposed": 316,
+        "quads": 147,
+        "layers": 1
+      },
+      "FootR1": {
+        "pitch": 0.039,
+        "cells": 206,
+        "exposed": 316,
+        "quads": 147,
+        "layers": 1
+      },
+      "Drill": {
+        "pitch": 0.039,
+        "cells": 92,
+        "exposed": 168,
+        "quads": 100,
+        "layers": 1
+      },
+      "Helmet": {
+        "pitch": 0.039,
+        "cells": 1508,
+        "exposed": 1112,
+        "quads": 507,
+        "layers": 1
+      }
+    }
+  },
+  "wild_broadcast_cart": {
+    "meshes": 7,
+    "triangles": 2452,
+    "anchors": [
+      "Torso",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1",
+      "Speaker",
+      "Beacon"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3362,
+        "exposed": 2044,
+        "quads": 546,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "Speaker": {
+        "pitch": 0.039,
+        "cells": 788,
+        "exposed": 736,
+        "quads": 354,
+        "layers": 1
+      },
+      "Beacon": {
+        "pitch": 0.039,
+        "cells": 140,
+        "exposed": 216,
+        "quads": 66,
+        "layers": 1
+      }
+    }
+  },
+  "wild_paper_lobber": {
+    "meshes": 7,
+    "triangles": 2480,
+    "anchors": [
+      "Torso",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1",
+      "ThrowArm",
+      "PaperRolls"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3362,
+        "exposed": 2044,
+        "quads": 546,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "ThrowArm": {
+        "pitch": 0.039,
+        "cells": 415,
+        "exposed": 656,
+        "quads": 247,
+        "layers": 1
+      },
+      "PaperRolls": {
+        "pitch": 0.039,
+        "cells": 528,
+        "exposed": 726,
+        "quads": 187,
+        "layers": 1
+      }
+    }
+  },
+  "wild_eraser_cart": {
+    "meshes": 6,
+    "triangles": 2062,
+    "anchors": [
+      "Torso",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1",
+      "WorkArm"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3362,
+        "exposed": 2044,
+        "quads": 546,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WorkArm": {
+        "pitch": 0.039,
+        "cells": 508,
+        "exposed": 646,
+        "quads": 225,
+        "layers": 1
+      }
+    }
+  },
+  "wild_battery_mite": {
+    "meshes": 6,
+    "triangles": 2118,
+    "anchors": [
+      "Torso",
+      "WheelL0",
+      "WheelL1",
+      "WheelR0",
+      "WheelR1",
+      "WorkArm"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3362,
+        "exposed": 2044,
+        "quads": 546,
+        "layers": 1
+      },
+      "WheelL0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelL1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR0": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WheelR1": {
+        "pitch": 0.039,
+        "cells": 392,
+        "exposed": 368,
+        "quads": 65,
+        "layers": 1
+      },
+      "WorkArm": {
+        "pitch": 0.039,
+        "cells": 618,
+        "exposed": 762,
+        "quads": 253,
+        "layers": 1
+      }
+    }
+  },
+  "wild_archive_guard": {
+    "meshes": 5,
+    "triangles": 2474,
+    "anchors": [
+      "Torso",
+      "TrackL",
+      "TrackR",
+      "Barrels",
+      "Lid"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 6346,
+        "exposed": 2656,
+        "quads": 647,
+        "layers": 1
+      },
+      "TrackL": {
+        "pitch": 0.039,
+        "cells": 1364,
+        "exposed": 966,
+        "quads": 189,
+        "layers": 1
+      },
+      "TrackR": {
+        "pitch": 0.039,
+        "cells": 1364,
+        "exposed": 966,
+        "quads": 187,
+        "layers": 1
+      },
+      "Barrels": {
+        "pitch": 0.039,
+        "cells": 495,
+        "exposed": 632,
+        "quads": 68,
+        "layers": 1
+      },
+      "Lid": {
+        "pitch": 0.039,
+        "cells": 3056,
+        "exposed": 1600,
+        "quads": 146,
+        "layers": 1
+      }
+    }
+  },
+  "wild_spore_slug": {
+    "meshes": 7,
+    "triangles": 1966,
+    "anchors": [
+      "Torso",
+      "Note0",
+      "Note1",
+      "Note2",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2175,
+        "exposed": 1322,
+        "quads": 636,
+        "layers": 1
+      },
+      "Note0": {
+        "pitch": 0.039,
+        "cells": 60,
+        "exposed": 122,
+        "quads": 44,
+        "layers": 1
+      },
+      "Note1": {
+        "pitch": 0.039,
+        "cells": 52,
+        "exposed": 98,
+        "quads": 16,
+        "layers": 1
+      },
+      "Note2": {
+        "pitch": 0.039,
+        "cells": 60,
+        "exposed": 122,
+        "quads": 44,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 98,
+        "exposed": 228,
+        "quads": 108,
+        "layers": 1
+      }
+    }
+  },
+  "wild_bubble_puffer": {
+    "meshes": 4,
+    "triangles": 2362,
+    "anchors": [
+      "Torso",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3260,
+        "exposed": 1778,
+        "quads": 938,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 98,
+        "exposed": 228,
+        "quads": 108,
+        "layers": 1
+      }
+    }
+  },
+  "wild_lantern_fish": {
+    "meshes": 5,
+    "triangles": 2064,
+    "anchors": [
+      "Torso",
+      "Lamp",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2211,
+        "exposed": 1452,
+        "quads": 701,
+        "layers": 1
+      },
+      "Lamp": {
+        "pitch": 0.039,
+        "cells": 72,
+        "exposed": 154,
+        "quads": 88,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 98,
+        "exposed": 228,
+        "quads": 108,
+        "layers": 1
+      }
+    }
+  },
+  "wild_silverfish": {
+    "meshes": 6,
+    "triangles": 1506,
+    "anchors": [
+      "Torso",
+      "NoteL",
+      "NoteR",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 1151,
+        "exposed": 858,
+        "quads": 421,
+        "layers": 1
+      },
+      "NoteL": {
+        "pitch": 0.039,
+        "cells": 34,
+        "exposed": 106,
+        "quads": 44,
+        "layers": 1
+      },
+      "NoteR": {
+        "pitch": 0.039,
+        "cells": 34,
+        "exposed": 106,
+        "quads": 45,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 98,
+        "exposed": 228,
+        "quads": 108,
+        "layers": 1
+      }
+    }
+  },
+  "wild_seal_puffer": {
+    "meshes": 4,
+    "triangles": 2428,
+    "anchors": [
+      "Torso",
+      "Stamp",
+      "FinL",
+      "FinR"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 3260,
+        "exposed": 1778,
+        "quads": 938,
+        "layers": 1
+      },
+      "Stamp": {
+        "pitch": 0.039,
+        "cells": 344,
+        "exposed": 360,
+        "quads": 141,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      }
+    }
+  },
+  "wild_manager_koi": {
+    "meshes": 4,
+    "triangles": 3556,
+    "anchors": [
+      "Torso",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 7727,
+        "exposed": 3258,
+        "quads": 1441,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 77,
+        "exposed": 148,
+        "quads": 69,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 78,
+        "exposed": 148,
+        "quads": 66,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 182,
+        "exposed": 492,
+        "quads": 202,
+        "layers": 1
+      }
+    }
+  },
+  "wild_receipt_ray": {
+    "meshes": 4,
+    "triangles": 1822,
+    "anchors": [
+      "Torso",
+      "FinL",
+      "FinR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 1758,
+        "exposed": 1204,
+        "quads": 543,
+        "layers": 1
+      },
+      "FinL": {
+        "pitch": 0.039,
+        "cells": 103,
+        "exposed": 316,
+        "quads": 150,
+        "layers": 1
+      },
+      "FinR": {
+        "pitch": 0.039,
+        "cells": 102,
+        "exposed": 316,
+        "quads": 154,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 84,
+        "exposed": 206,
+        "quads": 64,
+        "layers": 1
+      }
+    }
+  },
+  "wild_clip_crab": {
+    "meshes": 9,
+    "triangles": 3034,
+    "anchors": [
+      "Torso",
+      "LegL0",
+      "LegL1",
+      "LegL2",
+      "ClawL",
+      "LegR0",
+      "LegR1",
+      "LegR2",
+      "ClawR"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2439,
+        "exposed": 1490,
+        "quads": 687,
+        "layers": 1
+      },
+      "LegL0": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "LegL1": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "LegL2": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "ClawL": {
+        "pitch": 0.039,
+        "cells": 281,
+        "exposed": 378,
+        "quads": 210,
+        "layers": 1
+      },
+      "LegR0": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "LegR1": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "LegR2": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "ClawR": {
+        "pitch": 0.039,
+        "cells": 277,
+        "exposed": 372,
+        "quads": 191,
+        "layers": 1
+      }
+    }
+  },
+  "wild_spring_shrimp": {
+    "meshes": 10,
+    "triangles": 3132,
+    "anchors": [
+      "Torso",
+      "LegL0",
+      "LegL1",
+      "LegL2",
+      "AntennaL",
+      "LegR0",
+      "LegR1",
+      "LegR2",
+      "AntennaR",
+      "Tail"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2439,
+        "exposed": 1490,
+        "quads": 687,
+        "layers": 1
+      },
+      "LegL0": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "LegL1": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "LegL2": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 71,
+        "layers": 1
+      },
+      "AntennaL": {
+        "pitch": 0.039,
+        "cells": 13,
+        "exposed": 64,
+        "quads": 49,
+        "layers": 1
+      },
+      "LegR0": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "LegR1": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "LegR2": {
+        "pitch": 0.039,
+        "cells": 56,
+        "exposed": 132,
+        "quads": 72,
+        "layers": 1
+      },
+      "AntennaR": {
+        "pitch": 0.039,
+        "cells": 13,
+        "exposed": 64,
+        "quads": 49,
+        "layers": 1
+      },
+      "Tail": {
+        "pitch": 0.039,
+        "cells": 651,
+        "exposed": 676,
+        "quads": 352,
+        "layers": 1
+      }
+    }
+  },
+  "wild_ink_cuttle": {
+    "meshes": 8,
+    "triangles": 2486,
+    "anchors": [
+      "Torso",
+      "Nozzle",
+      "Tentacle0",
+      "Tentacle1",
+      "Tentacle2",
+      "Tentacle3",
+      "Tentacle4",
+      "Tentacle5"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2843,
+        "exposed": 1556,
+        "quads": 602,
+        "layers": 1
+      },
+      "Nozzle": {
+        "pitch": 0.039,
+        "cells": 92,
+        "exposed": 160,
+        "quads": 71,
+        "layers": 1
+      },
+      "Tentacle0": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      },
+      "Tentacle1": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      },
+      "Tentacle2": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      },
+      "Tentacle3": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      },
+      "Tentacle4": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      },
+      "Tentacle5": {
+        "pitch": 0.039,
+        "cells": 89,
+        "exposed": 194,
+        "quads": 95,
+        "layers": 1
+      }
+    }
+  },
+  "wild_staple_squid": {
+    "meshes": 5,
+    "triangles": 1868,
+    "anchors": [
+      "Torso",
+      "Tentacle0",
+      "Tentacle1",
+      "Tentacle2",
+      "Tentacle3"
+    ],
+    "voxel": {
+      "Torso": {
+        "pitch": 0.039,
+        "cells": 2843,
+        "exposed": 1556,
+        "quads": 602,
+        "layers": 1
+      },
+      "Tentacle0": {
+        "pitch": 0.039,
+        "cells": 79,
+        "exposed": 168,
+        "quads": 83,
+        "layers": 1
+      },
+      "Tentacle1": {
+        "pitch": 0.039,
+        "cells": 79,
+        "exposed": 168,
+        "quads": 83,
+        "layers": 1
+      },
+      "Tentacle2": {
+        "pitch": 0.039,
+        "cells": 79,
+        "exposed": 168,
+        "quads": 83,
+        "layers": 1
+      },
+      "Tentacle3": {
+        "pitch": 0.039,
+        "cells": 79,
+        "exposed": 168,
+        "quads": 83,
+        "layers": 1
+      }
+    }
+  },
+  "wild_eel": {
+    "meshes": 10,
+    "triangles": 3008,
+    "anchors": [
+      "Segment0",
+      "Segment1",
+      "Segment2",
+      "Segment3",
+      "Segment4",
+      "Segment5",
+      "Segment6",
+      "Segment7",
+      "Jaw",
+      "Reminder"
+    ],
+    "voxel": {
+      "Segment0": {
+        "pitch": 0.039,
+        "cells": 807,
+        "exposed": 770,
+        "quads": 388,
+        "layers": 1
+      },
+      "Segment1": {
+        "pitch": 0.039,
+        "cells": 640,
+        "exposed": 564,
+        "quads": 209,
+        "layers": 1
+      },
+      "Segment2": {
+        "pitch": 0.039,
+        "cells": 514,
+        "exposed": 482,
+        "quads": 139,
+        "layers": 1
+      },
+      "Segment3": {
+        "pitch": 0.039,
+        "cells": 446,
+        "exposed": 438,
+        "quads": 183,
+        "layers": 1
+      },
+      "Segment4": {
+        "pitch": 0.039,
+        "cells": 354,
+        "exposed": 386,
+        "quads": 153,
+        "layers": 1
+      },
+      "Segment5": {
+        "pitch": 0.039,
+        "cells": 286,
+        "exposed": 328,
+        "quads": 130,
+        "layers": 1
+      },
+      "Segment6": {
+        "pitch": 0.039,
+        "cells": 202,
+        "exposed": 280,
+        "quads": 87,
+        "layers": 1
+      },
+      "Segment7": {
+        "pitch": 0.039,
+        "cells": 158,
+        "exposed": 228,
+        "quads": 91,
+        "layers": 1
+      },
+      "Jaw": {
+        "pitch": 0.039,
+        "cells": 90,
+        "exposed": 170,
+        "quads": 77,
+        "layers": 1
+      },
+      "Reminder": {
+        "pitch": 0.039,
+        "cells": 151,
+        "exposed": 248,
+        "quads": 47,
+        "layers": 1
+      }
+    }
+  }
+}

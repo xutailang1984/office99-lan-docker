@@ -1,0 +1,157 @@
+// Film the same courses, meshes and damage events as the standalone play build.
+// Playback is indexed by the simulation clock, independent of the encoder's speed.
+import {at,dist,pos,clamp} from '../lineup/practice.js';
+import {Campus,hpStage} from './battle.js';
+import {League,clockLabel} from './match.js';
+import {CampusView} from './view.js';
+import {bars} from './overlay.js';
+import {W,H,ivory,lemon,fog,ink,lettering,ease,two,mix} from './titles.js';
+const {min,max,round,floor,sin,PI}=Math;
+const cast=(time,slot,x,z)=>({time,slot,aim:x==null?null:at(x,z)});
+const schedule=a=>Object.entries(a).map(([i,j])=>cast(+i,j));
+const clips=[
+ ['天台花园','三路贯通，两座办公楼隔河相望','天台全景','printer',1,[]],
+ ['河心交锋','两队小兵交会，连续曝光让敌人定身','中路 · 投影讲师','lecturer',1,schedule({6:1,24:2,40:3,135:1,147:2,159:3})],
+ ['打穿纸箱','先在中间留底，再盖下大印','投递站 · 印章术师','printer',at(38.67,-4.21),[cast(17,1,34.3,-5),cast(113,3,34.3,-5)]],
+ ['车与瓷杯','同一招推走文件车，瓷杯留在原地','投递站 · 印章术师','printer',at(37.32,-9.5),[cast(22,2,33.5,-9.5),cast(72,1,36.3,-9.5),cast(132,3,31,-9.5),cast(165,0)]],
+ ['一递四件','分拣机只带动道具，英雄仍能自由通行','分拣花园 · 印章术师','printer',10,[cast(24,0),cast(72,3)]],
+ ['正面接招','柜门挡住来袭的纸件，再顶进两人之间','试验花园 · 档案铁卫','guardian',0,schedule({10:2,64:1,92:3,120:0,155:0,190:0})],
+ ['卸下钳甲','普攻蓄满气压，钳甲随生命值分段脱落','审计蟹池 · 检修斗士','mechanic',2,schedule({4:0,33:0,62:0,69:3,85:4,92:1,108:0,137:0,166:0,186:4})],
+ ['拆开锅炉','签收后追加普攻拆包，打开侧盖','沸腾水站 · 外勤影客','courier',3,schedule({4:4,11:0,22:2,40:0,70:0,106:4,112:0,124:2,144:0,174:0})],
+ ['高地争夺','等兵线进入塔下，一起拆除最后一道防守','5 对 5 · 人机实录','printer',0,[]],
+ ['核心瓦解','打通中路，护送小兵进入红方基地','5 对 5 · 人机实录','printer',0,[]]
+];
+function camera(i,a,s){
+ const t=ease(a/209);
+ switch(i){
+ case 0:{
+  const f=ease((a-49)/156);
+  return [mix(-14,0,f),0,244*(22/244)**f,mix(.2,1,f),.14*sin(f*PI),mix(1.497,.833,f),true];
+ }
+ case 1:return [-1.61,1.97,mix(23.4,20.69,t),1.06,mix(.49,.92,t),.758,true];
+ case 2:return [mix(35.6,34.76,t),-4.23,mix(14.3,11.78,t),1.132,mix(PI-.315,PI+.031,t),mix(.89,.661,t),true];
+ case 3:return [mix(34.4,33.1,t),-9.5,mix(12.03,11.26,t),.92,mix(.083,-.31,t),.718,true];
+ case 4:return [-39.73,-2.09,mix(15.45,13.78,t),.92,mix(PI+.22,PI+.046,t),mix(.941,.814,t),true];
+ case 5:return [mix(-36.9,-33.8,t),7.21,mix(16.7,15.12,t),1.26,-.179+.27*t,.721,true];
+ case 6:return [-20.58,-29.95,mix(15.5,11.52,t),1.16,mix(.3,.64,t),mix(.756,.674,t),true];
+ case 7:return [19.39,30.19,mix(12.67,14.08,t),1.39,mix(.265,.56,t),mix(.721,.818,t),true];
+ case 8:return [32.81,-32.76,mix(24.78,22.68,t),1.59,mix(.4,.67,t),.855,true];
+ case 9:return [48.57,-48.9,mix(22.13,19.15,t),1.6,mix(.48,.874,t),mix(.795,.64,t),true];
+ }
+}
+const badge=['三路 · 双河湾','控制与命中','多件直击','推移距离','连锁反应','防守与反击','首领战损','击破补给','中路高地塔','红方核心'];
+function lower(i,j,s,boss,fort){
+ switch(i){
+  case 0:return j<45?'天台花园':j<104?'三路与河湾':'进入河心桥';
+  case 1:return s.stats.badges.includes('定身')?'连续曝光 · 定身':'桥头架幕';
+  case 2:return s.batch?.objects===3?'一枚印章，打散三箱纸页':s.batch?.damage?'纸箱破了角':'纸箱阵列';
+  case 3:return j>=150?'同一排，三件道具':j>=81?'杯壁碎裂':j>=36?'文件车滑出两格':'退件';
+  case 4:return s.batch?.objects>=4?'直击一件，连锁三件':s.batch?.objects?'相邻分拣机接力':'先打出缺口';
+  case 5:return s.stats.badges.includes('合柜')?'合柜 · 两人被拉到一起':s.stats.badges.includes('格挡')?'正面格挡':'举柜';
+  case 6:return ['普攻蓄压','钳壳缺角','钳甲松脱','巨蟹解体'][hpStage(boss)];
+  case 7:return ['接近锅炉','外壳开裂','侧盖脱落','锅炉解体'][hpStage(boss)];
+  case 8:return fort.hp?'兵线进塔':'打开中路高地';
+  case 9:return s.result?'蓝方胜利':'最后一座核心';
+ }
+}
+export async function filmMap(){
+ const gl=document.getElementById('gl'),c=document.getElementById('screen').getContext('2d',{alpha:false});
+ const v=new CampusView(gl,true),{rect,text,mark,gradient}=lettering(c);
+ const cues=[],actions=[],titles=clips.map(q=>q[0]);
+ let i=-1,a=-1,s,boss,fort,now,focus,capturing=false;
+ const emit=e=>{
+  if(!capturing)return;
+  const pan=clamp((e.x-focus.x)/11,-.69,.69);
+  cues.push({at:+(now/30).toFixed(5),name:e.name,volume:e.volume,pitch:e.pitch,pan,chapter:i});
+ };
+ const begin=async n=>{
+  i=n;a=-1;capturing=false;
+  const [title,_,__,id,place]=clips[i];
+  if(i<8){
+   s=new Campus(id,{place,emit});boss=fort=null;
+   if(i===6||i===7){
+    boss=s.selected;
+    s.jump(at(boss.x-2.01,boss.z+1.10),false);s.select(boss);
+   }
+   if(i===2)s.select(s.stuff.find(u=>u.x===34.3&&u.z===-5));
+   if(i===3)s.select(s.stuff.find(u=>u.x===33.5&&u.z===-9.5));
+  }else{
+   const timing=globalThis.O99_MATCH_CUT;
+   if(!timing?.hero||!Number.isInteger(timing.seed))throw Error('Missing siege replay');
+   if(i===8||!s?.match)s=new League(timing.hero,{autoplay:true,emit,seed:timing.seed});
+   const arrival=i===8?timing.tower:timing.core;
+   fort=s.forts.find(u=>u.side==='bot'&&(i===8?u.kind==='tower'&&u.l===1&&u.j===0:u.kind==='core'));
+   const from=arrival-(i===8?138:177);
+   if(!fort||from<=s.t)throw Error('Missing siege footage '+title);
+   while(s.t<from&&!s.result)s.advance();
+   if(s.t!==from||!fort.hp)throw Error('Invalid seek '+s.t);
+   actions.push({i,from,arrival,target:fort.id,hp:fort.hp,who:timing.times});
+  }
+  focus=fort||boss||pos(s.p);
+  await v.prepare(s,2);v.resize(W,H,1);capturing=true;
+ };
+ const render=async n=>{
+  const index=floor(n/210),j=n%210;
+  if(i!==index)await begin(index);
+  const [title,caption,area,,,seq]=clips[i];
+  while(a<j){
+   ++a;now=i*210+a;
+   if(!a)cues.push({at:now/30,name:i===0?'page':'cut',volume:.273,pitch:.879,pan:-.156,chapter:i});
+   if(i===2&&a===147)s.go(at(33.17,-5.21));
+   if(i===4&&a===118)s.go(at(-40.18,-3.68));
+   if(a===107&&i===0)cues.push({at:now/30,name:'swing',volume:.417,pitch:.77,pan:0,chapter:i});
+   for(const e of seq)if(e.time===a){
+    const ok=s.request(e.slot,e.aim);
+    actions.push({i,frame:now,slot:e.slot,ok,why:ok?'':s.note});
+   }
+   s.advance();
+   for(const h of s.hits)if(h.t===s.t&&h.crack){
+    actions.push({i,frame:now,t:s.t,subject:h.art,unit:h.id,side:h.side,stage:h.stage,actual:round(h.value)});
+   }
+  }
+  if(i>7&&j===195&&fort.hp)throw Error('Missed destruction '+title);
+  const shot=camera(i,j,s);v.draw(s,null,shot);
+  c.drawImage(gl,0,0,W,H);
+  if(i&&![2,3,4].includes(i))bars(c,v,s,{film:true,stats:i<8});
+  const open=i===0&&j<111;
+  if(open){
+   c.save();c.globalAlpha=1-ease((j-46)/61);
+   rect(0,0,1012,H,gradient(0,0,1012,0,[[0,'#092637f9'],[.46,'#11263de8'],[1,'#10213700']]));
+   mark(83,86,46);text('天台花园',79,437,102,ivory,840);
+   text('办公室里的三路战场',84,562,44,lemon,700);
+   text('两座基地　十八座塔',86,703,34,fog,635);
+   text('十二处营地　两位河道首领',86,766,34,fog,635);
+   c.restore();
+  }
+  if(!open||j>46){
+   c.save();if(open)c.globalAlpha=ease((j-46)/61);
+   rect(0,0,W,191,gradient(0,0,0,191,[[0,'#071b32cf'],[.44,'#09203691'],[1,'#09203600']]));
+   rect(0,742,W,338,gradient(0,742,0,H,[[0,'#071d3200'],[.54,'#071a32b5'],[1,'#07182df5']]));
+   mark(66,47,39);
+   text(area,354,69,35,ivory,710);
+   text(two(i+1)+' / 10',1851,68,35,ivory,730,'right');
+   if(i>=8)text(clockLabel(s.finishAt||s.t),1599,69,36,lemon,780,'right');
+   c.shadowColor='#132637cd';c.shadowOffsetY=2;c.shadowBlur=12;
+   text(lower(i,j,s,boss,fort),69,916,57,ivory,815,'left',1220);
+   text(caption,71,1002,36,fog,660,'left',1220);
+   let result=badge[i];
+   if(i===2&&s.batch?.objects)result=s.batch.objects+' 件击碎';
+   if(i===3&&s.log.find(q=>q.what==='位移'))result='推移 '+s.log.find(q=>q.what==='位移').value.toFixed(1)+' 格';
+   if(i===4&&s.batch?.links)result='连锁 '+s.batch.links+' 件';
+   if(i===5&&s.stats.blocked>0)result='格挡 '+round(s.stats.blocked);
+   if(boss||i>=8){const u=i>=8?fort:boss;result=u.title+'　'+Math.ceil(100*u.hp/u.max)+'%'}
+   text(result,1852,960,40,lemon,790,'right',532);
+   c.restore();
+  }
+  for(let idx=0;idx<10;idx++){
+   const px=70+179*idx;
+   rect(px,1058,166,5,'#badbe466',2);
+   if(idx<=i)rect(px,1058,166*(idx===i?(j+1)/210:1),5,idx===i?lemon:ivory,2);
+  }
+  const fade=i===9?ease((j-204)/6):0;
+  if(fade>0){c.save();c.globalAlpha=fade;rect(0,0,W,H,ink);c.restore()}
+  return {n,i,frame:j,t:s.t,id:s.id,label:lower(i,j,s,boss,fort),chips:v.chips,visible:v.visible.length,
+   bars:s.hits.length,damaged:s.hits.map(h=>h.art),tower:fort?.hp,life:boss?.hp,objects:s.batch?.objects,badges:s.stats.badges.slice(),result:s.result,score:s.scores};
+ };
+ return Object.assign(render,{cues,actions,titles});
+}

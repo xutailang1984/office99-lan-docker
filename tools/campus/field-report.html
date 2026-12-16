@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122f37"><link rel="icon" href="data:,">
+<title>Office99 · 三路天台地图册</title><style>/*style*/</style></head>
+<body>
+<header><div class="wrap mast">
+<a class="brand" href="#top" aria-label="Office99 首页"><svg viewBox="0 0 28 29" width="27" height="28" fill="#ffcf69" aria-hidden="true"><path d="M0 1h12v12H0zM15 1h12v12H15zM0 16h12v12H0z"/><path d="m21 15 7 7-7 7-7-7z" fill="#91dfc5"/></svg>OFFICE99</a>
+<nav aria-label="本页内容"><a href="#layers">地图分层</a><a href="#tape">打野回放</a><a href="#camps">营地数据</a><a href="#research">资料核对</a></nav>
+<a class="launch" href="Office99-campus.html?hero=mechanic&amp;mode=match&amp;layer=jungle&amp;route=blue">开一局 5 对 5　↗</a></div></header>
+<main id="top">
+<section id="layers" class="wrap">
+<div class="title"><div><div class="eyebrow">天台花园　/　战场手册　　01</div><h1>三路天台地图册</h1></div><p>从脚下的路，到第一场边路交锋。<br>切换图层，或点地图看英雄能否站在这里。</p></div>
+<div class="tabs" id="tabs" role="group" aria-label="地图图层"></div>
+<div class="spread">
+<div class="board">
+<div class="can"><canvas id="field" width="1420" height="1420" aria-label="场地全图，在地图上点按可检查地形" tabindex="0"></canvas>
+<div class="switcher" id="edition"><button data-version="past">旧版</button><button data-version="current" aria-pressed="true">本版</button></div>
+<button id="reset" title="清除落点">复位</button></div>
+<div id="readout" role="status"></div>
+</div>
+<aside>
+<div class="facts" id="facts"></div>
+<div id="legend"></div>
+<div class="photo"><img id="near" alt=""><span id="caption"></span></div>
+<div id="lesson"></div>
+<div id="try"></div></aside>
+</div>
+<div class="key"><span>全图为 Office99 游戏实景，叠加本项目判定数据。</span><span>实际游玩按 <kbd>M</kbd> 或点小地图。查看时暂停，选好落点后继续。</span></div>
+</section>
+<section id="tape">
+<div class="wrap"><div class="title"><div><div class="eyebrow">首轮清野　/　电脑对局　　02</div><h2>同一组开局，打野往哪走</h2></div>
+<p>每 0.2 秒记录一次位置，播放到 3 分 05 秒。<br>下方并排显示相同阵容、种子和角色的两次模拟。</p></div>
+<div class="flow"><div id="path" class="tabs" role="group" aria-label="选一路回放"><button data-plan="blue">蓝开</button><button data-plan="red">红开</button></div>
+<label>查看样本 <select id="take" aria-label="选择打野样本"></select></label><div id="route"></div></div>
+<div id="pair">
+<article id="old"><div class="replay"><canvas id="then" width="938" height="938" aria-label="旧版打野路线"></canvas><b>旧版</b><div class="stat"></div></div><div class="call"></div></article>
+<article id="new"><div class="replay"><canvas id="now" width="938" height="938" aria-label="新版打野路线"></canvas><b>本版</b><div class="stat"></div></div><div class="call"></div></article>
+</div>
+<div class="scrub"><button id="play" aria-label="播放回放">▶　播放</button><output id="clock" for="time"></output><input type="range" id="time" min="0.2" max="185" step="0.2" value="90" aria-label="回放秒数"><select id="speed" aria-label="回放速度"><option value="1">原速</option><option value="2">2 倍</option><option value="4" selected>4 倍</option><option value="8">8 倍</option></select></div>
+<div id="events"></div>
+<div class="analysis" id="observed"></div></div>
+</section>
+<section id="camps" class="wrap">
+<div class="title"><div><div class="eyebrow">红蓝野区　/　河口与首领　　03</div><h2>清哪一组，能带走什么</h2></div><p>表内是 Office99 的 5 对 5 基础值。<br>点名称直接进练习花园，在对应营地试招。</p></div>
+<div class="rail" id="table" role="region" tabindex="0" aria-label="野怪属性，可左右滚动"></div>
+<div class="rules">
+<article><h3>单人打野</h3><p>首轮六组共八只，独自完成能拿 846 经验，四级门槛为 810。打野对野怪的非真实伤害提高 30%。惩戒独立扣 720 生命，30 秒冷却。换乘钟属于边路单位，不能惩戒。</p></article>
+<article><h3>带着增益转线</h3><p>冷萃减少 20% 主动技能冷却并回蓝。烘焙让普攻追加伤害，附加 1.6 秒的 18% 减速，首领免减速。两种增益各持续 70 秒，阵亡后剩余时间能转给击败你的英雄。</p></article>
+<article><h3>看清再进场</h3><p>墙挡视线。野怪脱离交战、追击目标离营过远或丢失视野，会归巢回血。普通营地以 8 格、首领以 10 格为目标离营阈值。双怪营地同时警戒，清完最后一只才开始整组计时。</p></article>
+</div>
+<div class="schedule">
+<h3>一局里值得留意的时刻</h3>
+<div id="milestones"></div></div>
+<div id="sample"></div>
+</section>
+<section id="research"><div class="wrap">
+<div class="title"><div><div class="eyebrow">公开资料　/　实机差异　　04</div><h2>逐层核对</h2></div>
+<p>以国服标准 5V5 为参考。查阅资料时需要联网。<br>地图、回放、数据和试玩可离线打开。</p></div>
+<p class="scope">赛季范围核对到 <a href="https://www.taptap.cn/app/2301/all-info" target="_blank" rel="noopener">S45 版本记录</a> 和 <a href="https://apps.apple.com/cn/app/%E7%8E%8B%E8%80%85%E8%8D%A3%E8%80%80/id989673964" target="_blank" rel="noopener">国服商店页</a>。历史公告仅说明当时的改动。近期版本没有逐项重申的内容，保留来源与年代。地形轮廓、碰撞坐标、营地数值和电脑路线是 Office99 原创设计，未使用其他游戏的地图素材。</p>
+<div class="matrix"><div class="heads"><strong>分类</strong><strong>参考依据</strong><strong>原试玩</strong><strong>这版的实装与取舍</strong></div><div id="compare"></div></div>
+<div class="end"><div>在练习里看判定，再到人机里试路线。<small id="hash"></small></div><a href="Office99-campus.html?hero=mechanic&amp;layer=roads">进入练习花园　↗</a></div>
+</div></section>
+</main>
+<footer><div class="wrap">OFFICE99　·　天台花园 <a href="#top">回到地图 ↑</a></div></footer>
+<script>/*body*/</script>
+</body></html>

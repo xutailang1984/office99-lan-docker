@@ -10,7 +10,10 @@ const assets = [
   ['/', 'web/index.html'],
   ['/play.html', 'web/play.html'],
   ['/index.js', 'web/index.js'],
-  ['/index.pck', 'web/index.pck'],
+  ...['index','pve','moba'].flatMap(mode => ['', '-balanced','-light'].map(tier =>
+    ['/' + mode + tier + '.pck', 'web/' + mode + tier + '.pck'])),
+  ...['campus.html','candidate.json','quality.js','touch.js','studio.html','watch/bank.json','watch/desk.bin',
+    'watch/music/day.mp3','watch/music/return.mp3','watch/music/night.mp3','watch/music/rush.mp3'].map(file => ['/'+file,'web/'+file]),
   ['/index.wasm', 'web/index.wasm'],
   ['/platform/app.mjs', 'web/platform/app.mjs'],
   ['/platform/host-worker.mjs', 'web/platform/host-worker.mjs'],

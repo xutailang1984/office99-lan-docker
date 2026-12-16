@@ -1,4 +1,5 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
 
 const TerrainSupport = preload("res://survival/terrain_support.gd")
@@ -61,6 +62,7 @@ func _bake() -> void:
 	_attach_mesh(mesh)
 
 func _visual_state(data: Dictionary) -> String:
+	if Night.watch: return Night.Watch.state(data)
 	if str(data.get("kind","")) not in SPECIAL:
 		return "base"
 	if str(data.get("kind",""))=="copier_shell" and bool(data.get("armed",false)):
@@ -195,9 +197,7 @@ func setup(data: Dictionary, ground: Callable = Callable()) -> void:
 	visual=Node3D.new()
 	add_child(visual)
 	visual.rotation.y=float(data.get("yaw",0))
-	_compose(data)
-
-	_bake()
+	_refresh_visuals(data)
 	var collider := StaticBody3D.new()
 	collider.set_meta("destructible_id",str(data.id))
 	add_child(collider)
@@ -229,11 +229,20 @@ func setup(data: Dictionary, ground: Callable = Callable()) -> void:
 
 func apply_state(data: Dictionary) -> void:
 	set_meta("data",data)
-	if str(data.get("kind","")) not in SPECIAL:
+	if not Night.watch and str(data.get("kind","")) not in SPECIAL:
 		return
 	var next_key := str(data.get("kind",""))+":"+str(dimensions)+":"+_visual_state(data)
 	if next_key==_mesh_key:
 		return
+	_refresh_visuals(data)
+
+func _refresh_visuals(data:Dictionary) -> void:
+	if Night.active:
+		var kind:=str(data.get("kind","crate"))
+		var status:=_visual_state(data)
+		if Night.cover(self,kind,status):
+			_mesh_key=kind+":"+str(dimensions)+(":"+status if kind in SPECIAL or Night.watch else "")
+			return
 	_compose(data)
 	_bake()
 

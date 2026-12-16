@@ -38,6 +38,7 @@ try {
     host: options.host,
     port: options.port,
     platform: true,
+    cacheWeb: true,
     moba: true,
     economyVersion: 1,
     webRoot: options.webRoot,

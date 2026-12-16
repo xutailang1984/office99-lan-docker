@@ -1,4 +1,5 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
 
 # MOBA-only silhouettes and action poses. Does not change the PVE fisherman.
 const View = preload("res://moba/map_view.gd")
@@ -6,6 +7,7 @@ const INK := Color("20343e")
 const PAPER := Color("f3e8cf")
 const SKIN := Color("dab18d")
 var hero := "stapler"
+var overview := false
 var accent := Color("efc44c")
 var body: Node3D
 var torso: Node3D
@@ -24,6 +26,9 @@ var server_clock := 0.0
 var sample_clock := 0.0
 var clock := 0.0
 var hit_age := 10.0
+var forearms: Array[Node3D]=[]
+var shins: Array[Node3D]=[]
+var expression: ShaderMaterial
 var status_root: Node3D
 var buff_root: Node3D
 var stun_root: Node3D
@@ -41,7 +46,7 @@ func part(parent: Node3D, at: Vector3) -> Node3D:
 	return n
 
 func block(parent: Node3D, at: Vector3, size: Vector3, color: Color, glow := false) -> void:
-	View.box(parent,at,size,color,glow)
+	if not Night.active:View.box(parent,at,size,color,glow)
 
 func setup(id: String, own_team: int, hero_color: Color) -> void:
 	hero=id
@@ -76,8 +81,8 @@ func setup(id: String, own_team: int, hero_color: Color) -> void:
 			block(prop,Vector3(0,.17,-.87),Vector3(.37,.12,.22),PAPER)
 			block(prop,Vector3(0,.03,-1.1),Vector3(.29,.11,.1),INK)
 			block(prop,Vector3(0,.04,-.75),Vector3(1.7,.15,.2),PAPER)
-			View.beam(prop,Vector3(-.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
-			View.beam(prop,Vector3(.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
+			if not Night.active:View.beam(prop,Vector3(-.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
+			if not Night.active:View.beam(prop,Vector3(.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
 		"courier":
 			block(head,Vector3(0,.21,0),Vector3(.61,.23,.57),accent)
 			block(head,Vector3(0,.04,-.29),Vector3(.53,.16,.1),INK)
@@ -132,9 +137,9 @@ func setup(id: String, own_team: int, hero_color: Color) -> void:
 			for i in range(3): block(torso,Vector3(.2+i*.12,.65,.38),Vector3(.06,.6,.06),PAPER)
 			var bow:=part(left,Vector3(0,-.5,-.4))
 			for side in [-1,1]:
-				View.beam(bow,Vector3(0,0,-.3),Vector3(0,side*.55,-.48),accent,.14)
-				View.beam(bow,Vector3(0,side*.55,-.48),Vector3(0,side*1.05,0),accent,.14)
-			View.beam(bow,Vector3(0,-1.05,0),Vector3(0,1.05,0),PAPER,.035)
+				if not Night.active:View.beam(bow,Vector3(0,0,-.3),Vector3(0,side*.55,-.48),accent,.14)
+				if not Night.active:View.beam(bow,Vector3(0,side*.55,-.48),Vector3(0,side*1.05,0),accent,.14)
+			if not Night.active:View.beam(bow,Vector3(0,-1.05,0),Vector3(0,1.05,0),PAPER,.035)
 			block(prop,Vector3(0,0,-.4),Vector3(.07,.07,1.25),PAPER)
 		"mechanic":
 			block(head,Vector3(0,.25,0),Vector3(.72,.2,.7),accent)
@@ -181,6 +186,10 @@ func setup(id: String, own_team: int, hero_color: Color) -> void:
 			block(prop,Vector3(0,0,-.18),Vector3(.25,.25,.5),PAPER)
 			block(prop,Vector3(0,0,-.5),Vector3(.64,.6,.18),accent)
 			block(prop,Vector3(0,0,-.61),Vector3(.44,.4,.06),INK)
+	if Night.active:
+		Night.dress(self)
+		preload("res://nightshift/scenery.gd").charms(self)
+		return
 	status_root=part(self,Vector3.ZERO)
 	buff_root=part(status_root,Vector3.ZERO)
 	for i in range(4):
@@ -329,13 +338,14 @@ func animate(delta: float, velocity: Vector3) -> void:
 				if key!="e": torso.rotation.y=sin(release*PI)*1.1;right.rotation.y=-preparation*weight
 				else: left.rotation.x=-1.2*weight
 			if hero=="broadcaster": right.rotation.x=-1.5*weight;left.rotation.z=.9*weight
+	if Night.active: Night.animate_hero(self,speed)
 	if bool(state.get("recalling",false)):
 		left.rotation.x=-.6;right.rotation.x=-.6;head.rotation.x=.25;body.position.y+=sin(clock*4)*.06
 	if hit_age<.2: torso.rotation.x+=sin(hit_age/.2*PI)*.18
 	# Arms hang along -Y; positive X lifts the hand toward the character's -Z front.
 	left.rotation.x=-left.rotation.x
 	right.rotation.x=-right.rotation.x
-	if hero=="stapler": prop.rotation.x=-right.rotation.x
+	if hero=="stapler": prop.rotation.x=-right.rotation.x-(forearms[1].rotation.x if Night.active else 0.)
 	buff_root.visible=bool(state.get("ult",false)) or bool(state.get("empowered",false)) or bool(state.get("buff",false))
 	buff_root.rotation.y=clock*2
 	stun_root.visible=bool(state.get("stunned",false))

@@ -11,5 +11,11 @@
 /server/** -text
 /art/** -text
 /docs/** text eol=lf
+/docs/nightshift/media/**/*.png -text
+/docs/nightshift/media/*.mp4 -text
 /tools/** text eol=lf
+/tools/nightshift/web/**/*.webp -text
 /scripts/** text eol=lf
+/*.command text eol=lf
+/client/project.godot whitespace=cr-at-eol
+/art/watch/CC0-sources.txt whitespace=cr-at-eol

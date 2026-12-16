@@ -1,0 +1,450 @@
+{
+  "kit_pistol": {
+    "meshes": 2,
+    "triangles": 2590,
+    "anchors": [
+      "Body",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 21553,
+        "exposed": 6950,
+        "quads": 1077,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 3798,
+        "exposed": 1856,
+        "quads": 218,
+        "layers": 1
+      }
+    }
+  },
+  "kit_smg": {
+    "meshes": 2,
+    "triangles": 4112,
+    "anchors": [
+      "Body",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 37976,
+        "exposed": 11314,
+        "quads": 1872,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 3476,
+        "exposed": 1796,
+        "quads": 184,
+        "layers": 1
+      }
+    }
+  },
+  "kit_lmg": {
+    "meshes": 2,
+    "triangles": 7964,
+    "anchors": [
+      "Body",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 69921,
+        "exposed": 19770,
+        "quads": 3793,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 28482,
+        "exposed": 6224,
+        "quads": 189,
+        "layers": 1
+      }
+    }
+  },
+  "kit_shotgun": {
+    "meshes": 5,
+    "triangles": 6418,
+    "anchors": [
+      "Body",
+      "ClipBadge-1",
+      "ClipBadge1",
+      "Pump",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 53838,
+        "exposed": 15234,
+        "quads": 2161,
+        "layers": 1
+      },
+      "ClipBadge-1": {
+        "pitch": 0.0095,
+        "cells": 1032,
+        "exposed": 680,
+        "quads": 42,
+        "layers": 1
+      },
+      "ClipBadge1": {
+        "pitch": 0.0095,
+        "cells": 1032,
+        "exposed": 680,
+        "quads": 42,
+        "layers": 1
+      },
+      "Pump": {
+        "pitch": 0.0095,
+        "cells": 10521,
+        "exposed": 3686,
+        "quads": 574,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 4579,
+        "exposed": 1870,
+        "quads": 390,
+        "layers": 1
+      }
+    }
+  },
+  "kit_doublebarrel": {
+    "meshes": 3,
+    "triangles": 7490,
+    "anchors": [
+      "Body",
+      "BreakAction",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 25223,
+        "exposed": 7020,
+        "quads": 1406,
+        "layers": 1
+      },
+      "BreakAction": {
+        "pitch": 0.0095,
+        "cells": 25765,
+        "exposed": 11882,
+        "quads": 2058,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 473,
+        "exposed": 1288,
+        "quads": 281,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rifle": {
+    "meshes": 2,
+    "triangles": 4668,
+    "anchors": [
+      "Body",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 29418,
+        "exposed": 9616,
+        "quads": 2250,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 2370,
+        "exposed": 1384,
+        "quads": 84,
+        "layers": 1
+      }
+    }
+  },
+  "kit_dmr": {
+    "meshes": 2,
+    "triangles": 7122,
+    "anchors": [
+      "Body",
+      "Pages"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 34860,
+        "exposed": 12800,
+        "quads": 3477,
+        "layers": 1
+      },
+      "Pages": {
+        "pitch": 0.0095,
+        "cells": 2370,
+        "exposed": 1384,
+        "quads": 84,
+        "layers": 1
+      }
+    }
+  },
+  "kit_knife": {
+    "meshes": 1,
+    "triangles": 568,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 3138,
+        "exposed": 2152,
+        "quads": 284,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_basic": {
+    "meshes": 1,
+    "triangles": 4940,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 14216,
+        "exposed": 8678,
+        "quads": 2470,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_pro": {
+    "meshes": 1,
+    "triangles": 4940,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 14216,
+        "exposed": 8678,
+        "quads": 2470,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_light": {
+    "meshes": 1,
+    "triangles": 3578,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 8826,
+        "exposed": 6214,
+        "quads": 1789,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_heavy": {
+    "meshes": 1,
+    "triangles": 3860,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 10213,
+        "exposed": 6766,
+        "quads": 1930,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_magnet": {
+    "meshes": 1,
+    "triangles": 3934,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 9024,
+        "exposed": 6566,
+        "quads": 1967,
+        "layers": 1
+      }
+    }
+  },
+  "kit_rod_net": {
+    "meshes": 2,
+    "triangles": 4292,
+    "anchors": [
+      "Body",
+      "NetMesh"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 3398,
+        "exposed": 2192,
+        "quads": 704,
+        "layers": 1
+      },
+      "NetMesh": {
+        "pitch": 0.0095,
+        "cells": 3488,
+        "exposed": 5518,
+        "quads": 1442,
+        "layers": 1
+      }
+    }
+  },
+  "kit_bandage": {
+    "meshes": 1,
+    "triangles": 2136,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 16505,
+        "exposed": 4948,
+        "quads": 1068,
+        "layers": 1
+      }
+    }
+  },
+  "kit_repair_kit": {
+    "meshes": 1,
+    "triangles": 1230,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 18926,
+        "exposed": 5368,
+        "quads": 615,
+        "layers": 1
+      }
+    }
+  },
+  "kit_coffee_flask": {
+    "meshes": 1,
+    "triangles": 3414,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 15206,
+        "exposed": 4972,
+        "quads": 1707,
+        "layers": 1
+      }
+    }
+  },
+  "kit_flash_note": {
+    "meshes": 1,
+    "triangles": 640,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 7620,
+        "exposed": 3258,
+        "quads": 320,
+        "layers": 1
+      }
+    }
+  },
+  "kit_decoy_alarm": {
+    "meshes": 1,
+    "triangles": 3356,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 17522,
+        "exposed": 5394,
+        "quads": 1678,
+        "layers": 1
+      }
+    }
+  },
+  "kit_folding_cover": {
+    "meshes": 1,
+    "triangles": 1342,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 7202,
+        "exposed": 4696,
+        "quads": 671,
+        "layers": 1
+      }
+    }
+  },
+  "kit_tape_trap": {
+    "meshes": 1,
+    "triangles": 4580,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 4588,
+        "exposed": 4904,
+        "quads": 2290,
+        "layers": 1
+      }
+    }
+  },
+  "kit_scan_note": {
+    "meshes": 1,
+    "triangles": 916,
+    "anchors": [
+      "Body"
+    ],
+    "voxel": {
+      "Body": {
+        "pitch": 0.0095,
+        "cells": 7784,
+        "exposed": 3682,
+        "quads": 458,
+        "layers": 1
+      }
+    }
+  }
+}

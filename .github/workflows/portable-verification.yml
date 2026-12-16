@@ -98,7 +98,7 @@ jobs:
           export OFFICE99_DATA_DIR="$RUNNER_TEMP/office99-data"
           npm --prefix server ci --omit=optional
           bash ./deploy.sh --port "$OFFICE99_PORT" --data-dir "$OFFICE99_DATA_DIR"
-          test "$(docker image inspect office99-lan:moba-050 --format '{{.Architecture}}')" = "${{ matrix.arch }}"
+          test "$(docker image inspect office99-lan:v0.19.0 --format '{{.Architecture}}')" = "${{ matrix.arch }}"
           node tools/smoke-portable.mjs "http://127.0.0.1:$OFFICE99_PORT" --isolated
       - name: Stop test service
         if: always()

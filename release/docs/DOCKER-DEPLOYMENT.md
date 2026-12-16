@@ -14,25 +14,18 @@
 
 仓库同时提供 Godot 源码与冻结的 `release/web/`。开发机使用 Godot 4.7.2 和 `node tools/build-candidate.mjs .runtime/dev-web` 导出开发候选。
 
-## 首次启动
+## 启动和升级
 
-在解压后的发布包目录中，先确认 Docker 使用 Linux 容器，并安装 Node.js 20 或以上版本供构建工具使用。执行：
+在仓库根目录执行下面的命令。先安装 Node.js 22 和 Docker Compose v2，确认 Docker 使用 Linux 容器。端口 8199 可换成其他空闲端口。存档默认放在根目录的 data/，也可以给脚本传入另一个独立目录。
 
 ```sh
-node tools/verify-docker-release.mjs .
-node tools/build-docker-release.mjs . --tag office99-lan:moba-050
-docker compose up -d --no-build
-docker compose ps
+bash ./deploy.sh --port 8199 --data-dir ./data
+docker compose -f release/compose.yaml ps
 ```
 
-构建工具会逐一核对发布包和生成镜像中的服务器、网页文件，成功后才赋予镜像标签。本机有文件加密软件：直接执行 `docker build .` 或 `docker compose build` 可能把加密后的网页字节放入镜像，造成首页乱码，所以部署统一使用上面的构建工具。Linux/Mac 也使用同一流程。若希望指定 CPU 架构，可为构建工具加 `--platform linux/amd64` 或 `--platform linux/arm64`。
+Windows 使用 PowerShell 执行 `./deploy.ps1 -Port 8199 -DataDir ./data`。脚本会根据 release-manifest.json 核对每个文件，构建镜像并逐项比对容器内文件，再测试存档目录可写、启动服务和确认版本。请保持 release/docker-data 为空。
 
-默认访问 `http://<部署电脑的局域网地址>:8080/`。`docker-data/` 是账号和冒险存档目录；发布包预建空目录，后续升级时保留，切勿放进镜像或覆盖。Docker Desktop 在 Windows/Mac 上运行 Linux 容器，Linux 主机可使用 Docker Engine。要改变端口或存档目录，可在本机创建不上传的 `.env`：
-
-```text
-OFFICE99_PORT=18080
-OFFICE99_DATA_DIR=./docker-data
-```
+同一局域网的玩家访问 `http://部署电脑的局域网地址:8199/`。首页的练习花园和 5V5 人机为单机体验。登录后可进入单人冒险、多人冒险及办公室争霸。只向可信局域网开放。
 
 其他电脑能否打开仍取决于部署电脑的局域网路由和防火墙。WebRTC 由玩家浏览器直连，失败时使用同站 WebSocket 中转；不需要为每个房间开放新端口。只开放所选网页端口即可。
 
@@ -44,6 +37,6 @@ OFFICE99_DATA_DIR=./docker-data
 
 ## 更新与跨系统验证
 
-新版本重新制作发布包，保留原 `docker-data/`，空房时使用构建工具生成新镜像，再运行 `docker compose up -d --no-build`。容器通过 SIGTERM 安全停机，Compose 最多等待 60 秒；若保存失败，应保留原数据、停止切换并排查，不要用空目录重新开服。运行 `docker compose ps` 查看健康状态，再检查 `/health`、大厅、`play.html`、PCK/WASM、加入房间和保存恢复。
+新版本重新制作发布包，保留并备份根目录的 data/ 或自定义存档目录，确认没有进行中的房间后，按原端口和数据目录重新运行部署脚本。容器通过 SIGTERM 安全停机，Compose 最多等待 60 秒；若保存失败，应保留原数据、停止切换并排查，不要用空目录重新开服。运行 `docker compose ps` 查看健康状态，再检查 `/health`、大厅、`play.html`、PCK/WASM、加入房间和保存恢复。
 
 镜像基于官方多架构 Node Linux 基础镜像，可分别构建 `linux/amd64` 与 `linux/arm64`，供普通 PC 和 Apple 芯片 Mac 的 Docker 使用。一个系统上构建成功不能代替另一系统的实机验收；首次换主机时要在目标电脑完成页面、联机、声音、鼠标与存档测试。[Docker 多平台构建说明](https://docs.docker.com/build/building/multi-platform/)。

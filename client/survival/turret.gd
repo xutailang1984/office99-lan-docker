@@ -1,4 +1,5 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
 
 const Batch = preload("res://survival/static_mesh_batch.gd")
@@ -75,6 +76,14 @@ func setup(value: Dictionary, settings: Dictionary) -> void:
 		shape.position=Vector3(float(bounds.x),float(bounds.y),float(bounds.z))
 		collider.add_child(shape)
 	QueryPhysics.refresh_body(collider)
+	if Night.active:
+		for child in assembly.get_children():
+			if child is MeshInstance3D and child!=lamp:child.free()
+		Night.clear_shapes(head)
+		Night.clear_shapes(barrel)
+		Night.prop(assembly,"Tower")
+		Night.prop(head,"Mascot")
+		Night.prop(barrel,"Tabs")
 	Batch.merge_tree(self,["Lamp"])
 	apply_state(value)
 	head.rotation.y=target_yaw

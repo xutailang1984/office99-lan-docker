@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>天台夜班 · 身形与五官 | Office99</title>
+<style>
+:root{--sun:#ffce63;--mint:#95f1cd;--ink:#0c192b;--p:#11233b;--edge:#29405c;--paper:#faf8ec;--mute:#b3c3d8;--blue:#78a6e9;--radius:14px;font-family:"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--paper);background:#0a1525}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 60% 0%,#1a2c4770,transparent 67%);min-height:100dvh}
+button,a,input{touch-action:manipulation}
+button,a{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:0;text-underline-offset:.25em;transition:color .15s,background-color .15s}
+button{background:transparent;border-radius:8px;line-height:1.35;padding:8px 14px;font-weight:630}
+button:not(:disabled):hover,a:hover{color:var(--sun)}
+:focus-visible{outline:3px solid #85ebde;outline-offset:3px}
+button:disabled{cursor:default;opacity:.48}
+[hidden]{display:none!important}
+header,main,footer{width:min(1400px,94%);margin:auto}
+header,.mark,nav,.toolbar,.actions,.hot,.group,.split,.option,.title,.playing,.meter,footer,.caption,.readout,.brand{display:flex;align-items:center}
+header{min-height:72px;gap:24px;border-bottom:1px solid var(--edge)}
+.mark{gap:11px}
+.mark svg{width:30px;color:var(--sun)}
+.brand{font-size:22px;font-weight:900;letter-spacing:-.9px}
+.brand b{color:var(--sun)}
+h1{margin:0;font-size:17px;letter-spacing:.06em;border-left:1px solid #415371;padding-left:23px}
+h1 span{color:var(--mute);font-weight:520;margin-left:12px;font-size:14px;letter-spacing:0}
+nav{gap:26px;margin-left:auto;color:#d8e3ed;font-weight:610;font-size:14px}
+.hot{display:inline-flex;gap:7px;background:var(--sun);color:#15243a;border-radius:8px;padding:10px 18px;font-weight:760;justify-content:center}
+.hot:hover,button.hot:not(:disabled):hover{background:#ffe09c;color:#152238}
+.hot svg{width:16px}
+#pick{display:grid;grid-template-columns:repeat(3,1fr) 1.13fr repeat(6,1fr);margin:18px 0 23px;gap:8px}
+#pick button{min-width:0;width:100%;display:flex;align-items:center;gap:9px;justify-content:center;border-radius:10px;background:#13263d;padding:8px 4px;border:1px solid #263b52;color:#c9daef;font-size:14px;font-weight:600;letter-spacing:.015em}
+#pick img{display:block;width:clamp(35px,3.1vw,46px);border-radius:7px;aspect-ratio:1}
+#pick span{min-width:0;text-align:left;white-space:nowrap}
+#pick small{display:block;color:#92abc4;font-size:11px;line-height:1.57;font-weight:500}
+#pick button[aria-pressed=true]{color:var(--paper);border-color:var(--tint);background:linear-gradient(125deg,color-mix(in srgb,var(--tint) 32%,#15263d),#1b2c45)}
+#pick button[aria-pressed=true] small{color:#f0e8dd}
+#pick button:not([aria-pressed=true]):hover{color:#ffe09b;border-color:#8d9aaf}
+.toolbar,.split,.caption,.readout{justify-content:space-between;gap:16px}
+.title{gap:14px}
+.title i{height:25px;width:6px;background:var(--tint);border-radius:2px}
+h2{font-size:clamp(22px,2vw,29px);letter-spacing:.026em;margin:0;line-height:1.15;font-weight:780}
+#role{font-size:14px;color:var(--mute)}
+.group{padding:4px;gap:2px;font-size:14px;line-height:1;background:#192a42;color:#c0d3e9;border-radius:10px}
+.group button{transition:none}.group [aria-pressed=true]{background:#324965;color:var(--paper)}
+#tabs [aria-pressed=true]{background:var(--sun);color:#132131}
+.group button{white-space:nowrap}
+.group button[aria-pressed=true]:hover{color:var(--paper)}
+#tabs button{padding:10px 23px;font-size:15px;font-weight:700}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px auto 15px}
+.pane{overflow:hidden;position:relative;border-radius:var(--radius);isolation:isolate;background:var(--p)}
+.pane canvas,.pane img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+[data-mode=model] .pane canvas,[data-mode=model] .pane img{aspect-ratio:auto;height:clamp(min(32vw,468px),min(56dvh,42vw),640px);touch-action:pan-y;cursor:grab}
+[data-mode=model] .pane canvas:active,#bench:active{cursor:grabbing}
+.pane .tag{display:flex;position:absolute;left:14px;top:14px;background:#0a1426df;border:1px solid #ffffff31;border-radius:8px;padding:6px 12px;align-items:center;gap:8px;font-size:13px;letter-spacing:.02em;font-weight:660;pointer-events:none}
+.tag:before{content:"";display:block;width:7px;height:7px;background:#b0bfdd;border-radius:1px}
+.pane:last-child .tag{color:var(--mint)}.pane:last-child .tag:before{background:currentColor}
+.group [data-ear="1"][aria-pressed=true]{background:var(--mint);color:var(--ink)}
+.option{gap:9px;color:var(--mute);font-size:14px}
+.actions{gap:14px;flex-wrap:wrap;justify-content:space-between}
+.actions .split{gap:10px}
+.actions button:not(.group button,.hot){background:#233754;border:1px solid #415570;color:#e2edfc;font-size:14px}
+.actions button:not(.group button,.hot):hover{background:#2b4769}
+.actions .hot{min-width:116px;font-size:14px;min-height:40px}
+.caption{font-size:15px;line-height:1.7;color:#c3d2e7;align-items:baseline;margin:16px 0 22px;min-height:25px}
+#tip{margin:0}
+#sub{flex-shrink:0;font-size:12px;color:#93a9c5}
+footer{font-size:13px;color:#99aec8;padding:15px 0 28px;border-top:1px solid var(--edge);gap:24px;flex-wrap:wrap}
+footer a{text-decoration:underline;text-decoration-color:#53678a}footer a:first-child{margin-right:auto;color:#c2d7ec}
+details{font-size:12px}summary{cursor:pointer}pre{white-space:pre-wrap;max-width:60ch}
+#message{margin-top:12px;background:#6f412e;color:#fff6e1;padding:12px 16px;border-radius:10px}
+#message:empty{display:none}
+.meter{gap:10px;flex:1;min-width:170px;max-width:660px}
+output{font-size:13px;font-weight:630;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{cursor:pointer;accent-color:var(--sun);height:31px;flex:1;min-width:0;margin:0}
+#construct{margin:16px 0 15px;background:linear-gradient(100deg,#1b304d,#0f1c30);border:1px solid #2a405c;display:grid;grid-template-columns:1fr 350px;overflow:hidden;border-radius:var(--radius)}
+#bench{background:radial-gradient(ellipse at 50% 46%,color-mix(in srgb,var(--tint) 62%,#acb8e9),#283b64 76%),#223559;display:block;width:100%;height:clamp(436px,58dvh,725px);cursor:grab;touch-action:none}
+#desk{display:flex;flex-direction:column;gap:15px;padding:clamp(23px,2.3vw,38px);justify-content:center}
+#desk .group,#desk .hot{width:100%}
+#desk .group button{flex:1}
+#desk h3{font-weight:560;color:var(--mute);font-size:14px;margin:0}
+#desk strong{font-size:38px;letter-spacing:-1.3px;font-weight:800;font-variant-numeric:tabular-nums}
+#desk .readout{align-items:baseline;gap:9px;justify-content:start}
+#desk .readout small{font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute)}
+#desk .meter{min-width:0;max-width:none;flex:none;font-size:14px;margin:-3px 0;color:var(--mute)}
+#desk .meter label{width:32px}
+#desk p{margin:0;line-height:1.6;color:var(--mute);font-size:13px}
+#desk hr{border:0;border-top:1px solid #304561;margin:2px 0}
+#desk .split{gap:10px}
+#desk .split button{flex:1;background:#243853;color:#dfebff;font-size:14px}
+#desk .split button:hover{color:var(--sun)}
+#hold[aria-pressed=true]{background:var(--mint);color:#0b2332}
+#hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#mirror [data-side][aria-pressed=true]{background:#345675}
+#mirror{display:none}
+#loading{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;background:#11213c6b;z-index:4;display:grid;place-items:center;font-weight:670;border-radius:var(--radius)}
+#work{position:relative}
+#work[data-busy=false] #loading{display:none}
+@media(min-width:1191px) and (max-width:1380px){#pick button{gap:6px;padding:6px 0;font-size:13px}#pick img{width:36px}}
+@media(max-width:1190px){
+ #pick{grid-template-columns:repeat(10,1fr);gap:5px;margin:13px 0 16px}#pick button{flex-direction:column;gap:5px;font-size:13px}#pick small{display:none}
+ #pick img{width:43px}#tabs button{padding:10px 15px}
+ #desk{padding:24px}#construct{grid-template-columns:1fr 313px}
+}
+@media(max-width:870px){
+ header,main,footer{width:95%}header{gap:14px;min-height:61px}h1{padding-left:14px;font-size:16px}h1 span{display:none}
+ nav{gap:15px;font-size:13px}nav .hot{padding:9px 12px}
+ .title{gap:10px}#role{font-size:13px}#tabs button{font-size:14px;padding:10px}
+ #pick button{font-size:12px}#pick img{width:37px}
+ .compare{gap:9px;margin-top:12px}.pane .tag{top:8px;left:8px;font-size:12px;padding:4px 8px}
+ #construct{grid-template-columns:1fr 263px}#desk{padding:16px}
+ .actions,.actions .split{gap:8px}.option{gap:6px}
+ .group button{padding:8px 10px}#sub{display:none}
+ #desk strong{font-size:31px}
+ .meter{order:10;flex-basis:100%;max-width:none}
+ [data-mode=film] .actions{row-gap:7px}
+ #desk .meter{order:initial}
+}
+@media(min-width:711px) and (max-width:920px){#pick{grid-template-columns:repeat(3,1fr) 1.19fr repeat(6,1fr)}#pick span{letter-spacing:-.045em}}
+@media(max-width:710px){
+ header,main,footer{width:93%}header{min-height:53px}
+ .mark{gap:7px}.brand{font-size:18px}.mark svg{width:23px}h1,nav .main{display:none}
+ #pick{grid-template-columns:repeat(3,1fr) 1.13fr 1fr;gap:5px;margin:10px 0 14px}
+ #pick button{padding:4px 3px;gap:3px;font-size:11px;line-height:1.3;letter-spacing:-.04em;border-radius:7px}
+ #pick img{width:32px}
+ .toolbar{flex-direction:column;align-items:stretch;gap:10px}
+ #tabs button{flex:1;padding:9px 4px;min-height:36px;font-size:14px}
+ .group button{font-size:13px;min-height:35px;padding:7px 9px}
+ .title i{height:20px}h2{font-size:21px}
+ #role{font-size:12px}
+ #mirror{display:flex}
+ .pane{border-radius:9px}.pane .tag{font-size:11px;left:5px;top:5px;gap:4px;padding:3px 6px;border-radius:5px}.tag:before{width:5px;height:5px}
+ .compare{gap:6px;margin:10px 0 12px}
+ [data-mode=model] .pane canvas,[data-mode=model] .pane img{height:49vw;max-height:400px}
+ [data-mode=model] .compare[data-side="0"],[data-mode=model] .compare[data-side="1"]{grid-template-columns:1fr}
+ .compare[data-side="0"] .pane:last-child,.compare[data-side="1"] .pane:first-child{display:none}
+ [data-mode=model] .compare:not([data-side=pair]) .pane canvas,[data-mode=model] .compare:not([data-side=pair]) .pane img{height:84vw}
+ #work:not([data-mode=model]) .compare{grid-template-columns:1fr}
+ .actions{gap:9px}
+ #angles{width:100%}#angles button{flex:1}
+ #modelActions .option>span,#fieldActions .option>span,#filmActions .option>span{display:none}
+ .actions .hot{font-size:13px;padding:8px 12px;min-height:41px;min-width:88px}
+ .actions .split{gap:6px}
+ .actions button:not(.group button,.hot){font-size:13px;padding:9px 11px}
+ #poses{width:100%}#poses button{flex:1}
+ #mirror{margin:0 0 10px}#mirror button{flex:1}
+ .caption{font-size:13px;margin:11px 0 16px}
+ #construct{grid-template-columns:1fr;margin:10px 0 12px}
+ #bench{height:clamp(285px,43dvh,500px)}
+ #desk{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:14px}
+ #desk .readout{grid-column:span 2;margin:-4px 0}
+ #desk strong{font-size:26px;letter-spacing:-.4px}#desk .readout small{font-size:12px}
+ #desk .meter,#desk p{grid-column:span 2}
+ #fieldActions .split{width:100%}#fieldActions .split button{flex:1}
+ #desk .readout{order:0}#desk .meter:first-of-type{order:1}
+ #desk .meter{display:flex}
+ #desk hr,#desk h3{display:none}
+ #desk .split{gap:6px}
+ #desk .split button{padding:8px 3px;font-size:13px}
+ #desk .group button{padding:6px 3px}
+ #desk p{font-size:12px;line-height:1.6}
+ #desk .hot{min-width:0;font-size:14px}
+ footer{font-size:12px;gap:10px 20px;justify-content:space-between}
+}
+@media(max-width:365px){
+ .group button,#tabs button{font-size:12px}
+ .actions{gap:6px}
+ #pick button{font-size:10px}
+ #role{font-size:11px}
+ #desk{padding:11px;gap:7px}
+ .actions button:not(.group button,.hot){font-size:12px}
+}
+#lenses{display:flex;align-items:center;gap:10px;margin:15px 0 0}
+#lenses .group{background:#13233a}
+#lenses .group button[aria-pressed=true]{background:#39516b;color:#fffae8}
+#lenses .group button[aria-pressed=true]:before{content:"";display:inline-block;background:var(--mint);border-radius:1px;width:6px;height:6px;vertical-align:middle;margin-right:6px}
+#read{font-size:13px;font-variant-numeric:tabular-nums;line-height:1.45;color:#c2d7ec;margin-left:auto}
+#stepPitch{color:#a5c1db;font-size:12px}
+#work[data-lens=ink] .tag{box-shadow:none}
+#work[data-mode=model] .compare{margin-top:10px}
+#work[data-mode=model] canvas{user-select:none}
+#work[data-mode=model] .pane img{object-fit:contain;cursor:auto}
+#work[data-mode=model][data-lens=ink] .pane:has(img){background:#dce6f5}
+@media(min-width:871px) and (max-height:850px){
+ header{min-height:58px}#pick{margin:12px 0 16px}
+ #lenses{margin-top:12px}
+ [data-mode=model] .pane canvas,[data-mode=model] .pane img{height:clamp(350px,52dvh,454px)}
+}
+@media(max-width:1020px){#lenses .group button{padding:8px 10px;font-size:13px}#read{font-size:12px}}
+@media(max-width:850px){#lenses{flex-wrap:wrap;gap:7px}#read{margin-left:0}#tabs button{padding:9px 8px}}
+@media(max-width:710px){
+ #lenses{display:grid;grid-template-columns:3fr 4.4fr;gap:6px;margin-top:9px}
+ #lenses .group{padding:3px;gap:1px}
+ #lenses .group button{font-size:12px;padding:6px 3px;min-height:32px;flex:1}
+ #lenses .group button[aria-pressed=true]{color:var(--mint)}
+ #lenses .group button[aria-pressed=true]:before{display:none}
+ #read{grid-column:1/-1;justify-self:center}
+ #angles{width:100%}#angles button{flex:1}
+ #work[data-lens=grid] #rotate{width:100%}
+ #modelActions{display:flex;align-items:center;justify-content:space-between}
+ #work[data-mode=model] .compare{margin-top:7px}
+ [data-mode=model] .pane .tag{font-size:10px}
+}
+@media(max-width:390px){
+ #lenses{gap:4px}#lenses .group button{font-size:11px;padding-inline:1px}
+}
+@media(max-width:351px){#lenses{display:flex}#lenses .group{width:100%}#read{margin:0 auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<a class="mark" href="index.html" aria-label="回到天台夜班放映室"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M2 2h12v12H2zm16 0h12v12H18zM2 18h12v12H2z"/><path d="M20 20h10v10H20z" fill="#99f3cf"/></svg><span class="brand">OFFICE<b>99</b></span></a>
+<h1>天台夜班<span>身形与五官</span></h1>
+<nav><a class="main" href="index.html">看完整影片</a><a href="Office99-portraits.mp4">看转身短片</a><a class="hot" id="playLink" href="Office99.html">进训练场<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"/></svg></a></nav>
+</header>
+<main>
+<div role="group" id="pick" aria-label="选择角色"></div>
+<div class="toolbar">
+ <div class="title"><i></i><h2 id="title"></h2><span id="role"></span></div>
+ <div id="tabs" class="group" role="group" aria-label="查看内容">
+  <button data-tab="model">造型对照</button><button data-tab="build">逐层搭建</button>
+  <button data-tab="film">技能动作</button><button data-tab="field">按住瞄准</button>
+ </div>
+</div>
+<p id="message" role="alert"></p>
+<div id="work" data-mode="model" data-busy="true">
+ <div id="lenses">
+  <div class="group" role="group" aria-label="造型视角">
+   <button data-lens="shape">去道具</button><button data-lens="ink">剪影</button><button data-lens="model">带装备</button>
+  </div>
+  <div class="group" role="group" aria-label="面部视角">
+   <button data-lens="portrait">五官</button><button data-lens="clay">灰模</button><button data-lens="bones">净脸</button><button data-lens="grid">同脸换格</button>
+  </div>
+  <span id="read" aria-live="polite"></span>
+ </div>
+ <div id="view" class="compare" data-side="pair">
+  <div class="pane" data-version="0"><span class="tag">上一版</span></div>
+  <div class="pane" data-version="1"><span class="tag">本次</span></div>
+ </div>
+ <div id="loading" role="status">正在搭好场景…</div>
+ <div id="mirror" class="group" role="group" aria-label="画面布局">
+  <button data-side="pair">两版对照</button><button data-side="0">只看左侧</button><button data-side="1">只看右侧</button>
+ </div>
+ <div id="modelActions" class="actions">
+  <div class="group" id="angles" role="group" aria-label="模型朝向">
+   <button data-angle="-0.399">斜面</button><button data-angle="-0.967">正面</button><button data-angle="0.58">侧面</button><button data-angle="2.61">背面</button>
+  </div>
+  <button id="rotate">同步转动</button>
+  <div class="option" id="tierOption"><span>画质</span><div class="group" role="group" aria-label="整体画质">
+   <button data-tier="studio">精细</button><button data-tier="light">省电</button>
+  </div></div>
+ </div>
+ <div id="construct" hidden>
+  <canvas id="bench" aria-label="本次模型。拖动或用方向键旋转，Home 键复位" tabindex="0"></canvas>
+  <aside id="desk">
+   <h3>已搭好的方块</h3>
+   <div class="readout"><strong id="count">0</strong><small id="whole"></small></div>
+   <div class="meter"><label for="slice">高度</label><input id="slice" type="range" min="0" max="100" value="100"><output for="slice" id="layer"></output></div>
+   <button class="hot" id="grow">从脚下搭起</button>
+   <div class="split"><button id="half">剖开</button><button id="reset">复位</button></div>
+   <hr>
+   <div class="group" role="group" aria-label="积木尺寸">
+    <button data-tier="studio">精细</button><button data-tier="light">省电</button>
+   </div>
+   <div class="group" role="group" aria-label="转台角度"><button id="top">俯看</button><button id="front">平视</button></div>
+   <div class="meter"><label for="zoom">放大</label><input type="range" min="85" max="235" value="100" step="5" id="zoom"><output for="zoom" id="zoomValue">1.00 ×</output></div>
+   <p>拖动高度看断面，放大后镜头沿层面上移。</p><p id="stepPitch"></p>
+  </aside>
+ </div>
+ <div id="filmActions" class="actions" hidden>
+  <div class="split">
+   <button class="hot" id="play">播放连招</button><button id="replay">重播</button>
+  </div>
+  <div class="meter"><input type="range" min="0" max="5600" step="10" value="0" id="scrub" aria-label="连招进度"><output id="clock" for="scrub"></output></div>
+  <div class="option"><span>共用音轨</span>
+    <div class="group" role="group" aria-label="音效开关">
+     <button data-ear="0">带音效</button><button data-ear="-1">静音</button>
+    </div>
+  </div>
+ </div>
+ <div id="fieldActions" class="actions" hidden>
+  <div class="group" id="poses" role="group" aria-label="定格对照">
+   <button data-phase="rest">出手前</button><button title="定格查看按住时的画面" data-phase="aim">按住时</button><button data-phase="release">刚松手</button><button data-phase="live">生效后</button>
+  </div>
+  <div class="split"><button id="cancel">取消瞄准</button><button id="hold" aria-pressed="false" class="hot">按住大招</button></div>
+ </div>
+</div>
+<div class="caption"><p id="tip"></p><span id="sub"></span></div>
+</main>
+<footer>
+<a href="index.html">天台夜班 · 十人放映室 ↗</a>
+<a href="Office99-models.zip">Blender 与 Godot 工程</a>
+<a href="Office99-audio.zip">声音分轨</a>
+<details><summary>Three.js 许可</summary><pre><!-- THREE --></pre></details>
+</footer>
+<!-- RUN -->
+</body></html>

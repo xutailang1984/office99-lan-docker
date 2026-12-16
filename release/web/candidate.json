@@ -1,0 +1,856 @@
+{
+  "engineVersion": "4.7.2.stable.official.ed1daf0bf",
+  "files": {
+    "campus.html": "4b9f3893db73035404d4ebdc1ee2f91e8e8bb30fa99538a356f385caaad92252",
+    "watch/bank.json": "8b2c57c16514d1bc26a84a29124159b2b8564004c34fdfa1d7f88f529935e81a",
+    "watch/desk.bin": "28a0d689f11624b8823501dc06fcd43eeefe72e8e9380762be576af0214331c5",
+    "watch/music/day.mp3": "c53c6aaad6c23850e649f78b323ada7417127569c59ef194c69ef2fad2ff72fd",
+    "watch/music/night.mp3": "9268baf35d9b6184a86bb20f85e14fc0ae4624570490bc1c3855f1f1b47c567a",
+    "watch/music/return.mp3": "b07d5f80d1ac28cbe50c76c5105507752a6219c9cd2e011529a4f7619a70282e",
+    "watch/music/rush.mp3": "0ca5fb24bef7758a8282d833b72044ef76dd1dcf59d67372ba942fe52e02f2ed",
+    "index.wasm": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
+    "index.js": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba",
+    "index.html": "f9d4e68371be25c9d06189c16cb54e21e98e8a31a89772eefd3db92ec8f2ffc4",
+    "play.html": "7faf9a65e3eff458594acc8be670fb5deaa22f3e82fdd8f04ce88d28a6ae9caa",
+    "moba-play.html": "2ea44e067f054400a2b3c736de3e7c69db197713dc4e9a3ee3815eb421cb11f8",
+    "nightshift.css": "d6de41fa2c4e253b536043f914556ba462f2fb14476c11fb1cbabf2682dab90a",
+    "moba/app.mjs": "190dddce9daa3b6f355093a404d01b69e89d535fb74532b19f59b6a94dc7f359",
+    "moba/index.html": "97e2a06b891acc62d11499b4b0ea2f14910e2395a6e1908307aec93a35616323",
+    "platform/app.mjs": "3db05c3b480593e3e9d74888503b4062e7e7315c56a835d4f74eaabaf303caec",
+    "quality.js": "3c74a53f356f7909bd2e35d79ce69eb220a1bf1f06c2e71480d91cd697eb3f84",
+    "touch.js": "eeea2a228f43cd7045f886fe4ba01478c31cc636209e2068390b5d4f291b7134",
+    "touch.css": "699a68e328d89d8b7baf2cc2de46e7cdf5c9c596372f84eb2901ac98096aa9bc",
+    "studio.js": "e28666afeb62b60c68ff6c271320b57de026d2b4b99b095c93359a7d59a73ac3",
+    "measure.js": "4295771860f0e05e46e1a2cd4bea81547074253c3cd0aeec1a74dbadb822fd30",
+    "studio.css": "dfeb4ed6c8dfb093f94df5222765ab28324c7679d44bab02025b776dee5a11d6",
+    "studio.html": "36cbafd0b726fa744a46bed43d3aece969526b03de4a7123c05ff419ae227eaa",
+    "cover.webp": "d299685d9cc9ab3d2cd2e91a9756a584423e756486c8bfd1e9c6e9d32769930f",
+    "portraits/archer.webp": "f357ea9fe4b64be635fcfe8cf7eb3978481272a6314a6c4ce85dd3d2e13fd633",
+    "portraits/auditor.webp": "d261c05d85b3eed1c119edd79f91e6037a303b17eaac6fb19fc4eb7a31c27e21",
+    "portraits/barista.webp": "80e8364ef627ebc10a13c0438164d7bed3022e9c5921174029bab9d4fc868aa7",
+    "portraits/boss_coffee_boiler.webp": "21af5e2801c4c65b1cbbd62a914f9cf0c4e873aa3b47d7d95c4127dc23ba601f",
+    "portraits/boss_crab.webp": "11c9b9ec6c2aa43f3f14a6051d011023c33f4ba9421b7873129c2c8c88e180e2",
+    "portraits/boss_printer.webp": "73ae453f5ddc6857fe26732639cfc5e9d8744701e4ad1bf813d7c47d4caeecb8",
+    "portraits/boss_shredder.webp": "808e2a72842666d77511482ff85a1181d8c77792a85e0904e71c7d8159d8c204",
+    "portraits/boss_stamp_press.webp": "9a9336eaf6d10c23580b93da5982bb1e09328560c297deaca391f29386efa45f",
+    "portraits/broadcaster.webp": "ad90af560bbab6b78ffc00e987037f8eea203abbd7f67f16204d71c206a002da",
+    "portraits/courier.webp": "00aed85e9f7adf171764730636bef24ac19403afb8fe54e7a71c0844992ba421",
+    "portraits/custodian.webp": "76e8adb37a09b5b3b4aa3aeb8c070715111d645933fef16416919a3ed689f46b",
+    "portraits/guardian.webp": "c21032a9a126a58191ee77f14c69b93b48f73edae4ec25a550fde74fb6de3751",
+    "portraits/lecturer.webp": "61fa2372c34839a4d2a30484624bc198e5a03239d7ef6a9d0455fba7a73fa259",
+    "portraits/mechanic.webp": "dce6cedec76e6729d72395e9f93345bce7c19f342ca786d8533d5716d9b9fef2",
+    "portraits/overload.webp": "cde4385e26e170ae3b08c7642de76da56a2285a5b0153faf6e4908c4dab6dcb2",
+    "portraits/printer.webp": "1bcfc8a8746680b63cbd36fb6d0e8b432c65baf28db55c76418f59f3ac0a9508",
+    "portraits/stapler.webp": "193037026ac72019689ef76161a6eb00d8a83c53015c3242d44cededf5d4c17a",
+    "index.pck": "8d380dbe2d7f8734eb3a93e2d1128381820fce387af80838ecb0f0ef38b070a3",
+    "pve.pck": "081243a297daaf793a7a908a980ca8112011abacd83f30ac87977afff7d33410",
+    "moba.pck": "bd68ff9b8f1cc708774406cd7aa769e1d9e89651ed9aed97ceedcce2feb2a21f",
+    "index-balanced.pck": "3017b76943b573c3da62d29560b0cab553346f13d16befeeb3b31986e8bcdcbb",
+    "pve-balanced.pck": "923b425904708d1145dd34b3eeb3a04c44a0e764cc7309582366cb457f2b4187",
+    "moba-balanced.pck": "7a52c091e6fe53f3e038ca7a1428030d7db6f417e81454609d927b9ae6ba2bb2",
+    "index-light.pck": "80332726a94c4628593c812b1b89e82c05f74281dfe3273afa22c47d2ad9bfd1",
+    "pve-light.pck": "2908367a6bac350220ea6e461314283d3ebb7a4a90ae0470ef9d8694f4b32e82",
+    "moba-light.pck": "f8c28934e62306cc8d1542f39411cf40d390073abde77e0416375cb73dab53fc"
+  },
+  "gamePacks": {
+    "pve": {
+      "file": "pve.pck",
+      "bytes": 26756364,
+      "sha256": "081243a297daaf793a7a908a980ca8112011abacd83f30ac87977afff7d33410",
+      "included": [
+        "campus.glb",
+        "details.glb",
+        "distance.glb",
+        "district.glb",
+        "field.glb",
+        "flair.glb",
+        "kit.glb",
+        "machines.glb",
+        "props.glb",
+        "staff.glb"
+      ]
+    },
+    "moba": {
+      "file": "moba.pck",
+      "bytes": 20586872,
+      "sha256": "bd68ff9b8f1cc708774406cd7aa769e1d9e89651ed9aed97ceedcce2feb2a21f",
+      "included": [
+        "arcade.glb",
+        "campus.glb",
+        "distance.glb",
+        "field.glb",
+        "flair.glb",
+        "machines.glb",
+        "squad.glb"
+      ]
+    }
+  },
+  "bytes": {
+    "index.pck": 39946104,
+    "index.wasm": 39514754,
+    "pve.pck": 26756364,
+    "moba.pck": 20586872,
+    "index-balanced.pck": 29001352,
+    "pve-balanced.pck": 21783676,
+    "moba-balanced.pck": 17175432,
+    "index-light.pck": 23699752,
+    "pve-light.pck": 19059228,
+    "moba-light.pck": 15467224
+  },
+  "sha256": "8d380dbe2d7f8734eb3a93e2d1128381820fce387af80838ecb0f0ef38b070a3",
+  "catalog": {
+    "studio": {
+      "index": {
+        "file": "index.pck",
+        "bytes": 39946104,
+        "sha256": "8d380dbe2d7f8734eb3a93e2d1128381820fce387af80838ecb0f0ef38b070a3",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "crew.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "squad.glb",
+          "staff.glb"
+        ]
+      },
+      "pve": {
+        "file": "pve.pck",
+        "bytes": 26756364,
+        "sha256": "081243a297daaf793a7a908a980ca8112011abacd83f30ac87977afff7d33410",
+        "included": [
+          "campus.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "staff.glb"
+        ]
+      },
+      "moba": {
+        "file": "moba.pck",
+        "bytes": 20586872,
+        "sha256": "bd68ff9b8f1cc708774406cd7aa769e1d9e89651ed9aed97ceedcce2feb2a21f",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "distance.glb",
+          "field.glb",
+          "flair.glb",
+          "machines.glb",
+          "squad.glb"
+        ]
+      }
+    },
+    "balanced": {
+      "index": {
+        "file": "index-balanced.pck",
+        "bytes": 29001352,
+        "sha256": "3017b76943b573c3da62d29560b0cab553346f13d16befeeb3b31986e8bcdcbb",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "crew.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "squad.glb",
+          "staff.glb"
+        ]
+      },
+      "pve": {
+        "file": "pve-balanced.pck",
+        "bytes": 21783676,
+        "sha256": "923b425904708d1145dd34b3eeb3a04c44a0e764cc7309582366cb457f2b4187",
+        "included": [
+          "campus.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "staff.glb"
+        ]
+      },
+      "moba": {
+        "file": "moba-balanced.pck",
+        "bytes": 17175432,
+        "sha256": "7a52c091e6fe53f3e038ca7a1428030d7db6f417e81454609d927b9ae6ba2bb2",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "distance.glb",
+          "field.glb",
+          "flair.glb",
+          "machines.glb",
+          "squad.glb"
+        ]
+      }
+    },
+    "light": {
+      "index": {
+        "file": "index-light.pck",
+        "bytes": 23699752,
+        "sha256": "80332726a94c4628593c812b1b89e82c05f74281dfe3273afa22c47d2ad9bfd1",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "crew.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "squad.glb",
+          "staff.glb"
+        ]
+      },
+      "pve": {
+        "file": "pve-light.pck",
+        "bytes": 19059228,
+        "sha256": "2908367a6bac350220ea6e461314283d3ebb7a4a90ae0470ef9d8694f4b32e82",
+        "included": [
+          "campus.glb",
+          "details.glb",
+          "distance.glb",
+          "district.glb",
+          "field.glb",
+          "flair.glb",
+          "kit.glb",
+          "machines.glb",
+          "props.glb",
+          "staff.glb"
+        ]
+      },
+      "moba": {
+        "file": "moba-light.pck",
+        "bytes": 15467224,
+        "sha256": "f8c28934e62306cc8d1542f39411cf40d390073abde77e0416375cb73dab53fc",
+        "included": [
+          "arcade.glb",
+          "campus.glb",
+          "distance.glb",
+          "field.glb",
+          "flair.glb",
+          "machines.glb",
+          "squad.glb"
+        ]
+      }
+    }
+  },
+  "tiers": {
+    "studio": {
+      "head": 16,
+      "overview": 36,
+      "label": "精细",
+      "scale": 1,
+      "msaa": 2,
+      "grid": {
+        "sets": [
+          {
+            "name": "arcade",
+            "meshes": 10,
+            "triangles": 15468,
+            "quads": 7734,
+            "cells": 65944,
+            "exposed": 31426,
+            "vertices": 30936,
+            "maxError": 0.0000027132705966437243
+          },
+          {
+            "name": "campus",
+            "meshes": 34,
+            "triangles": 144192,
+            "quads": 72096,
+            "cells": 2653999,
+            "exposed": 527526,
+            "vertices": 288384,
+            "maxError": 0.000013563368071345394
+          },
+          {
+            "name": "crew",
+            "meshes": 120,
+            "triangles": 377906,
+            "quads": 188953,
+            "cells": 1015374,
+            "exposed": 477868,
+            "vertices": 755812,
+            "maxError": 0.000004082918167114258
+          },
+          {
+            "name": "details",
+            "meshes": 5,
+            "triangles": 11982,
+            "quads": 5991,
+            "cells": 269011,
+            "exposed": 135190,
+            "vertices": 23964,
+            "maxError": 0.000007901872891125095
+          },
+          {
+            "name": "distance",
+            "meshes": 14,
+            "triangles": 6890,
+            "quads": 3445,
+            "cells": 3509,
+            "exposed": 6276,
+            "vertices": 13780,
+            "maxError": 8.628481911188146e-7
+          },
+          {
+            "name": "district",
+            "meshes": 17,
+            "triangles": 22602,
+            "quads": 11301,
+            "cells": 82874,
+            "exposed": 45124,
+            "vertices": 45204,
+            "maxError": 0.0000029451706815564194
+          },
+          {
+            "name": "field",
+            "meshes": 142,
+            "triangles": 55426,
+            "quads": 27713,
+            "cells": 98939,
+            "exposed": 75854,
+            "vertices": 110852,
+            "maxError": 9.781275043252435e-7
+          },
+          {
+            "name": "flair",
+            "meshes": 19,
+            "triangles": 26398,
+            "quads": 13199,
+            "cells": 23871,
+            "exposed": 32598,
+            "vertices": 52796,
+            "maxError": 0.0000027550591354952303
+          },
+          {
+            "name": "kit",
+            "meshes": 34,
+            "triangles": 84090,
+            "quads": 42045,
+            "cells": 518559,
+            "exposed": 199420,
+            "vertices": 168180,
+            "maxError": 0.000011544478553560111
+          },
+          {
+            "name": "machines",
+            "meshes": 65,
+            "triangles": 55202,
+            "quads": 27601,
+            "cells": 336361,
+            "exposed": 118040,
+            "vertices": 110404,
+            "maxError": 0.000007634100908759933
+          },
+          {
+            "name": "props",
+            "meshes": 31,
+            "triangles": 50618,
+            "quads": 25309,
+            "cells": 1135576,
+            "exposed": 246500,
+            "vertices": 101236,
+            "maxError": 0.000006811959394781297
+          },
+          {
+            "name": "squad",
+            "meshes": 120,
+            "triangles": 87398,
+            "quads": 43699,
+            "cells": 93305,
+            "exposed": 93608,
+            "vertices": 174796,
+            "maxError": 0.0000018051692407539122
+          },
+          {
+            "name": "staff",
+            "meshes": 10,
+            "triangles": 26808,
+            "quads": 13404,
+            "cells": 69310,
+            "exposed": 32426,
+            "vertices": 53616,
+            "maxError": 0.000001939535142270188
+          }
+        ],
+        "meshes": 621,
+        "triangles": 964980,
+        "quads": 482490,
+        "cells": 6366632,
+        "exposed": 2021856,
+        "vertices": 1929960,
+        "maxError": 0.000013563368071345394,
+        "portrait": 377906,
+        "overview": 87398,
+        "head": 0.016,
+        "eye": 0.008,
+        "coat": 0.023
+      },
+      "verification": {
+        "actor_poses": 165,
+        "actors": 31,
+        "aim_previews": 40,
+        "areas": 24,
+        "badges": 8,
+        "checks": 3931,
+        "clock_states": 25,
+        "distance": {
+          "far": 6890,
+          "near": 37480,
+          "parts": 91
+        },
+        "gallery_scenarios": 60,
+        "glints": 5,
+        "grid_mm": 16,
+        "handheld": 23,
+        "hero_casts": 40,
+        "heroes": {
+          "overview": 87398,
+          "portrait": 377906
+        },
+        "lite": false,
+        "lod": 14,
+        "meshes": 621,
+        "pressure_steps": 5,
+        "problems": [],
+        "prop_states": 23,
+        "spell_checks": 28,
+        "tier": "studio"
+      },
+      "watch": {
+        "checks": 1547,
+        "covers": 36,
+        "far": 14,
+        "issues": [],
+        "meshes": 125,
+        "plated": 17,
+        "rigs": 34,
+        "tier": "studio",
+        "tools": 23
+      }
+    },
+    "balanced": {
+      "head": 24,
+      "overview": 48,
+      "label": "均衡",
+      "scale": 0.9,
+      "msaa": 0,
+      "grid": {
+        "sets": [
+          {
+            "name": "arcade",
+            "meshes": 10,
+            "triangles": 10426,
+            "quads": 5213,
+            "cells": 32330,
+            "exposed": 19204,
+            "vertices": 20852,
+            "maxError": 0.0000017376320133877243
+          },
+          {
+            "name": "campus",
+            "meshes": 34,
+            "triangles": 98372,
+            "quads": 49186,
+            "cells": 1242466,
+            "exposed": 304454,
+            "vertices": 196744,
+            "maxError": 0.000009544592330712476
+          },
+          {
+            "name": "crew",
+            "meshes": 120,
+            "triangles": 200928,
+            "quads": 100464,
+            "cells": 328525,
+            "exposed": 231492,
+            "vertices": 401856,
+            "maxError": 0.000002103447915402512
+          },
+          {
+            "name": "details",
+            "meshes": 5,
+            "triangles": 8044,
+            "quads": 4022,
+            "cells": 105177,
+            "exposed": 75112,
+            "vertices": 16088,
+            "maxError": 0.000005939437059510055
+          },
+          {
+            "name": "distance",
+            "meshes": 14,
+            "triangles": 5052,
+            "quads": 2526,
+            "cells": 2061,
+            "exposed": 4370,
+            "vertices": 10104,
+            "maxError": 3.8620184383830747e-7
+          },
+          {
+            "name": "district",
+            "meshes": 17,
+            "triangles": 15608,
+            "quads": 7804,
+            "cells": 45136,
+            "exposed": 29666,
+            "vertices": 31216,
+            "maxError": 0.0000017010509623105463
+          },
+          {
+            "name": "field",
+            "meshes": 142,
+            "triangles": 44042,
+            "quads": 22021,
+            "cells": 60653,
+            "exposed": 54846,
+            "vertices": 88084,
+            "maxError": 0.0000036022539227076322
+          },
+          {
+            "name": "flair",
+            "meshes": 19,
+            "triangles": 20740,
+            "quads": 10370,
+            "cells": 15680,
+            "exposed": 24434,
+            "vertices": 41480,
+            "maxError": 0.0000013081049985430582
+          },
+          {
+            "name": "kit",
+            "meshes": 34,
+            "triangles": 50466,
+            "quads": 25233,
+            "cells": 207959,
+            "exposed": 107088,
+            "vertices": 100932,
+            "maxError": 0.000008202189633266244
+          },
+          {
+            "name": "machines",
+            "meshes": 65,
+            "triangles": 35036,
+            "quads": 17518,
+            "cells": 142074,
+            "exposed": 65692,
+            "vertices": 70072,
+            "maxError": 0.000007634100908759933
+          },
+          {
+            "name": "props",
+            "meshes": 31,
+            "triangles": 29804,
+            "quads": 14902,
+            "cells": 461892,
+            "exposed": 134196,
+            "vertices": 59608,
+            "maxError": 0.0000056488427446765854
+          },
+          {
+            "name": "squad",
+            "meshes": 120,
+            "triangles": 50212,
+            "quads": 25106,
+            "cells": 39684,
+            "exposed": 51488,
+            "vertices": 100424,
+            "maxError": 0.0000015559949382293325
+          },
+          {
+            "name": "staff",
+            "meshes": 10,
+            "triangles": 14894,
+            "quads": 7447,
+            "cells": 22993,
+            "exposed": 16310,
+            "vertices": 29788,
+            "maxError": 0.000002103447915402512
+          }
+        ],
+        "meshes": 621,
+        "triangles": 583624,
+        "quads": 291812,
+        "cells": 2706630,
+        "exposed": 1118352,
+        "vertices": 1167248,
+        "maxError": 0.000009544592330712476,
+        "portrait": 200928,
+        "overview": 50212,
+        "head": 0.024,
+        "eye": 0.008,
+        "coat": 0.033
+      },
+      "verification": {
+        "actor_poses": 165,
+        "actors": 31,
+        "aim_previews": 40,
+        "areas": 24,
+        "badges": 8,
+        "checks": 3931,
+        "clock_states": 25,
+        "distance": {
+          "far": 5052,
+          "near": 28094,
+          "parts": 91
+        },
+        "gallery_scenarios": 60,
+        "glints": 5,
+        "grid_mm": 24,
+        "handheld": 23,
+        "hero_casts": 40,
+        "heroes": {
+          "overview": 50212,
+          "portrait": 200928
+        },
+        "lite": false,
+        "lod": 14,
+        "meshes": 621,
+        "pressure_steps": 5,
+        "problems": [],
+        "prop_states": 23,
+        "spell_checks": 28,
+        "tier": "balanced"
+      },
+      "watch": {
+        "checks": 1547,
+        "covers": 36,
+        "far": 14,
+        "issues": [],
+        "meshes": 125,
+        "plated": 17,
+        "rigs": 34,
+        "tier": "balanced",
+        "tools": 23
+      }
+    },
+    "light": {
+      "head": 32,
+      "overview": 64,
+      "label": "流畅",
+      "scale": 0.72,
+      "msaa": 0,
+      "grid": {
+        "sets": [
+          {
+            "name": "arcade",
+            "meshes": 10,
+            "triangles": 7956,
+            "quads": 3978,
+            "cells": 19185,
+            "exposed": 13626,
+            "vertices": 15912,
+            "maxError": 0.0000017376320133877243
+          },
+          {
+            "name": "campus",
+            "meshes": 34,
+            "triangles": 85648,
+            "quads": 42824,
+            "cells": 1026169,
+            "exposed": 237830,
+            "vertices": 171296,
+            "maxError": 0.000006578639599297276
+          },
+          {
+            "name": "crew",
+            "meshes": 120,
+            "triangles": 125318,
+            "quads": 62659,
+            "cells": 147412,
+            "exposed": 136960,
+            "vertices": 250636,
+            "maxError": 0.0000026378225754797313
+          },
+          {
+            "name": "details",
+            "meshes": 5,
+            "triangles": 6848,
+            "quads": 3424,
+            "cells": 56939,
+            "exposed": 48370,
+            "vertices": 13696,
+            "maxError": 0.000005220549219586701
+          },
+          {
+            "name": "distance",
+            "meshes": 14,
+            "triangles": 3420,
+            "quads": 1710,
+            "cells": 1181,
+            "exposed": 2714,
+            "vertices": 6840,
+            "maxError": 3.0275375095811796e-7
+          },
+          {
+            "name": "district",
+            "meshes": 17,
+            "triangles": 11000,
+            "quads": 5500,
+            "cells": 24544,
+            "exposed": 19374,
+            "vertices": 22000,
+            "maxError": 8.13063817162174e-7
+          },
+          {
+            "name": "field",
+            "meshes": 142,
+            "triangles": 31332,
+            "quads": 15666,
+            "cells": 36860,
+            "exposed": 39010,
+            "vertices": 62664,
+            "maxError": 0.000004283675745675453
+          },
+          {
+            "name": "flair",
+            "meshes": 19,
+            "triangles": 16100,
+            "quads": 8050,
+            "cells": 10024,
+            "exposed": 18074,
+            "vertices": 32200,
+            "maxError": 0.0000011095034544439386
+          },
+          {
+            "name": "kit",
+            "meshes": 34,
+            "triangles": 32380,
+            "quads": 16190,
+            "cells": 102505,
+            "exposed": 66378,
+            "vertices": 64760,
+            "maxError": 0.0000071554755862734964
+          },
+          {
+            "name": "machines",
+            "meshes": 65,
+            "triangles": 23010,
+            "quads": 11505,
+            "cells": 74735,
+            "exposed": 41938,
+            "vertices": 46020,
+            "maxError": 0.000007634100908759933
+          },
+          {
+            "name": "props",
+            "meshes": 31,
+            "triangles": 21248,
+            "quads": 10624,
+            "cells": 231464,
+            "exposed": 85142,
+            "vertices": 42496,
+            "maxError": 0.0000027634789105945856
+          },
+          {
+            "name": "squad",
+            "meshes": 120,
+            "triangles": 34412,
+            "quads": 17206,
+            "cells": 19532,
+            "exposed": 32290,
+            "vertices": 68824,
+            "maxError": 0.0000022875372698294427
+          },
+          {
+            "name": "staff",
+            "meshes": 10,
+            "triangles": 9626,
+            "quads": 4813,
+            "cells": 10499,
+            "exposed": 9946,
+            "vertices": 19252,
+            "maxError": 0.000002103447915402512
+          }
+        ],
+        "meshes": 621,
+        "triangles": 408298,
+        "quads": 204149,
+        "cells": 1761049,
+        "exposed": 751652,
+        "vertices": 816596,
+        "maxError": 0.000007634100908759933,
+        "portrait": 125318,
+        "overview": 34412,
+        "head": 0.032,
+        "eye": 0.008,
+        "coat": 0.044
+      },
+      "verification": {
+        "actor_poses": 165,
+        "actors": 31,
+        "aim_previews": 40,
+        "areas": 24,
+        "badges": 8,
+        "checks": 3921,
+        "clock_states": 25,
+        "distance": {
+          "far": 3420,
+          "near": 20584,
+          "parts": 91
+        },
+        "gallery_scenarios": 60,
+        "glints": 5,
+        "grid_mm": 32,
+        "handheld": 23,
+        "hero_casts": 40,
+        "heroes": {
+          "overview": 34412,
+          "portrait": 125318
+        },
+        "lite": true,
+        "lod": 14,
+        "meshes": 621,
+        "pressure_steps": 5,
+        "problems": [],
+        "prop_states": 23,
+        "spell_checks": 28,
+        "tier": "light"
+      },
+      "watch": {
+        "checks": 1547,
+        "covers": 36,
+        "far": 14,
+        "issues": [],
+        "meshes": 125,
+        "plated": 17,
+        "rigs": 34,
+        "tier": "light",
+        "tools": 23
+      }
+    }
+  },
+  "profiles": [
+    "auto",
+    "studio",
+    "balanced",
+    "light",
+    "classic"
+  ]
+}

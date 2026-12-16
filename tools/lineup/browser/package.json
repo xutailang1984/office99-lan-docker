@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "playwright": "1.66.0"
+  },
+  "name": "office99-lineup-browser",
+  "private": true
+}

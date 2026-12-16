@@ -16,7 +16,12 @@ const requiredFiles = [
   'server/package.json', 'server/package-lock.json', 'server/server.mjs',
   'server/platform/service.mjs', 'server/survival/member-progress.mjs',
   'web/index.html', 'web/play.html', 'web/index.js', 'web/index.wasm',
-  'web/index.pck', 'web/platform/app.mjs', 'web/platform/host-worker.mjs',
+  'server/platform/asset-delivery.mjs', 'web/moba-play.html', 'web/moba/app.mjs', 'web/moba/sim/world.mjs',
+  'web/quality.js', 'web/touch.js', 'web/candidate.json', 'web/campus.html', 'web/studio.html',
+  'web/watch/bank.json', 'web/watch/desk.bin', 'web/watch/music/day.mp3', 'web/watch/music/return.mp3',
+  'web/watch/music/night.mp3', 'web/watch/music/rush.mp3',
+  ...['index','pve','moba'].flatMap(mode=>['','-balanced','-light'].map(tier=>'web/'+mode+tier+'.pck')),
+  'web/platform/app.mjs', 'web/platform/host-worker.mjs',
   'web/platform/balance.json', 'web/audio/sfx/manifest.json',
 ];
 const hex = /^[a-f0-9]{64}$/;
@@ -85,7 +90,8 @@ async function walk(directory = '') {
 }
 await walk();
 need(actual.has(manifestName), 'Release manifest is missing');
-need(actualDirectories.has('docker-data'), 'Empty docker-data directory is missing');
+// Git clones do not contain empty directories. If present, docker-data must be empty.
+if (!actualDirectories.has('docker-data')) expectedDirectories.delete('docker-data');
 need(actual.size - 1 === entries.length && expectedDirectories.size === actualDirectories.size,
   'Release file or directory count does not match manifest');
 
@@ -99,5 +105,15 @@ for (const [relative, fingerprint] of entries) {
 }
 const serverPackage = JSON.parse(await readFile(location('server/package.json'), 'utf8'));
 need(serverPackage.version === manifest.version, 'Server and release versions differ');
+const proof = JSON.parse(await readFile(location('web/candidate.json'), 'utf8'));
+for (const [name, digest] of Object.entries(proof.files)) {
+  need(manifest.files['web/' + name]?.sha256 === digest, 'Web candidate differs from release: ' + name);
+}
+for (const [web, server] of [['platform/sim','survival'],['moba/sim','moba']]) {
+  const prefix = 'web/' + web + '/';
+  const shared = [...expected].filter(k => k.startsWith(prefix) && k.endsWith('.mjs'));
+  need(shared.length > 0, 'Shared browser rules are missing');
+  for(const item of shared) need(manifest.files[item].sha256 === manifest.files['server/' + server + '/' + item.slice(prefix.length)]?.sha256, 'Shared rule mismatch: ' + item);
+}
 console.log(JSON.stringify({ok: true, version: manifest.version, fileCount: entries.length,
   bytes, pckSha256: manifest.files['web/index.pck'].sha256}));

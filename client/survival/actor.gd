@@ -1,4 +1,5 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
 
 # Original multipart voxel rig. Forward -Z, Y up, feet at y=0.
 # Only Body/joints move: caller owns this node's world transform and hitbox.
@@ -72,6 +73,8 @@ var _base_positions: Dictionary = {}
 static var _shared_shader: Shader
 static var _mesh_library: Dictionary = {}
 var _geometry_index := 0
+var _costume := ""
+var watch_panels: Array[MeshInstance3D] = []
 var _palette_index := 0
 var _far_visual: MeshInstance3D
 var _far_sources: Array[MeshInstance3D] = []
@@ -90,6 +93,9 @@ func _cube(at: Vector3, size: Vector3, color: Color, rotation := Vector3.ZERO) -
 	return {"p":at, "s":size, "c":color, "r":rotation}
 
 func _geometry(parent: Node3D, cubes: Array, override_material: Material = null) -> MeshInstance3D:
+	# Keep gameplay pivots and private weak points, skip the superseded boxes.
+	if not _costume.is_empty() and override_material==null and Night.meshes.has(_costume+"__"+str(parent.name)):
+		return null
 	# Geometry is immutable for a rig kind/palette/joint. Share GPU buffers;
 	# hit-flash materials remain per actor so one hit never flashes the whole pack.
 	var key := "%s:%d:%d" % [kind,_palette_index,_geometry_index]
@@ -151,6 +157,7 @@ func setup(actor_kind: String, color_index: int = 0, defer_details := false) -> 
 	_far_anchor_rest = Transform3D.IDENTITY
 	kind = "fisherman" if actor_kind in ["player", "fisherman"] else actor_kind
 	joints.clear()
+	watch_panels.clear()
 	_base_positions.clear()
 	_ages.clear()
 	_lengths = {"shot":0.2, "melee":0.65, "punch":0.6, "cast":0.9, "hit":0.42, "land":0.38, "jump":0.32, "attack":0.6,"tool":0.65,"social_give":.55,"social_receive":.55,"social_highfive":.75,"social_throw":.45}
@@ -182,12 +189,15 @@ func setup(actor_kind: String, color_index: int = 0, defer_details := false) -> 
 	muzzle = null
 	equipment_id = ""
 	rig_material = ShaderMaterial.new()
-	rig_material.shader = shared_shader()
+	_costume=Night.costume(kind)
+	rig_material.shader = (Night.Watch.SURFACE if Night.watch else Night.PAINT) if not _costume.is_empty() else shared_shader()
 	body = Node3D.new()
 	body.name = "Body"
 	add_child(body)
 	base_scale = 0.90 if kind == "fisherman" else (2.2 if kind == "boss_crab" else 1.0)
-	var preview_mesh: ArrayMesh = ActorLodMesh.cached_mesh(kind) if defer_details else null
+	var preview_mesh: ArrayMesh
+	if defer_details and kind in ActorLodMesh.NORMAL_KINDS:
+		preview_mesh=Night.distant(kind,true) if not _costume.is_empty() else ActorLodMesh.cached_mesh(kind)
 	if preview_mesh != null:
 		# A visible, already-warmed silhouette keeps targeting, hit feedback and
 		# death readable while distant joints are assembled on subsequent frames.
@@ -223,13 +233,17 @@ func _build_rig_body() -> void:
 			else: _build_fish()
 	if not OfficeBosses.handles(kind) and not OfficeMonsters.handles(kind): _build_office_details()
 	body.scale = Vector3.ONE * base_scale
+	if not _costume.is_empty(): Night.dress_actor(self)
+	if Night.watch: Night.Watch.panels(self)
 	_prepare_far_visual()
 	animate(0, Vector3.ZERO)
 
 func _prepare_far_visual() -> void:
 	# Capture only the canonical construction pose. Baking on first distance
 	# crossing could cache a random hit/attack pose for every subsequent actor.
-	var prepared: Dictionary = ActorLodMesh.prepare(body, rig_material, kind)
+	if kind not in ActorLodMesh.NORMAL_KINDS: return
+	var baked := Night.distant(kind) if not _costume.is_empty() else null
+	var prepared: Dictionary = ActorLodMesh.prepare(body, rig_material, kind, baked)
 	if prepared.is_empty(): return
 	_far_visual = prepared.proxy
 	_far_sources.assign(prepared.sources)
@@ -406,6 +420,7 @@ func apply_state(data: Dictionary, specific_equipment_id: String = "") -> void:
 	var old_state := str(state.get("state", ""))
 	var old_life := str(state.get("lifeState", "ALIVE"))
 	state = data.duplicate()
+	if Night.watch: Night.Watch.wear(self)
 	state_sample_clock = clock
 	if kind == "fisherman":
 		var id := specific_equipment_id
@@ -550,6 +565,8 @@ func animate(delta: float, velocity: Vector3) -> void:
 		elif OfficeMonsters.handles(kind): OfficeMonsters.animate(self,dt)
 		else: _animate_fish()
 		_animate_office_details()
+		if Night.active: Night.act(self)
+		if Night.watch: Night.Watch.animate(self)
 	var hit := _pulse("hit")
 	rig_material.set_shader_parameter("hit_flash", pow(hit, 1.5) * (.9 if _hit_weak else .65 if str(state.get("tier",""))=="boss" or kind=="boss_crab" else .92))
 	if hit > 0:

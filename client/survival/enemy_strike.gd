@@ -1,4 +1,6 @@
 extends MeshInstance3D
+const Night = preload("res://nightshift/look.gd")
+const Magic = preload("res://nightshift/magic.gd")
 
 # The warning is a flat planning aid. This is a short, three-dimensional strike
 # AFTER authoritative resolution, never another collider or a damage timer.
@@ -91,12 +93,19 @@ func setup(payload: Dictionary) -> void:
 	var radius := clampf(float(zone.get("radius",1.6)),.25,14)
 	var ranged := kind in ["projectile","slow_bolt","paper_bolt","archive_spread","power_burst"]
 	profile = "bolt" if ranged else "stamp" if shape=="marks" else "paper" if kind in ["printer_wave","paper_lob"] else "coffee" if kind.begins_with("coffee") else "electric" if kind in ["overload_ring","pulse"] else "dash" if kind in ["dash","charge","shredder_advance","printer_shift"] else "heal" if kind in ["heal","rally"] else "shredder" if kind=="shredder_fan" else "claw" if kind in ["melee","breach","erase","eat_cell","fish","claw_left","claw_right","audit_cone"] else "slam"
+	if Night.watch and kind=="paper_lob":profile="paper"
 	tint = Color("80e7ff") if profile in ["electric","bolt"] else Color("9cf0b8") if profile=="heal" else Color("e9dfbf") if profile=="paper" else Color("d99660") if profile=="coffee" else Color("e49fff") if profile=="stamp" else Color("ffb566")
 	if definition=="ink_cuttle": tint=Color("ad94de")
 	if definition=="shield_bug" and kind=="melee": profile="shield"
 	elif definition=="breaker" and kind=="breach": profile="drill"
 	elif kind=="puddle": profile="puddle"
 	elif kind=="erase": profile="erase"
+	if Night.active and shape=="circle" and profile=="slam" and not travel:
+		var burst:=Node3D.new()
+		add_child(burst)
+		Magic.disc(burst,"slam",radius,Color("ff8a49"),true)
+		Magic.sparks(burst,Vector3.UP*.4,Color("ffd372"),11,radius*.975)
+		return
 	if ranged:
 		# Projectile travel has its own authoritative renderer; only muzzle flash here.
 		_box(Vector3(0,.65,-.65),Vector3(.4,.4,.7),tint,0,.15)
@@ -165,6 +174,24 @@ func setup(payload: Dictionary) -> void:
 		var points: Array=zone.get("points",[payload.get("position",{})])
 		for point in points.slice(0,3):
 			var center := _v(point)-position+Vector3.UP*.10
+			if Night.watch and profile=="paper":
+				# Loose leaves spring off a folded core. Keep the stamp seal exclusive to the boss.
+				_box(center,Vector3(.31,.17,.26),Color("fff2ce"),0.,.15)
+				_box(center+Vector3(.035,.1,-.04),Vector3(.21,.06,.22),Color("e89e52"),0.,.17)
+				for i in 12:
+					var angle:=i*TAU/12.+.19
+					var tip:=Vector3(sin(angle),0.,cos(angle))
+					var leaf:=Vector3(.092,.038,.217) if i%2==0 else Vector3(.162,.046,.107)
+					var hue:=Color("fff2cd") if i%3 else Color("f1ad57")
+					_box(center+tip*radius*(.38+.13*(i%4)),leaf,hue,float(i%4)/4.,.29+.19*(i%3))
+				continue
+			if Night.active:
+				var flash:=Node3D.new()
+				add_child(flash)
+				flash.position=center-Vector3.UP*.155
+				Magic.disc(flash,"stamp_drop",radius,Color("ff6668"),true)
+				Magic.sparks(flash,Vector3.UP*.34,Color("ffb041"),9,radius*.889)
+				continue
 			_box(center+Vector3.UP*.16,Vector3(radius*1.44,.30,radius*1.44),Color("a94143"),0,.8)
 			_box(center+Vector3.UP*.52,Vector3(.30,.65,.30),Color("37474d"),0,.8)
 			for i in range(3):
@@ -207,6 +234,9 @@ func setup(payload: Dictionary) -> void:
 			var angle := i*TAU/12
 			var at := Vector3(sin(angle)*radius*.6,.20,-cos(angle)*radius*.6)
 			_box(at,Vector3(.20,.22,.20),tint,float(i%3)/3,.9)
+	if Night.active and vertices.is_empty() and get_child_count()>0:
+		# The timed decals use the original impact lifecycle.
+		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=vertices
@@ -236,5 +266,12 @@ func advance(delta: float) -> bool:
 		if travel_shape=="line": position=origin+direction*travel_length*p
 		elif travel_shape=="ring": material_override.set_shader_parameter("radial_offset",lerpf(travel_inner,travel_outer,p)-1.0)
 	var fade_progress := lerpf(0,.45,p) if travel and age<active_seconds else lerpf(.45,1,clampf((age-active_seconds)/maxf(.01,lifetime-active_seconds),0,1)) if travel else clampf(age/lifetime,0,1)
-	material_override.set_shader_parameter("progress",fade_progress)
+	if Night.active and profile in ["stamp","slam"] and not material_override:
+		for child in get_children():
+			Magic.advance(child,fade_progress)
+			child.visible=fade_progress<.95
+			var decal:MeshInstance3D=child.get_node("Seal")
+			decal.material_override.set_shader_parameter("age",smoothstep(.5,.96,fade_progress))
+	elif material_override:
+		material_override.set_shader_parameter("progress",fade_progress)
 	return age<lifetime

@@ -13,7 +13,7 @@ async function readStatus(origin, route) {
   return response.json();
 }
 
-export async function verifyPortableBrowser(address, { isolated = false } = {}) {
+export async function verifyPortableBrowser(address, { isolated = false, observeStage } = {}) {
   const url = new URL(address);
   if (!isolated || url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port || url.port === '8080' ||
       url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
@@ -36,10 +36,13 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
   let stage = 'launch Chromium';
   function observe(target) {
     target.setDefaultTimeout(30000);
-    target.on('pageerror', () => { errors.page++; });
+    target.on('pageerror', e => { if (observeStage) console.error(e.message.slice(0, 500)); errors.page++; });
     target.on('console', message => {
       const text = message.text();
-      if (text.includes('SCRIPT ERROR') || text.startsWith('ERROR:')) errors.engine++;
+      if (text.includes('SCRIPT ERROR') || text.includes('SHADER ERROR') || text.startsWith('ERROR:')) {
+        if (observeStage) console.error(text.slice(0, 500));
+        errors.engine++;
+      }
     });
   }
   try {
@@ -63,6 +66,11 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
       return pveText?.includes(pve) && mobaText?.includes(moba);
     }, { pve: health.build, moba: moba.version.replace(/^moba-/, '') });
     checks.push('dual version badges');
+    if (observeStage) await observeStage('entry', page);
+    if (process.platform === 'darwin' && process.env.CI && !observeStage) {
+      // Hosted runners use a CPU renderer. Load real lightweight packs for both scenes.
+      await page.locator('#night-profile').selectOption('light');
+    }
     const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
     if (!webgl) throw new Error('WebGL 2 unavailable in this browser environment');
 
@@ -74,10 +82,12 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
     await page.locator('#auth-submit').click();
     await page.locator('#moba-open').waitFor({ state: 'visible' });
     checks.push('login from public entry page');
+    if (observeStage) await observeStage('lobby', page);
 
     stage = 'start MOBA and render the arena';
     await page.locator('#moba-open').click();
     await page.locator('#create').click();
+    if (observeStage) await observeStage('roster', page);
     await page.locator('#ready').click();
     await page.locator('#begin').click();
     await page.waitForFunction(() => {
@@ -88,6 +98,7 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
     const started = await page.evaluate(() => window.mobaDiagnostics?.().frameReady);
     if (!started) throw new Error('Godot reported a loading failure');
     checks.push('MOBA Godot frame and 10-seat match');
+    if (observeStage) await observeStage('moba', page);
 
     stage = 'move a MOBA hero with a canvas right click';
     const frame = page.locator('#game-frame');
@@ -151,6 +162,7 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
       return Math.hypot(state.x - before.x, state.z - before.z) > 0.3;
     }, startingPosition, { timeout: 10000 });
     checks.push('PVE pointer lock and keyboard movement');
+    if (observeStage) await observeStage('pve', page);
 
     stage = 'check browser and engine errors';
     if (errors.page || errors.engine) {
@@ -168,6 +180,7 @@ export async function verifyPortableBrowser(address, { isolated = false } = {}) 
       pveLoadingMessage: document.querySelector('#game-loading b')?.textContent || null
     })).catch(() => undefined);
     console.error(JSON.stringify({stage, checks, errors, state}));
+    if (observeStage && page && !page.isClosed()) await observeStage('failure', page);
     throw new Error(`${stage}: ${error.message.split('\n')[0]}`);
   } finally {
     await browser?.close();

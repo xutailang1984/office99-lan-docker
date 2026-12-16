@@ -1,4 +1,8 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
+const Studs = preload("res://watch/burst.gd")
+const Magic = preload("res://nightshift/magic.gd")
+const Style = preload("res://nightshift/scenery.gd")
 
 const StaticMeshBatch = preload("res://survival/static_mesh_batch.gd")
 const EnemyStrike = preload("res://survival/enemy_strike.gd")
@@ -8,6 +12,9 @@ const AimProfile = preload("res://survival/aim_profile.gd")
 const FishingPresentation = preload("res://survival/fishing_presentation.gd")
 
 const FONT = preload("res://fonts/IslandSans.ttf")
+# Restrict the local view model to the free space inside the player capsule.
+# A uniform scale about the eye preserves projection, including the iron sights.
+const WATCH_HAND_SCALE := .115
 const OLD_ROD = preload("res://assets/rod.gltf")
 var rig: Node3D
 var camera: Camera3D
@@ -22,6 +29,9 @@ var recoil := 0.0
 var swing_time := 0.0
 var punch_time := 0.0
 var punch_left := false
+var watch_run := 0.
+var watch_damage := -1
+var watch_work := 0.
 var hit_time := 0.0
 var shake := 0.0
 var clock := 0.0
@@ -77,7 +87,15 @@ func box(parent: Node, at: Vector3, size: Vector3, color: Color, emissive := fal
 func setup(owner_camera: Camera3D) -> void:
 	camera = owner_camera
 	rig = Node3D.new()
-	camera.add_child(rig)
+	if Night.watch:
+		var mount:=Node3D.new()
+		mount.name="FirstPerson"
+		camera.add_child(mount)
+		mount.scale=Vector3.ONE*WATCH_HAND_SCALE
+		mount.add_child(rig)
+		camera.near=.024
+	else:
+		camera.add_child(rig)
 	for side in [-1, 1]:
 		var hand := Node3D.new()
 		rig.add_child(hand)
@@ -99,6 +117,7 @@ func setup(owner_camera: Camera3D) -> void:
 		else:
 			_build_gun(model, id)
 	StaticMeshBatch.merge_tree(rig, ["Bolt", "Pump", "Flash", "BreakAction", "NetMesh", "AssemblyFittings"])
+	if Night.active: Style.gear(hands)
 	equip(weapon)
 
 func _build_gun(model: Node3D, id: String) -> void:
@@ -131,7 +150,9 @@ func set_context(data: Dictionary, charge: float, motion: Vector2) -> void:
 
 func muzzle_position() -> Vector3:
 	if models.has(weapon) and models[weapon].has_node("Muzzle"):
-		return models[weapon].get_node("Muzzle").global_position
+		var marker:Vector3=models[weapon].get_node("Muzzle").global_position
+		# Keep the fishing line and world effects at their original depth.
+		return camera.to_global(camera.to_local(marker)/WATCH_HAND_SCALE) if Night.watch else marker
 	return camera.global_transform * Vector3(0.28,-0.15,-1.2)
 
 func scope_alpha() -> float:
@@ -183,6 +204,9 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 		hands[i].visible = show_rig
 		hands[i].position = Vector3(-0.12 if i==0 else 0.26,-0.43,-0.91 if i==0 else -0.53)
 		hands[i].rotation = Vector3(0,0,0.2 if i==0 else 0)
+		if Night.active and i==0 and weapon=="carbine":
+			hands[i].position=Vector3(.105,-.427,-.927)
+			hands[i].rotation=Vector3(.024,-.22,-.63)
 		if not models.has(weapon):
 			hands[i].position=Vector3(-0.28 if i==0 else 0.28,-0.5,-0.55)
 			hands[i].rotation.z=0.16 if i==0 else -0.16
@@ -316,6 +340,7 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 			hands[i].visible=show_rig
 			hands[i].position=Vector3(-.35 if i==0 else .35,-.58,-.73)
 			hands[i].rotation=Vector3(-.4,0,.15 if i==0 else -.15)
+	if Night.watch and show_rig: Night.Watch.hands(self,delta,moving,sprinting,carrying,aid or downed)
 	_update_effects(delta)
 
 func punch() -> void:
@@ -338,6 +363,11 @@ func fire() -> void:
 	bloom = minf(bloom+6,22)
 	muzzle_time = 0.065
 	shake = maxf(shake,0.012 if weapon=="carbine" else 0.026)
+	if Night.watch:
+		if weapon!="doublebarrel":
+			Studs.emit(self,camera.global_transform*Vector3(.30,-.18,-.81),Color("ffe4a1"),3,.28,Studs.PAPER,camera.global_basis.x)
+			stats.casings+=1
+		return
 	if weapon=="doublebarrel": return # Break action keeps shells until reload opens the breech.
 	var casing_size := Vector3(0.07,0.02,0.045) if weapon=="carbine" else (Vector3(0.055,0.025,0.08) if weapon=="shotgun" else Vector3(0.025,0.025,0.095))
 	var casing := box(self,camera.global_transform*Vector3(0.30,-0.23,-0.74),casing_size,Color("a9cbd0") if weapon!="rifle" else Color("75bcc7"),true)
@@ -390,6 +420,12 @@ func _update_effects(delta: float) -> void:
 			effects.erase(effect)
 			continue
 		effect.node.position += effect.velocity*delta
+		if effect.kind=="studs":
+			effect.node.material_override.set_shader_parameter("age",effect.duration-effect.life)
+			continue
+		if effect.kind == "spark":
+			effect.node.material_override.set_shader_parameter("phase",1.-float(effect.life)/float(effect.duration))
+			continue
 		if effect.kind == "enemy_strike":
 			effect.node.advance(delta)
 			continue
@@ -412,6 +448,11 @@ func tracer(from: Vector3, to: Vector3, id := "carbine") -> void:
 	var difference := to-from
 	if difference.length()<0.03:
 		return
+	if Night.watch:
+		stats.tracers+=1
+		if camera.global_position.distance_squared_to(from)<110.:
+			Studs.emit(self,from+difference.normalized()*.08,Color("ffeab7"),3,.095,Studs.GLINT,difference.normalized())
+		return
 	var width := 0.032 if id=="shotgun" else (0.046 if id=="rifle" else 0.037)
 	var beam := box(self,(from+to)*0.5,Vector3(width,width,difference.length()),(Color("a9e9eb") if id=="shotgun" else (Color("79cedf") if id=="rifle" else Color("ffe9a5"))),true)
 	beam.look_at(to)
@@ -422,6 +463,13 @@ func remote_muzzle(at: Vector3) -> void:
 	burst(at,Color("fff3af"),4,0.09)
 
 func burst(at: Vector3,color: Color,count: int,duration: float) -> void:
+	if Night.watch:
+		Studs.emit(self,at,color,count,duration,Studs.GLINT if duration<.18 else Studs.CHIP)
+		return
+	if Night.active:
+		var burst_fx:=Magic.sparks(self,at,color,count,maxf(.26,duration*2.4))
+		_add_effect(burst_fx,duration,Vector3.ZERO,false,"spark")
+		return
 	for i in range(count):
 		var particle := box(self,at,Vector3.ONE*randf_range(0.035,0.085),color,true)
 		_add_effect(particle,duration,Vector3(randf_range(-1.8,1.8),randf_range(0.4,2.8),randf_range(-1.8,1.8)),true)
@@ -430,7 +478,9 @@ func impact(at: Vector3, normal := Vector3.UP, surface := "ground", target_id :=
 	if surface == "air": return
 	stats.impacts += 1
 	var tint := Color("90cbd0") if surface in ["water","waterline"] else (Color("9fdce6") if surface in ["metal","terminal","turret"] else (Color("ecb575") if surface in ["wood","wall","gate","building"] else Color("d7d0b1")))
-	if surface in ["metal","terminal","turret"]:
+	if Night.watch:
+		Studs.hit(self,at,normal,surface)
+	elif surface in ["metal","terminal","turret"]:
 		for i in range(6):
 			var spark := box(self,at+normal*0.04,Vector3(0.025,0.025,randf_range(0.10,0.20)),tint,true)
 			spark.look_at(at+normal+Vector3(randf_range(-0.4,0.4),randf_range(-0.2,0.5),randf_range(-0.4,0.4)))
@@ -505,6 +555,9 @@ func cancel_enemy_strikes(owner: String, active_only := false) -> void:
 			effects.erase(effect)
 
 func ripple(at: Vector3,color := Color("a4e1d4")) -> void:
+	if Night.watch:
+		Studs.emit(self,at+Vector3.UP*.04,color,15,.66,Studs.FOAM)
+		return
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = 0.25
 	mesh.outer_radius = 0.29
@@ -529,6 +582,9 @@ func ink_spray(at: Vector3, yaw: float) -> void:
 
 func destruction(at: Vector3,kind: String,seed_value: int) -> void:
 	if camera.global_position.distance_to(at)>45: return
+	if Night.watch:
+		Studs.break_apart(self,at,kind,seed_value)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var count := 16 if camera.global_position.distance_to(at)<18 else 8
@@ -548,21 +604,30 @@ func destruction(at: Vector3,kind: String,seed_value: int) -> void:
 
 func copier_chain(from: Vector3,to: Vector3) -> void:
 	if camera.global_position.distance_to(from)>45 and camera.global_position.distance_to(to)>45: return
+	if Night.watch:
+		Studs.emit(self,from+Vector3.UP*.47,Color("ffb452"),6,.23,Studs.GLINT)
+		Studs.emit(self,to+Vector3.UP*.47,Color("ffb452"),9,.34,Studs.CHIP)
+		return
 	for i in range(6):
 		var point := from.lerp(to,float(i+1)/7.0)
 		var spark := box(self,point,Vector3(0.055,0.055,0.055),Color("ffb452"),true)
 		_add_effect(spark,0.25,Vector3(0,0.6,0),false)
 	burst(to,Color("ffb452"),5,0.32)
 
-func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := false, shielded := false) -> void:
+func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := false, shielded := false, target_id: String = "") -> void:
 	if mine:
 		hit_time = 0.23 if killed else 0.16
 		shake = maxf(shake,0.027 if killed else 0.012)
 	var distance_squared := camera.global_position.distance_squared_to(at) if is_instance_valid(camera) else 0.0
 	if mine or distance_squared<784:
 		var amount := (9 if killed else 5) if mine else (4 if killed else 2)
-		burst(at,Color("9fcde3") if shielded else (Color("8be5c8") if killed else (Color("fff2be") if weak else Color("facb79"))),amount,0.42)
-	if mine:
+		var hue:=Color("9fcde3") if shielded else (Color("8be5c8") if killed else (Color("fff2be") if weak else Color("facb79")))
+		if Night.watch and distance_squared>.62:
+			Studs.emit(self,at,hue,amount+3,.83 if killed else .37,Studs.CHIP if shielded else Studs.PAPER,Vector3.UP,killed)
+		elif not Night.watch:burst(at,hue,amount,.42)
+	if mine and Night.watch:
+		_receipt(at,damage,killed,weak,target_id)
+	elif mine:
 		var label := Label3D.new()
 		label.text = ("弱点 " if weak else "")+str(damage)+(" ×" if killed else "")
 		label.font = FONT
@@ -574,3 +639,52 @@ func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := f
 		add_child(label)
 		label.position = at+Vector3.UP*0.3
 		_add_effect(label,0.78,Vector3(randf_range(-0.15,0.15),0.65,0))
+
+# A run of confirmed hits on one entity reads as one changing total.
+# Never combine unrelated targets, screen-space overlap or inferred hits.
+func _receipt(at:Vector3,damage:int,killed:bool,weak:bool,target_id:String) -> void:
+	var old:Dictionary={}
+	var oldest:Dictionary={}
+	var count:=0
+	for e in effects:
+		if e.kind!="receipt" or not is_instance_valid(e.node):continue
+		count+=1
+		if oldest.is_empty() or e.life<oldest.life:oldest=e
+		if not target_id.is_empty() and e.subject==target_id and not e.final:
+			old=e
+	var tag:Label3D
+	var row:Dictionary
+	if old.is_empty():
+		if count>=5:
+			oldest.node.queue_free()
+			effects.erase(oldest)
+		tag=Label3D.new()
+		tag.font=FONT
+		tag.font_size=34
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test=true
+		tag.outline_size=8
+		tag.outline_modulate=Color("182b44")
+		add_child(tag)
+		_add_effect(tag,.67,Vector3.UP*.47,false,"receipt")
+		row=effects.back()
+		row.subject=target_id
+		row.total=0
+		row.critical=false
+		row.hits=0
+	else:
+		row=old
+		tag=old.node
+		row.life=.67
+	row.hits+=1
+	row.total+=damage
+	row.final=killed
+	row.critical=row.critical or weak
+	tag.text=("弱点 " if row.critical else "")+str(row.total)+(" ×" if killed else "")
+	tag.modulate=Color("98f3d8") if killed else (Color("ffce75") if row.critical else Color("fff3d5"))
+	tag.font_size=39 if killed else 34
+	var dist:=maxf(1.,camera.global_position.distance_to(at))
+	tag.pixel_size=clampf(dist*.00127,.002,.017)
+	var offset:=clampf(dist*.086,.25,.89)
+	var base:=at+camera.global_basis.y*offset+camera.global_basis.x*minf(offset*.46,.28)
+	tag.position=base if row.hits==1 else tag.position.lerp(base,.8)

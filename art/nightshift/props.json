@@ -1,0 +1,338 @@
+{
+  "cover_crate": {
+    "meshes": 1,
+    "triangles": 310,
+    "anchors": [
+      "base"
+    ],
+    "voxel": {
+      "base": {
+        "pitch": 0.028,
+        "cells": 46076,
+        "exposed": 7838,
+        "quads": 155,
+        "layers": 1
+      }
+    }
+  },
+  "cover_barrel": {
+    "meshes": 1,
+    "triangles": 3446,
+    "anchors": [
+      "base"
+    ],
+    "voxel": {
+      "base": {
+        "pitch": 0.028,
+        "cells": 30448,
+        "exposed": 7270,
+        "quads": 1723,
+        "layers": 1
+      }
+    }
+  },
+  "cover_barricade": {
+    "meshes": 1,
+    "triangles": 1416,
+    "anchors": [
+      "base"
+    ],
+    "voxel": {
+      "base": {
+        "pitch": 0.028,
+        "cells": 16900,
+        "exposed": 7048,
+        "quads": 708,
+        "layers": 1
+      }
+    }
+  },
+  "cover_archive_cabinet": {
+    "meshes": 3,
+    "triangles": 2074,
+    "anchors": [
+      "intact",
+      "damaged",
+      "open"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 47940,
+        "exposed": 8690,
+        "quads": 295,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 47929,
+        "exposed": 8712,
+        "quads": 333,
+        "layers": 1
+      },
+      "open": {
+        "pitch": 0.028,
+        "cells": 50504,
+        "exposed": 10904,
+        "quads": 409,
+        "layers": 1
+      }
+    }
+  },
+  "cover_partition_panel": {
+    "meshes": 2,
+    "triangles": 1028,
+    "anchors": [
+      "intact",
+      "damaged"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 49102,
+        "exposed": 8748,
+        "quads": 134,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 49188,
+        "exposed": 9028,
+        "quads": 380,
+        "layers": 1
+      }
+    }
+  },
+  "cover_copier_shell": {
+    "meshes": 3,
+    "triangles": 1562,
+    "anchors": [
+      "intact",
+      "damaged",
+      "armed"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 45450,
+        "exposed": 8158,
+        "quads": 213,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 45491,
+        "exposed": 8302,
+        "quads": 336,
+        "layers": 1
+      },
+      "armed": {
+        "pitch": 0.028,
+        "cells": 45458,
+        "exposed": 8166,
+        "quads": 232,
+        "layers": 1
+      }
+    }
+  },
+  "cover_supply_locker": {
+    "meshes": 3,
+    "triangles": 1534,
+    "anchors": [
+      "intact",
+      "damaged",
+      "open"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 46420,
+        "exposed": 8134,
+        "quads": 176,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 46482,
+        "exposed": 8352,
+        "quads": 334,
+        "layers": 1
+      },
+      "open": {
+        "pitch": 0.028,
+        "cells": 46437,
+        "exposed": 8210,
+        "quads": 257,
+        "layers": 1
+      }
+    }
+  },
+  "cover_cable_reel": {
+    "meshes": 3,
+    "triangles": 18966,
+    "anchors": [
+      "intact",
+      "damaged",
+      "open"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 34819,
+        "exposed": 9558,
+        "quads": 3094,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 34862,
+        "exposed": 9740,
+        "quads": 3214,
+        "layers": 1
+      },
+      "open": {
+        "pitch": 0.028,
+        "cells": 34836,
+        "exposed": 9634,
+        "quads": 3175,
+        "layers": 1
+      }
+    }
+  },
+  "cover_punch_clock": {
+    "meshes": 3,
+    "triangles": 2110,
+    "anchors": [
+      "intact",
+      "damaged",
+      "open"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 39088,
+        "exposed": 7702,
+        "quads": 271,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 39145,
+        "exposed": 7868,
+        "quads": 432,
+        "layers": 1
+      },
+      "open": {
+        "pitch": 0.028,
+        "cells": 39105,
+        "exposed": 7778,
+        "quads": 352,
+        "layers": 1
+      }
+    }
+  },
+  "cover_notice_board": {
+    "meshes": 3,
+    "triangles": 1574,
+    "anchors": [
+      "intact",
+      "damaged",
+      "open"
+    ],
+    "voxel": {
+      "intact": {
+        "pitch": 0.028,
+        "cells": 47514,
+        "exposed": 8586,
+        "quads": 184,
+        "layers": 1
+      },
+      "damaged": {
+        "pitch": 0.028,
+        "cells": 47574,
+        "exposed": 8774,
+        "quads": 336,
+        "layers": 1
+      },
+      "open": {
+        "pitch": 0.028,
+        "cells": 47531,
+        "exposed": 8662,
+        "quads": 267,
+        "layers": 1
+      }
+    }
+  },
+  "scavenge": {
+    "meshes": 8,
+    "triangles": 16598,
+    "anchors": [
+      "Parcel",
+      "Backpack",
+      "Debris",
+      "Desk",
+      "Tower",
+      "Mascot",
+      "Tabs",
+      "Worktop"
+    ],
+    "voxel": {
+      "Parcel": {
+        "pitch": 0.028,
+        "cells": 6256,
+        "exposed": 2124,
+        "quads": 127,
+        "layers": 1
+      },
+      "Backpack": {
+        "pitch": 0.028,
+        "cells": 3390,
+        "exposed": 1616,
+        "quads": 241,
+        "layers": 1
+      },
+      "Debris": {
+        "pitch": 0.028,
+        "cells": 1069,
+        "exposed": 1212,
+        "quads": 477,
+        "layers": 1
+      },
+      "Desk": {
+        "pitch": 0.028,
+        "cells": 12092,
+        "exposed": 6944,
+        "quads": 473,
+        "layers": 1
+      },
+      "Tower": {
+        "pitch": 0.028,
+        "cells": 68015,
+        "exposed": 18378,
+        "quads": 5955,
+        "layers": 1
+      },
+      "Mascot": {
+        "pitch": 0.028,
+        "cells": 34607,
+        "exposed": 11100,
+        "quads": 719,
+        "layers": 1
+      },
+      "Tabs": {
+        "pitch": 0.028,
+        "cells": 3082,
+        "exposed": 2532,
+        "quads": 110,
+        "layers": 1
+      },
+      "Worktop": {
+        "pitch": 0.028,
+        "cells": 28766,
+        "exposed": 6732,
+        "quads": 197,
+        "layers": 1
+      }
+    }
+  }
+}

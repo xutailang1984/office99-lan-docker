@@ -1,4 +1,6 @@
 extends RefCounted
+const Night = preload("res://nightshift/look.gd")
+const Magic = preload("res://nightshift/magic.gd")
 const View = preload("res://moba/map_view.gd")
 
 static func sector(parent: Node3D, radius: float, color: Color) -> void:
@@ -20,6 +22,11 @@ static func sector(parent: Node3D, radius: float, color: Color) -> void:
 	for side in [-1,1]: View.beam(parent,Vector3(0,.29,0),Vector3(sin(side*PI/3),.0,-cos(side*PI/3))*radius+Vector3(0,.29,0),color,.07)
 
 static func stamp(parent: Node3D, size: float, color: Color) -> void:
+	if Night.active:
+		Night.prime("flair")
+		var sign:=Night.add(parent,"sign__press",Night.material("seal"+color.to_html(),color),false)
+		sign.scale=Vector3.ONE*size
+		return
 	View.box(parent,Vector3(0,.13*size,0),Vector3(size,.26*size,size*.76),Color("713b4d"))
 	View.box(parent,Vector3(0,.36*size,0),Vector3(size*.95,.20*size,size*.72),color)
 	for side in [-1,1]:
@@ -27,6 +34,11 @@ static func stamp(parent: Node3D, size: float, color: Color) -> void:
 	View.box(parent,Vector3(0,.86*size,0),Vector3(.8,.12,.20)*size,Color("eee1c3"))
 
 static func projectile(root: Node3D, kind: String, width: float, edge: Color) -> bool:
+	if Night.active and Magic.flight(root,kind,width,edge):
+		if kind=="hook":
+			var cord:=View.box(root,Vector3.ZERO,Vector3.ONE,edge,true)
+			cord.name="Rope"
+		return true
 	if kind in ["arrow","great_arrow"]:
 		var size:=1.6 if kind=="great_arrow" else 1.0
 		View.box(root,Vector3.ZERO,Vector3(.08,.08,1.25*size),Color("dfd8ab"),true)
@@ -48,6 +60,9 @@ static func projectile(root: Node3D, kind: String, width: float, edge: Color) ->
 	return true
 
 static func zone(root: Node3D, kind: String, radius: float, edge: Color) -> bool:
+	if Night.active and kind in ["projection","tea","tape","wet_floor"]:
+		Magic.disc(root,kind,radius,edge,edge.r>edge.g)
+		return true
 	if kind=="tape":
 		View.ring(root,radius,edge,.12)
 		for i in range(5):
@@ -76,9 +91,16 @@ static func zone(root: Node3D, kind: String, radius: float, edge: Color) -> bool
 	return true
 
 static func ability(root: Node3D, shape: String, radius: float, color: Color) -> void:
+	if Night.active and Magic.symbol(root,shape,color):return
+	if Night.active and shape in ["frame","light","wrench","clean","sound","stamp_drop"]:
+		Magic.disc(root,shape,radius,color)
+		if shape!="stamp_drop":return
 	match shape:
 		"stamp_drop":
 			stamp(root,1.6,color)
+			if Night.active:
+				Magic.sparks(root,Vector3.UP*.52,Color("ffbf63"),14,1.72)
+				return
 			for i in range(6):
 				var a:=i*TAU/6
 				View.box(root,Vector3(cos(a)*1.05,.25,sin(a)*1.05),Vector3(.3,.06,.45),Color("f1dcc1"))

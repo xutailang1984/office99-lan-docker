@@ -81,11 +81,25 @@ static func _draw_content(view, camera: Camera3D, owned: Array) -> bool:
 	var strike := EnemyStrike.new()
 	owned.append(strike)
 	camera.add_child(strike)
+	if preload("res://nightshift/look.gd").active:
+		preload("res://nightshift/look.gd").prime("flair")
 	strike.setup({"attackKind":"slam","zone":{"shape":"circle","x":0,"y":-0.8,"z":-3,"radius":0.9}})
+	# A decorated slam draws a seal and exits before EnemyStrike._shader().
+	# Exercise the separate paper material in the same loading frames, with
+	# and without the probe light. No event, audio or additional wait.
+	var paper: EnemyStrike
+	if preload("res://nightshift/look.gd").watch:
+		paper = EnemyStrike.new()
+		owned.append(paper)
+		camera.add_child(paper)
+		var point := {"x":0.15,"y":-0.2,"z":-2.4}
+		paper.setup({"attackKind":"paper_lob","zone":{"shape":"marks","radius":0.68,"points":[point]}})
 	if not await _draw_frames(view,camera,2): return false
 	strike.advance(0.38)
+	if paper: paper.advance(0.28)
 	if not await _draw_frames(view,camera,2): return false
 	strike.free()
+	if paper: paper.free()
 	# Own damage numbers use the real depth-free font material, including its
 	# fading state. Ordinary world labels do not compile this shader variant.
 	# Effects are isolated by run(); these local calls never send a combat action.

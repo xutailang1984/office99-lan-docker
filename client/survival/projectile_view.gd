@@ -1,4 +1,5 @@
 extends Node3D
+const Night=preload("res://nightshift/look.gd")
 
 # Render only between authoritative samples. No guessed future flight or damage.
 const DELAY := 0.10
@@ -48,11 +49,17 @@ func push_sample(data: Dictionary, server_time: float) -> void:
 	if not point.is_finite(): return
 	if visual == null:
 		visual = MeshInstance3D.new()
-		visual.mesh = shared_mesh()
-		visual.material_override = shared_material(str(data.get("definitionId","electric_bolt")))
+		if not Night.active:
+			visual.mesh = shared_mesh()
+			visual.material_override = shared_material(str(data.get("definitionId","electric_bolt")))
 		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(visual)
 	if _samples.is_empty():
+		if Night.active:
+			Night.prime("flair")
+			var mark:="glint__"+str(data.get("definitionId","electric_bolt"))
+			visual.mesh=Night.meshes.get(mark,Night.meshes["glint__electric_bolt"])
+			visual.material_override=Night.material("glint")
 		var born := float(data.get("spawnAt",server_time))
 		if data.get("from") is Dictionary and is_finite(born) and born < server_time:
 			_samples.append({"time":born,"point":_vector(data.from)})

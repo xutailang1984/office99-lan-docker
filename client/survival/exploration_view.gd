@@ -1,4 +1,5 @@
 extends Node3D
+const Night = preload("res://nightshift/look.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
 
 # Bounded decorations only. Authority owns the boxes, locks, timer and rewards.
@@ -14,6 +15,9 @@ const CRATE_EVENTS := ["supply_seal","parcel_intact","parcel_rush","parcel_invoi
 var nodes := {}
 
 static func carry_box(parent: Node3D) -> void:
+	if Night.active:
+		Night.prop(parent,"Parcel")
+		return
 	if Library.reuse("exploration:carry_box",parent): return
 	Tools.box(parent,Vector3.ZERO,Vector3(.64,.45,.48),Color("a88964"))
 	Tools.box(parent,Vector3(0,.236,0),Vector3(.14,.018,.486),GOLD)
@@ -44,10 +48,12 @@ static func build(parent: Node3D, type: String, index: int = 0) -> void:
 		box.position.y=.25
 		carry_box(box)
 	elif type in SOLID_EVENTS:
-		Tools.box(parent,Vector3(0,.47,0),Vector3(.9,.94,.65),DARK)
-		Tools.box(parent,Vector3(0,.5,-.34),Vector3(.78,.72,.035),Color("779e9c"))
-		Tools.box(parent,Vector3(0,.31,-.385),Vector3(.27,.055,.065),PALE)
-		Tools.box(parent,Vector3(0,1.01,0),Vector3(1.02,.10,.78),Color("b69771"))
+		if Night.active:Night.prop(parent,"Worktop")
+		else:
+			Tools.box(parent,Vector3(0,.47,0),Vector3(.9,.94,.65),DARK)
+			Tools.box(parent,Vector3(0,.5,-.34),Vector3(.78,.72,.035),Color("779e9c"))
+			Tools.box(parent,Vector3(0,.31,-.385),Vector3(.27,.055,.065),PALE)
+			Tools.box(parent,Vector3(0,1.01,0),Vector3(1.02,.10,.78),Color("b69771"))
 		if type in ["desk_sort","desk_stamp"]:
 			symbol(parent,index,Vector3(0,.71,-.375))
 			if type=="desk_stamp":

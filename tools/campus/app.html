@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#102b3c">
+<title>Office99 · 天台花园</title>
+<style>/*STYLES*/</style>
+</head><body>
+<main id="play">
+<canvas id="world" tabindex="0" aria-label="三路天台花园。点地面移动，点敌人选中，空格普攻"></canvas>
+<canvas id="overlay" aria-hidden="true"></canvas>
+<div id="hud">
+  <div id="upper">
+    <button id="map" title="打开全图与快速抵达 M" aria-label="打开全图与快速抵达">
+      <canvas id="mini" width="406" height="406"></canvas><span id="zone">试验花园</span>
+    </button>
+    <div class="profile">
+     <button id="pick" aria-label="切换英雄"><img id="avatar" alt=""><span><b id="pname"></b><small id="profession"></small></span><i data-icon="swap"></i></button>
+     <div id="resource"></div><div id="bonus"></div>
+    </div>
+  </div>
+  <div id="tools">
+   <button id="match" title="5 对 5 人机对局" aria-label="5 对 5 人机对局"><b>5v5</b><span>开局</span></button>
+   <button id="log" aria-label="命中记录" title="命中记录"><i data-icon="chart"></i><span>记录</span></button>
+   <button id="reset" title="复原附近道具和陪练 T" aria-label="复原附近道具和陪练"><i data-icon="reset"></i><span>复原</span></button>
+   <button id="sound" title="声音" aria-label="声音"><i data-icon="mute"></i></button>
+   <button id="settings" title="画质和帮助" aria-label="画质和帮助"><i data-icon="gear"></i></button>
+  </div>
+  <button id="shuttle" hidden title="换乘到发育路河口">换乘到发育路</button>
+  <button id="report" title="展开命中记录"></button>
+  <div id="toast"></div>
+  <div id="guide"><button id="guidebtn" title="查看技能"><i data-icon="book"></i><span></span></button><button id="dismiss" aria-label="收起提示"><i data-icon="down"></i></button></div>
+  <div id="stick" aria-label="滑动移动"><div id="knob"></div></div>
+  <div id="actions"><div id="cast"></div><button id="attack" data-slot="0"><i data-icon="attack"></i><span>普攻</span><kbd>空格</kbd><em></em></button></div>
+  <button id="book" title="技能说明" aria-label="技能说明"><i data-icon="book"></i></button>
+  <div id="cancel">移到这里取消</div>
+  <div id="aimknob"></div>
+  <div id="perf" hidden></div>
+</div>
+<aside id="dialog" hidden>
+ <section id="card" role="dialog" aria-modal="true" aria-labelledby="title">
+  <header><h1 id="title"></h1><button id="close" title="返回" aria-label="返回"><i data-icon="close"></i></button></header>
+  <div id="content"></div>
+ </section>
+</aside>
+<div id="load"><div id="badge"><i></i><i></i><i></i><i></i></div><h1>Office99<span>天台花园</span></h1><p id="state">正在搭建天台</p></div>
+</main>
+<!-- /*LICENSE*/ -->
+<script>/*BUNDLE*/</script>
+</body></html>

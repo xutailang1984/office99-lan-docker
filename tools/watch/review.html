@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>办公守夜　/　办公室的 99 夜</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0b1627;--ink:#f7f6ea;--dim:#a9c1cf;--mint:#88f3cf;--honey:#ffd164;--glass:#12263d;--line:#30445b}
+body{margin:0;background:radial-gradient(ellipse 70% 610px at 75% 0,#193654 0,transparent 86%),var(--bg);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit}
+button{padding:0;background:none;border:0}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(--honey);outline-offset:4px}
+a:hover,button:hover{color:var(--honey)}
+img,video{display:block;width:100%;height:auto}
+h1,h2,h3,p{margin:0;text-wrap:pretty}
+nav,main,footer{width:min(calc(100% - 104px),1260px);margin:auto}
+nav,.flex,.brand,.row,.options{display:flex;align-items:center}
+nav,.row{justify-content:space-between}
+nav{height:82px;border-bottom:1px solid var(--line);gap:18px;font-size:14px}
+nav .flex{gap:clamp(14px,3.2vw,48px);color:#c1d9e3}
+.brand{font-weight:800;gap:13px;letter-spacing:.08em;line-height:1}
+.brand svg{width:35px;flex:none}
+.kicker,.stamp,small,.pin,.time{font-size:12px;font-weight:600;letter-spacing:.13em}
+.kicker,.time{color:var(--mint)}
+.kicker{display:flex;align-items:center;gap:12px;line-height:1.4}
+.kicker:before{content:"";width:6px;height:6px;background:currentColor;box-shadow:0 -6px currentColor,6px 0 currentColor;display:inline-block;margin:3px 7px 0 0}
+header{display:grid;grid-template-columns:36fr 64fr;gap:4%;align-items:center;padding:54px 0 32px}
+header h1{font-weight:900;font-size:clamp(50px,6vw,90px);line-height:1.12;letter-spacing:-.055em;margin:22px 0}
+header h1 i{font:inherit;color:var(--honey)}
+header p{max-width:22em;color:#c7d9e7;font-size:clamp(15px,1.2vw,18px);line-height:1.9}
+.hero,.shot{position:relative;border-radius:6px;overflow:hidden}
+.hero{box-shadow:0 10px #081221,0 14px #29415c}
+.hero img{aspect-ratio:16/9;object-fit:cover}
+.pin{position:absolute;left:14px;bottom:15px;padding:5px 12px;background:#09182bd9;color:var(--honey);border-left:3px solid}
+.cta{background:var(--honey);color:#24202a;box-shadow:0 4px #ac672c;border-radius:5px;font-weight:800;padding:11px 21px;line-height:1.6}
+.cta:hover{background:#ffe2a0;color:#101f24}
+header .flex{margin-top:34px;gap:22px;flex-wrap:wrap}
+.link{border-bottom:1px solid #78909e;padding:6px 0;font-size:15px}
+section{scroll-margin-top:20px;border-top:1px solid var(--line);padding:44px 0 54px}
+header+section{margin-top:24px}
+h2{font-size:clamp(26px,3vw,38px);line-height:1.2;letter-spacing:-.04em}
+h2 em{display:inline-block;font:650 14px/1.5 ui-monospace,monospace;color:var(--mint);letter-spacing:.1em;vertical-align:middle;margin-right:18px}
+h3{font-size:20px;font-weight:680;line-height:1.5}
+.row{gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.row>p,.aside p,.copy,footer{color:var(--dim);font-size:15px}
+.options{gap:7px;flex-wrap:wrap}
+.options button,.pill{padding:7px 14px;font-size:14px;font-weight:600;line-height:1.6;border-radius:5px;color:#dceaf3;background:var(--glass);border:1px solid var(--line)}
+.options button:hover,.pill:hover{border-color:var(--mint);color:var(--mint)}
+button[aria-pressed=true],button[aria-pressed=true]:hover,.options button[aria-pressed=true]{color:#0f3236;background:var(--mint);border-color:var(--mint)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,26%);gap:30px;align-items:start}
+video{max-height:76vh;background:#050c17;border-radius:6px;aspect-ratio:16/10}
+video.wide{aspect-ratio:16/9}
+.aside{padding-top:6px}
+.aside h3{font-size:23px}
+.aside p{margin:12px 0 20px}
+.time{font-family:ui-monospace,monospace;letter-spacing:.06em}
+#chapters button{display:flex;align-items:center;width:100%;gap:18px;text-align:left;padding:10px 2px;border-top:1px solid var(--line);font-size:15px}
+#chapters button:after{content:"›";margin-left:auto;color:var(--dim)}
+#chapters .on,#chapters .on .time{color:var(--honey)}
+.video-link{display:inline-block;margin-top:18px;font-size:14px;color:var(--mint)}
+.compare{display:block;border:1px solid var(--line);width:100%}
+.compare img{aspect-ratio:1.6;object-fit:contain;background:#08111e}
+#views{align-items:stretch;margin-bottom:24px}
+#views button{text-align:left;padding:11px 15px;flex:1 0 100%;display:flex;gap:15px}
+#views b{font-family:monospace;opacity:.7}
+.note{margin-top:24px;padding-top:20px;border-top:1px dashed var(--line)}
+.wear{display:block;width:100%;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 20px}
+.card{text-align:left;display:flex;flex-direction:column;align-items:stretch}
+.card img{aspect-ratio:16/10;object-fit:contain;border-radius:5px;background:#060f1a}
+.card .stamp{color:var(--mint);margin:13px 0 3px;font-size:11px}
+.card strong{font-size:18px;line-height:1.5}
+.card p{color:var(--dim);margin-top:5px;font-size:14px;line-height:1.6}
+.card:hover img,.compare:hover,.wear:hover img{outline:2px solid var(--honey);outline-offset:2px}
+.band{border-radius:7px;background:linear-gradient(118deg,#152c44,#112437);display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:30px}
+.band>*{min-width:0}
+.band p{margin:5px 0 20px}
+audio{display:block;height:39px;width:100%;margin-top:20px}
+#foley{display:grid;grid-template-columns:repeat(2,1fr)}
+#foley button{text-align:left;padding:8px 12px}
+#foley button:before{content:'♪';margin-right:9px}
+#foley .playing{color:var(--honey);border-color:currentColor}
+#song{min-height:20px;margin-top:10px}
+.instructions{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.instructions div{padding:20px 25px;background:var(--glass);border-radius:4px;border-top:3px solid var(--mint)}
+.instructions div+div{border-color:var(--honey)}
+.instructions p{margin:9px 0;color:#bfd2de}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 26px;margin:22px 0 16px}
+.files a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.files span{color:var(--dim);font-size:13px;white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:25px 0 35px;gap:16px}
+dialog{max-width:97vw;padding:13px;border:1px solid var(--line);background:#0c1d32;color:var(--ink);border-radius:6px}
+dialog::backdrop{background:#020a15ec}
+dialog img{max-height:82vh;max-width:89vw;width:auto;object-fit:contain}
+dialog .row{margin:8px 0 0;padding:0 8px;flex-wrap:nowrap}
+dialog button{padding:4px 9px;white-space:nowrap;color:var(--mint)}
+@media(max-width:980px){
+ nav,main,footer{width:calc(100% - 52px)}
+ .split{grid-template-columns:minmax(0,1fr);gap:18px}
+ #chapters,#views{display:grid;grid-template-columns:repeat(3,1fr);column-gap:18px}
+ .note{display:flex;align-items:center;gap:24px}.wear{max-width:46%;margin:0}
+ .band{gap:20px;padding:24px}.grid{grid-template-columns:1fr 1fr}.grid .card:last-child{grid-column:span 2;max-width:calc(50% - 10px)}
+ header{grid-template-columns:40fr 60fr;gap:20px}header .flex{gap:12px;margin-top:22px}
+ .cta{font-size:15px;padding:9px 12px}
+}
+@media(max-width:735px){
+ nav,main,footer{width:calc(100% - 34px)}
+ nav{height:62px;font-size:13px}.brand{font-size:13px;letter-spacing:0;gap:8px}.brand svg{width:30px}
+ nav .flex{gap:15px}nav .extra{display:none}
+ header{display:flex;flex-direction:column-reverse;align-items:stretch;gap:28px;padding:20px 0 14px}
+ header h1{font-size:49px;margin:14px 0 10px}
+ header p{max-width:none;line-height:1.72}
+ header .flex{gap:23px}.cta{padding:10px 18px}
+ section{padding:30px 0 36px}
+ .row{gap:15px;margin-bottom:18px}
+ .aside h3{font-size:20px}.aside p{margin:6px 0 14px}
+ .split{gap:12px}.band,.instructions,.files{grid-template-columns:minmax(0,1fr);gap:18px}
+ .band{padding:17px}.files{gap:0}
+ #chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+ #chapters button{font-size:13px;gap:8px}
+ #views{display:flex;gap:5px}#views button{flex:auto;text-align:center;justify-content:center;padding:8px 7px;font-size:13px}#views b{display:none}
+ .grid{gap:18px 13px}.card .stamp{margin:8px 0 0;font-size:10px}.card strong{font-size:16px}
+ .card p{font-size:13px}.note{display:block;margin-top:16px}.wear{max-width:none}
+ .band .options button,#foley button{padding:8px;font-size:13px}
+ .instructions div{padding:15px 17px}footer{font-size:13px}
+ .time{letter-spacing:0}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<body id="top">
+<nav aria-label="内容">
+<a class="brand" href="#top"><svg viewBox="0 0 36 40" aria-hidden="true"><path fill="#fcc660" d="M14 0h8v3h4v4h6v4h4v25h-4v4H4v-4H0V11h4V7h6V3h4z"/><path fill="#174454" d="M6 12h24v21H6z"/><path fill="#92f2cd" d="M16 14h4v7h6v4H16zM8 21h3v3H8zM17 28h3v3h-3z"/></svg>办公室的 99 夜</a>
+<div class="flex"><a href="#movie">实录</a><a href="#contrast">对照</a><a class="extra" href="#stills">相册</a><a href="#mix">原声</a><a href="#play">试玩</a></div>
+</nav>
+<main>
+<header>
+ <div>
+ <span class="kicker">第一人称　/　合作生存</span>
+ <h1>办公<i>守夜</i></h1>
+ <p>退潮时，带上工具去园区搜物资。天黑前沿地灯回到南门，和同事守住最后一盏协作灯。</p>
+ <div class="flex"><a class="cta" href="#movie">▶　看实机操作</a><a class="link" href="#play">单人或组队　↘</a></div>
+ </div>
+ <div class="hero"><img src="media/team.webp" alt="协作灯前的四位夜班同事"><span class="pin">01　/　当班小队</span></div>
+</header>
+<section id="movie">
+ <div class="row"><h2><em>01</em>从白天到夜班</h2><div id="tabs" class="options" role="group" aria-label="选择影片"></div></div>
+ <div class="split">
+ <video id="screen" controls playsinline preload="metadata" aria-label="第一人称实录"></video>
+ <div class="aside"><h3 id="caption"></h3><p id="blurb"></p><div id="chapters" role="group" aria-label="按章节播放"></div>
+ <a id="view" class="video-link">单独打开影片　↗</a></div>
+ </div>
+</section>
+<section id="contrast">
+ <div class="row"><h2><em>02</em>协作灯旁，同一个位置</h2><p>切换画面看细节，点图放大</p></div>
+ <div class="split">
+ <button class="compare shot"><img id="comparePic" alt="协作灯旁的游戏画面" src="media/today.png"></button>
+ <div class="aside">
+ <div class="options" id="views" role="group" aria-label="三个版本"></div>
+ <h3 id="label"></h3><p id="explain"></p>
+ <div class="note">
+ <p>受伤时手套掉块，治疗后拼回。看护腕在 100、57、18 点生命值下的样子。</p>
+ <button class="wear"><img loading="lazy" src="media/wear.png" alt="三种生命值的护腕近景"></button>
+ </div>
+ </div>
+ </div>
+</section>
+<section id="stills"><div class="row"><h2><em>03</em>外勤相册</h2><p>路标、交互和夜袭</p></div><div class="grid" id="album"></div></section>
+<section id="mix">
+ <div class="row"><h2><em>04</em>听一听夜班</h2><p>音量可单独调节，切换片段时会暂停上一段</p></div>
+ <div class="band">
+ <div><h3>园区配乐</h3><p class="copy">白天、返程和夜间各有一段音乐，危险靠近时再加入节奏。</p>
+ <div id="songs" class="options" role="group" aria-label="选择配乐"></div><audio id="music" controls preload="none"></audio><div class="time" id="song" aria-live="polite"></div></div>
+ <div><h3>物件和脚步</h3><p class="copy">从游戏音库取出的单个声音，戴上耳机听材质差别。</p>
+ <div class="options" role="group" id="foley" aria-label="试听音效"></div>
+ <audio id="sound" controls preload="none"></audio></div>
+ </div>
+</section>
+<section id="play">
+ <div class="row"><h2><em>05</em>今晚谁值班</h2><a class="link" href="Office99-守夜/先读我.txt">操作和存档说明　↗</a></div>
+ <div class="instructions">
+ <div><h3>一个人上班</h3><p>打开「Office99-守夜」文件夹，双击「开始办公守夜.command」，保持终端窗口开启。首次进入原版大厅时，创建独立的试玩账号。</p>
+ <p>选「新建冒险」里的「单人冒险」。想先试手感，可以暂时跳过入职任务，进「自由试用」。</p></div>
+ <div><h3>和同事组队</h3><p>房主在可信的局域网打开「局域网组队.command」，同事用浏览器进入终端里显示的地址，各自创建试玩账号，使用专用密码。</p>
+ <p>房主创建多人冒险，同事从房间列表加入，准备好后开始。局域网大厅也能开单人房。</p></div>
+ </div>
+ <div class="files" id="files"></div>
+ <p class="copy">启动包适用于 Apple 芯片的 Mac，解压后请保留整个文件夹。两种启动方式共用独立的试玩存档。同一时间只需开一个入口。保存并回到大厅后，可在终端按回车停服。<a class="link" href="SHA256SUMS">文件校验值</a></p>
+</section>
+</main>
+<footer class="row"><span>办公室的 99 夜　/　办公守夜 · 本地试玩</span><a href="#top">回到顶部 ↑</a></footer>
+<dialog id="zoom" aria-labelledby="detail"><img id="detailPic" alt=""><div class="row"><span id="detail"></span><button id="close">关闭　×</button></div></dialog>
+<script>
+const {shots,tracks,sounds,cuts,files}=/*DATA*/
+const $=id=>document.getElementById(id),movie=$('screen'),song=$('music'),sound=$('sound');
+const playerList=[movie,song,sound];
+for(const p of playerList)p.addEventListener('play',()=>{for(const v of playerList)if(v!==p)v.pause()});
+const button=(id,title,fn)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=title;b.addEventListener('click',fn);$(id).append(b);return b
+};
+const mark=(id,num)=>Array.from($(id).children).forEach((v,i)=>v.setAttribute('aria-pressed',String(i===num)));
+const play=p=>p.play().catch(()=>{});
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0');
+function film(i,go){
+ const c=cuts[i];
+ mark('tabs',i);
+ movie.pause();movie.classList.toggle('wide',i===1);
+ movie.poster='media/'+c.poster;movie.setAttribute('aria-label',c.title);movie.src=c.file;
+ $('caption').textContent=c.title+'　'+c.time;$('blurb').textContent=c.body;$('view').href=c.file;
+ $('chapters').replaceChildren();
+ for(const [at,title] of c.chapters){
+   const b=button('chapters',title,()=>{movie.currentTime=at;play(movie)});
+   const t=document.createElement('span');t.className='time';t.textContent=fmt(at);b.prepend(t)
+ }
+ movie.ontimeupdate=()=>{
+   const selected=c.chapters.findLastIndex(([s])=>s<=movie.currentTime+.005);
+   Array.from($('chapters').children).forEach((el,k)=>el.classList.toggle('on',k===selected))
+ };
+ movie.ontimeupdate();if(go)play(movie)
+}
+cuts.forEach((c,i)=>button('tabs',c.title,()=>film(i,true)));
+film(0,false);
+const views=[
+ ['today','新版守夜','给正中的视野留空间','护腕和狐狸工具下移。用杯盘、书架和钟面区分工作台，收紧左上角的任务提示。'],
+ ['old','改版前试玩','早期体素预览','同一机位能看到先前的红色工具、立柜和地板。'],
+ ['classic','原版','早期办公室','在本次试玩大厅选择「原版」即可看到这套场景和模型。']
+];
+function setView(i){
+ const [src,label,head,body]=views[i];
+ $('comparePic').src='media/'+src+'.png';$('comparePic').alt=label+' · 协作灯旁';
+ $('label').textContent=head;$('explain').textContent=body;mark('views',i)
+}
+views.forEach((v,i)=>{const b=button('views',v[1],()=>setView(i)),n=document.createElement('b');n.textContent='0'+(i+1);b.prepend(n)});
+setView(0);
+const zoom=(image,title=image.alt)=>{
+ $('detailPic').src=image.src;$('detailPic').alt=title;$('detail').textContent=title;
+ $('zoom').showModal()
+};
+for(const name of ['wear','compare'])document.querySelector('.'+name).onclick=e=>zoom(e.currentTarget.firstElementChild);
+$('close').onclick=()=>$('zoom').close();
+$('zoom').onclick=e=>{if(e.target===$('zoom'))$('zoom').close()};
+shots.forEach(([,title,copy,origin],i)=>{
+ const image=document.createElement('img');
+ const b=button('album','',()=>zoom(image,title+'　/　'+origin));
+ b.className='card';
+ image.src='media/still-'+i+'.png';image.alt=title;image.loading='lazy';b.append(image);
+ for(const [tag,value] of [['span',origin],['strong',title],['p',copy]]){
+   const v=document.createElement(tag);if(tag==='span')v.className='stamp';v.textContent=value;b.append(v)
+ }
+});
+function selectPlayer(target,id,options,i,ext,go){
+ const [src,title,extra]=options[i];target.pause();
+ target.src='media/'+src+ext;target.setAttribute('aria-label',title);
+ if(id==='songs')$('song').textContent=title+'　/　'+extra;
+ mark(id,i);if(go)play(target)
+}
+tracks.forEach(([,title],i)=>button('songs',title,()=>selectPlayer(song,'songs',tracks,i,'.mp3',true)));
+sounds.forEach(([,title],i)=>button('foley',title,()=>selectPlayer(sound,'foley',sounds,i,'.wav',true)));
+song.volume=.72;sound.volume=.63;
+selectPlayer(song,'songs',tracks,0,'.mp3',false);
+selectPlayer(sound,'foley',sounds,0,'.wav',false);
+const fileNames=['Mac 试玩包','美术与原声母带','第一人称实录','守到天亮'];
+files.forEach(([name,size],i)=>{
+ const link=document.createElement('a'),caption=document.createElement('span');
+ link.href=name;link.download=name;link.textContent=fileNames[i]+'　↓';
+ caption.textContent=name.split('.').pop().toUpperCase()+' · '+size+' MB';link.append(caption);$('files').append(link)
+});
+</script>
+</body></html>

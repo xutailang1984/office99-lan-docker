@@ -1,0 +1,20 @@
+{
+  "studio": {
+    "label": "精细", "head": 16, "torso": 23, "joints": 24, "props": 26,
+    "overview": 36, "overviewTorso": 52, "overviewJoints": 56,
+    "scale": 1.0, "msaa": 2,
+    "geometry": { "campus": 1, "kit": 1, "field": 1, "machines": 1, "props": 1, "details": 1, "distance": 1, "district": 1, "flair": 1, "arcade": 1 }
+  },
+  "balanced": {
+    "label": "均衡", "head": 24, "torso": 33, "joints": 35, "props": 38,
+    "overview": 48, "overviewTorso": 70, "overviewJoints": 76,
+    "scale": 0.9, "msaa": 0,
+    "geometry": { "campus": 1.35, "kit": 1.36, "field": 1.18, "machines": 1.34, "props": 1.34, "details": 1.34, "distance": 1.19, "district": 1.24, "flair": 1.16, "arcade": 1.28 }
+  },
+  "light": {
+    "label": "流畅", "head": 32, "torso": 44, "joints": 47, "props": 50,
+    "overview": 64, "overviewTorso": 93, "overviewJoints": 100,
+    "scale": 0.72, "msaa": 0,
+    "geometry": { "campus": 1.67, "kit": 1.72, "field": 1.4, "machines": 1.66, "props": 1.69, "details": 1.67, "distance": 1.5, "district": 1.54, "flair": 1.36, "arcade": 1.52 }
+  }
+}

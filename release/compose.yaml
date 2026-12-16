@@ -2,7 +2,7 @@ name: office99
 
 services:
   game:
-    image: office99-lan:moba-050
+    image: office99-lan:v0.19.0
     pull_policy: never
     user: "${OFFICE99_DOCKER_USER:-1000:1000}"
     environment:

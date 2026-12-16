@@ -1,0 +1,338 @@
+{
+  "archive": {
+    "meshes": 6,
+    "triangles": 6174,
+    "anchors": [
+      "Face",
+      "Struts",
+      "Fault",
+      "Frame",
+      "Left",
+      "Right"
+    ],
+    "voxel": {
+      "Face": {
+        "pitch": 0.046,
+        "cells": 27578,
+        "exposed": 11052,
+        "quads": 723,
+        "layers": 1
+      },
+      "Struts": {
+        "pitch": 0.046,
+        "cells": 3948,
+        "exposed": 3736,
+        "quads": 464,
+        "layers": 1
+      },
+      "Fault": {
+        "pitch": 0.046,
+        "cells": 972,
+        "exposed": 2692,
+        "quads": 728,
+        "layers": 1
+      },
+      "Frame": {
+        "pitch": 0.046,
+        "cells": 6840,
+        "exposed": 4240,
+        "quads": 238,
+        "layers": 1
+      },
+      "Left": {
+        "pitch": 0.046,
+        "cells": 9238,
+        "exposed": 4456,
+        "quads": 466,
+        "layers": 1
+      },
+      "Right": {
+        "pitch": 0.046,
+        "cells": 9238,
+        "exposed": 4456,
+        "quads": 468,
+        "layers": 1
+      }
+    }
+  },
+  "timepiece": {
+    "meshes": 3,
+    "triangles": 27844,
+    "anchors": [
+      "Lamp",
+      "Alert",
+      "Crown"
+    ],
+    "voxel": {
+      "Lamp": {
+        "pitch": 0.028,
+        "cells": 1222543,
+        "exposed": 90402,
+        "quads": 10067,
+        "layers": 3
+      },
+      "Alert": {
+        "pitch": 0.028,
+        "cells": 12478,
+        "exposed": 15426,
+        "quads": 1200,
+        "layers": 1
+      },
+      "Crown": {
+        "pitch": 0.028,
+        "cells": 8490,
+        "exposed": 5708,
+        "quads": 2655,
+        "layers": 1
+      }
+    }
+  },
+  "counter": {
+    "meshes": 5,
+    "triangles": 9664,
+    "anchors": [
+      "storage",
+      "supply",
+      "recycle",
+      "craft",
+      "upgrade"
+    ],
+    "voxel": {
+      "storage": {
+        "pitch": 0.026,
+        "cells": 103902,
+        "exposed": 19976,
+        "quads": 889,
+        "layers": 1
+      },
+      "supply": {
+        "pitch": 0.026,
+        "cells": 107804,
+        "exposed": 18362,
+        "quads": 1021,
+        "layers": 1
+      },
+      "recycle": {
+        "pitch": 0.026,
+        "cells": 99373,
+        "exposed": 16656,
+        "quads": 799,
+        "layers": 1
+      },
+      "craft": {
+        "pitch": 0.026,
+        "cells": 98487,
+        "exposed": 15546,
+        "quads": 692,
+        "layers": 1
+      },
+      "upgrade": {
+        "pitch": 0.026,
+        "cells": 100830,
+        "exposed": 18380,
+        "quads": 1431,
+        "layers": 1
+      }
+    }
+  },
+  "shift": {
+    "meshes": 4,
+    "triangles": 18746,
+    "anchors": [
+      "gloveL",
+      "gloveR",
+      "Binder",
+      "Lid"
+    ],
+    "voxel": {
+      "gloveL": {
+        "pitch": 0.01,
+        "cells": 21575,
+        "exposed": 7594,
+        "quads": 3575,
+        "layers": 1
+      },
+      "gloveR": {
+        "pitch": 0.01,
+        "cells": 21575,
+        "exposed": 7590,
+        "quads": 3576,
+        "layers": 1
+      },
+      "Binder": {
+        "pitch": 0.01,
+        "cells": 29899,
+        "exposed": 10012,
+        "quads": 1213,
+        "layers": 1
+      },
+      "Lid": {
+        "pitch": 0.01,
+        "cells": 34613,
+        "exposed": 9956,
+        "quads": 1009,
+        "layers": 1
+      }
+    }
+  },
+  "city": {
+    "meshes": 1,
+    "triangles": 20910,
+    "anchors": [
+      "Skyline"
+    ],
+    "voxel": {
+      "Skyline": {
+        "pitch": 0.9,
+        "cells": 406482,
+        "exposed": 164076,
+        "quads": 10455,
+        "layers": 1
+      }
+    }
+  },
+  "grounds": {
+    "meshes": 2,
+    "triangles": 3992,
+    "anchors": [
+      "Palm",
+      "Leaves"
+    ],
+    "voxel": {
+      "Palm": {
+        "pitch": 0.138,
+        "cells": 1081,
+        "exposed": 2374,
+        "quads": 1304,
+        "layers": 1
+      },
+      "Leaves": {
+        "pitch": 0.072,
+        "cells": 528,
+        "exposed": 1752,
+        "quads": 692,
+        "layers": 1
+      }
+    }
+  },
+  "league": {
+    "meshes": 10,
+    "triangles": 53816,
+    "anchors": [
+      "tower",
+      "core",
+      "inhibitor",
+      "runner",
+      "glider",
+      "carrier",
+      "chief",
+      "ward",
+      "Turf",
+      "Gate"
+    ],
+    "voxel": {
+      "tower": {
+        "pitch": 0.073,
+        "cells": 32976,
+        "exposed": 11514,
+        "quads": 4151,
+        "layers": 1
+      },
+      "core": {
+        "pitch": 0.073,
+        "cells": 33949,
+        "exposed": 15968,
+        "quads": 7330,
+        "layers": 1
+      },
+      "inhibitor": {
+        "pitch": 0.073,
+        "cells": 22014,
+        "exposed": 10086,
+        "quads": 3843,
+        "layers": 1
+      },
+      "runner": {
+        "pitch": 0.073,
+        "cells": 1203,
+        "exposed": 1008,
+        "quads": 527,
+        "layers": 1
+      },
+      "glider": {
+        "pitch": 0.073,
+        "cells": 1237,
+        "exposed": 1166,
+        "quads": 659,
+        "layers": 1
+      },
+      "carrier": {
+        "pitch": 0.073,
+        "cells": 3207,
+        "exposed": 1942,
+        "quads": 584,
+        "layers": 1
+      },
+      "chief": {
+        "pitch": 0.073,
+        "cells": 3294,
+        "exposed": 1974,
+        "quads": 736,
+        "layers": 1
+      },
+      "ward": {
+        "pitch": 0.073,
+        "cells": 407,
+        "exposed": 600,
+        "quads": 250,
+        "layers": 1
+      },
+      "Turf": {
+        "pitch": 0.088,
+        "cells": 409,
+        "exposed": 898,
+        "quads": 360,
+        "layers": 1
+      },
+      "Gate": {
+        "pitch": 0.015,
+        "cells": 168353,
+        "exposed": 35044,
+        "quads": 8468,
+        "layers": 1
+      }
+    }
+  },
+  "boulevard": {
+    "meshes": 3,
+    "triangles": 3046,
+    "anchors": [
+      "Stack",
+      "Parterre",
+      "Beacon"
+    ],
+    "voxel": {
+      "Stack": {
+        "pitch": 0.142,
+        "cells": 58760,
+        "exposed": 11294,
+        "quads": 609,
+        "layers": 1
+      },
+      "Parterre": {
+        "pitch": 0.142,
+        "cells": 240,
+        "exposed": 860,
+        "quads": 513,
+        "layers": 1
+      },
+      "Beacon": {
+        "pitch": 0.142,
+        "cells": 476,
+        "exposed": 730,
+        "quads": 401,
+        "layers": 1
+      }
+    }
+  }
+}

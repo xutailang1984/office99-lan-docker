@@ -1,5 +1,7 @@
 extends Control
+const Night = preload("res://nightshift/look.gd")
 
+const Duty = preload("res://watch/duty.gd")
 const FONT = preload("res://fonts/IslandSans.ttf")
 const AimProfile = preload("res://survival/aim_profile.gd")
 const ItemIcons = preload("res://survival/item_icon.gd")
@@ -49,6 +51,21 @@ func _card_style(opacity: float) -> StyleBoxFlat:
 	style.border_color = Color(0.37,0.55,0.57,0.24*opacity)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(7)
+	if Night.active:
+		style.bg_color=Color(.038,.076,.154,.89*opacity)
+		style.border_color=Color(.35,.77,.89,.37*opacity)
+		style.set_corner_radius_all(12)
+		style.shadow_color=Color(.026,.034,.104,.23*opacity)
+		style.shadow_size=4
+		style.shadow_offset=Vector2(0,2)
+	if Night.watch:
+		style.bg_color=Color(.038,.103,.186,.923*opacity)
+		style.border_color=Color(.57,.85,.93,.36*opacity)
+		style.set_corner_radius_all(7)
+		style.corner_radius_top_right=14
+		style.corner_radius_bottom_left=14
+		style.shadow_size=3
+		style.shadow_offset=Vector2(0,3)
 	_remember(_style_cache,opacity,style,STYLE_CACHE_LIMIT)
 	return style
 
@@ -88,7 +105,10 @@ func wrapped_lines(value: String, width: float, size_px: int) -> Array[String]:
 
 func card(rect: Rect2, accent := Color(0,0,0,0), opacity := 1.0) -> void:
 	draw_style_box(_card_style(opacity),rect)
-	if accent.a>0:
+	if Night.watch and accent.a>0:
+		draw_rect(Rect2(rect.position+Vector2(8,0),Vector2(minf(38,rect.size.x-19),3)),accent)
+		draw_rect(Rect2(rect.position+Vector2(minf(49,rect.size.x-8),0),Vector2(4,3)),accent)
+	elif accent.a>0:
 		draw_rect(Rect2(rect.position+Vector2(1,11),Vector2(2,rect.size.y-22)),accent)
 
 func bar(at: Vector2, width: float, value: float, color: Color, height := 5.0) -> void:
@@ -169,7 +189,8 @@ func _draw() -> void:
 	var phase := str(s.get("phase","PREP"))
 	var accent := RED if phase in ["NIGHT","RETURN"] else MINT
 	# Side rails leave the forward view clear: x=278..1002 contains only aiming feedback.
-	_calendar(s,phase,accent)
+	if Night.watch: Duty.calendar(self,s,phase)
+	else: _calendar(s,phase,accent)
 	_objective(s,phase,accent)
 	var roster_bottom := _roster(s)
 	for enemy in s.get("enemies",[]):
@@ -190,9 +211,12 @@ func _draw() -> void:
 			break
 	_vitals(p)
 	if str(p.get("lifeState","ALIVE"))=="ALIVE":
-		_weapon(p)
-		_hotbar(str(p.get("heldSlot","weapon")))
-		_interaction(p)
+		if game.touch_bridge==null:
+			_weapon(p)
+			_hotbar(str(p.get("heldSlot","weapon")))
+			_interaction(p)
+		elif p.get("fishing") is Dictionary or p.get("work") is Dictionary or game.rod_charge_amount()>0:
+			_interaction(p)
 		if game.overlay.is_empty(): _crosshair(p)
 	var notice_bottom := 18.0
 	var message := str(game.toast_label.text)
@@ -203,6 +227,7 @@ func _draw() -> void:
 		text("提示",Vector2(1014,40),12,GOLD)
 		for i in range(lines.size()): text(lines[i],Vector2(1014,61+i*19),13,WHITE)
 		notice_bottom = 18+height
+	if Night.watch:game.watch_bag.draw(self,notice_bottom)
 	if str(p.get("lifeState")) == "DOWNED":
 		_rescue_card(p,maxf(180,notice_bottom+12))
 	elif not str(game.death_label.text).is_empty():
@@ -423,7 +448,10 @@ func _hotbar(slot: String) -> void:
 		var left := int(supply.get("remaining",0))
 		text("今日鱼获部件 %d/%d" % [left,int(supply.get("limit",0))] if left>0 else "部件明日补充 · 鱼获照常",Vector2(1014,619),11,MUTED)
 	else:
-		text("Tab背包 · C外勤 · G嬉戏",Vector2(1014,619),10,MUTED)
+		if Night.watch:
+			draw_rect(Rect2(1006,605,252,18),Color(.03,.102,.15,.77))
+			text("Tab 背包     C 外勤     G 嬉戏",Vector2(1016,618),11,Duty.SOFT)
+		else: text("Tab背包 · C外勤 · G嬉戏",Vector2(1014,619),10,MUTED)
 
 func _interaction(p: Dictionary) -> void:
 	var action := str(game.action_label.text)
