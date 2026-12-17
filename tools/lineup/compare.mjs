@@ -10,7 +10,7 @@ import {lattice} from './lattice.mjs';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import {Drill} from './practice.js';
-import {combos} from './inputs.mjs';
+import {combos,input} from './inputs.mjs';
 import '../../docs/lineup/assets/stills.js';
 const {heroes,roles}=O99_ROSTER;
 const work=path.resolve(process.env.LINEUP_DEPS),output=path.resolve(process.env.LINEUP_OUTPUT);
@@ -70,19 +70,18 @@ for(const id of ids){
  control[id]={parts:[parts[i]],data:gzipSync(face,{level:9}).toString('base64')};
 }
 assert.equal(Object.keys(control).length,6);
-// The relay and the echo land well after cast time. Use the actual event
-// stream of the level-four drill to locate the most legible frame.
+// Find an actual deploy, flight, impact or sustained pulse in the drill.
 const stops={
- printer:['carbon',1,5,'副本传伤'],lecturer:['slice',3,4,'第三排曝光'],
- stapler:['strike',2,3,'第二轮连印'],archer:['rebound',3,4,'第三次回弹'],
- courier:['burst',1,4,'包裹拆开'],mechanic:['break',1,2,'排气撞墙'],
- barista:['pass',3,5,'第三杯热茶'],broadcaster:['echo',1,5,'队友触发回声'],
- guardian:['crush',1,4,'两扇柜门合拢'],custodian:['split',1,12,'泡沫推开敌人']
+ printer:['imprint',3,3,'第三枚飞章落印'],lecturer:['radiance',3,3,'连续放映'],
+ stapler:['deploy',1,5,'重型台架展开'],archer:['unfurl',1,4,'长箭命中展开'],
+ courier:['voltaic',1,4,'落地通电'],mechanic:['piston',1,3,'活塞落锤'],
+ barista:['rotate',2,5,'第二次旋身扫击'],broadcaster:['dome',1,5,'全体护盾展开'],
+ guardian:['verdict',1,4,'裁决落地'],custodian:['flotilla',1,9,'清场车队冲出']
 };
 function contact(id){
  const sim=new Drill(id);
  for(const [slot,n]of combos[id]){
-   assert(sim.request(slot),id);
+   assert(input(sim,slot),id);
    if(slot===3)break;
    for(let i=0;i<n;i++)sim.advance();
  }

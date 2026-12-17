@@ -72,7 +72,7 @@ try {
 
     & docker compose config --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Docker Compose 配置无效。' }
-    & node tools/build-docker-release.mjs . --tag office99-lan:v0.20.0
+    & node tools/build-docker-release.mjs . --tag office99-lan:v0.21.0
     if ($LASTEXITCODE -ne 0) { throw 'Docker 镜像构建或校验失败。' }
     & docker compose up -d --no-build
     if ($LASTEXITCODE -ne 0) { throw 'Docker 服务启动失败。' }

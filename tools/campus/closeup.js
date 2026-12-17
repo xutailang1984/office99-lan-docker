@@ -19,7 +19,7 @@ export async function closeup(initial,tier,aid,notify){
  pad.innerHTML=`<div class="bench ribbon"><div class="subject"><small id="job"></small><label id="picker"><select id="identity" aria-label="切换英雄、建筑、小兵、野怪和道具"></select></label></div>
  <div class="inlet"><button type="button" id="dose-snd" title="切换音效" aria-label="音效" aria-pressed="false">${glyph('mute')}</button><button id="detail" title="切换画质"></button><a id="to-garden">去试招 ↗</a></div></div>
  <div class="bench bottom"><section class="plate">
- <div class="pulse"><div><b id="percent"></b><span id="status" role="status"></span></div><div id="gauge"><span></span><i></i><i></i><i></i><i></i></div></div>
+ <div class="pulse"><div><b id="percent"></b><span id="status" role="status"></span></div><div id="gauge"><span></span><em id="bank"></em><i></i><i></i><i></i><i></i></div></div>
  <div class="doses"><button id="knock">重击一次</button><button id="mend">治疗一次</button><button id="renew">全部复原</button></div></section>
  <div id="lineup" aria-label="选择测试英雄">${crew.map(id=>`<button data-art="${id}" aria-label="${O99_ROSTER.heroes[id].name}" title="${O99_ROSTER.heroes[id].name}"><img alt="" src="${O99_FACES[id]}"></button>`).join('')}</div></div>
  <div id="dial"><button id="minus" aria-label="缩小">−</button><button id="pivot" title="还原视角" aria-label="还原视角">${glyph('reset')}</button><button id="plus" aria-label="放大">＋</button></div>
@@ -40,12 +40,14 @@ export async function closeup(initial,tier,aid,notify){
   const dy=(v.h<500?.036:v.w<570?(v.h<651?.57:.43):.24)*extent.height/5.33;
   v.draw(s,null,[a.x,a.z,span,(fixture?extent.top/2:1.26)-dy,yaw,pitch,true]);
   const rank=fixture?hpStage(a):v.model.damageRank;
-  const str=steps+'/'+rank+'/'+!!v.returns;
+  const shield=fixture?0:Math.round(100*(a.perks?.reserve||0)/a.max);
+  const str=shield+'/'+steps+'/'+rank+'/'+!!v.returns;
   if(signal===str)return;
   signal=str;
-  const pct=fixture?fixtureHp[steps]:100-steps*17;
+  const pct=fixture?fixtureHp[steps]:Math.round(100*a.hp/a.max);
   $('gauge').firstElementChild.style.width=pct+'%';$('percent').textContent=pct+'%';
-  $('status').textContent=fixture?['外壳完整','局部缺损','重度破损','已击破'][rank]:rank>wound(a)?'正在回填':rank?'缺损 '+rank+' 层':'肩部与道具完整';
+  $('bank').style.width=shield+'%';$('bank').style.left=pct+'%';
+  $('status').textContent=shield?'护盾 +'+shield+'%':fixture?['外壳完整','局部缺损','重度破损','已击破'][rank]:rank>wound(a)?'正在回填':rank?'缺损 '+rank+' 层':'肩部与道具完整';
   $('knock').disabled=steps>=(fixture?3:4);$('mend').disabled=$('renew').disabled=steps===0;
  }
  function resize(){v.resize();show()}
@@ -57,7 +59,12 @@ export async function closeup(initial,tier,aid,notify){
   const next=new Campus(piece?'printer':id,{place:piece?at(20.2,10):at(11,10),settle:false,bots:false,emit:updateSound});
   next.rescue=0;next.p.d=at(0,1);
   Object.assign(next.dummies[0],at(24,11));
-  if(!piece)next.p.hp=next.p.max*(100-steps*17)/100;
+  if(!piece){
+   if(id===activeKey&&s){
+    next.p.hp=s.p.hp;
+    if(s.p.perks?.reserve)next.p.perks={reserve:s.p.perks.reserve};
+   }else next.p.hp=next.p.max*(100-steps*17)/100;
+  }
   const actor=piece?placeExhibit(next,piece,at(11,10),steps):next.p;
   await v.prepare(next,level);
   v.model.angle= -Math.PI;
@@ -68,7 +75,7 @@ export async function closeup(initial,tier,aid,notify){
   stand.visible=!!piece;
   stand.extent=max(extent.height*.93,extent.wide*1.2);
   pad.classList.toggle('fixture',!!piece);
-  pad.querySelector('.spin').textContent=piece?'拖动旋转　·　连续重击三次可击破':'拖动旋转　·　每次变化 17% 生命';
+  pad.querySelector('.spin').textContent=piece?'拖动旋转　·　连续重击三次可击破':id==='courier'?'治疗跨档先充盾 · 每次 17%':'拖动旋转　·　每次变化 17% 生命';
   for(const btn of rigOptions)btn.setAttribute('aria-pressed',btn.dataset.art===id?'true':'false');
   $('job').textContent=(piece?piece.area:O99_ROSTER.roles.find(r=>r.pair.includes(s.id)).name)+'　/　切换对象';
   $('identity').value=id;
@@ -135,14 +142,19 @@ export async function closeup(initial,tier,aid,notify){
  };
  await load(initial,tier);
  $('load').hidden=true;
- window.office99={get sim(){return s},view:v,snapshot:()=>({id:activeKey,hp:subject.hp/subject.max,yaw,pitch,zoom,steps,rank:fixture?hpStage(subject):v.model.damageRank,render:v.inspect(),busy})};
+ window.office99={get sim(){return s},view:v,snapshot:()=>({id:activeKey,hp:subject.hp/subject.max,reserve:(subject.perks?.reserve||0)/subject.max,yaw,pitch,zoom,steps,rank:fixture?hpStage(subject):v.model.damageRank,render:v.inspect(),busy})};
  function frame(t){
   if(!busy&&!document.hidden){
    acc+=min(.18,last?(t-last)/1000:0);
    let render=false;
    while(acc>=1/HZ){
     if(fixture){s.t++;s.cleanup();s.hits=s.hits.filter(h=>s.t-h.t<32)}
-    else{const prev=s.p.hp;s.advance();s.p.hp=prev;}
+    else{
+     // Hold both parts of the battery. Idle regen must not silently fill
+     // a shield between two manually requested seventeen-percent pulses.
+     const p=s.p,prev=p.hp,reserve=p.perks?.reserve||0;s.advance();p.hp=prev;
+     if(p.perks)p.perks.reserve=reserve;
+    }
     acc-=1/HZ;render=true;
    }
    if(render)show();

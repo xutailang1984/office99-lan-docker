@@ -381,6 +381,14 @@ func check_badges() -> void:
 	check(labels._clear_plate(p2,16.,22.,1.,plates)==p2,"Cues stay at rest once clear")
 	plates[0]=Rect2(1345,390,90,32)
 	check(labels._clear_plate(Vector2(1415,420),16.,22.,1.,plates).y<385.,"Right edge escape")
+	var group:Array[Rect2]=[]
+	var heads:Array[Vector2]=[Vector2(717,402),Vector2(727,456),Vector2(706,368),Vector2(835,394),Vector2(825,316),Vector2(805,378)]
+	for q in heads:group.append(Rect2(q+Vector2(-26,9),Vector2(52,59)))
+	for q in heads:
+		var slot:Rect2=labels._tight_plate(group,q,q.x<740)
+		check(slot.has_area() and slot.get_center().distance_to(q)<=115,"Crowded bar stays near its owner")
+		for i in range(group.size()-1):
+			check(not slot.intersects(group[i]),"Crowded bars avoid heroes, shields and other bars")
 	labels.free()
 	report.badges=12
 
@@ -466,14 +474,15 @@ func check_guides(scene) -> void:
 			scene._set_aim(key,true)
 			scene._update_aim()
 			var cursor:Node3D=scene.aim_cursor
-			check(cursor.visible and cursor.get_child_count()==1,code+" single guide")
+			var invisible_buff:=str(def.shape)=="self" and float(def.width)<=2.
+			check(cursor.visible!=invisible_buff and cursor.get_child_count()==1,code+" single guide")
 			var first:MeshInstance3D=cursor.get_child(0)
 			check(first.mesh is PlaneMesh and first.scale.x>0 and first.scale.z>0,code+" feathered pool")
 			var kind:int=first.material_override.get_shader_parameter("kind")
 			check(int(kind) in [0,1,2],code+" invalid aim shader")
 			if str(def.target) in ["ally","enemy"]:
 				check(is_equal_approx(cursor.position.x,1.1),code+" selected target")
-			elif str(def.shape) in ["dash","place","pin","screen","block"]:
+			elif str(def.shape) in ["dash","place","leap","sweep"]:
 				check(is_equal_approx(cursor.position.length(),reach),code+" landing")
 			elif str(def.shape)=="dir" and reach>float(def.width)*2.31:
 				check(first.scale.z<reach*.4 and cursor.position.length()>reach*.65,code+" no rail")

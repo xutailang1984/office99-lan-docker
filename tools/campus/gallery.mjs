@@ -18,19 +18,19 @@ const cast=O99_ROSTER.roles.flatMap(role=>role.pair.map(id=>{
 }));
 const tours=[
  ['printer',1,'全景','中路穿过河心桥，两侧边路沿花园外缘绕到高地。'],
- ['lecturer',1,'河心桥','在两队小兵交汇的位置放好投影幕，转动后再扫过兵线。'],
- ['printer',9,'投递站','已对准中间的纸箱。点一次「终审落印」，看左右两箱是否也被打中。','boxes'],
- ['printer',9,'投递站','用「退件」同时击中文件车和瓷杯，点开记录，比较推移和固定两种结果。','cart'],
- ['printer',10,'分拣花园','对着金色分拣机点「终审落印」。直击一件，连锁三件。点上方提示，查看两部分伤害。'],
- ['guardian',0,'试验花园','先开柜抵挡，再向两位陪练身前顶，最后合拢柜门。'],
- ['mechanic',2,'审计蟹池','靠近巨蟹普攻蓄压，释放「强制排气」。注意蟹钳与背甲的缺口。','crab'],
- ['courier',3,'沸腾水站','贴身签收后用普攻拆包，注意锅炉侧盖的变化。','boiler'],
- ['printer',7,'人机实录','镜头来自一局完整的自动对战。进入新局后，跟随己方小兵越过河心桥，观察守塔与推线的时机。'],
- ['printer',6,'人机实录','同一局的最后一波推进。进攻方打通中路高地，在己方兵线掩护下拆掉核心。']
+ ['lecturer',1,'河心桥','用片盘控制两队小兵交汇处，开启高亮放映后拖动转向扫过兵线。'],
+ ['printer',9,'投递站','已对准中间的纸箱。点一次「整页推印」，看左右两箱是否也被打中。','boxes'],
+ ['stapler',9,'投递站','用「弹簧夹雷」正面击退文件车，点开记录看推移和减速。','cart'],
+ ['lecturer',10,'分拣花园','对着金色分拣机点「五色聚焦」。直击一件，连锁三件。点上方提示，查看两部分伤害。'],
+ ['guardian',0,'试验花园','先加速跳砸沉默陪练，贴身转起柜门，最后裁决留人。'],
+ ['mechanic',2,'审计蟹池','靠近巨蟹用「踏板到底」命中，接连续普攻。注意蟹钳与背甲的缺口。','crab'],
+ ['courier',3,'沸腾水站','空投落地接五次连刺，注意锅炉侧盖的变化。','boiler'],
+ ['lecturer',7,'人机实录','镜头来自一局完整的自动对战。进入新局后，观察高地塔周围英雄进退和轮流扛塔的时机。'],
+ ['lecturer',6,'人机实录','同一局的最后一波推进。进攻方打通中路高地，合力拆掉核心。']
 ];
 const repair=[
  ['肩部与道具','连续四次陪练重击，生命从 100% 降到 32%。拖动近景换角度，观察肩部和印章边缘。'],
- ['茶水搭子','续杯和茶水接龙交替治疗，生命回到 94%，缺口逐层合拢。近景可切换十位英雄，比较同一血量下的造型。']
+ ['训练场恢复测试','分四次恢复生命，缺口逐层合拢。近景可切换十位英雄，比较同一血量下的造型。']
 ];
 const film=deck.map((name,i)=>{
  const fn='Office99-'+name+'.mp4';
@@ -46,7 +46,7 @@ const film=deck.map((name,i)=>{
    const rows=live.filter(e=>e.i===j);
    const r=rows.at(-1);
    assert(r.complete&&r.id===hero.id&&r.inputs.slice(1,4).every(a=>a>0)&&r.badges.includes(r.goal));
-   const inputs=rows.filter(e=>!e.complete).map(e=>['普攻','Q','E','R'][e.slot]).join(' → ');
+   const inputs=rows.filter(e=>!e.complete).map(e=>['普攻','Q','E','R'][e.slot]||'助跑').join(' → ');
    const result=[r.damage&&r.damage+' 伤害',r.hits&&r.hits+' 命中',r.cc&&r.cc+' 控制',r.healing&&r.healing+' 治疗',r.badges.includes('解控')&&'解除定身',r.records.some(a=>a.kind==='prop'&&a.what==='伤害')&&'含道具伤害'].filter(Boolean).join('，');
    return {start,end,...hero,zone:0,line:inputs+'　·　'+r.goal+'　'+result+'。'};
   }

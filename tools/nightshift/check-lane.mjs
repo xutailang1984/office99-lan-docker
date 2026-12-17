@@ -49,9 +49,11 @@ const status=async()=>page.evaluate(()=>{
   const units=s.entities.filter(e=>e.hp>0&&Math.abs(e.x-v.cameraX)<24&&Math.abs(e.z-v.cameraZ)<16);
   const heroes=units.filter(e=>e.kind==='hero'),minions=units.filter(e=>e.kind==='minion');
   const enemy=e=>e.team!==s.team;
+  const lane=s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&e.hp>0)
+    .map(({id,team,x,z,hp})=>({id,team,x:+x.toFixed(2),z:+z.toFixed(2),hp:Math.ceil(hp)}));
   return {time:+s.time.toFixed(2),team:s.team,locked:v.cameraLocked,draws:v.drawCalls,fps:v.fps,hero:s.self.heroId,
     x:+h.x.toFixed(1),z:+h.z.toFixed(1),life:Math.ceil(h.hp),level:s.self.level,aim:v.aim,effects:v.effectCount,slots:d.room.slots,
-    mid:s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&!enemy(e)&&e.hp>0).map(e=>e.id),
+    lane,mid:s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&!enemy(e)&&e.hp>0).map(e=>e.id),
     visibleMid:minions.filter(e=>e.lane===1&&!enemy(e)).map(e=>e.id),
     camera:[v.cameraX,v.cameraZ],
     enemy:heroes.filter(enemy).length,friendly:heroes.filter(e=>!enemy(e)).length,
@@ -88,7 +90,12 @@ try{
   await move(8);
   const origin=Date.now(),lastWave=RULES.firstWave+RULES.waveSeconds;
   let peak=0,hero=0,first=false,cast=false,reset=false,second=false,lastLog=-10,watching=false;
-  const reinforcements=new Set();
+  const reinforcements=new Set(), health=new Map();
+  let meeting=null,lastPan=-Infinity;
+  const pan=async(x,z)=>{
+    await page.mouse.click(box.x+box.width*(.5+x/MAP.size),box.y+box.height*(.5+z/MAP.size));
+    await frame.hover({position:{x:730,y:423}});
+  };
   while(Date.now()-origin<165000){
     const s=await status();rows.push(s);
     assert(!errors.length,errors.slice(0,3).join(' '));
@@ -104,6 +111,7 @@ try{
         return s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&e.team===s.team&&e.hp>0&&Math.hypot(e.x,e.z)>115).map(e=>e.id);
       });
       justBorn.forEach(id=>reinforcements.add(id));
+      for(const q of s.lane)if(reinforcements.has(q.id)&&!health.has(q.id))health.set(q.id,q.hp);
     }
     if(!first&&s.time>RULES.firstWave&&s.minions){
       first=true;await shot('arrival',s);
@@ -121,26 +129,39 @@ try{
       cast=effect.remaining>0&&effect.aim==='';
     }
     if(!watching&&cast&&s.time>lastWave+11){
-      // Leave follow mode before respawn. Watch the river through normal UI.
+      // A lost first wave can push the next meeting towards the outer tower.
       await page.keyboard.press('Escape');
       await page.waitForFunction(()=>!window.mobaDiagnostics().input.pointer.locked);
       if(s.locked)await page.keyboard.press('y');
       await page.waitForFunction(()=>!window.mobaRenderDiagnostics.cameraLocked);
-      await page.mouse.click(box.x+box.width*.5,box.y+box.height*.5);
-      await frame.hover({position:{x:730,y:423}});
       watching=true;
     }
-    if(watching&&s.foes&&s.visibleMid.some(id=>reinforcements.has(id))){
-      second=true;await shot('second',s);break;
+    if(watching){
+      const wave=s.lane.filter(q=>reinforcements.has(q.id));
+      for(const q of wave)if(!health.has(q.id))health.set(q.id,q.hp);
+      const front=wave.sort((a,b)=>side*((b.x-b.z)-(a.x-a.z)))[0];
+      if(front&&s.time-lastPan>.8&&Math.hypot(front.x-s.camera[0],front.z-s.camera[1])>10){
+        // Follow only IDs seen leaving base in wave two. Do not depend on a
+        // particular hero surviving, or on both waves meeting at the origin.
+        await pan(front.x,front.z);lastPan=s.time;
+      }else{
+        const engaged=wave.find(a=>s.visibleMid.includes(a.id)&&a.hp<health.get(a.id)&&
+          s.lane.some(b=>b.team!==s.team&&Math.hypot(a.x-b.x,a.z-b.z)<14));
+        if(engaged&&s.foes){
+          meeting={...engaged,before:health.get(engaged.id),time:s.time};
+          second=true;await shot('second',s);break;
+        }
+      }
     }
     if(s.time>=lastWave+55)break;
-    await delay(s.time>80?470:1020);
+    await delay(watching?275:1020);
   }
-  Object.assign(result,{peak,hero,first,second,cast,reinforcements:[...reinforcements],finished:new Date().toISOString()});
+  Object.assign(result,{peak,hero,first,second,cast,meeting,reinforcements:[...reinforcements],finished:new Date().toISOString()});
   await save();
   assert(first&&peak>0,'No visible opposition during waves');
-  assert(cast,'No confirmed zone in lane');
-  assert(second,'Second wave did not reach visible opposition at mid');
+  assert(cast,'No confirmed lens cast in lane');
+  assert.equal(reinforcements.size,6);
+  assert(second,'No confirmed contact during wave two in the middle lane');
   await page.click('#menu-open');await page.click('#exit-match');
   await page.waitForSelector('#create');
   assert(!errors.length);

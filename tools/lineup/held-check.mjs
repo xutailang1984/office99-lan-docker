@@ -136,12 +136,18 @@ try{
  }
  await sel('archer');
  await page.keyboard.press('KeyQ');
- await page.waitForFunction(()=>window.readHUD().marks.includes('pin'));
+ await page.waitForFunction(()=>window.readHUD().marks.includes('fan'));
+ const ready=(await sample()).t;
  p=await down(3);await page.mouse.up();
+ // Q has just released. R may be buffered until the first legal tick.
+ await page.waitForFunction(()=>window.readHUD().acts[3]===1,null,{timeout:900});
  const third=await inspect('third-point',true);
- assert(third.marks.includes('pin')&&!third.marks.includes('heel'));
- assert.equal(third.acts[3],0);
- await sel('printer');await page.setViewportSize({width:390,height:844});
+ assert(third.marks.includes('fan'));
+ assert.equal(third.acts[3],1);
+ assert(third.t>=ready&&third.t<=ready+10,'late archer follow-up '+third.t+' / '+ready);
+ await page.waitForFunction(t=>window.readHUD().t>=t,third.t+18,{timeout:1700});
+ assert.equal((await sample()).acts[3],1);
+ await sel('lecturer');await page.setViewportSize({width:390,height:844});
  const client=await page.context().newCDPSession(page);
  const touch=(type,pos)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:pos?[{id:17,x:pos[0],y:pos[1],radiusX:3,radiusY:3,force:.6}]:[]});
  const settle=()=>page.evaluate(()=>new Promise(resolve=>{

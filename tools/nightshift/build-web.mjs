@@ -115,7 +115,7 @@ const studio=await read('studio.html');
 assert(studio.includes('$GODOT_CONFIG') && studio.includes('$HEROES') && studio.includes('$PROFILE_SETTINGS'));
 const chains=Object.fromEntries(Object.entries(clips).map(([id,c])=>[id,{
   hint:TACTICS[id][0],
-  keys:c.chain.actions.map(a=>a.key==='attack'?'普攻':a.key.toUpperCase()).join(' → ')
+  keys:id==='custodian'?'助跑 → R → 助跑 → Q → E':c.chain.actions.map(a=>a.key==='attack'?'普攻':a.key.toUpperCase()).join(' → ')
 }]));
 await write('studio.html',studio.replace('$CHAINS',()=>JSON.stringify(chains)).replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
 const mobaLobby=await read('moba/index.html');

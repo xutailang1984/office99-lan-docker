@@ -7,6 +7,7 @@ var states: Dictionary = {}
 var self_id := ""
 var selected := ""
 var numbers: Array = []
+var compact_until: Dictionary = {}
 var font: Font = preload("res://fonts/IslandSans.ttf")
 
 func _ready() -> void:
@@ -89,12 +90,67 @@ func _place(occupied:Array[Rect2],point:Vector2,width:float,hero:bool) -> Rect2:
 		return box
 	return Rect2()
 
+# During close combat reserve the silhouette before placing health bars.
+# A short plate can slide around a neighbour; a full name cannot. Keep the
+# compact form briefly after separation to avoid flicker on the threshold.
+func _tight_plate(occupied:Array[Rect2],point:Vector2,left_first:bool) -> Rect2:
+	var w:=69.
+	var sign_x:=-1. if left_first else 1.
+	var best:=Rect2()
+	var score:=INF
+	for rise in [0.,20.,40.,60.,80.]:
+		for slide in [0.,18.,-18.,38.,-38.,59.,-59.,78.,-78.]:
+			var x:=roundf(clampf(point.x-w*.5+sign_x*float(slide),3.,maxf(3.,size.x-w-3.)))
+			var box:=Rect2(x,roundf(point.y-12.-float(rise)),w,15.)
+			if box.position.y<2:continue
+			var cost:=float(rise)+absf(box.get_center().x-point.x)*.85
+			if cost>=score:continue
+			var free:=true
+			for r in occupied:
+				if r.intersects(box.grow(2.)):
+					free=false
+					break
+			if free:
+				best=box
+				score=cost
+				if cost<2.:break
+		if score<=float(rise)+20.:break
+	if best.has_area():occupied.append(best.grow(2.))
+	return best
+
+func _draw_tight(box:Rect2,tint:Color,side:int,hp:float,shield:float,level:String,steady:bool) -> void:
+	var badge:=box.position+Vector2(7,7)
+	var bar:=box.position+Vector2(30,4)
+	var ink:=LOCAL if side==0 else Color("fff3d9") if side==2 else Color("defbff")
+	draw_rect(box,OUTLINE)
+	draw_rect(box.grow(-1.),Color("28364e"))
+	_marker(badge,side,tint)
+	draw_string(font,box.position+Vector2(12,12),level,HORIZONTAL_ALIGNMENT_CENTER,17,11,ink)
+	draw_rect(Rect2(bar,Vector2(36,7)),OUTLINE)
+	draw_rect(Rect2(bar,Vector2(roundf(hp*36.),7)),tint)
+	if shield>0.:draw_rect(Rect2(bar+Vector2(0,5),Vector2(roundf(shield*36.),2)),Color("efffff"))
+	if steady:
+		draw_rect(Rect2(box.position+Vector2(1,1),Vector2(27,2)),Color("fff5ad"))
+		draw_rect(Rect2(box.position+Vector2(1,12),Vector2(27,2)),Color("fff5ad"))
+
 func _voxel_labels() -> void:
 	var reserved:Array[Rect2]=[]
 	var titles:=[]
 	var own:int=int(states.get(self_id,{}).get("team",-1))
 	var ids:=states.keys()
 	ids.sort_custom(func(a,b):return _priority(a)<_priority(b))
+	var heads:Dictionary={}
+	var now:=Time.get_ticks_msec()
+	for id in ids:
+		if str(states[id].kind)!="hero" or float(states[id].hp)<=0. or not nodes.has(id):continue
+		var feet:Vector3=nodes[id].position
+		if camera.is_position_behind(feet):continue
+		var head:=camera.unproject_position(feet+Vector3.UP*4.46).round()
+		var length:=maxf(19.,camera.unproject_position(feet).y-head.y)
+		var half:=roundf(clampf(length*.48,13.,54.))
+		if head.x< -half or head.x>size.x+half or head.y>size.y or head.y< -length:continue
+		heads[id]=head
+		reserved.append(Rect2(head+Vector2(-half,9),Vector2(2.*half,length-3.)))
 	for id in ids:
 		var s:Dictionary=states[id]
 		if float(s.hp)<=0. or not nodes.has(id):continue
@@ -120,11 +176,27 @@ func _voxel_labels() -> void:
 			continue
 		var danger:=building and str(s.get("tracking",""))==self_id and not self_id.is_empty()
 		var title:="锁定你" if danger else _caption(s)
+		var ratio:=clampf(float(s.get("shield",0))/maxf(float(s.maxHp),1.),0,1)
+		if hero:
+			var nearest:=INF
+			var left:=side!=2
+			for other in heads:
+				if other==id:continue
+				var delta:Vector2=heads[other]-p
+				var d:=absf(delta.x)+absf(delta.y)*.34
+				if absf(delta.x)>138. or absf(delta.y)>112. or d>=nearest:continue
+				nearest=d
+				left=delta.x>0. if absf(delta.x)>3. else side!=2
+			if nearest<INF:compact_until[id]=now+500
+			if int(compact_until.get(id,0))>now:
+				var tight:=_tight_plate(reserved,p,left)
+				if tight.has_area():
+					_draw_tight(tight,tint,side,fraction,ratio,str(int(s.get("level",1))),bool(s.get("steady",false)))
+					continue
 		var px:=13 if hero else 12
 		var length:=ceilf(font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
 		var width:=maxf(70.,length+27.) if hero else maxf(46.,length+10.)
 		var box:=_place(reserved,p,width,hero) if not title.is_empty() else Rect2()
-		var ratio:=clampf(float(s.get("shield",0))/maxf(float(s.maxHp),1.),0,1)
 		titles.append([p,box,width,hero,tint,title,px,side,fraction,ratio,danger])
 	_damage(reserved)
 	titles.reverse()

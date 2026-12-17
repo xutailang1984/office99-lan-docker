@@ -28,7 +28,7 @@ function makeCard(url){
  </style>
  <main><header>OFFICE99 · 天台花园</header><h1>${png?'手机扫码，直接上场':'在手机浏览器打开'}</h1>
  ${png?`<img src="data:image/png;base64,${png}" alt="手机试玩二维码">`:''}
- <p>连接同一局域网。先点「留底」，再点「退件」，最后点「终审落印」。点左上角地图，选「分拣花园」试连锁。右上角可开声音或进入 5 对 5 人机局。</p>
+ <p>连接同一局域网。先用「挂号急件」定住对手，再用「五枚终审」和「整页推印」。点开记录，选「一递四件」试连锁。右上角可开声音或进入 5 对 5 人机局。</p>
  <a href="${url}">${url}</a><footer>只在信任的局域网使用，连接为 HTTP。<br><strong>回到终端按回车结束本次分享。</strong></footer></main></html>`;
  return {page,valid:!!png};
 }

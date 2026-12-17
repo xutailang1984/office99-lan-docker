@@ -11,15 +11,15 @@ const cast=(time,slot,x,z)=>({time,slot,aim:x==null?null:at(x,z)});
 const schedule=a=>Object.entries(a).map(([i,j])=>cast(+i,j));
 const clips=[
  ['天台花园','三路贯通，两座办公楼隔河相望','天台全景','printer',1,[]],
- ['河心交锋','两队小兵交会，连续曝光让敌人定身','中路 · 投影讲师','lecturer',1,schedule({6:1,24:2,40:3,135:1,147:2,159:3})],
- ['打穿纸箱','先在中间留底，再盖下大印','投递站 · 印章术师','printer',at(38.67,-4.21),[cast(17,1,34.3,-5),cast(113,3,34.3,-5)]],
- ['车与瓷杯','同一招推走文件车，瓷杯留在原地','投递站 · 印章术师','printer',at(37.32,-9.5),[cast(22,2,33.5,-9.5),cast(72,1,36.3,-9.5),cast(132,3,31,-9.5),cast(165,0)]],
- ['一递四件','分拣机只带动道具，英雄仍能自由通行','分拣花园 · 印章术师','printer',10,[cast(24,0),cast(72,3)]],
- ['正面接招','柜门挡住来袭的纸件，再顶进两人之间','试验花园 · 档案铁卫','guardian',0,schedule({10:2,64:1,92:3,120:0,155:0,190:0})],
- ['卸下钳甲','普攻蓄满气压，钳甲随生命值分段脱落','审计蟹池 · 检修斗士','mechanic',2,schedule({4:0,33:0,62:0,69:3,85:4,92:1,108:0,137:0,166:0,186:4})],
- ['拆开锅炉','签收后追加普攻拆包，打开侧盖','沸腾水站 · 外勤影客','courier',3,schedule({4:4,11:0,22:2,40:0,70:0,106:4,112:0,124:2,144:0,174:0})],
- ['高地争夺','等兵线进入塔下，一起拆除最后一道防守','5 对 5 · 人机实录','printer',0,[]],
- ['核心瓦解','打通中路，护送小兵进入红方基地','5 对 5 · 人机实录','printer',0,[]]
+ ['河心交锋','片盘先控，五色聚焦后转向放映','中路 · 投影讲师','lecturer',1,schedule({6:2,24:1,41:3,160:2,178:1})],
+ ['打穿纸箱','整页推印沿途直击三件道具','投递站 · 印章术师','printer',at(38.67,-4.21),[cast(17,1,34.3,-5),cast(124,1,34.3,-5)]],
+ ['弹簧夹雷','夹雷正面击退文件车，落点留下侦察夹','投递站 · 速印弩手','stapler',at(37.32,-9.5),[cast(22,2,33.5,-9.5),cast(75,0),cast(139,2,33.5,-9.5)]],
+ ['一递四件','五色聚焦打碎分拣机，引发连锁反应','分拣花园 · 投影讲师','lecturer',10,[cast(24,1)]],
+ ['正面接招','加速跳砸沉默，开柜追击后跃起裁决','试验花园 · 档案铁卫','guardian',0,schedule({10:1,21:0,45:2,78:3,118:0,156:0,193:0})],
+ ['卸下钳甲','跃砸接跺地，连续普攻打落钳甲','审计蟹池 · 检修斗士','mechanic',2,schedule({4:1,14:3,38:2,50:0,62:0,74:0,86:0,98:0,110:0,128:4,142:2,156:0})],
+ ['拆开锅炉','空投后接五刺，打开锅炉侧盖','沸腾水站 · 外勤影客','courier',3,schedule({4:3,29:2,61:0,92:0,124:0,137:2,167:4})],
+ ['高地争夺','英雄轮流扛塔，攻破最后一道防守','5 对 5 · 人机实录','lecturer',0,[]],
+ ['核心瓦解','打通中路，合力拆除红方核心','5 对 5 · 人机实录','lecturer',0,[]]
 ];
 function camera(i,a,s){
  const t=ease(a/209);
@@ -43,12 +43,12 @@ const badge=['三路 · 双河湾','控制与命中','多件直击','推移距�
 function lower(i,j,s,boss,fort){
  switch(i){
   case 0:return j<45?'天台花园':j<104?'三路与河湾':'进入河心桥';
-  case 1:return s.stats.badges.includes('定身')?'连续曝光 · 定身':'桥头架幕';
-  case 2:return s.batch?.objects===3?'一枚印章，打散三箱纸页':s.batch?.damage?'纸箱破了角':'纸箱阵列';
-  case 3:return j>=150?'同一排，三件道具':j>=81?'杯壁碎裂':j>=36?'文件车滑出两格':'退件';
+  case 1:return s.marks.show?'转动放映方向':s.marks.vortex?'片盘展开':'桥头交锋';
+  case 2:return s.batch?.direct?.size===3?'滚印一次直击三箱':s.batch?.damage?'纸箱破了角':'纸箱阵列';
+  case 3:return s.log.some(q=>q.what==='位移')?'文件车被击退':'对准文件车';
   case 4:return s.batch?.objects>=4?'直击一件，连锁三件':s.batch?.objects?'相邻分拣机接力':'先打出缺口';
-  case 5:return s.stats.badges.includes('合柜')?'合柜 · 两人被拉到一起':s.stats.badges.includes('格挡')?'正面格挡':'举柜';
-  case 6:return ['普攻蓄压','钳壳缺角','钳甲松脱','巨蟹解体'][hpStage(boss)];
+  case 5:return s.stats.badges.includes('沉默')?'跳砸沉默后展开柜门':'准备上门催办';
+  case 6:return ['贴身追击','钳壳缺角','钳甲松脱','巨蟹解体'][hpStage(boss)];
   case 7:return ['接近锅炉','外壳开裂','侧盖脱落','锅炉解体'][hpStage(boss)];
   case 8:return fort.hp?'兵线进塔':'打开中路高地';
   case 9:return s.result?'蓝方胜利':'最后一座核心';
@@ -67,8 +67,9 @@ export async function filmMap(){
  const begin=async n=>{
   i=n;a=-1;capturing=false;
   const [title,_,__,id,place]=clips[i];
+  boss=fort=null;
   if(i<8){
-   s=new Campus(id,{place,emit});boss=fort=null;
+   s=new Campus(id,{place,emit});
    if(i===6||i===7){
     boss=s.selected;
     s.jump(at(boss.x-2.01,boss.z+1.10),false);s.select(boss);
@@ -103,6 +104,10 @@ export async function filmMap(){
    for(const e of seq)if(e.time===a){
     const ok=s.request(e.slot,e.aim);
     actions.push({i,frame:now,slot:e.slot,ok,why:ok?'':s.note});
+   }
+   if(i===1&&s.marks.show){
+    const d=s.marks.show.goal||s.p.d,r=Math.atan2(d.z,d.x)+.017*Math.cos(a/18);
+    s.steer(at(Math.cos(r),Math.sin(r)));
    }
    s.advance();
    for(const h of s.hits)if(h.t===s.t&&h.crack){

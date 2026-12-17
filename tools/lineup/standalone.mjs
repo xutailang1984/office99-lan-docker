@@ -117,7 +117,7 @@ for(const [i,r]of roles.entries()){
   for(const [j,s]of h.skills.entries()){
    const x=364+j*188;
    chart+=`<rect x="${x}" y="${y-23}" width="46" height="46" rx="11" fill="#1b304a"/>
-   <g transform="translate(${x+5} ${y-18}) scale(1.5)"><path stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" stroke="#fff5d7" d="${marks.shapes[id][j]}" fill="none"/></g>`;
+   <image x="${x+5}" y="${y-18}" width="36" height="36" style="image-rendering:pixelated" href="${marks.shapes[id][j]}"/>`;
    chart+=label(s.name,x+56,y);
   }
  }

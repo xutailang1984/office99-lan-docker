@@ -72,186 +72,211 @@ const basic={
 };
 // Extra keys are tied to the actual follow-up beats, not to the length of
 // the particles. Follow-through and recovery may overlap an authorized input.
+// Local dives are based on the duration of the matching motion, not its
+// horizontal length. The accent reaches the floor on the landing tick.
+function jump(draw,release,air,slam,duration){
+ return [frame(-1,{}),frame(-.64,scale(draw,.63)),frame(-.21,draw),frame(0,release),
+  frame(.48*duration,air),frame(duration*.82,{...air,y:air.y*.56,lean:.38}),
+  frame(duration,slam),frame(duration+.085,scale(slam,.63))];
+}
+function jab(){
+ const stab=i=>({lean:.87+.06*i,twist:i%2?-.78:.78,down:.47,drive:.33,right:.93,left:.36,rBend:.061,step:.51,
+  toolRoll:1.22*(i%2?-1:1),prop:-.06,roll:.107*(i%2?1:-1)});
+ const ready=i=>({lean:-.21,twist:i%2?.62:-.62,down:.72,drive:-.11,right:.26,left:.65,rBend:.83,knee:.41,step:.31});
+ const result=[frame(-1,{}),frame(-.47,ready(0))];
+ for(let i=0;i<5;i++){result.push(frame(i/6,stab(i)));if(i<4)result.push(frame((i+.56)/6,ready(i+1)))}
+ return result;
+}
 const skill={
- printer:[
-  arc({lift:.98,lean:-.52,down:.55,look:.8,step:.32,drive:-.11},
-   {lift:-.44,reach:.66,lean:1.22,down:.91,knee:.48,drive:.34,step:.5},
-   {lift:-.48,reach:.78,lean:.95,down:1.16,knee:.56,drive:.29,step:.45},
-   [frame(.22,{lift:.42,look:.26,step:.23,twist:.22})],.072),
-  arc({lift:.41,reach:-.26,lean:-.67,twist:-.89,drive:-.24,down:.43,step:-.27},
-   {lift:.24,reach:1,lean:.84,twist:.48,step:.56,drive:.38,roll:.08},
-   {lift:.13,reach:.86,lean:.73,twist:.84,down:.53,knee:.33,drive:.31,step:.49},
-   [frame(.27,{lift:.32,lean:-.34,twist:.47,down:.23,step:.26})],.1),
-  [frame(-1,{}),frame(-.79,{lift:.26,reach:-.1,lean:.22,down:.81,knee:.62,step:.26}),
-   frame(-.46,{lift:1.27,lean:-.87,look:1.04,twist:-.43,y:.31,step:.26,knee:.33,drive:-.19}),
-   frame(-.24,{lift:1.25,lean:-.8,look:.92,y:.41,knee:.48,step:.39,drive:-.11}),
-   frame(0,{lift:-.57,reach:.95,lean:1.29,down:1.02,knee:.75,step:.57,drive:.4}),
-   frame(.08,{lift:-.54,reach:.79,lean:1.26,down:1.34,knee:.71,step:.55,drive:.32,look:-.49}),
-   frame(.2,{lift:.39,reach:.16,twist:.33,lean:.11,down:.47,step:.4}),
-   frame(.32,{lift:.57,twist:.23,lean:-.17,step:.32,look:.4}),
-   frame(.4,{lift:-.23,reach:.76,lean:.68,down:.52,step:.33,drive:.19}),
-   frame(.58,{lift:.26,lean:.18,step:.22})]
- ],
- lecturer:[
-  arc({lift:.48,pan:-.77,left:1.17,right:.66,lBend:.42,twist:-.66,lean:-.24,step:-.17},
-   {lift:.79,left:1.09,right:.83,spread:.75,pan:.12,lean:.64,step:.42,drive:.22},
-   {lift:.81,left:.67,right:.46,spread:.91,pan:.24,twist:.44,down:.57,step:.37},
-   [frame(.37,{lift:.27,pan:.14,spread:.42,prop:.26,right:.37})]),
-  arc({left:.49,right:.83,lift:.47,pan:-1.16,twist:-.71,roll:-.12,toolRoll:-.88,drive:-.18},
-   {left:.76,right:.56,pan:.18,twist:.58,lift:.58,lean:.72,drive:.22,step:.36},
-   {left:.97,right:-.12,pan:1.2,lift:.33,twist:.88,roll:.16,down:.47,step:.36},
-   [frame(.33,{left:.34,twist:.39,pan:.49,knee:.34})],.13),
-  [frame(-1,{}),frame(-.68,{lift:.31,pan:-.45,twist:-.34,left:.29,right:.5,down:.73,knee:.5}),
-   frame(-.31,{lift:.92,prop:.36,left:1.43,right:.92,spread:.53,look:.89,lean:-.67,y:.17}),
-   ...Array.from({length:5},(_,i)=>[
-    frame(.3*i,{lift:.78,prop:-.13,left:1.1,right:.83,spread:.19,pan:0,lean:.75,down:.58,step:.39,drive:.24}),
-    frame(.3*i+.087,{lift:.57,prop:.26,pan:i%2?.16:-.16,twist:i%2?.24:-.24,left:.68,right:.55,spread:.46,lean:-.29,step:.31,down:.31,drive:-.1}),
-    frame(.3*i+.21,{lift:.82,left:1.1,right:.44,prop:.09,spread:.36,lean:.32,down:.53,step:.33})
-   ]).flat(),frame(1.61,{pan:.46,lift:.31,left:.35,right:.27,spread:.45,twist:.32,step:.23})]
- ],
  stapler:[
-  arc({right:-.64,left:.81,lBend:.7,toolRoll:-.84,prop:-.46,twist:.7,down:.57,knee:.38},
-   {right:.41,left:.49,prop:-.53,spread:.45,lean:1.07,down:1,knee:.79,step:.37,drive:.22},
-   {right:-.1,left:.12,spread:.73,prop:-.28,lean:.81,down:.91,step:.41},
-   [frame(.34,{right:.34,left:.35,down:.41,twist:-.17,prop:.12,step:.28})]),
-  arc({left:-.31,right:.22,rBend:.7,twist:.73,prop:.43,down:.83},
-   {left:.83,right:.57,spread:.37,prop:-.25,lean:.48,drive:.19,step:.43},
-   {left:.37,right:-.57,twist:-.95,roll:-.25,lean:-.61,prop:.44,step:-.51,knee:.49,drive:-.32,sway:-.18},
-   [frame(.29,{twist:-.46,right:.13,prop:.16,lean:.35,down:.47,step:-.27})],.14),
-  [frame(-1,{}),frame(-.72,{lean:-.46,twist:.73,toolRoll:.87,prop:.69,right:.83,left:.16,step:-.22}),
-   frame(-.37,{right:.49,left:.56,prop:.63,down:.51,rBend:.31,twist:.26,knee:.28,drive:-.08}),
-   frame(0,{right:.23,left:.46,lean:.74,prop:-.13,down:.79,knee:.62,step:.43,drive:.19}),
-   frame(.11,{right:.03,left:.56,lean:.14,prop:.18,down:.64,knee:.49,step:.41}),
-   frame(.31,{left:.36,right:.19,lean:.44,down:.43,step:.32}),frame(.6,{lean:.33,left:.2,step:.19})]
+  arc({left:.69,right:-.32,twist:.63,down:.54,knee:.41,toolRoll:.73},
+   {left:.12,right:.64,toolRoll:-.55,lean:.82,twist:-.44,drive:.24,fire:.86,step:.46},
+   {left:-.36,right:.41,toolRoll:-.21,lean:.74,roll:.17,y:.16,step:.57},[frame(.31,{step:-.4,down:.24})],.113),
+  arc({left:.99,lBend:.87,twist:-.84,lean:-.44,down:.46,look:.47,right:-.44},
+   {left:1.02,right:.11,drive:.31,twist:.54,lean:.62,lTurn:.48,step:.38},
+   {left:.54,right:-.57,twist:.86,roll:.21,down:.61,lean:.76,drive:.32,knee:.37},[frame(.3,{lBend:.49,twist:.21})],.135),
+  arc({down:.98,knee:.54,lean:.41,lBend:.39,rBend:.31,prop:.52,twist:.52},
+   {y:.16,left:.71,right:.45,lean:-.43,step:.63,drive:.26,prop:.26},
+   {y:.12,left:.49,right:.18,lean:-.41,spread:.51,step:.48},
+   [frame(.23,{down:.93,knee:.48,left:.16,right:.39,toolRoll:.26,lean:.97,step:.65}),
+    frame(.43,{lean:-.17,left:.41,right:.17,fire:.71,roll:.09,down:.18})],.12)
  ],
  archer:[
-  arc({left:.84,right:.14,twist:.93,roll:.16,toolRoll:.66,prop:.36,lift:.54,down:.42,step:-.25,sway:.17},
-   {left:.33,right:.92,twist:-.46,prop:-.21,lift:.43,lean:.75,step:.44,drive:.28},
-   {left:-.24,right:1.12,spread:.47,twist:-.98,lean:.48,roll:-.23,drive:.31,step:.51},
-   [frame(.28,{left:.12,right:.29,down:.44,knee:.39,twist:-.3})],.11),
-  [frame(-1,{}),frame(-.45,{down:1.14,knee:.6,twist:-.51,right:-.42,left:.68,lean:.83,roll:.2,sway:.19}),
-   frame(0,{knee:.92,y:.09,lean:.73,right:.27,left:1,spread:.46,twist:-.42,roll:-.19}),
-   frame(.112,{y:.93,knee:1.24,twist:.91,roll:-.56,spread:.71,right:1.22,left:.53,toolRoll:.97,lift:.62}),
-   frame(.234,{down:1.12,knee:.84,lean:.68,twist:1.19,roll:-.23,right:.32,lift:.31,step:.42}),
-   frame(.31,{down:.65,knee:.56,twist:.79,right:.42,look:.39,step:.31})],
-  [frame(-1,{}),frame(-.84,{left:.51,right:.74,twist:.46,down:.51,prop:.52,toolRoll:.34,lift:.48}),
-   frame(-.51,{left:1,right:-.47,rTurn:-.76,lTurn:.39,rBend:1.23,lift:.67,prop:.46,twist:-.91,lean:-.43,step:.57,drive:-.18}),
-   frame(-.16,{left:.83,right:-.7,rTurn:-.92,lTurn:.22,rBend:1.37,prop:.11,twist:-1.12,lean:-.51,lift:.57,step:.68,down:.37,drive:-.27}),
-   frame(0,{right:.73,left:.88,lift:.59,prop:.03,lean:.6,step:.61,twist:-.45,drive:.33}),
-   frame(.106,{y:.24,right:.19,left:.81,knee:.35,twist:.87,rTurn:.79,spread:.73,lift:.49,toolRoll:.72,roll:.21}),
-   frame(.31,{right:.38,left:.61,twist:.63,roll:.16,down:.7,knee:.46,step:.47,toolRoll:.58}),
-   frame(.58,{right:.21,lift:.23,twist:-.21,left:.28,lean:-.14,step:.18})]
+  arc({left:.43,right:.69,rBend:.88,lean:-.32,twist:.64,down:.51,lift:.21},
+   {left:.81,right:.21,spread:.88,toolRoll:.78,twist:-.76,lift:.66,look:.21,y:.17},
+   {left:.68,right:-.27,rBend:.93,twist:-.48,lift:.71,step:.28,y:.08},[frame(.28,{step:.38,left:.32,lean:.25})],.13),
+  arc({right:.16,left:.92,rBend:1.06,prop:.75,lift:1.13,look:.94,roll:.12,down:.61,twist:-.52},
+   {left:1.48,right:1.23,prop:1.12,lift:1.37,look:1.12,lean:-.8,y:.16},
+   {left:1.42,right:.44,twist:.78,spread:.74,step:.58,prop:.94,look:.76,lean:-.9,y:.22},
+   [frame(.33,{lean:.4,down:.34,look:.27,roll:-.08,lift:.37})],.114),
+  arc({left:.93,right:-.81,twist:-1.21,roll:-.16,rBend:1.52,spread:.29,lTurn:.26,rTurn:-.82,lift:.97,prop:.58,lean:-.63,down:.65,knee:.47,step:.71,drive:-.22},
+   {left:1.12,right:.81,twist:-.35,lean:.91,drive:.43,step:.78,lift:.52,rTurn:-.32},
+   {left:.78,right:-.63,twist:.81,lean:-.64,spread:1.07,roll:.26,toolRoll:.91,prop:.65,drive:-.33,y:.24,step:.69},
+   [frame(.31,{left:.46,right:-.75,twist:.77,lean:-.51,down:.67,knee:.58,lift:.56}),
+    frame(.59,{left:.19,right:.47,rBend:.54,twist:-.24,lean:.17})],.134,.24)
  ],
  courier:[
-  arc({lean:.67,twist:-.72,down:.98,knee:.73,left:.72,right:-.72,toolRoll:.92,drive:-.2},
-   {lean:1.1,left:.66,right:-.87,twist:-.49,roll:.13,step:.5,drive:.22,toolRoll:.82},
-   {lean:1.22,left:-.6,right:.79,twist:.84,spread:.44,roll:-.16,step:-.46,knee:.48,y:.18,drive:.21,prop:.28},
-   [frame(.24,{right:.63,left:.28,knee:.56,step:-.31,down:.86,lean:.49,twist:.83,toolRoll:-.54})],.125),
-  [frame(-1,{}),frame(-.36,{right:-.61,left:1.09,twist:-.86,down:.59,knee:.41,prop:.55,drive:-.16}),
-   frame(0,{right:.77,left:-.31,twist:.79,step:.54,prop:.14,drive:.36,lean:.87}),
-   frame(.071,{rBend:.83,right:.15,left:.64,twist:.14,prop:.42,roll:-.11,step:.42,down:.64}),
-   frame(4/30,{right:-.39,left:1.29,twist:-.98,spread:.17,lean:1.1,drive:.41,step:.57,toolRoll:-1.1}),
-   frame(.25,{left:1.09,right:-.49,twist:-1.13,roll:.16,step:.42,knee:.42,down:.59,drive:.23}),
-   frame(.39,{left:.46,right:.24,twist:.23,prop:-.33,down:.25})],
-  [frame(-1,{}),frame(-.58,{lean:.88,twist:.53,left:.79,right:.33,rBend:.97,lBend:.44,knee:.93,down:1.21,step:-.35,drive:-.19}),
-   frame(-.24,{left:1.31,right:1.22,prop:1.24,toolRoll:.49,twist:-.58,lean:-.52,step:.37,look:.68}),
-   frame(0,{right:1.37,left:1.15,twist:-.77,lean:-.44,prop:.94,knee:1.14,spread:.46,y:.31,look:.42}),
-   frame(.119,{y:1.17,twist:-.18,lean:.42,knee:1.03,step:.51,left:.37,right:1.03,prop:.61,roll:-.24}),
-   frame(7/30,{down:1.31,knee:.88,step:.63,twist:1.15,lean:1.15,prop:-.87,right:.07,left:-.49,toolRoll:-.78,drive:.39}),
-   frame(.34,{right:.41,left:-.27,twist:1.24,down:1,knee:.73,drive:.26,step:.61,lean:.72}),
-   frame(.56,{right:.33,left:.35,twist:.37,lean:-.08,down:.36,step:.27})]
+  arc({right:-.44,rBend:.91,twist:-1.17,down:.91,roll:.13,lean:.68,step:-.32},
+   {twist:.34,right:.76,left:-.6,prop:.04,lean:1.17,drive:.38,y:.11,step:.69},
+   {right:.82,left:-.71,roll:-.173,twist:.79,lean:1.32,knee:.48,step:.66},
+   [frame(.237,{right:.37,lean:.61,twist:1.14,down:.82,knee:.56,step:.41})],.096),
+  jab(),
+  jump({right:.37,lBend:.52,rBend:.42,down:1.21,knee:.67,twist:.87,lean:.64,look:.86},
+   {lean:-.64,twist:-.78,step:.66,toolRoll:-.93,right:1.74,prop:1.61,y:.17},
+   {y:1.47,lean:-.44,twist:-1.16,step:.91,knee:.54,right:1.52,left:.61,prop:1.04,toolRoll:-.32},
+   {drive:.35,down:1.13,lean:1.42,knee:.71,right:.51,prop:-1.1,toolRoll:.31,twist:.68,step:.52},11/30)
  ],
  mechanic:[
-  [frame(-1,{}),frame(-.34,{right:.45,prop:.17,toolRoll:1.37,twist:-1.04,roll:-.19,drive:-.12,step:-.39,down:.46}),
-   frame(0,{right:.92,prop:-.18,toolRoll:.39,twist:.73,lean:.77,step:.49,drive:.29}),
-   frame(.11,{right:1.19,left:-.3,twist:1.21,toolRoll:-1.24,prop:.49,roll:.21,step:.37}),
-   frame(.21,{right:1.52,left:.68,twist:.88,toolRoll:-.53,prop:1.09,lean:-.65,drive:-.12}),
-   frame(.3,{right:.62,left:.24,twist:-.82,toolRoll:.38,prop:-.72,lean:1.07,drive:.39,step:.51,down:.79}),
-   frame(.38,{right:.12,prop:-.79,toolRoll:.62,twist:-1.02,lean:.86,knee:.56,down:.88,step:.38}),
-   frame(.55,{right:.43,twist:-.21,lean:.08,prop:.26,down:.22})],
-  arc({right:.45,left:-.16,twist:.5,roll:-.25,lean:.68,down:.88,knee:.73,drive:-.19},
-   {right:-.76,left:.81,twist:.85,lean:1.15,drive:.28,step:.56,prop:-.38},
-   {y:.58,knee:1.12,step:.33,roll:-.44,right:-.6,left:1.18,lean:.89,pan:.6,toolRoll:1.2},
-   [frame(.24,{knee:.79,step:-.41,down:.93,roll:-.31,lean:.44,twist:-.67,right:.51,prop:.48}),
-    frame(.37,{twist:-.58,down:.37,right:.48,toolRoll:.48})],.112),
-  arc({right:1.18,left:1.13,rBend:.72,twist:-.73,prop:.94,toolRoll:1.32,lean:-.52,down:.93,knee:.54,step:.38,drive:-.19},
-   {right:.84,left:.58,spread:.19,lean:1.12,twist:.34,prop:0,toolRoll:1.42,step:.6,drive:.39},
-   {right:.77,left:.76,lean:-.76,twist:-.35,prop:.25,toolRoll:1.49,step:.56,drive:-.34,down:.72},
-   [frame(.33,{right:.61,left:.4,twist:.58,lean:.46,prop:.14,toolRoll:1.16,step:.46,down:.56}),
-    frame(.65,{right:.24,prop:.47,twist:.23,down:.32,step:.31})],.12)
+  arc({rBend:1.13,right:.24,prop:.83,lBend:.86,down:.7,knee:.53,twist:-.72},
+   {right:1.31,toolRoll:1.32,prop:1.17,left:.74,lean:-.64,look:.85,y:.17,twist:.38},
+   {right:.72,toolRoll:.88,left:-.28,prop:1.05,step:.56,lean:.74,down:.46,roll:.12}),
+  jump({lean:-.51,left:1.27,right:1.75,prop:1.61,down:.72,knee:.41,look:.83},
+   {lean:1.22,down:.91,step:.68,knee:.61,right:.35,prop:-.81},
+   {lean:1.04,down:.82,step:.63,right:.44,prop:-.61,y:.06},
+   {lean:.24,twist:.41,prop:-.24,left:.44,roll:.13,down:.32},.21),
+  jump({down:1.14,knee:.68,twist:-.88,roll:.27,right:.66,prop:.45,left:.87,step:-.47},
+   {right:1.73,left:.56,prop:1.8,toolRoll:1.12,y:.17,twist:-.83,lean:-.58},
+   {right:2,prop:1.94,left:.93,lean:-.83,y:1.15,step:.82,knee:.54,toolRoll:1.07,twist:-.56},
+   {right:.22,prop:-.97,lean:1.44,twist:.82,down:1.29,knee:.79,step:.62,toolRoll:.22,drive:.39},.30)
+ ],
+ printer:[
+  arc({lift:.89,twist:-1.01,lean:-.31,knee:.41,look:.43,step:.42},
+   {lift:-.18,reach:1.06,lean:.95,twist:.22,drive:.41,step:.49},
+   {lift:-.31,reach:.75,twist:.78,down:.68,knee:.45,lean:1.06,drive:.21,step:.49},
+   [frame(.31,{lift:.43,lean:.22,twist:.27,down:.32})],.106),
+  arc({lift:.51,twist:.61,down:.52,lean:-.46,roll:.13},
+   {lift:.42,reach:1.24,lean:.67,twist:-.48,step:.56,drive:.33,y:.1},
+   {lift:.85,reach:.48,lean:-.43,twist:-.77,roll:-.18,drive:-.12,step:.44},
+   [frame(.34,{lift:.22,lean:.43,down:.51,step:.21})],.12),
+  [frame(-1,{}),frame(-.38,{lift:1.11,down:.83,knee:.51,twist:-.83,look:.67}),
+   ...Array.from({length:5},(_,j)=>[frame(j*4/30,{lift:.41+.12*j,reach:.92,lean:.74,twist:(j-2)*.36,drive:.25,y:.17}),
+    frame((j*4+2)/30,{lift:.78+.1*j,lean:-.36,twist:(j-2)*.31,step:.47,look:.51,y:.12})]).flat(),
+   frame(.7,{lift:-.22,down:.53,knee:.39,reach:.43})]
+ ],
+ lecturer:[
+  arc({left:1.02,lBend:.41,right:.69,lift:1.16,prop:.45,pan:-.63,twist:-.64,down:.51,look:.55},
+   {left:1.27,right:.48,spread:.94,pan:.02,lean:.81,drive:.26,lift:.45,step:.51},
+   {right:.69,left:.72,spread:1.16,lean:-.61,twist:.76,pan:.34,lift:.64,prop:.27,step:.48},
+   [frame(.35,{left:.46,pan:.11,down:.45,step:.28})],.11),
+  arc({right:1.21,toolRoll:.74,left:.67,lift:.74,prop:.41,pan:.93,twist:1.15,lean:-.41,down:.36},
+   {right:.63,toolRoll:-.73,left:1.18,lean:.72,twist:-.31,pan:.07,lift:.56,step:.64},
+   {right:.08,left:.81,roll:-.19,twist:-.88,pan:-.82,lean:.91,step:.53,down:.59},
+   [frame(.33,{lift:.23,left:.31,pan:-.42,twist:-.32,down:.31})],.11),
+  arc({left:1.01,right:1.06,lift:.75,pan:.33,lean:-.59,look:.47,knee:.51,down:.68,step:.44,prop:.49},
+   {left:.65,right:.61,lift:.31,lean:.96,drive:.24,prop:-.046,step:.55},
+   {lean:-.84,left:.57,right:.82,lift:.67,step:.61,down:.48,look:.44,drive:-.16},
+   [frame(.29,{lean:.36,down:.38,knee:.32,step:.28}),frame(.52,{lean:-.17,left:.48,right:.41,lift:.29})],.11)
  ],
  guardian:[
-  arc({down:1.05,knee:.77,lean:.69,twist:-.43,left:.78,right:.21,lBend:.83,pan:-.79,step:-.31,drive:-.21},
-   {down:.62,lean:1.16,twist:-.63,left:.91,right:-.34,pan:-.96,step:.52,drive:.26},
-   {down:.46,lean:1.25,twist:-.49,left:1.07,right:-.17,pan:-.85,step:.61,drive:.32,open:.31},
-   [frame(.29,{lean:.45,twist:.24,left:.82,right:.43,pan:-.38,down:.97,step:.48,knee:.55}),
-    frame(.45,{lean:-.26,right:.28,step:.25,open:.12})]),
-  arc({left:-.27,right:.65,spread:.62,pan:.43,twist:.86,lean:-.37,step:-.24,open:.22},
-   {left:.51,twist:-.28,step:.36,down:.46,lean:.23,pan:-.14},
-   {left:.28,twist:-.48,step:.41,down:.34,pan:-.25,drive:.17},
-   [frame(.3,{left:.07,pan:-.13,twist:-.26,step:.17})],.11),
-  [frame(-1,{}),frame(-.81,{lean:.41,down:.91,knee:.72,left:.27,right:.35,step:-.3}),
-   frame(-.54,{open:.76,spread:.46,lean:-.42,left:.78,right:1.1,down:.39,look:.52,step:.27}),
-   frame(-.23,{open:1.12,spread:1.04,left:1.07,right:1.19,pan:-.64,lean:-.61,drive:-.19,step:.49}),
-   frame(0,{open:.96,spread:.82,left:1.13,right:1.08,pan:-.39,lean:.55,drive:.24,step:.51}),
-   frame(.153,{open:.61,left:1.09,right:.91,spread:.43,down:.48,lean:.87,step:.56,drive:.35}),
-   frame(8/30,{open:0,spread:-.25,lTurn:-.49,rTurn:.49,left:.92,right:.77,lean:1.15,down:1.14,knee:.74,step:.61,drive:.37}),
-   frame(.37,{spread:-.19,left:.93,right:.79,lean:1.02,down:1.06,step:.53,drive:.26}),
-   frame(.59,{open:.23,left:.44,right:.64,spread:.17,lean:-.14,down:.47,step:.41})]
+  arc({left:.19,right:1.01,lBend:.47,rBend:.36,twist:.47,down:.67,open:.68},
+   {left:1.18,right:.32,lean:.86,open:.99,pan:-.82,step:.58,drive:.25},
+   {left:.96,right:-.14,pan:-.56,open:.61,twist:-.75,lean:.93,step:.68,knee:.31}),
+  arc({left:.96,right:.87,pan:-.82,open:.39,twist:-1,lean:-.58,down:.81},
+   {spread:.85,left:.78,right:.86,open:1,twist:.77,lean:.31,y:.13},
+   {spread:1.19,open:.86,twist:1.03,lean:-.24,roll:.16,left:.64,right:.36,step:.55},
+   [frame(.39,{twist:-.23,step:.32,open:.47,down:.48})],.12),
+  jump({lean:.64,down:1.12,knee:.72,left:.41,right:.65,pan:-.72,open:.81,twist:.56},
+   {lean:-.55,left:1.44,right:1.18,spread:.53,step:.67,pan:.25,open:.86},
+   {y:.95,lean:-.41,left:1.35,right:1.16,step:.81,knee:.45,open:1.12,look:.72,twist:.58},
+   {lean:1.18,drive:.36,down:1.21,knee:.74,step:.61,left:.52,right:.25,pan:-.43,open:1},.3)
  ],
  custodian:[
-  [frame(-1,{}),frame(-.37,{pan:-.82,twist:-.41,lean:-.24,right:.51,roll:-.15,drive:-.19}),
-   frame(0,{pan:.14,plow:1.03,right:.82,left:.43,lean:.84,drive:.34,prop:-.48}),
-   frame(.21,{plow:.84,right:.55,left:.24,pan:.31,lean:.53,drive:.16}),
-   frame(.43,{plow:.98,right:.73,left:.16,pan:.11,lean:.7,drive:.21,toolRoll:.61}),
-   frame(17/30,{plow:.04,right:.33,rBend:.89,pan:-.44,twist:.44,lean:-.85,drive:-.31,roll:.09}),
-   frame(.68,{pan:-.66,twist:.7,right:.51,toolRoll:-.41,lean:-.34})],
-  arc({left:.41,right:-.28,lBend:.81,twist:.93,roll:.23,pan:.51},
-   {left:1,right:.23,twist:-.45,roll:-.21,pan:-.41,lean:.68,drive:.28},
-   {left:.65,right:.37,twist:-.56,pan:-.49,down:.67,drive:.21},
-   [frame(.33,{left:.31,twist:-.13,pan:-.24})],.09),
-  arc({left:.75,right:1.21,pan:.31,twist:.49,rBend:.56,prop:.77,down:.49,lean:-.71,drive:-.27},
-   {left:.97,right:.68,lean:.94,plow:.22,spread:.56,drive:.38,pan:-.08},
-   {left:.66,right:.97,spread:.91,lean:.52,drive:.22,roll:-.13},
-   [frame(.43,{left:.64,right:.79,twist:.27,pan:.21,spread:.38,lean:.32}),
-    frame(.75,{right:.57,pan:-.21,twist:-.24,toolRoll:.42,lean:-.28})])
+  arc({pan:-1.37,twist:-1.04,lean:-.39,roll:-.21,right:1.04,down:.42,prop:.56},
+   {pan:-.11,twist:.16,plow:1,lean:.91,drive:.41,right:.96},
+   {pan:1.35,twist:1.18,roll:.31,plow:1,down:.57,lean:.54,right:.74,toolRoll:1.23},
+   [frame(.31,{pan:.34,lean:.71,plow:1.07,down:.57}),frame(.47,{lean:-.31,pan:-.21,plow:.41})],.137),
+  jump({down:1.11,twist:-.6,pan:.47,lean:.82,look:.78,plow:.64},
+   {lean:-.77,pan:-.31,plow:1,lift:.85,step:.45},
+   {y:1.19,lean:-.91,twist:-.38,pan:.47,plow:1.12,roll:-.28,right:1.09},
+   {lean:1.22,pan:-.11,plow:.84,down:.88,twist:.43,drive:.33},11/30),
+  arc({pan:.65,lean:-.74,twist:.83,right:.37,plow:.18,down:.72},
+   {lean:1.17,plow:1.4,pan:0,twist:-.44,drive:.35,right:1.28,step:.63},
+   {lean:-.71,plow:1.12,pan:-.37,spread:.87,roll:.16,drive:-.26,y:.17},
+   [frame(.32,{lean:.63,plow:1,step:.39,down:.68}),frame(.57,{pan:-.21,twist:.28,lean:.31})],.126)
  ],
  barista:[
-  arc({left:.74,right:-.44,rBend:.84,lean:-.31,twist:-.74,step:-.27,toolRoll:.48,drive:-.15},
-   {left:.21,right:1.03,twist:.48,lean:.66,step:.54,drive:.34,prop:-.24},
-   {left:-.41,right:1.22,prop:-.66,roll:-.12,y:.12,twist:.73,step:.51},
-   [frame(.3,{left:.23,right:.34,down:.52,step:.38,twist:.38})],.13),
-  arc({right:.84,left:.75,rBend:.62,spread:-.13,lean:.23,toolRoll:.93,prop:-.72,twist:.57,step:-.19},
-   {right:.76,left:.56,rTurn:.26,lTurn:-.19,prop:-1.32,toolRoll:1.16,lean:.67,down:.47,step:.31},
-   {right:.97,left:.73,spread:.37,lean:-.31,twist:-.58,prop:-.22,toolRoll:.49,y:.18},
-   [frame(.3,{left:.46,twist:-.42,right:.29,lean:.28,step:.23})],.14),
-  [frame(-1,{}),frame(-.64,{down:.72,knee:.51,left:.57,right:.44,lBend:.31,twist:.53}),
-   frame(-.31,{left:.39,right:-.43,twist:-.89,rBend:.87,lean:-.46,step:-.19,drive:-.09}),
-   frame(0,{left:.43,right:1.13,twist:.73,prop:-.49,lean:.67,drive:.29,step:.47}),
-   frame(.16,{right:1.11,left:-.24,roll:.19,y:.18,twist:.94,toolRoll:.69,step:.39}),
-   frame(.34,{left:-.21,right:.26,lean:-.14,twist:.52,down:.56,knee:.51}),
-   frame(.5,{left:1.04,right:.31,lean:.54,twist:-.77,roll:-.17,step:-.41,drive:.19}),
-   frame(.73,{left:.41,right:.67,twist:-.52,roll:-.11,step:-.24}),
-   frame(.95,{left:.61,right:.51,spread:.3,look:.37,lean:-.15,step:.16})]
+  arc({right:.38,left:.62,twist:-.73,down:.64,knee:.35,lBend:.67,rBend:.41,toolRoll:.34},
+   {left:.46,right:1.08,twist:.61,lean:.64,drive:.24,step:.61,prop:.38},
+   {left:.95,right:.61,spread:.53,lean:.88,roll:.14,drive:.19,step:.58}),
+  arc({left:.54,right:.68,spread:1.36,toolRoll:.93,lean:-.37,look:.55,step:.49,twist:-.37},
+   {right:.88,left:.88,lean:1.08,spread:-.41,step:.63,drive:.39,rTurn:.36,lTurn:-.36},
+   {right:.64,left:.75,lean:.89,spread:-.37,down:.91,knee:.52,twist:.36,roll:.16,step:.63},
+   [frame(.34,{spread:.68,right:.17,left:.37,lean:-.21,prop:.53})],.091),
+  arc({left:.84,right:.67,lBend:.86,rBend:.63,twist:-1.21,lean:-.41,down:.72},
+   {right:.35,left:.41,spread:1.1,lean:.52,twist:.92,prop:.35,y:.17},
+   {right:.52,left:.32,spread:.83,twist:1.26,roll:.23,lean:.53,step:.37},
+   [frame(.36,{down:.47,lean:.34,twist:.22,step:.41})],.103)
  ],
  broadcaster:[
-  arc({left:.58,right:.74,rBend:.87,lean:-.48,twist:-.78,down:.39,knee:.22,look:.51,boost:.44},
-   {left:1.27,right:.67,spread:.42,twist:.69,lean:1.03,boost:1,step:.56,drive:.36},
-   {left:1.04,right:.44,spread:.61,twist:.74,lean:.48,boost:.81,step:.49,roll:.19},
-   [frame(.31,{left:.59,boost:.53,twist:.32,lean:.16,step:.29})]),
-  arc({left:.73,right:.85,spread:-.23,lTurn:-.59,rTurn:.61,clean:.27,down:.49},
-   {left:1.29,right:.86,spread:.72,clean:.96,lean:.36,look:.61,y:.12},
-   {left:.72,right:.48,spread:1.19,clean:1,lean:-.41,twist:.43,roll:-.12,y:.24},
-   [frame(.28,{left:.46,right:.38,clean:.52,spread:.67,twist:.19,down:.29})],.12,.54),
-  [frame(-1,{}),frame(-.43,{left:.63,right:.65,clean:.56,boost:.34,down:.94,knee:.56,lBend:.63,rBend:.65,twist:-.66}),
-   frame(0,{left:1.31,right:.93,spread:.74,clean:.61,boost:1,lean:-.24,look:.83,y:.27,twist:.41}),
-   frame(.19,{left:.67,right:1.03,spread:.93,clean:.51,boost:.81,y:.37,twist:.73,roll:.21}),
-   frame(.42,{left:.74,right:.34,spread:.34,boost:.38,down:.61,twist:.47,step:.27}),
-   frame(.6,{left:.71,right:.61,rBend:.62,clean:.42,boost:.52,down:.68,twist:.38}),
-   frame(22/30,{left:.98,right:1.18,spread:.91,boost:1,lean:.39,look:.63,y:.22,twist:-.61}),
-   frame(.9,{left:.51,right:.71,spread:.74,boost:.69,y:.17,twist:-.47,roll:-.11})]
+  arc({left:.63,right:.87,clean:.68,boost:.32,lean:-.33,lBend:.71,down:.59,twist:-.81},
+   {right:.78,left:1.11,spread:.81,boost:1,clean:.83,twist:.4,y:.18,drive:.24},
+   {left:.84,right:.37,spread:.91,boost:.87,lean:-.42,twist:.77,roll:.17,y:.23},
+   [frame(.31,{left:.42,twist:.23,boost:.53,y:.13})],.145),
+  arc({left:1.19,right:.83,clean:.41,boost:.33,down:.87,knee:.57,look:.63,spread:.28},
+   {left:.64,right:.61,spread:.35,boost:1,lean:1.03,down:.68,drive:.26,step:.44},
+   {left:.29,right:.19,spread:1.14,lean:-.47,roll:-.14,twist:-.64,y:.31,boost:.63}),
+  arc({right:1.14,left:1.35,clean:.71,boost:.63,lBend:.47,rBend:.39,down:.83,knee:.62,twist:.36,lean:-.52},
+   {right:1.1,left:1.04,clean:1,boost:1,spread:.64,y:.21,lean:.28},
+   {right:.74,left:.73,clean:.88,boost:.81,spread:1.14,y:.39,roll:.14,twist:-.63,lean:-.31},
+   [frame(.35,{left:.73,right:.68,boost:.51,spread:.88,clean:.73,twist:.41,y:.26}),
+    frame(.52,{left:.33,right:.28,down:.47,lean:.31})],.13)
  ]
 };
+// Firmly plant the legs before a heavy blow. The second key on a
+// travelling strike lands with the six simulation steps of the pounce.
+const accent={
+ stapler:[arc({lean:.84,twist:-.21,prop:-.17,right:.36,left:.51,lBend:.19,rBend:.16,down:.48,step:.46,drive:.08},
+  {lean:.81,right:.29,left:.6,fire:1.21,drive:.26,prop:-.16,down:.29},
+  {lean:-1.52,twist:.24,prop:.63,lBend:.45,rBend:.42,left:.78,fire:1.13,drive:-.45,down:.37,roll:.12},
+  [frame(.19,{lean:-.49,prop:.46,left:.47,rBend:.29,drive:-.24,down:.55,fire:.76}),
+   frame(.37,{lean:.42,down:.49,step:.29,drive:.11,left:.11,right:.41,prop:-.13})],.08,.21)],
+ archer:[arc({left:.97,right:-.68,rBend:1.31,lTurn:.32,rTurn:-.98,twist:-1.09,lean:-.42,lift:.74,step:.48,roll:-.21,drive:-.19},
+  {left:.9,right:.72,lift:.65,twist:-.46,lean:.51,drive:.23,step:.5,toolRoll:-.12},
+  {left:.74,right:.05,rTurn:.79,twist:.16,lift:.31,spread:.56,roll:.19},
+  [frame(2/30,{left:.89,right:.6,lift:.61,twist:-.31,lean:.37,toolRoll:.26}),
+   frame(.104,{left:.69,right:.17,rTurn:.73,twist:.13,roll:-.16,lift:.3}),
+   frame(4/30,{left:.92,right:.71,lift:.67,twist:-.33,drive:.26,step:.54,toolRoll:-.19}),
+   frame(.238,{twist:.62,spread:.75,lift:.25,left:.59,right:.35,y:.12,roll:.16})],.039)],
+ courier:[arc({left:.48,right:-.76,twist:-1.05,knee:.73,lean:-.59,toolRoll:-.55,prop:-.71,rBend:.81,drive:-.24},
+  {right:1.05,prop:.31,twist:.94,step:.79,drive:.61,lean:1.13,spread:.11,toolRoll:.26},
+  {right:.69,toolRoll:-1.29,left:-.38,prop:.51,twist:1.24,knee:.72,lean:.94,roll:.22,y:.18},
+  [frame(.27,{right:.25,toolRoll:-.71,twist:.52,left:.39,lean:.33,knee:.37,down:.72})],.106)],
+ mechanic:[arc({lean:-.42,twist:-1.47,roll:-.31,right:.92,rTurn:.86,prop:1.33,left:.47,lBend:.66,knee:.75,down:.71,step:-.43},
+  {twist:-.81,knee:.22,left:.53,right:1.38,toolRoll:1.41,prop:1.32,lean:-.61,step:.42},
+  {twist:.27,right:.81,left:.61,prop:.14,toolRoll:1.51,lean:.67,drive:.25},
+  [frame(.2,{twist:1.16,lean:1.25,step:.63,prop:-.61,toolRoll:-1.29,spread:.83,drive:.36,down:.76,roll:.39}),
+   frame(.36,{twist:1.46,right:.73,toolRoll:-1.15,prop:-.23,lean:.78,roll:.21,down:.66})],.124)],
+ guardian:[jump({left:1.11,right:.74,down:.97,twist:-.92,pan:-.79,open:.12,lean:.42,knee:.78},
+  {left:1.17,right:.61,open:.14,lean:-.57,pan:-.53,twist:-.63,step:.47},
+  {left:1.43,right:.74,pan:.45,lean:.13,twist:.42,open:.71,y:.35,knee:.45,step:.71},
+  {left:.56,right:.38,open:.93,twist:.97,pan:.52,down:1.24,drive:.47,lean:1.05,roll:.12,knee:.69},.2)],
+ barista:[jump({right:.91,left:.63,lBend:.78,rBend:.63,down:1.09,knee:.83,toolRoll:.44,prop:.94,lean:.33},
+  {right:1.35,left:1.1,spread:.51,lean:-.71,prop:.99,step:.45},
+  {right:1.49,left:1.13,lean:-.62,prop:.94,toolRoll:.53,y:.48,step:.62,knee:.52,look:.61},
+  {right:.26,left:.11,prop:-1.13,spread:.22,lean:1.33,down:1.29,step:.68,drive:.48,twist:.39,toolRoll:-.37},.2)],
+ custodian:[
+  arc({lean:-.56,plow:.34,pan:.53,twist:-.53,right:.76,down:.62},
+   {plow:1.18,lean:.7,drive:.25,pan:0,step:.43,right:.41},
+   {plow:1.54,drive:.42,lean:1.21,down:.41,twist:.21,right:.87},
+   [frame(.34,{lean:-.63,right:.37,left:.32,down:.56,drive:-.28,plow:.72})],.2),
+  arc({lean:-.21,twist:-.5,plow:.74,pan:-.31,down:.46,right:.9},
+   {plow:1.19,lean:.82,down:.31,drive:.22,right:.65,step:.44},
+   {plow:1.48,drive:.31,lean:.92,twist:.14,down:.35},
+   [frame(.27,{pan:-.21,lean:-.95,plow:.63,twist:-.86,right:1.69,prop:1.51,lift:.85,down:.16}),
+    frame(10/30,{lean:1.27,twist:.64,plow:1.43,drive:.51,prop:-.81,right:.32,down:1,roll:.21}),
+    frame(.49,{lean:.63,twist:.38,plow:.86,prop:-.39,down:.59})],.159),
+  skill.custodian[1],
+  skill.custodian[2]
+ ]
+};
+// Non-charged recovery and ignition do not launch the vehicle.
+skill.custodian[1]=arc({twist:.61,down:.44,roll:.23,pan:.72,right:.45,plow:.16},
+ {lean:-.42,spread:1.04,pan:-.59,plow:.33,right:.94,lift:.34},
+ {lean:.21,twist:-.55,roll:-.14,spread:.67,plow:.47,down:.21},[frame(.35,{lean:.52,plow:.18})],.13);
+skill.custodian[2]=arc({lean:.89,twist:-.22,down:.72,rBend:.37,lBend:.51,plow:.26},
+ {lean:-.78,right:1.16,pan:.42,prop:1.4,toolRoll:.73,plow:.49,step:.42},
+ {lean:-.53,spread:.61,twist:.54,roll:.16,prop:.88,down:.56,right:1.03,left:.82},
+ [frame(.36,{lean:.71,plow:.38,pan:-.42,down:.61,right:.64})],.17);
 const ready={
  printer:{left:1.24,right:1.24,lift:.13},lecturer:{left:.68,right:.87,spread:.22,lift:.29},
  stapler:{right:1.11,left:.94,rTurn:.21,lTurn:-.19,lean:.24},
@@ -260,9 +285,13 @@ const ready={
  broadcaster:{left:.57,right:.82,spread:.13,y:.06},guardian:{left:.54,right:.68},custodian:{left:.62,right:.62}
 };
 export const stance={
- guard:{pan:-.89,down:.54,knee:.29,lean:.39,left:.61,right:.29,step:.24},
- board:{pan:-.42,left:.81,roll:.06},belt:{down:.56,knee:.37,step:.35,lean:.15},desk:{down:.23,knee:.16},
- split:{plow:1},overdrive:{lean:.21,spread:.16,toolRoll:.26},wipe:{plow:.4},pin:{left:.16,lift:.21,twist:-.17}
+ belt:{down:.61,knee:.43,step:.48,lean:.26,left:.17},
+ spin:{spread:1.06,left:.37,right:.35,down:.24},orbit:{open:.46,pan:-.21},
+ overdrive:{lean:.26,spread:.17,toolRoll:.46},redline:{lean:.35,spread:.22,toolRoll:.66},
+ show:{left:.58,right:.54,lean:.36,knee:.44,down:.31,step:.47,lift:.21},
+ dream:{clean:.37,boost:.29,y:.13},charge:{plow:.84,lean:.59},fleet:{plow:.5},
+ fan:{left:.31,lift:.26,twist:-.24},knock:{right:.48,twist:-.41,knee:.16,step:.31},
+ haste:{lean:.12}
 };
 function compile(keys,def){
  // A compact row per key. All renderers interpolate the same keyed poses,
@@ -276,7 +305,9 @@ function compile(keys,def){
   throw Error('Check keys for '+def.name);
  return {wind:def.wind,recovery:def.recovery,active,rows};
 }
-export const scores=Object.fromEntries(Object.entries(KITS).map(([id,h])=>[id,{ready:ready[id],tracks:[
+export const scores=Object.fromEntries(Object.entries(KITS).map(([id,h])=>[id,{ready:ready[id],
+ accents:(accent[id]||[]).map((keys,slot)=>compile(keys,slot?h.skills[KEYS[slot-1]]:
+  {...h.attack,recovery:id==='stapler'?.6:id==='archer'?h.attack.recovery:19/30})),tracks:[
  ...[1,-1,1].map((side,i)=>compile(basic[id](side,i===2),h.attack)),
  ...KEYS.map((key,i)=>compile(skill[id][i],h.skills[key]))
 ]}]));
@@ -295,13 +326,13 @@ export function sample(track,age,wind=track.wind,recovery=track.recovery){
  return value;
 }
 function add(a,b,gain=1){for(const k in b)a[k]+=gain*b[k]}
-export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,onDesk){
+export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
  const score=scores[id];
  a.step=a.drive=a.sway=0;a.left=a.right=0;
  add(a,score.ready);
  const active=act&&act.slot>=0&&act.slot<=3;
  const index=active?(act.slot?act.slot+2:Math.max(0,(act.combo||1)-1)):-1;
- const track=score.tracks[index],age=active?time-act.start/30:99;
+ const track=(act?.accent&&score.accents[act.slot])||score.tracks[index],age=active?time-act.start/30:99;
  const wind=active?(act.until-act.start)/30:0,recovery=active?act.recovery/30:0;
  const state=track?sample(track,age,wind,recovery):{};
  // One short crossfade only across a new command. Do not carry poses over a
@@ -317,9 +348,13 @@ export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,onDesk){
  }
  rig.performedAt=time;rig.offsets=state;
  add(a,state);
- if(id==='stapler'&&onDesk&&!g.belt)add(a,stance.desk);
- for(const key in stance)if(key!=='desk'&&(key==='pin'?g.pin?.high:g[key]))add(a,stance[key]);
- if(id==='mechanic')a.fill=stacks;
+ if(stance[current])add(a,stance[current]);
+ if(id==='barista'&&g.spin){
+  const turn=(time-g.spin.start/30)*Math.PI*2;
+  a.yaw-=turn;a.roll+=.093*Math.sin(turn);
+ }
+ if(id==='lecturer'&&g.show)a.lean+=.16*Math.sin((time-g.show.start/30)*Math.PI*8);
+ if(id==='mechanic')a.fill=stacks*.5;
  if(id==='barista')a.prop+=.08*Math.sin(time*5);
  if(id==='broadcaster')a.y+=.05*Math.sin(9.1*time);
  if(id==='lecturer')a.pan+=.07*Math.sin(time*2.1);

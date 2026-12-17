@@ -9,8 +9,8 @@ export function windSound(id,slot,rec){
  if(slot===0)return {stapler:'staple',archer:'tension',mechanic:'socket',barista:'beans',broadcaster:'mic',guardian:'shoulder',custodian:'squeegee'}[id]||'swing';
  if(slot===4)return 'swing';
  return ({printer:['','page','reject','ratchet'],lecturer:['','stand','film','bulb'],
-    stapler:['','tray','unfold','gear'],archer:['','hop','hop','tension'],courier:['',rec?'return':'ticket','parcel','express'],
-    mechanic:['','socket','valve','pressure'],barista:['','porcelain','beans','porcelain'],
+    stapler:['','unfold','binder','gear'],archer:['','tension','hop','tension'],courier:['','ticket','parcel','express'],
+    mechanic:['','socket','valve','pressure'],barista:['','porcelain','latch','beans'],
     broadcaster:['','mic','station','channel'],guardian:['','rollers','cabinet','latch'],
     custodian:['','squeegee','paddle','split']})[id][slot];
 }
@@ -30,32 +30,105 @@ export function norm(a,fallback=at(1,0)){
 export const towards=(a,b,fallback)=>norm(sub(b,a),fallback);
 export const side=(o,d,u)=>(u.z-o.z)*d.x-(u.x-o.x)*d.z;
 export const depth=(o,d,u)=>(u.x-o.x)*d.x+(u.z-o.z)*d.z;
-export const strip=(o,d,target,n,w,start=0)=>depth(o,d,target)>=start-eps&&depth(o,d,target)<=start+n+eps&&abs(side(o,d,target))<=w*.5+eps;
+export const strip=(o,d,target,n,w,start=0)=>depth(o,d,target)>=start-eps&&depth(o,d,target)<=n+eps&&abs(side(o,d,target))<=w*.5+eps;
 export const square=(o,u,r)=>Math.max(abs(o.x-u.x),abs(o.z-u.z))<=r+eps;
 const between=(a,b,f)=>at(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f);
+export const airborne=r=>r?.kind==='drop'||r?.kind==='hurdle';
+export function interruptMotion(u,clear){
+ const r=u.motion;
+ if(!r||r.forced)return;
+ // A leap can be above a wall. Stop on the last legal part of the path
+ // already traversed, never at a future landing point behind the obstacle.
+ if(airborne(r)&&!clear(u)){
+  const here=pos(u),n=Math.ceil(dist(here,r.a)*12);
+  for(let i=1;i<=n;i++){
+   const point=between(here,r.a,i/n);
+   if(i===n||clear(point)){Object.assign(u,point);break}
+  }
+ }
+ u.motion=null;
+}
 export function onSegment(a,b,x){
  const d=sub(b,a);
  return dist(between(a,b,clamp(dot(sub(x,a),d)/(dot(d,d)||1),0,1)),x);
 }
-const insideTri=(a,b,c,v)=>{
- const sign=(p,q)=>side(p,sub(q,p),v),arr=[sign(a,b),sign(b,c),sign(c,a)];
- if(abs(side(a,sub(b,a),c))<eps)return onSegment(a,b,v)<eps||onSegment(b,c,v)<eps;
- return arr.every(s=>s>=-eps)||arr.every(s=>s<=eps);
-};
 const alive=u=>u&&u.hp>0,hero=u=>u.kind==='hero';
 const compare=(a,b)=>a.id===b.id?0:a.id<b.id?-1:1;
-const controlled=(u,t)=>['root','stun','silence','slow'].some(tag=>u[tag]>t);
-export const mobileCast=(id,slot)=>slot===1&&['guardian','courier'].includes(id)||
- slot===2&&['mechanic','archer'].includes(id)||id==='courier'&&slot===3;
-export const initialCombat=()=>({marks:{},gauge:0,meter:0,stockTime:0,readyDry:0,lastStrike:-100,
- campCount:0,campTarget:null,combo:0,beats:[],lockUntil:0});
+const byDistance=p=>(x,y)=>dist(p,x)-dist(p,y)||compare(x,y);
+const controlled=(u,t)=>['root','stun','silence','slow'].some(tag=>u[tag]>t)||u.motion?.forced;
+const locked=(u,t)=>u.stun>t||u.silence>t||u.motion?.forced;
+const span=(t,seconds,extras)=>({start:t,end:t+ticks(seconds),...extras});
+const perks=u=>u.perks??(u.perks={});
+const tier=(hp,max)=>hp<=max*.4?3:hp<=max*.7?2:1;
+export const mobileCast=(id,slot)=>slot===3&&['guardian','courier','mechanic','stapler'].includes(id)||
+ slot===1&&id==='courier'||id==='custodian'&&slot===2;
+export const canPurge=(id,slot)=>slot>0&&slot<=3&&(id==='mechanic'||id==='custodian'&&slot===2||id==='broadcaster'&&slot!==2);
+export const initialCombat=()=>({marks:{},gauge:0,meter:0,stockTime:0,lastStrike:-100,combo:0,beats:[],lockUntil:0,seed:3999,lastMove:0});
 export const actionShape=(id,slot)=>{
  const def=KITS[id].skills[KEYS[slot-1]];
  return [def.shape,def.range,def.width];
 };
+// Buffs affecting somebody else's damage live on the unit, in ticks. This
+// also covers hits delivered by creatures and towers without a controller.
+export function resistance(u,type,base,t){
+ const f=u.perks;
+ if(!f)return base;
+ if(f.fortified>t)base+=45;
+ if(type==='ap'||type==='magic'){
+  if(f.ink>t)base-=f.inkN*9;
+ }else if(f.plate>t)base*=1-.10*f.plateN;
+ return Math.max(-30,base);
+}
+export function reduceHit(u,v,t){
+ const f=u.perks;
+ if(f?.dream>t)v*=.85;
+ if((u.heroId||u.art)==='courier')v*=[1,.95,.90,.80][tier(u.hp,u.maxHp||u.max)];
+ return v;
+}
+export const immune=(u,t)=>u.cleanUntil>t||u.perks?.lamp>t&&u.perks.lampHp>0;
+export const barrier=(u,t)=>(u.perks?.lamp>t?u.perks.lampHp:0)+(u.perks?.reserve||0);
+export function absorb(u,value,t){
+ const f=u.perks;
+ if(f?.lamp>t&&f.lampHp>0){const n=Math.min(value,f.lampHp);f.lampHp-=n;value-=n}
+ if(f?.reserve>0){const n=Math.min(value,f.reserve);f.reserve-=n;value-=n}
+ return value;
+}
+// A heal cannot cross a battery notch until the entire next notch is full.
+// The banked HP is a damageable shield, including between two small heals.
+export function bankHeal(u,amount){
+ const max=u.maxHp||u.max;
+ if((u.heroId||u.art)!=='courier'||!u.hp)return Math.min(amount,max-u.hp);
+ // A level-up can change a notch while part of a heal is still banked.
+ if(u.hp>max*.7){
+  if(u.perks?.reserve){amount+=u.perks.reserve;u.perks.reserve=0}
+  return Math.min(amount,max-u.hp);
+ }
+ const f=perks(u),cap=max*(u.hp<=max*.4?.4:.7);
+ let hp=Math.min(cap,u.hp+amount);
+ f.reserve=Math.min(max-hp,(f.reserve||0)+Math.max(0,amount-(hp-u.hp)));
+ while(hp<=max*.7){
+  const next=hp<=max*.4?max*.7:max;
+  if(hp+f.reserve+eps<next)break;
+  f.reserve=Math.max(0,f.reserve-(next-hp));hp=next;
+ }
+ return hp-u.hp;
+}
+export function pace(u,t){
+ const f=u.perks;
+ return (f?.echo>t?1+.03*f.echoN:1)*(f?.chase>t?1.10:1);
+}
 export class Combat{
  constructor(){this.combat=initialCombat()}
- get self(){return this.p.stats}
+ get self(){
+  const s=this.p.stats;
+  // Passive attack bonuses also feed skill scaling, not just basic hits.
+  if(this.id==='mechanic')return {...s,attack:s.attack+6*this.gauge};
+  if(this.id==='stapler'){
+   const k=this.marks.belt?2:1;
+   return {...s,attack:s.attack+this.gauge*3*k+(this.learned(1)?this.marks.haste?16:8:0)};
+  }
+  return s;
+ }
  get marks(){return this.combat.marks}
  set marks(v){this.combat.marks=v}
  get gauge(){return this.combat.gauge}
@@ -66,123 +139,122 @@ export class Combat{
  set stockTime(v){this.combat.stockTime=v}
  get lastStrike(){return this.combat.lastStrike}
  set lastStrike(v){this.combat.lastStrike=v}
- get readyDry(){return this.combat.readyDry}
- set readyDry(v){this.combat.readyDry=v}
  get jungle(){return this.id==='courier'||this.id==='mechanic'}
+ get distantTargets(){return this.foes.filter(u=>alive(u)&&hero(u))}
+ get tier(){return tier(this.p.hp,this.p.max)}
+ get charged(){return this.id==='custodian'&&this.meter>=1-eps}
+ get extraHP(){return Math.max(0,this.p.max-KITS[this.id].stats[0])}
+ learned(slot){return this.p.skillRanks?.[KEYS[slot-1]]??1}
+ refund(slot,ratio=1){this.ready[slot]-=Math.round(Math.max(0,this.ready[slot]-this.t)*ratio)}
+ rand(){
+  this.combat.seed=(Math.imul(this.combat.seed,1664525)+1013904223)>>>0;
+  return this.combat.seed/4294967296;
+ }
  getCast(slot){
   if(slot>0)return KITS[this.id].skills[KEYS[slot-1]];
-  const {id,p,t,marks:m}=this;
-  const speed=(id==='stapler'?this.gauge*.07+(m.belt?.30:0):0)+
-    (p.coffee>0&&p.coffeeEnd>t?.30:0)+(m.overdrive?.38:0);
-  return attackTiming(id,this.self.interval/(1+speed));
+  const {id,marks:m}=this;
+  const speed=(id==='archer'?this.gauge*.02:0)+(m.overdrive?.rate||0);
+  const def=attackTiming(id,this.self.interval/(1+speed));
+  if(m.belt)return {...def,wind:10/HZ,recovery:18/HZ,cd:Math.max(def.cd,.76),speed:20};
+  if(m.knock||this.charged)return {...def,wind:6/HZ,recovery:19/HZ};
+  return def;
  }
- inRect(u,obj){return obj&&strip(obj.a,obj.d,u,obj.n,obj.w,obj.begin||0)}
- atDesk(){return this.marks.desk&&square(this.marks.desk.a,this.p,2.5)}
- splitPath(o,d,n,r=.56){return this.limit(o,shift(o,d,n),r)}
+ attackRange(){
+  const {id,marks:m}=this;
+  const reach=this.self.range+(id==='mechanic'?this.gauge*.19:0);
+  return m.belt?15:m.knock?reach+({guardian:2.9,mechanic:2.5,barista:1.65,courier:.7}[id]||0):this.charged?reach+1.6:reach;
+ }
+ speedBonus(dir){
+  const {t,marks:m,p}=this;
+  let k=1;
+  if(m.haste)k+=m.haste.rate*(m.haste.fade?(m.haste.end-t)/(m.haste.end-m.haste.start):1);
+  if(m.dream)k+=.15;
+  if(m.heat)k+=.02*m.heat.n;
+  if(this.id==='custodian'){
+   k+=Math.floor(10*this.meter)*.02;
+   if(this.charged&&dir&&this.live.some(u=>hero(u)&&dist(u,p)<12&&dot(dir,towards(p,u))>.65&&this.visible(p,u)))k+=.20;
+  }
+  return k;
+ }
+ shape(slot){
+  if(slot===4)return this.jungle?['camp',10]:['blink',8];
+  if(slot===0)return ['aa',this.attackRange()];
+  if(this.id==='custodian'&&!this.charged)return ['self',0,[0,7.4,2,2][slot]];
+  const shape=actionShape(this.id,slot);
+  if(this.id==='courier'&&slot===1)shape[1]+=(this.tier-1)*.68+.105*Math.max(0,this.learned(1)-1);
+  if(this.id==='courier'&&slot===2)shape[1]+=(this.tier-1)*.32;
+  return shape;
+ }
  reCast(slot){
-  const {id,marks:m,t}=this;
-  if(id==='stapler'&&slot===3&&m.belt)return '停印';
-  if(id==='guardian'&&slot===2&&m.guard)return '收柜';
-  if(id==='courier'&&slot===1&&m.ticket&&t<=m.ticket.end)return '返程';
-  if(id==='mechanic'&&slot===2&&m.corner&&t<m.corner.end)return '折出';
+  if(slot===1&&this.marks.reserve)return '再闪送';
+  if(slot===3&&this.marks.belt)return '撤台';
+  if(slot===3&&this.marks.show)return '停机';
   return '';
  }
-
- intent(slot,aim,target=null,reason=''){
-  const {p,id,marks:m,t}=this,a=pos(p),rec=this.reCast(slot);
-  const kind=slot===4?this.jungle?['camp',10]:['blink',8]:slot===0?['aa',this.self.range]:actionShape(id,slot);
-  let [type,n,w=1.35]=kind;
-  const own=type==='friend',dagger=type==='camp',list=this.live;
-  let d=towards(a,aim?.x!=null?aim:target||shift(a,p.d,n),p.d),b=shift(a,d,n);
-  if(target&&(own||type==='aa'||type==='pick'||dagger)){b=pos(target);d=towards(p,b,p.d)}
-  if(type==='place'||type==='screen'||type==='pin'||type==='blink'){
-   const dest=aim||target||b;
-   b=shift(a,d,Math.min(n,dist(a,dest)));
-   if(!aim&&id==='printer'&&slot===3&&m.copy&&dist(m.copy.a,p)<=12)b=pos(m.copy.a);
-   if(!aim&&id==='stapler'&&slot===1)b=pos(p);
-   if(!aim&&id==='archer'&&slot===1){
-    const enemy=this.auto(list.filter(u=>hero(u)&&dist(u,p)>4),8);
-    if(enemy)b=pos(enemy);
-   }
-   if(id==='printer'&&slot===3&&m.copy&&dist(m.copy.a,b)<1.22&&dist(p,m.copy.a)<=12)b=pos(m.copy.a);
-   d=towards(p,b,p.d);
-   const landing=this.limit(a,b,type==='blink'?.56:.02,true);
-   if(!landing||dist(a,b)>n+eps||type!=='blink'&&!this.visible(a,b))reason='落点被墙挡住或超距';
-   if(landing)b=landing;
+ stopMode(){
+  if(this.marks.show){
+   this.marks.show=null;perks(this.p).lamp=0;this.sound('film',this.p,.45,.81);
   }
-  if(type==='reel'){
-   if(m.screen){
-    Object.assign(a,m.screen.a);d=aim?towards(a,aim,m.screen.d):unit(angle(m.screen.d)+.34);
-    b=shift(a,d,4);
-   }
+  if(this.marks.belt){
+   this.marks.belt=null;perks(this.p).fortified=0;
+   this.sound('unfold',this.p,.67);this.fx('foldout',.46,{a:pos(this.p),d:this.p.d});
   }
-  if(type==='project'){
-   if(m.screen&&dist(a,m.screen.a)<=12){Object.assign(a,m.screen.a);d=m.screen.d}
-   else Object.assign(a,shift(a,d,3));
-   n=6.6;b=shift(a,d,n);
-  }
-  if(type==='dash'){
-   if(id==='archer'&&!aim){d=at(0,1)}
-   if(id==='mechanic'&&!aim)d=rec?at(-.57,.8216):at(1,0);
-   if(id==='mechanic'&&rec){
-    n=5.5;
-    if(!this.gauge)reason='折出还缺一格气压';
-    else if(dist(m.corner.a,p)>3)reason='已经离开借力点';
-   }
-   if(id==='courier'&&rec){
-    d=towards(a,m.ticket.a);n=dist(a,m.ticket.a);
-    if(t<m.ticket.ready)reason='回执尚未生效';
-    if(n>10)reason='超出返程距离';
-   }
-   b=this.splitPath(a,d,n);
-   if(dist(a,b)<.08)reason='当前方向没有落点';
-  }
-  if(type==='block'){b=shift(a,d,1.5)}
-  if(id==='stapler'&&slot===2&&!aim){d=at(-d.x,-d.z);b=shift(a,d,n)}
-  if(id==='stapler'&&slot===3&&!rec&&!this.atDesk())reason='先在工位内站稳';
-  if(id==='broadcaster'&&slot===3&&target===p)reason='选择一位搭档';
-  if(id==='archer'&&slot===3)b=this.limit(a,b,.08);
-  if(id==='lecturer'&&slot===3&&!this.free(p,a,.1))reason='幕布被遮挡';
-  if(id==='courier'&&slot===3&&target&&!this.free(a,target,.56))reason='直线被墙挡住';
-  if(id==='mechanic'&&slot===1&&!aim&&target&&dist(p,target)>3.8){
-   target=this.auto(this.live,3.8)||target;d=towards(a,target);b=shift(a,d,n);
-  }
-  if(type==='aa'&&m.guard)reason='先收柜才能普攻';
-  if(type==='aa'&&m.belt){
-   reason='';d=m.belt.d;target=this.leading(a,d);
-   if(!target)reason='出纸槽里没有目标';else b=pos(target);
-  }
-  if(['收柜','停印'].includes(rec))reason='';
-  return {id,slot,type,a,b,n,w,d,target,reason,rec,origin:pos(p)};
  }
- leading(a,d){return this.live.filter(u=>strip(a,d,u,12,3)&&this.visible(a,u)).sort((x,y)=>depth(a,d,x)-depth(a,d,y)||compare(x,y))[0]}
+ steer(dir){
+  if(!this.marks.show)return false;
+  if(dir&&Math.hypot(dir.x,dir.z)>.01)this.marks.show.goal=norm(dir);
+  return true;
+ }
+ intent(slot,aim,target=null,reason=''){
+  const {p,id}=this,a=pos(p),rec=this.reCast(slot);
+  let [type,n,w=1.35]=this.shape(slot);
+  const dest=Number.isFinite(aim?.x)?aim:target;
+  let d=dest?towards(a,dest,p.d):pos(p.d),b=shift(a,d,n);
+  if(target&&['aa','pick','camp'].includes(type)){b=pos(target);d=towards(p,b,p.d)}
+  if(type==='self'){b=pos(p);d=pos(p.d);target=null}
+  if(type==='place'||type==='leap'||type==='blink'){
+   if(dest)b=shift(a,d,Math.min(n,dist(a,dest)));
+   const landing=this.limit(a,b,type==='place'?.02:p.radius||.56,true);
+   if(!landing||dist(a,b)>n+eps)reason='落点被墙挡住或超距';
+   else b=landing;
+  }
+  if(type==='dash'||type==='sweep'){
+   b=this.limit(a,b,p.radius||.56);
+   if(dist(a,b)<.08&&id!=='stapler')reason='当前方向没有落点';
+  }
+  if(type==='pick'&&target&&(this.structure(target)||id==='guardian'&&!hero(target)))reason='目标不可选';
+  return {id,slot,type,a,b,n,w,d,target,reason,rec,origin:pos(p),charged:this.charged};
+ }
  prepare(v,def){
-  const {t,id,marks:m,combat:c}=this,{slot,rec}=v;
-  if(rec==='折出'){m.corner=null;this.gauge--}
-  if(rec==='返程')m.ticket=null;
-  if(id==='guardian'&&slot>0)m.guard=null;
-  if(id==='mechanic'&&slot===1&&this.gauge>0){this.gauge--;v.paid=1}
-  if(id==='mechanic'&&slot===3){v.paid=Math.min(2,this.gauge);this.gauge-=v.paid}
-  if(id==='stapler'&&slot===2){v.paid=this.gauge;this.gauge=0;m.desk=m.belt=null}
-  if(id==='lecturer'&&slot===3)m.show={start:t,end:t+ticks(def.wind)+38};
+  const {t,p,id,marks:m,combat:c}=this,{slot,rec}=v;
+  if(canPurge(id,slot)){
+   const stacks=this.cleanse(p);
+   if(stacks&&id==='mechanic')this.rage(stacks);
+   if(id==='broadcaster'&&slot===1)this.dream();
+   if(id==='broadcaster'&&slot===3)p.cleanUntil=Math.max(p.cleanUntil||0,t+ticks(def.wind)+1);
+  }
+  if(id==='stapler'&&slot===1&&m.belt)this.stopMode();
+  if(rec==='再闪送')m.reserve=null;
+  // Latch the gesture at input. The last shell, charged shove and powered
+  // strike spend their buffs before follow-through is over.
+  v.accent=c.accent=slot===0?!!(m.knock||m.belt||this.charged||id==='archer'&&this.gauge===3):
+    id==='custodian'&&!!v.charged;
   if(slot===0)c.combo=t-this.lastStrike>ticks(2)?1:c.combo%3+1;
-  v.name=rec||def.name;v.start=t;v.until=t+ticks(rec==='返程'?.067:def.wind);
+  v.name=rec||def.name;v.start=t;v.until=t+ticks(def.wind);
   v.recovery=ticks(def.recovery||.32);v.lock=ticks(def.lock||0);v.combo=c.combo;
-  v.moves=mobileCast(id,slot)||v.type==='blink';
+  v.moves=mobileCast(id,slot)&&v.type!=='self'||v.type==='blink';
  }
  finish(v){
   const {slot,target:u,type,n,name}=v;
   this.combat.lockUntil=this.t+v.lock;
-  if(type==='friend'||type==='pick'){
-   if(!alive(u)||!this.visible(this.p,u)||dist(this.p,u)>n+eps){this.info('目标离开，'+name+'落空');return}
+  if(type==='pick'&&(!alive(u)||!this.visible(this.p,u)||dist(this.p,u)>n+eps)){
+   this.info('目标离开，'+name+'落空');return;
   }
   this[this.id](v);
  }
- // All delayed effects store ids and positions only. Clock values are whole
- // 30 Hz ticks, independent of the render frame and the worker update rate.
  beat(type,delay,data){
   if(delay<=0)return this.resolveBeat({type,...data});
-  this.combat.beats.push({type,due:this.t+delay,...data});
+  this.combat.beats.push({...data,type,due:this.t+delay});
  }
  pulse(){
   const {combat:c,t}=this;if(!c.beats.length)return;
@@ -191,560 +263,709 @@ export class Combat{
   c.beats=c.beats.filter(b=>b.due>t);
   for(const v of due)if(alive(this.p))this.resolveBeat(v);
  }
- resolveBeat(v){
-  const {p,self:s,t,marks:m}=this,{type,a,d,j=0}=v;
-  const u=v.target!=null?this.entity(v.target):null;
-  switch(type){
-   case 'shot':{
-    const source=this.entity(v.actor);
-    if(alive(u)&&source&&u.born===v.born&&this.free(a,u,.03)&&dist(a,u)<=v.reach)
-     this.land(source,u,v.shot);
-    break;
-   }
-   case 'carbon':
-    if(alive(u)&&u.born===v.born){
-     const b=pos(u);this.fx('carbon',.49,{a,b,j});
-     this.harm(u,v.raw,'ap','副本');this.sound('imprint',u,.5,1+.075*j);this.win('传伤');
+ structure(u){return ['tower','core','inhibitor','ward','scout'].includes(u.kind)}
+ canHit(u){return !this.structure(u)||this.id==='barista'&&u.kind==='tower'}
+ around(a,r,list=this.live){return list.filter(u=>alive(u)&&this.canHit(u)&&dist(a,u)<=r+eps)}
+ shield(u,amount,seconds){
+  if(!alive(u)||!hero(u))return;
+  if(u.shieldEnd>this.t&&u.shield>amount)return;
+  u.shield=amount;u.shieldEnd=this.t+ticks(seconds);this.assistAlly(u);
+  this.fx('shield',.57,{a:pos(u),d:u.d});
+ }
+ assistAlly(_u){}
+ cleanse(u){
+  const {t}=this;if(!controlled(u,t))return 0;
+  const n=u.stun>t||u.root>t||u.motion?.forced?2:1;
+  u.slow=u.root=u.stun=u.silence=u.liftUntil=u.forcedUntil=0;
+  if(u.motion?.forced)u.motion=null;
+  this.fx('unlock',.72,{a:pos(u)});this.sound('unlock',u,.84);this.win('解控');return n;
+ }
+ rise(u,seconds){
+  const n=this.lock(u,'stun',seconds);
+  if(n>0){u.liftUntil=this.t+n;u.liftTicks=n;this.fx('updraft',.5,{a:pos(u)})}
+  return n;
+ }
+ tag(u,key,seconds,cap){
+  const f=perks(u),n=key+'N';
+  f[n]=Math.min(cap,(f[key]>this.t?f[n]:0)+1);
+  f[key]=this.t+ticks(seconds);return f[n];
+ }
+ skill(u,raw,type,why){
+  if(!alive(u)||!this.canHit(u))return 0;
+  const {p,t,id,self:s,marks:m}=this,f=perks(u);
+  if(id==='lecturer'&&f.heat>t)raw+=f.heatN*(3+.012*s.power);
+  const amount=this.harm(u,raw,type,why);
+  if(!alive(u))return amount;
+  if(id==='printer')this.tag(u,'ink',3,3);
+  if(id==='lecturer'){
+   const n=this.tag(u,'heat',3,10);
+   m.heat=span(t,3,{n:Math.min(10,(m.heat?.n||0)+1)});this.gauge=n;this.stockTime=t+ticks(3);
+   if(n===10)this.win('满热');
+  }
+  if(id==='mechanic'&&m.redline)this.harm(u,Math.min(u.max*.025,hero(u)?Infinity:115),'true','逆压');
+  if(id==='courier'&&f.volt>t&&f.voltBy===p.id)this.harm(u,12+.10*s.attack,'ap','感电');
+  if(id==='guardian'&&f.file>t&&f.fileBy===p.id)this.harm(u,Math.min(85,u.max*.01),'ap','催办');
+  return amount;
+ }
+
+ // Multi-shot attacks share one input, windup, charge and passive trigger.
+ attack(actor,u){
+  const {p,id,t,marks:m,self:s}=this,own=actor===p;
+  const a=pos(actor),b=pos(u),d=towards(a,b,actor.d),art=own?id:actor.art||'stapler';
+  const shot={a,d,art,hit:own?s.attack:actor.stats.attack,primary:true,combo:own?this.combat.combo:actor.gesture?.combo||1};
+  let speed=KITS[art]?.attack.speed??30;
+  if(own){
+   this.lastStrike=t;
+   if(id==='stapler'){
+    const k=m.belt?2:1;
+    shot.crit=this.rand()<this.gauge*.0075*k;
+    if(shot.crit)shot.hit*=1.7;
+    this.gauge=Math.min(5,this.gauge+1);
+    if(m.belt){
+     this.fx('breech',.44,{a,d});this.sound('pressure',p,.67,1.19);
+     speed=20;shot.belt=true;shot.hit+=80+.42*s.attack;
+     if(--m.belt.ammo<=0)this.stopMode();
     }
-    break;
-   case 'reel':{
-    if(!m.show||v.start!==m.show.start||p.stun>t||p.silence>t)return;
-    const middle=shift(a,d,.5+1.18*j);
-    this.fx('slice',.59,{a:middle,d,j});this.sound('sweep'+Math.min(2,Math.floor(j*.6)),middle,.65+.05*j);
-    for(const foe of this.live)if(strip(middle,d,foe,3.6,8,-1.8)&&this.free(a,foe,.02))
-     this.expose(foe,(j===4?142:91)+.34*s.power,'逐帧放映');
-    if(j===4)m.show=m.screen=null;
-    break;
    }
-   case 'arrow':this.flyArrow(v);break;
-   case 'returnArrow':{
-    if(!alive(u)||u.born!==v.born||!this.free(a,u,.02)||dist(a,u)>7)return;
-    this.harm(u,v.raw,'ad','连弹');this.sound(j===2?'twang2':'snap',u,.64,j===2?1.02:1.07);this.win('二弹');
-    if(j===1)this.bounce(u,v.seen,2);
-    break;
-   }
-   case 'parcel':
-    if(alive(u)&&u.born===v.born&&dist(p,u)<4.1&&this.visible(p,u)&&p.stun<=t){
-     this.harm(u,33+.18*s.attack,'ad','请签收');this.fx('parcel',.57,{a:pos(p),b:pos(u)});
-     if(alive(u)){u.signed=t+ticks(1.6);u.signedBy=p.id;u.walked=0}
-    }
-    break;
-   case 'torque':{
-    if(p.stun>t||p.silence>t||p.motion?.forced)return;
-    const n=3.8+j*v.paid,x=pos(p);let ok=false;
-    this.sound('socket',p,.73,.94+j*.21);this.fx('twist',.51,{a:x,d,n,j});
-    for(const foe of this.live)if(strip(x,d,foe,n,2.8)&&this.visible(x,foe)){
-     if(this.harm(foe,59+.32*s.attack+50*j*v.paid,'ad','拧紧')>0)ok=true;
-    }
-    if(j&&ok)this.heal(p,42);
-    break;
-   }
-   case 'cup':
-    if(!alive(u)||dist(p,u)>13||!this.free(a,u,.02)){this.sound('lostcup',p,.58);this.info('续杯落空');return}
-    this.serve(u,(118+.42*s.power)*(u.hp<.35*u.max?1.35:1),0);
-    break;
-   case 'pass':{
-    if(!alive(u))return;
-    const next=this.allies.filter(y=>alive(y)&&!v.used.includes(y.id)&&y.hp<y.max&&dist(u,y)<=6&&this.visible(u,y))
-     .sort((a,b)=>a.hp/a.max-b.hp/b.max||dist(u,a)-dist(u,b)||compare(a,b))[0];
-    if(!next){this.info('接力中断 · 需要六格内的伤员');this.sound('lostcup',u,.48);return}
-    this.pass(next,pos(u),v.used);break;
-   }
-   case 'radio':
-    if(alive(u)&&dist(p,u)<=15){
-     this.fx('radio',.79,{a:pos(u),b:pos(u),j,radius:4});
-     this.sound(j?'echo':'channel',u,.77);
-     for(const ally of this.allies)if(alive(ally)&&dist(u,ally)<=4&&this.visible(u,ally)){
-      this.cleanse(ally);
-      if(!j)ally.cleanUntil=t+ticks(.63);
-      this.assistAlly(ally);
+   if(id==='archer'){
+    const triple=this.gauge===3;
+    const victims=[u];
+    if(m.fan)victims.push(...this.live.filter(v=>v!==u&&!this.structure(v)&&dist(p,v)<=s.range&&
+      dot(d,towards(p,v))>.45&&this.visible(p,v)).sort(byDistance(u)).slice(0,2));
+    if(triple)this.win('三连');
+    if(victims.length>1)this.win('分射');
+    const hit=(m.fan?35+.86*s.attack:s.attack)*(triple?.4:1);
+    for(const v of victims){
+     for(let j=0;j<(triple?3:1);j++){
+      const q={...shot,d:towards(a,v),hit:v===u?hit:hit*.5,primary:v===u&&j===0,j,fan:!!m.fan};
+      if(j)this.beat('nock',2*j,{target:v.id,born:v.born,shot:q,speed});
+      else this.launchAttack(actor,v,q,speed);
      }
     }
-    break;
-   case 'mop':{
-    this.fx('sweep',.52,{a,b:v.b,d,j});if(j)this.sound('squeegee',a,.75,.88);
-    for(const foe of this.live)if(strip(a,d,foe,6,3.6)&&this.free(a,foe,.02)){
-     this.harm(foe,58+.25*s.attack,'ad','来回一拖');
-     if(j&&v.wet.includes(foe.id)){this.lock(foe,'slow',1,.35);this.win('回拖')}
-     if(!j)v.wet.push(foe.id);
+    return;
+   }
+   if(m.knock||this.charged){
+    shot.heavy=true;
+    if(id==='custodian'){this.meter=0;shot.push=true}
+    if(id==='guardian')m.haste=null;
+    m.knock=null;
+    if(['guardian','barista','mechanic','custodian'].includes(id)&&!(p.root>t)){
+     const r=Math.max(0,dist(a,b)-1.35);
+     if(r>.25||id==='barista'||id==='guardian'){
+      this.slide(p,d,r,.17,'pounce',{target:u.id,born:u.born,shot});
+      return;
+     }
     }
-    if(!j)this.beat('mop',17,{a,b:v.b,d,j:1,wet:v.wet});break;
    }
   }
- }
- // Release snapshots the launch bonuses once. Contact consumes only this
- // shot's bonuses, never a tea, buff or clamp acquired while it was flying.
- attack(actor,u){
-  const {p,id,t,marks:m,self:s}=this;
-  const a=pos(actor),b=pos(u),d=towards(a,b),own=actor===p;
-  const art=own?id:actor.art||'stapler',speed=KITS[art]?.attack.speed??30;
-  const full=actor.hot>t,quick=actor.coffeeEnd>t&&actor.coffee>0;
-  const onDesk=own&&this.atDesk()&&!['tower','core','inhibitor'].includes(u.kind);
-  const hit=actor.stats.attack+(onDesk?15+.10*s.attack:0);
-  const echo=actor.enhanced>t&&hero(u);
-  const shot={a,d,art,hit,full:full?(quick&&actor.coffee===2?2:1):0,quick,echo,radioOwner:echo?actor.radioOwner:null,
-   pin:own&&m.pin?.high?pos(m.pin.a):null,desk:!!onDesk,belt:own&&m.belt?pos(m.belt.d):null,
-   power:actor.cupPower??s.power,extra:actor.radioPower??s.power,combo:own?this.combat.combo:actor.gesture?.combo||1};
-  if(full)actor.hot=0;
-  if(quick)actor.coffee--;
-  if(echo)actor.enhanced=0;
-  if(shot.pin){m.pin.high=false;m.pin.reset=false}
-  if(own&&id!=='mechanic')this.lastStrike=t;
   if(speed)this.launchAttack(actor,u,shot,speed);
-  else{
-   this.fx('melee',.45,{a,b,d,style:art,j:shot.combo});
-   this.land(actor,u,shot);
-  }
+  else this.melee(actor,u,shot);
+ }
+ melee(actor,u,shot){
+  if(!alive(u))return;
+  this.fx('melee',.45,{a:pos(actor),b:pos(u),d:shot.d,style:shot.art,j:shot.combo,heavy:shot.heavy});
+  this.land(actor,u,shot);
  }
  launchAttack(actor,u,shot,speed){
   const {a,art,d}=shot,b=pos(u),n=Math.max(1,ticks(Math.max(.25,dist(a,b)-.65)/speed));
-  this.fx('strike',n/HZ,{a,b,d,style:art,boost:!!shot.belt,target:u});
-  this.beat('shot',n,{actor:actor.id,target:u.id,born:u.born,reach:dist(a,b)+2.5,a,shot});
+  this.fx(shot.belt?'shell':'strike',n/HZ,{a,b,d,style:art,j:shot.j,boost:shot.fan,target:u});
+  this.beat('shot',n,{actor:actor.id,target:u.id,born:u.born,reach:dist(a,b)+3,a,shot});
  }
  land(actor,u,shot){
-  const {p,id,t,marks:m,self:s}=this,{a,d,hit,full,quick,echo,pin,desk,belt}=shot;
-  const b=pos(u),own=actor===p,reason=own?'普攻':'同事普攻';
-  const actual=this.harm(u,hit,'ad',reason,actor);
-  if(!actual)return;
-  const impact={a:b,d,style:shot.art,j:shot.combo,heavy:!!(belt||full||echo)};
-  this.fx('contact',.42,impact);
-  if(!alive(actor))return;
-  if(full){
-   this.heal(actor,(56+.15*shot.power)*full);this.sound('sip',actor,.72);this.win(full===2?'双饮':'饮茶');
-  }
-  if(quick&&u.kind==='tower'&&!(u.jammedUntil>t)){
-   u.attackT=Math.max(t,u.attackT||0)+ticks(.72);u.jammedUntil=t+ticks(6);
-   this.fx('coffee',.84,{a:b});this.win('干扰');
-  }
-  if(echo&&alive(u)){
-   const amplifier=this.entity(shot.radioOwner);
-   this.harm(u,Math.min(hit*.28,115+.25*shot.extra),'ap','扩音',amplifier||actor);
-   this.fx('echo',.79,{a,b});this.sound('echo',u,.94);this.win('回声');
-   if(this.stats?.badges.includes('解控'))this.win('双响');
-  }
-  if(!own)return;
-  switch(id){
-   case 'stapler':{
-    this.gauge=Math.min(3,this.gauge+1);this.lastStrike=t;m.anchor=pos(p);
-    if(this.gauge===3)this.win('满齿');
-    const dir=belt||d;
-    if(!belt&&(!desk||this.gauge<3))break;
-    for(const v of this.live){
-     if(v===u||!this.visible(a,v))continue;
-     if(belt?strip(a,dir,v,12,3)&&depth(a,dir,v)>=depth(a,dir,u):strip(u,d,v,3,2)){
-      this.harm(v,s.attack*(belt?.46:.3),'ad',belt?'整版连印':'折页');
-      this.fx('paper',.32,{a:b,b:pos(v),d:dir});this.sound('paperhit',v,.28,1.04);
-      if(belt&&this.gauge===3)this.win('透印');
-     }
-    }
-    break;
+  const {p,id,marks:m,t,self:s}=this,{d,hit,heavy,belt}=shot;
+  const b=pos(u),own=actor===p,reason=own?'普攻':'同事普攻',tower=this.structure(u);
+  const actual=this.harm(u,belt&&tower?hit*.5:hit,'ad',reason,actor);
+  this.fx('contact',.41,{a:b,d,style:shot.art,j:shot.combo,heavy:!!(belt||heavy||shot.crit)});
+  if(!own||!alive(actor))return;
+  if(belt){
+   this.fx('burstBox',.7,{a:b,d});this.sound('crush',u,.78,1.13);this.win('重炮');
+   for(const v of this.around(b,3.2))if(v!==u)this.harm(v,hit*(dist(v,b)<1.55?1:.60),'ad','重型装订台');
+  }else if(id==='archer'){
+   if(shot.primary)this.gauge=Math.min(3,this.gauge+1);
+   if(this.gauge)this.stockTime=t+ticks(3);
+  }else if(id==='mechanic'){
+   if(m.overdrive&&!tower)this.heal(p,(actual*.20+13)*m.overdrive.rate/2);
+   if(!tower&&m.redline&&alive(u))this.harm(u,Math.min(u.max*.025,hero(u)?Infinity:115),'true','逆压');
+   if(heavy){
+    this.fx('wrench',.53,{a:pos(p),d});this.sound('socket',p,.83);
+    for(const v of this.around(p,3.55))this.skill(v,53+.42*s.attack,'ad','扳手超频');
    }
-   case 'archer':{
-    this.gauge=t-(this.combat.arrowAt??-100)>ticks(2)?1:this.gauge%3+1;this.combat.arrowAt=t;
-    if(pin&&alive(u)&&dist(pin,u)<=11&&this.visible(pin,u)){
-     this.fx('snap',.22,{a:pin,b});this.harm(u,.45*s.attack,'ad','拉满');this.sound('snap',b,.79);this.win('拉满');
-    }
-    if(pin||this.gauge===3){
-     const others=this.live.filter(v=>v!==u&&dist(b,v)<=5&&this.visible(b,v)&&!this.structure(v))
-       .sort((l,r)=>dist(b,l)-dist(b,r)||compare(l,r)).slice(0,2);
-     for(const v of others){
-      this.fx('snap',.21,{a:b,b:pos(v)});this.harm(v,.36*s.attack,'ad','分弹');this.win('分弹');
-     }
-    }
-    break;
+  }else if(id==='courier'&&heavy&&!tower){
+   this.skill(u,34+.4*s.attack,'ad','闪送追击');this.lock(u,'slow',2,.25);this.fx('cut',.5,{a:b,d});
+  }else if(id==='guardian'&&!tower){
+   if(heavy&&alive(u)){
+    this.skill(u,78+.64*s.attack,'ad','上门催办');
+    if(this.lock(u,'silence',1.25))this.win('沉默');
+    Object.assign(perks(u),{file:t+ticks(5),fileBy:p.id});
+    this.fx('gag',.86,{a:b,d});this.sound('latch',u,.89);
+   }else if(u.perks?.file>t&&u.perks.fileBy===p.id)this.harm(u,Math.min(85,u.max*.01),'ap','催办');
+  }else if(id==='barista'&&heavy){
+   this.fx('cupSlam',.75,{a:b,d});this.sound('porcelain',u,.96,.84);
+   for(const v of this.around(b,2.85)){
+    this.crash(v,(v===u?0:s.attack)+this.crushPower(v),'压力壶冲锋',true);
+    if(v.kind!=='tower'&&this.rise(v,1))this.win('跃砸');
    }
-   case 'courier':
-    if(u.kind==='camp'||m.knife){this.openBox(u);m.knife=null}
-    if(!(u.cool>t)&&(u.kind==='camp'||hero(u)&&!this.live.some(v=>v!==u&&hero(v)&&dist(v,u)<=4&&this.visible(p,v)))){
-     u.cool=t+ticks(5);
-     this.harm(u,44+5*(p.level||4),'ad','专人专送');this.fx('solo',.38,{a:b});this.sound('cut',b,.74,1.13);
-     if(u.kind==='camp')this.heal(p,54);else this.win('落单');
-    }break;
-   case 'mechanic':{
-    const c=this.combat;
-    if(t-this.lastStrike>=ticks(.65)&&!this.structure(u)){
-     this.gauge=Math.min(3,this.gauge+1);this.lastStrike=t;this.stockTime=t+ticks(10);
-     this.sound('latch',p,.65,.82+.14*this.gauge);if(this.gauge===3)this.win('满压');
-    }
-    c.campCount=u.kind==='camp'?c.campTarget===u.id?c.campCount+1:1:0;c.campTarget=u.id;
-    if(c.campCount&&c.campCount%3===0){this.heal(p,65+4*(p.level||4));this.win('野怪续航')}
-    if(m.overdrive&&!this.structure(u)){this.heal(p,actual*.28);this.fx('jet',.44,{a,d,n:2,paid:1})}
-    break;
-   }
-   case 'custodian':
-    if(m.wipe){
-     this.heal(p,48+4*(p.level||4));p.slow=0;m.wipe=null;this.readyDry=t+ticks(5);
-     this.slide(u,d,1.6,.2,'plow');this.sound('wake',p,.62);this.win('擦除');
-    }
-    break;
+  }else if(id==='custodian'&&shot.push&&!tower){
+   this.skill(u,84+.8*s.attack,'ad','飞轮蓄势');this.slide(u,d,2.7,.25,'plow');this.fx('buffet',.61,{a:b,d});
   }
  }
- structure(u){return ['tower','core','inhibitor','ward','scout'].includes(u.kind)}
- assistAlly(_u){}
  slide(u,d,n,seconds,kind,extra={},end=null){
-  if(!alive(u))return;
-  const forced=u!==this.p,goal=end||shift(u,d,n),a=pos(u),b=this.limit(u,goal,u.radius||.56);
-  const total=ticks(seconds),steps=forced?this.lock(u,'forced',seconds):total;
-  if(!steps||!b)return;
+  if(!alive(u)||u!==this.p&&this.structure(u))return;
+  const forced=u!==this.p,total=ticks(seconds);
+  const steps=forced?this.lock(u,'forced',seconds):total;
+  if(!steps)return;
+  // A knockback can end a leap. Resolve that stop before choosing its origin.
+  const a=pos(u),b=this.limit(u,end||shift(u,d,n),u.radius||.56,kind==='drop'||kind==='hurdle');
+  if(!b)return;
   if(steps<total)Object.assign(b,between(a,b,steps/total));
   if(!forced)this.fx('step',Math.max(.36,seconds+.24),{a,b,d,style:kind});
-  u.motion={a,b,d,start:this.t,steps,crashed:dist(goal,b)>.01,forced,kind,seen:[],effect:true,owner:this.p.id,rank:this.rank||1,...extra};
+  u.motion={a,b,d,start:this.t,steps,forced,kind,seen:[],effect:true,owner:this.p.id,rank:this.rank||1,...extra};
   if(forced)u.lastPush={a,t:this.t};
  }
  advanceSlide(u,prev,r,done){
   const {p,t,marks:m,self:s}=this,{kind,d,seen}=r;
   if(!alive(p)){u.motion=null;return}
-  if(kind==='ram'){
-   const targets=this.live.filter(v=>strip(prev,d,v,dist(prev,u)+.89,2.4)&&this.visible(prev,v))
-    .sort((l,r)=>dist(l,prev)-dist(r,prev)||compare(l,r));
-   for(const v of targets)if(!seen.includes(v.id)){
-    seen.push(v.id);this.harm(v,99+.32*s.attack,'ad','上门收件');
-    this.lock(v,'slow',.8,.35);this.sound('shoulder',p);
-    if(this.gauge){this.heal(p,this.gauge*.03*p.max);this.gauge=0;this.win('回收')}
-    if(hero(v)){u.motion=null;this.lock(v,'silence',.82);this.fx('stop',.62,{a:pos(v),d});break}
-   }
-  }else if(['rush','slide','leap'].includes(kind)){
+  if(kind==='rush'||kind==='plunge'){
    for(const v of this.live){
-    if(seen.includes(v.id))continue;
-    if(kind==='leap'){
-     if(!m.pin||!insideTri(m.pin.a,prev,u,v)||!this.free(p,v,.02))continue;
-     this.harm(v,65+.4*s.attack,'ad','侧跳');
-    }else{
-     if(onSegment(prev,u,v)>1+eps||!this.free(p,v,.02))continue;
-     if(kind==='rush'){this.harm(v,100+.42*s.attack,'ad','当日往返');m.knife={end:t+ticks(2)}}
-     else this.harm(v,58+.33*s.attack,'ad','借力转角');
-    }
+    if(seen.includes(v.id)||!this.canHit(v)||onSegment(prev,u,v)>(kind==='rush'?1.05:1.85))continue;
     seen.push(v.id);
+    if(kind==='rush')this.skill(v,79+.68*s.attack+13*(this.tier-1),'ad','闪送');
+    else{
+     this.skill(v,74+.54*s.attack,'ad','滚刷冲刺');
+     this.slide(v,d,3.2,.24,'plow');this.win('冲锋');
+    }
    }
   }
   if(!done||u.motion!==r)return;
   u.motion=null;
+  if(r.forced)return;
+  const a=pos(u),target=r.target!=null?this.entity(r.target):null;
   switch(kind){
-   case 'leap':
-    if(m.pin&&dist(m.pin.a,p)>=4)m.pin.high=true;
-    this.sound('step',p,.78);break;
-   case 'back':
-    this.sound('ticket',p,.89,1.24);if(dist(p,r.b)<.1&&this.stats?.badges.includes('加急'))this.win('折返');break;
-   case 'urgent':{
-    const target=this.entity(r.target);
-    if(!alive(target)||dist(p,target)>1.8||!this.visible(p,target)){this.info('加急没有追到目标');return}
-    this.openBox(target);
-    const raw=154+.75*s.attack+Math.min(195,(target.max-target.hp)*.18);
-    this.harm(target,raw,'ad','末班加急');this.fx('burst',.81,{a:pos(target),d});
-    if(this.lock(target,'stun',.44))target.liftUntil=t+ticks(.44);
-    this.sound('rush',target,1.03);this.win('加急');break;
-   }
-   case 'slide':
-    this.sound('step',p,.83);
-    if(this.nearWall(p,.79)){
-     m.corner={a:pos(p),end:t+ticks(2.6)};this.sound('latch',p,.88);this.win('借墙');this.info('已抵墙 · 可以折出');
-    }else this.info('要离静态墙更近');
+   case 'pounce':
+    if(alive(target)&&target.born===r.born&&dist(u,target)<=3.4&&this.visible(u,target))this.melee(u,target,r.shot);
     break;
-   case 'recoil':this.sound('step',p,.83);if(this.stats?.badges.includes('排气'))this.win('折出');break;
-   case 'exhaust':
-    if(r.crashed&&r.paid===2&&this.nearWall(u,.83)){
-     this.lock(u,'stun',.6);this.fx('break',.46,{a:pos(u),d});this.sound('shoulder',u);this.win('撞墙');
-    }break;
-   case 'ram':this.sound('shoulder',p,.77);break;
-   case 'fold':this.lock(u,'stun',.95);this.fx('stop',.47,{a:pos(u),d});break;
-   case 'split':this.lock(u,'slow',1.5,.45);break;
-   case 'reject':if(r.bind)this.lock(u,'root',.65);break;
-  }
- }
- printer({slot,a,b,d,w,n}){
-  const {t,marks:m,self:s}=this;
-  if(slot===1){
-   this.fx('stamp',.69,{a:b,small:true});this.sound('seal',b);
-   const targets=this.live.filter(u=>square(b,u,w/2)&&this.free(b,u,.02)).sort((l,r)=>dist(b,l)-dist(b,r)||compare(l,r));
-   for(const u of targets)this.harm(u,127+.55*s.power,'ap','留底');
-   const target=targets.find(u=>hero(u)&&alive(u));
-   if(target){m.copy={a:b,target:target.id,end:t+ticks(3.2),grace:t,blocked:0};this.win('副本')}
-  }else if(slot===2){
-   this.fx('push',.55,{a,b,d,w});
-   const hits=this.live.filter(u=>strip(a,d,u,n,w)&&this.free(a,u,.02));
-   if(hits.length)this.sound('hit',hits[0],.51);
-   for(const u of hits){
-    this.harm(u,62+.25*s.power,'ap','退件');
-    const bind=m.copy?.target===u.id;
-    if(bind){m.copy.end+=ticks(.8);m.copy.grace=t+ticks(.6)}
-    this.slide(u,d,2,.21,'reject',{bind});
-   }
-  }else{
-   this.fx('stamp',1.03,{a:b,small:false});this.sound('stamp',b,1.05);
-   const best=m.copy&&square(b,m.copy.a,w/2)?this.entity(m.copy.target):null;
-   for(const u of this.live){
-    if(u===best){
-     for(let j=0;j<3;j++)this.beat('carbon',j*6,{a:b,target:u.id,born:u.born,raw:(545+1.8*s.power)*[.54,.27,.19][j],j});
-    }else if(square(b,u,w/2)&&this.free(b,u,.02))this.harm(u,260+.9*s.power,'ap','终审落印');
-   }
-   if(best)m.copy=null;
-  }
- }
- expose(u,damage,tag){
-  const {self:s,t}=this;
-  this.harm(u,damage,'ap',tag);
-  if(u.freeze>t||!alive(u))return;
-  if(u.expose>t){
-   u.expose=0;u.freeze=t+ticks(6);this.harm(u,48+.3*s.power,'ap','连续曝光');
-   if(this.lock(u,'root',.7)>0)this.win('定身');
-   this.fx('freeze',.62,{a:pos(u)});this.sound('freeze',u,.66);
-  }else u.expose=t+ticks(2.5);
- }
- lecturer({slot,a,b,d,start}){
-  const {p,t,marks:m,self:s}=this;
-  if(slot===1){
-   m.screen={a:b,d,end:t+ticks(6),start:t};this.fx('screen',.72,{a:b,d});this.sound('frame',b,.61);
-   for(const u of this.live)if(strip(b,d,u,2,8,-1)&&this.free(b,u,.02))this.expose(u,131+.5*s.power,'架幕');
-  }else if(slot===2){
-   const prev=m.screen?.d,loc=m.screen?.a||pos(p),delta=prev?turn(angle(prev),angle(d)):0;
-   if(prev){m.screen.end+=ticks(1.5);m.screen.d=d}
-   this.fx('slide',.63,{a:loc,prev,d,delta});
-   for(const u of this.live){
-    if(dist(loc,u)>4+eps||!this.free(loc,u,.02))continue;
-    const x=towards(loc,u);
-    if(!prev&&dot(d,x)>=Math.SQRT1_2||prev&&[1,-1].some(k=>{
-     const diff=turn(angle(prev)+k*Math.PI*.5,angle(x));
-     return diff*delta>=-eps&&abs(diff)<=abs(delta)+eps;
-    }))this.harm(u,86+.4*s.power,'ap','换片');
-   }
-  }else if(m.show){
-   m.screen={a,d,start:t,end:m.show.end};
-   for(let j=0;j<5;j++)this.beat('reel',9*j,{a,d,start,j});
-  }
- }
- stapler({slot,a,b,d,w,n,paid}){
-  const {p,t,marks:m}=this;
-  if(slot===1){
-   m.desk={a:b,start:t,end:t+ticks(6)};this.fx('fold',.69,{a:b});this.sound('latch',p,.68);
-  }else if(slot===2){
-   m.road={a,d,n,w,paid,end:t+ticks(1.2),caught:[]};this.fx('unfold',.61,{a,b,d});
-   if(paid)this.win('撤台');
-  }else if(this.atDesk()){
-   m.belt={d,start:t,end:t+ticks(3.2)};this.sound('gear',p,.59,.84);
-   this.fx('pressrun',1.02,{a:pos(p),d});
-  }else this.info('已走出工位');
- }
- archer({a,b,d,slot}){
-  const {p,t,marks:m,self:s}=this;
-  if(slot===1){
-   m.pin={a:b,start:t,end:t+ticks(7),hp:2,high:dist(p,b)>=4,reset:true,blocked:0};
-   this.fx('binder',.48,{a,b});this.sound('binder',b);
-   for(const u of this.live)if(dist(u,b)<=1.6&&this.free(b,u,.02)){
-    this.harm(u,88+.45*s.attack,'ad','燕尾夹');this.lock(u,'slow',.9,.24);
-   }
-  }else if(slot===2){
-   this.slide(p,d,4.2,.23,'leap',{},b);
-   if(m.pin)this.fx('fan',.46,{a,b,d,c:m.pin.a});
-  }else{
-   // Sweep from the last tip, never hit an enemy before the arrow arrives.
-   this.beat('arrow',1,{a,d,b,travel:0});this.sound('twang0',a,.94);
-  }
- }
- flyArrow({a,d,b,travel}){
-  const n=dist(a,b),next=Math.min(n,travel+.82),prev=shift(a,d,travel),tip=shift(a,d,next);
-  const u=this.live.filter(u=>hero(u)&&onSegment(prev,tip,u)<=.925&&this.free(prev,u,.02))
-    .sort((x,y)=>depth(a,d,x)-depth(a,d,y)||compare(x,y))[0];
-  this.fx('fletch',.14,{a:prev,b:tip,d});
-  if(u){
-   this.harm(u,145+.76*this.self.attack,'ad','一箭三响');this.lock(u,'stun',.58+next*.021);
-   this.fx('claspHit',.68,{a:pos(u),d});this.sound('twang1',u,.88);this.bounce(u,[u.id],1);
-  }else if(next<n-eps)this.beat('arrow',1,{a,d,b,travel:next});
-  else this.fx('tear',.35,{a:b});
- }
- bounce(u,seen,j){
-  const v=this.live.filter(v=>hero(v)&&!seen.includes(v.id)&&dist(u,v)<=5.6&&this.visible(u,v))
-   .sort((a,b)=>dist(a,u)-dist(b,u)||compare(a,b))[0]||u;
-  if(!alive(v))return;
-  const a=pos(u),b=pos(v),raw=(125+.70*this.self.attack)*(v===u?.42:.75);
-  this.fx('rebound',.3,{a,b,d:towards(a,b),j});
-  this.beat('returnArrow',9,{target:v.id,born:v.born,j,a,seen:[...seen,v.id],raw});
- }
- courier({slot,a,b,d,rec,target:u}){
-  const {p,t,marks:m,self:s}=this;
-  if(slot===1){
-   if(rec)return this.slide(p,d,10,.2,'back',{},b);
-   m.ticket={a,start:t,ready:t+ticks(.35),end:t+ticks(3)};
-   this.sound('express',p,.91);this.slide(p,d,6.5,.21,'rush',{},b);
-  }else if(slot===2){
-   this.harm(u,31+.18*s.attack,'ad','请签收');this.fx('parcel',.32,{a,b:pos(u)});
-   this.beat('parcel',4,{target:u.id,born:u.born});
-  }else this.slide(p,towards(p,u),Math.max(0,dist(p,u)-.97),.23,'urgent',{target:u.id});
- }
- openBox(u){
-  if(!(u.signed>this.t)||!alive(u)||u.signedBy!==this.p.id)return;
-  u.signed=0;this.harm(u,72+.38*this.self.attack,'ad','拆包');this.lock(u,'slow',.8,.30);
-  this.fx('boxopen',.46,{a:pos(u)});this.sound('tear',u,.8);this.win('拆包');
- }
- mechanic({slot,a,d,b,rec,paid=0}){
-  const {p,t,marks:m,self:s}=this;
-  if(slot===1){
-   for(let j=0;j<2;j++)this.beat('torque',9*j,{d,j,paid});
-  }else if(slot===2){
-   p.slow=t;
-   this.slide(p,d,rec?5.5:5,.22,rec?'recoil':'slide',{},b);
-  }else{
-   this.fx('jet',.88,{a,d,n:5.5,paid});this.sound('vent',a,1);
-   for(const u of this.live){
-    const along=depth(a,d,u);
-    if(along<0||along>5.5||abs(side(a,d,u))>1.35+.17*along||!this.visible(a,u))continue;
-    this.harm(u,165+.68*s.attack+paid*58,'ad','强制排气');
-    if(paid===2&&(hero(u)||u.kind==='camp')){
-     m.overdrive={end:t+ticks(4)};this.win('排气');
+   case 'deploy':
+    m.belt=span(t,15,{ammo:6});perks(p).fortified=m.belt.end;this.refund(1);
+    this.fx('deploy',.88,{a,d});this.sound('latch',p,.85,.87);this.win('架台');break;
+   case 'drop':{
+    let found=false;
+    this.fx('voltaic',.86,{a,d});this.sound('express',p,.93,.88);
+    for(const v of this.around(a,3.3)){
+     this.skill(v,128+1.03*s.attack,'ad','空投加急');
+     if(hero(v))found=true;
+     if(dist(a,v)<=1.7&&this.rise(v,1))this.win('震飞');
+     Object.assign(perks(v),{volt:t+ticks(5),voltBy:p.id});
     }
-    if(hero(u))this.slide(u,d,.8+paid*.7,.23,'exhaust',{paid});
+    if(!found)this.refund(3,.5);break;
    }
-  }
- }
- serve(u,raw,j){
-  if(u.hp<.35*u.max)this.win('急救');
-  u.cupPower=this.self.power;u.hot=this.t+ticks(3);
-  this.heal(u,raw,true);this.assistAlly(u);this.sound('cup'+j,u,.86);
- }
- pass(u,from,used){
-  const j=used.length;
-  this.serve(u,(145+.48*this.self.power)*(1+.2*j),j);
-  this.fx('pass',.68,{a:from,b:pos(u),round:j});
-  if(j===2)this.win('第三杯');
-  else this.beat('pass',ticks(.48*(j+1))-ticks(.48*j),{target:u.id,used:[...used,u.id]});
- }
- barista({slot,target}){
-  const {p,t}=this;
-  if(slot===1){
-   this.fx('cup',.30,{a:pos(p),b:pos(target),target});
-   this.beat('cup',9,{target:target.id,a:pos(p)});
-  }else if(slot===2){
-   target.coffee=2;target.coffeeEnd=t+ticks(3);target.cupPower=this.self.power;
-   this.assistAlly(target);this.fx('coffee',.82,{a:pos(target)});
-  }else this.pass(target,pos(p),[]);
- }
- cleanse(u){
-  const {t}=this;
-  if(!controlled(u,t))return false;
-  u.slow=u.root=u.stun=u.silence=0;u.liftUntil=0;
-  this.fx('unlock',.75,{a:pos(u)});this.sound('unlock',u,.91);this.win('解控');return true;
- }
- broadcaster({slot,target:u,a,b,d}){
-  const {p,self:s,marks:m,t}=this;
-  if(slot===1){
-   const targets=this.live.filter(v=>strip(a,d,v,11,2.2)&&this.visible(a,v)).sort((x,y)=>depth(a,d,x)-depth(a,d,y)||compare(x,y));
-   const first=targets.find(hero);
-   this.fx('syllables',.57,{a,b:first?pos(first):b,d});this.sound('station',p,.67);
-   for(const v of targets){
-    this.harm(v,76+.30*s.power,'ap','点名');
-    if(hero(v)){m.call={target:v.id,end:t+ticks(2)};this.win('点名');break}
-   }
-  }else{
-   if(u!==p)m.link={target:u.id,end:t+ticks(8)};
-   this.assistAlly(u);
-   if(slot===2){
-    if(!this.cleanse(u)){
-     this.fx('haste',.52,{a:pos(u)});this.info('只加速，没有可解的控制');
+   case 'hammer':
+    this.fx('piston',.71,{a,d});this.sound('crush',p,.91,.82);
+    for(const v of this.around(a,2.55)){
+     this.skill(v,100+.83*s.attack,'true','液压破拆');
+     if(hero(v))this.rage(1);
+     this.lock(v,'slow',3,.3);
     }
-    u.haste=t+ticks(1.4);
-   }else{
-    u.enhanced=t+ticks(4);u.radioPower=s.power;u.radioOwner=p.id;
-    for(let j=0;j<2;j++)this.beat('radio',j*22,{target:u.id,j});
+    m.redline=span(t,5);this.win('破拆');break;
+   case 'verdict':{
+    const center=target&&alive(target)&&dist(a,target)<3.2?pos(target):a;
+    if(alive(target)&&dist(a,target)<3.2)this.skill(target,target.max*.16,'ap','档案裁决');
+    for(const v of this.around(center,3.1))this.rise(v,.5);
+    this.fx('verdict',.93,{a:center,d});this.sound('crush',p,.87);
+    m.seal=span(t,5,{a:center,rank:r.rank});
+    break;
    }
+   case 'plunge':
+    this.fx('broom',.78,{a,d});this.sound('squeegee',p,.82);
+    for(const v of this.live)if(strip(a,d,v,4,4.8,-1.6))this.skill(v,104+1.25*s.attack,'ad','滚刷重拍');
+    break;
+   case 'hurdle':
+    this.fx('landing',.77,{a,d});this.sound('wake',p,.84);
+    for(const v of this.around(a,3.3)){
+     this.skill(v,126+1.2*s.attack,'ad','越障起跳');
+     this.slide(v,towards(a,v,d),2.35,.25,'plow');
+    }
+    break;
   }
  }
- guardian({slot,a,d,b}){
-  const {p,t,marks:m}=this;
-  if(slot===1)this.slide(p,d,5.8,.27,'ram',{},b);
-  else if(slot===2){
-   m.guard={a,d,end:t+ticks(2)};this.fx('brace',.66,{a,d});
+ // Swept tests use the part travelled this tick. Free-aimed shots can be
+ // dodged or intercepted while homing seals track one life, not a respawn.
+ missile(key,a,b,speed,radius,data={}){
+  const length=dist(a,b),steps=Math.max(1,ticks(length/speed)),d=towards(a,b,this.p.d);
+  const v={key,a,b,d,radius,steps,i:0,seen:[],...data};
+  // A launch identifier is only needed for shots that stop on contact.
+  // Piercing waves continue to their end, even after hitting several units.
+  if(['skiff','film','lens','clipMine'].includes(key))v.flight=this.flightId(key,data.j);
+  this.drawFlight(v);
+  this.beat('flight',1,v);
+ }
+ drawFlight(v){
+  const {key,a,b,d,i,steps,flight,j}=v;
+  // Send short consecutive segments so a global shot can enter vision
+  // halfway across the map without leaking the position of its owner.
+  const end=key==='skiff'?Math.min(i+4,steps):steps;
+  this.fx(key,(end-i)/HZ,{a:between(a,b,i/steps),b:between(a,b,end/steps),d,n:dist(a,b),j,flight});
+ }
+ fly(v){
+  const {key,a,b,d,i,steps,radius,seen,j}=v;
+  const {p,t,marks:m,self:s}=this,global=key==='skiff';
+  const from=between(a,b,i/steps),to=between(a,b,(i+1)/steps);
+  if(global&&(Math.abs(from.x)>150||Math.abs(from.z)>150))return;
+  const hits=(global?this.distantTargets:this.live).filter(u=>alive(u)&&this.canHit(u)&&!seen.includes(u.id)&&
+    onSegment(from,to,u)<=radius&&(!(global||key==='clipMine')||hero(u)||key==='clipMine'&&u.kind==='prop'&&u.art==='cart')).sort(byDistance(from));
+  for(const u of hits){
+   const x=pos(u);
+   if(v.flight!=null)this.intercept(v.flight,x);
+   switch(key){
+    case 'clipMine':
+     this.detonate(x);this.slide(u,d,1.65,1/3,'blast');return;
+    case 'skiff':
+     this.fx('unfurl',.87,{a:x,d});this.sound('snap',u,.94,.84);
+     for(const q of this.around(x,3.4,this.nearRemote(x))){
+      this.skill(q,183+1.24*s.attack,'ad','信天梭');this.lock(q,'slow',1,.30);
+     }
+     if(this.lock(u,'stun',Math.min(3,1+dist(a,x)/60)))this.win('远晕');
+     return;
+    case 'film':
+     this.lock(u,'stun',1);this.vortex(x,d);return;
+    case 'lens':{
+     const repeated=m.focus?.start===v.start&&m.focus.seen.includes(u.id);
+     if(m.focus?.start===v.start)m.focus.seen.push(u.id);
+     if(!repeated)this.sound('frame',u,.52);
+     this.skill(u,(88+.34*s.power)*(repeated?.30:1),'ap','五色聚焦');
+     this.fx('shard',.43,{a:x,d,j});return;
+    }
+    case 'inkWave':
+     this.skill(u,161+1.18*s.power,'ap','整页推印');
+     this.fx('inkHit',.49,{a:x,d});this.sound('imprint',u,.55);break;
+    case 'petal':
+     if(m.song?.start===v.start&&m.song.seen.includes(u.id))break;
+     if(m.song?.start===v.start)m.song.seen.push(u.id);
+     this.skill(u,104+.72*s.power,'ap','降噪飞片');this.lock(u,'slow',2,.30);break;
+    case 'flotilla':
+     this.skill(u,151+1.48*s.attack,'ad','清场车队');
+     this.slide(u,d,3.5,.29,'plow');this.win('冲锋');break;
+   }
+   seen.push(u.id);
   }
+  if(i+1<steps){
+   v.i++;
+   if(global&&v.i%4===0)this.drawFlight(v);
+   this.beat('flight',1,v);return;
+  }
+  if(key==='clipMine'){
+   m.traps??=[];
+   if(m.traps.length>=2)m.traps.shift();
+   m.traps.push(span(t,45,{a:pos(b),d,rank:this.rank||1}));this.sound('latch',b,.49);
+  }
+  if(key==='film')this.vortex(pos(b),d);
+ }
+ nearRemote(a){return this.foes.filter(u=>alive(u)&&dist(u,a)<=5)}
+ launchHoming(key,u,j=0,start=this.t){
+  const a=pos(this.p),b=pos(u),d=towards(a,b),n=Math.max(4,ticks(dist(a,b)/(key==='writ'?19:23)));
+  this.fx(key,n/HZ,{a,b,d,target:u,j});
+  this.beat('seek',n,{key,a,b,target:u.id,born:u.born,j,start});
+ }
+ resolveBeat(v){
+  const {p,t,self:s,marks:m}=this,{type,a,b,d,j=0}=v;
+  const u=v.target!=null?this.entity(v.target):null;
+  switch(type){
+   case 'shot':{
+    const source=this.entity(v.actor);
+    if(alive(u)&&source&&u.born===v.born&&this.free(a,u,.03)&&dist(a,u)<=v.reach)this.land(source,u,v.shot);
+    break;
+   }
+   case 'nock':
+    if(alive(u)&&u.born===v.born)this.launchAttack(p,u,v.shot,v.speed);
+    break;
+   case 'flight':this.fly(v);break;
+   case 'seek':
+    if(!alive(u)||u.born!==v.born)break;
+    if(dist(b,u)>.95&&t-v.start<ticks(1.65)){
+     const next=pos(u),dir=towards(b,next),n=Math.max(1,ticks(dist(b,next)/28));
+     this.fx(v.key,n/HZ,{a:b,b:next,d:dir,target:u,j});
+     this.beat('seek',n,{key:v.key,a:b,b:next,j,target:u.id,born:u.born,start:v.start});break;
+    }
+    if(v.key==='writ'){
+     this.skill(u,86+.63*s.power,'ap','挂号急件');this.lock(u,'stun',1.5);
+     this.fx('wax',.88,{a:pos(u),d:towards(a,u)});this.sound('seal',u,.89);this.win('挂号');
+    }else{
+     const old=m.edition?.start===v.start?m.edition:null;
+     const repeat=old?.seen.includes(u.id);
+     this.skill(u,(96+.65*s.power)*(repeat?.50:1),'ap','五枚终审');
+     if(old){old.seen.push(u.id);if(old.seen.length===5)this.win('五印')}
+     this.fx('imprint',.54,{a:pos(u),j});this.sound('imprint',u,.65,.88+.06*j);
+    }
+    break;
+   case 'seal':{
+    // Sandbox props can be tested alone without stealing a burst aimed
+    // at heroes, minions or monsters on the same patch of ground.
+    let targets=this.around(p,8.5).filter(e=>this.visible(p,e)).sort(compare);
+    if(targets.some(e=>e.kind!=='prop'))targets=targets.filter(e=>e.kind!=='prop');
+    if(!targets.length)break;
+    this.launchHoming('seal',targets[Math.floor(this.rand()*targets.length)],j,v.start);break;
+   }
+   case 'rain':
+    this.fx('rain',.7,{a:b});this.sound('snap',b,.88);
+    for(const q of this.around(b,3.2)){
+     const k=dist(b,q)<=1.65?1:.5;
+     this.skill(q,(127+s.attack)*k,'ap','天窗落雨');this.lock(q,'slow',2,.25*k);this.reveal(q,2);
+    }
+    break;
+   case 'thrust':
+    if(locked(p,t))break;
+    this.fx('thrust',.31,{a:pos(p),d,n:v.n,j});this.sound('cut',p,.49,1+j*.047);
+    for(const q of this.live)if(this.canHit(q)&&strip(p,d,q,v.n,2.5,-.3)&&this.free(p,q,.05)){
+     this.skill(q,(44+.36*s.attack+7*(this.tier-1))*(1-.08*j),'ad','五联签收');
+     this.heal(p,(23+.01*this.extraHP)*(1-.08*j));
+     if(j===4)this.win('五刺');
+    }
+    break;
+  }
+ }
+
+ reveal(u,seconds){u.spotted=Math.max(u.spotted||0,this.t+ticks(seconds))}
+ detonate(a){
+  this.fx('minePop',.67,{a});this.sound('snap',a,.93,.88);
+  let hit=false;
+  for(const u of this.around(a,2.2,this.nearRemote(a))){
+   this.skill(u,96+.62*this.self.attack,'ad','弹簧夹雷');
+   this.tag(u,'plate',1.5,2);this.lock(u,'slow',1.5,.25);this.reveal(u,2);hit=true;
+  }
+  if(hit){this.shield(this.p,103+.055*this.extraHP,3);this.win('夹雷')}
+ }
+ stapler({slot,a,b,d}){
+  const {marks:m,t,p}=this;
+  if(slot===1){
+   m.haste=span(t,3.5,{rate:.30,fade:true});
+   this.fx('unwind',.73,{a,d});this.sound('unfold',p,.65);
+  }else if(slot===2){this.sound('tray',a,.51,1.09);this.missile('clipMine',a,b,20,.83)}
+  else this.slide(p,d,2.3,.23,'deploy',{},b);
+ }
+ archer({slot,a,b,d}){
+  const {marks:m,t}=this;
+  if(slot===1){
+   m.fan=span(t,4);this.fx('splitBow',.72,{a,d});this.sound('snap',a,.6,1.14);
+  }else if(slot===2){
+   this.fx('skylight',.56,{a:b});
+   for(const q of this.around(b,3.2))this.reveal(q,2);
+   this.beat('rain',16,{b});
+  }else{
+   m.haste=span(t,5,{rate:.10});
+   this.missile('skiff',a,shift(a,d,416),37,.95);
+   this.fx('sail',.76,{a,d});this.sound('express',a,.88);
+  }
+ }
+ courier({slot,a,d,b,n}){
+  const {marks:m,p,t}=this;
+  if(slot===1){
+   this.sound('rush',p,.71);this.slide(p,d,n,.23,'rush',{},b);
+   m.knock=span(t,4);this.fx('rush',.49,{a,b,d});
+  }else if(slot===2){
+   this.combat.lockUntil=t+20;
+   for(let j=0;j<5;j++)this.beat('thrust',j*5,{d,n,j});
+  }else this.slide(p,d,n,.36,'drop',{},b);
+ }
+ rage(n){
+  this.gauge=Math.min(6,this.gauge+n);this.stockTime=this.t+ticks(6);
+  this.fx('steam',.64,{a:pos(this.p),d:this.p.d,j:n});this.win('逆压');
+ }
+ mechanic({slot,a,d,target}){
+  const {marks:m,p,t,self:s}=this;
+  if(slot===1){
+   m.haste=span(t,3,{rate:.60});m.knock=span(t,4);this.fx('ratchet',.76,{a,d});this.sound('vent',p,.58,.91);
+  }else if(slot===2){
+   const foes=this.around(a,3.7);
+   for(const u of foes){this.skill(u,90+.78*s.attack,'ad','踏板到底');this.lock(u,'slow',2,.25)}
+   this.fx('stomp',.85,{a,d});this.sound('pressure',p,.87);
+   m.overdrive=span(t,3,{rate:foes.length?2:1});if(foes.length)this.win('过载');
+  }else this.slide(p,d,Math.max(.1,dist(a,target)-.74),.29,'hammer');
+ }
+ printer({slot,a,d,b,target}){
+  const {t,marks:m}=this;
+  if(slot===1){this.sound('stamp',a,.69);this.missile('inkWave',a,b,19,1.8)}
+  else if(slot===2){this.sound('tear',a,.48,1.13);this.launchHoming('writ',target)}
   else{
-   this.fx('crush',.99,{a,d});this.sound('crush',shift(a,d,2.5),1.09);
-   let count=0;
-   for(const u of this.live)if(strip(a,d,u,5,8)&&this.free(a,u,.03)){
-    this.harm(u,135,'ad','集中归档');
-    const x=side(a,d,u),dir=at(d.z*Math.sign(x),-d.x*Math.sign(x));
-    this.slide(u,dir,Math.min(abs(x),3.2),.25,'fold');count++;
-   }
-   if(count>=2)this.win('合柜');
+   this.sound('stamp',a,.51,.84);m.edition=span(t,3,{seen:[]});this.fx('stack',.88,{a,d});
+   for(let j=0;j<5;j++)this.beat('seal',j*4,{j,start:t});
   }
  }
- onDry(u){return this.marks.dry?.some(obj=>this.inRect(u,obj))}
- dry(a,d,n,w){
-  this.marks.dry??=[];
-  this.marks.dry.push({a,d,n,w,end:this.t+ticks(4)});
+ vortex(a,d){
+  this.marks.vortex=span(this.t,3,{a,d,rank:this.rank||1});
+  this.fx('develop',.56,{a,d});this.sound('film',a,.79);
+ }
+ lecturer({slot,a,b,d}){
+  const {marks:m,t,p,self:s}=this;
+  if(slot===1){
+   // One launch for the whole fan. Contact clicks belong to the first
+   // collision, never to a miss or a canceled windup.
+   this.sound('bulb',p,.73,1.08);
+   m.focus=span(t,1.4,{seen:[]});
+   for(let j=0;j<5;j++){
+    const start=shift(a,d,.28*Math.abs(2-j),(j-2)*1.12);
+    this.missile('lens',start,b,19,.82,{j,start:t});
+   }
+  }else if(slot===2){this.sound('gear',a,.54,1.16);this.missile('film',a,b,16,1)}
+  else{
+   m.show=span(t,3,{d,goal:d,rank:this.rank||1,j:0});
+   Object.assign(perks(p),{lamp:m.show.end,lampHp:235+.88*s.power});
+   this.fx('iris',.64,{a,d});this.sound('bulb',p,.77);
+   this.project();
+  }
+ }
+ project(){
+  const {marks:m,t,p,self:s}=this,x=m.show;
+  if(!x||locked(p,t)){this.stopMode();return}
+  const delta=turn(angle(x.d),angle(x.goal));
+  x.d=unit(angle(x.d)+clamp(delta,-.079,.079));p.d=x.d;
+  const j=x.j;
+  if(j>=12||t<x.start+Math.round(j*HZ/4))return;
+  x.j++;
+  const a=pos(p),d=x.d;
+  this.fx('radiance',.38,{a,d,n:13,j});
+  if(j%3===0)this.sound('sweep'+Math.min(2,Math.floor(j/4)),a,.55,.96+.021*j);
+  for(const u of this.live)if(this.canHit(u)&&strip(a,d,u,13,2.65)){
+   this.skill(u,44+.21*s.power,'ap','高亮放映');this.fx('glint',.37,{a:pos(u),d,j});
+   if(j>=3)this.win('放映');
+  }
+ }
+ guardian({slot,a,d,target}){
+  const {marks:m,t,p}=this;
+  if(slot===1){
+   m.haste=span(t,3,{rate:.30});m.knock=span(t,3);this.fx('file',.68,{a,d});this.sound('shoulder',p,.57);
+  }else if(slot===2){
+   m.orbit=span(t,5,{rank:this.rank||1});this.fx('unlockCab',.63,{a,d});
+   this.sound('drawer',a,.83);
+  }else this.slide(p,d,Math.max(.1,dist(a,target)-.81),.29,'verdict',{target:target.id});
  }
  buildMomentum(prev,to){
-  if(this.id!=='custodian'||this.readyDry>this.t||this.marks.wipe||!this.onDry(prev)||!this.onDry(to))return;
-  this.meter+=dist(prev,to);
-  if(this.meter>=3-eps){this.meter=0;this.marks.wipe={end:this.t+ticks(4)};this.sound('wake',this.p,.62);this.win('吸水')}
+  if(this.id!=='custodian'||this.p.motion||this.p.slow>this.t)return;
+  const n=dist(prev,to);if(n<.003||n>1.1)return;
+  this.combat.lastMove=this.t;
+  this.charge(n/(this.marks.fleet?2.25:9));
  }
- custodian({slot,a,b,d}){
-  const {t,marks:m}=this;
-  if(slot===1){
-   this.dry(a,d,6,3.6);this.beat('mop',0,{a,b,d,j:0,wet:[]});
-  }else if(slot===2){
-   m.board={a:b,d,end:t+ticks(1.6)};this.fx('block',.54,{a:b,d});
+ charge(r){
+  const before=this.charged;
+  this.meter=clamp(this.meter+r,0,1);
+  if(!before&&this.charged){
+   this.fx('rev',.64,{a:pos(this.p),d:this.p.d});this.sound('wake',this.p,.63);this.win('蓄势');
   }
+ }
+ custodian({slot,a,d,b,charged}){
+  const {marks:m,t,p,self:s}=this;
+  if(charged)this.meter=0;
+  if(slot===1){
+   if(charged)this.slide(p,d,6.4,.31,'plunge',{},b);
+   else{
+    this.fx('sweep',.78,{a,d});this.sound('squeegee',p,.87);
+    for(const u of this.around(a,3.7))this.skill(u,99+1.20*s.attack,'ad','滚刷开道');
+   }
+  }else if(slot===2){
+   m.haste=span(t,2,{rate:.30});
+   if(charged)this.slide(p,d,5.7,.35,'hurdle',{},b);
+   else{this.fx('wash',.7,{a,d});this.sound('wake',p,.52,1.12)}
+  }else{
+   m.fleet=span(t,10);this.fx('ignition',.78,{a,d});this.sound('wake',p,.9);
+   if(charged)this.missile('flotilla',a,b,14,4.3);
+  }
+ }
+ dream(){
+  const {p,t,marks:m}=this;
+  this.cleanse(p);m.dream=span(t,2);
+  p.cleanUntil=Math.max(p.cleanUntil||0,m.dream.end);perks(p).dream=m.dream.end;
+  this.heal(p,18+.006*this.extraHP);this.fx('quiet',.71,{a:pos(p),d:p.d});this.sound('station',p,.52);
+ }
+ echo(auto=false){
+  const {p,self:s}=this;
+  for(const u of this.around(p,4.2)){
+   const k=this.tag(u,'harmony',5,5);
+   this.skill(u,(75+.4*s.power)*(1+(k-1)*.5),'ap','同频合拍');
+  }
+  for(const u of this.allies)if(alive(u)&&dist(u,p)<=4.2){
+   this.tag(u,'echo',5,5);this.assistAlly(u);
+  }
+  this.fx('chime',.87,{a:pos(p),j:+auto});this.sound('echo',p,.72,auto?1.15:.97);
+  if(auto)this.win('回拍');
+ }
+ broadcaster({slot,a,d}){
+  const {p,t,marks:m}=this;
+  if(slot===1){
+   m.song=span(t,1,{seen:[]});
+   for(let j=0;j<3;j++){
+    const dir=unit(angle(d)+.30*(j-1));
+    this.missile('petal',a,shift(a,dir,10),16,1,{j,start:t});
+   }
+  }else if(slot===2)this.echo();
   else{
-   m.split={a,d,start:t,end:t+ticks(.8)+1,hit:[]};this.dry(a,d,8,3);
-   this.fx('split',1.13,{a,d});
+   this.fx('hush',1.24,{a});this.sound('station',p,.79,.81);
+   for(const u of this.allies)if(alive(u)&&hero(u)&&dist(a,u)<=6){
+    if(this.cleanse(u))this.win('救场');
+    u.cleanUntil=Math.max(u.cleanUntil||0,t+ticks(1.5));
+    this.shield(u,142+.12*this.extraHP,1.5);this.assistAlly(u);
+    this.fx('dome',1.5,{a:pos(u),d:u.d});
+   }
+  }
+ }
+ crushPower(u){return (hero(u)?u.max:this.p.max)*.10}
+ crash(u,raw,name,cc=false){
+  if(!alive(u))return;
+  const hp=u.hp,plating=u.shield;
+  const amount=this.skill(u,raw,'ad',name);
+  if(u.kind!=='tower'||!(amount>0||u.hp<hp||u.shield<plating))return;
+  this.heal(this.p,61+.045*this.extraHP);this.win('拆件');
+  if(cc&&alive(u)){
+   this.jam(u);
+   this.fx('jam',1.2,{a:pos(u)});this.sound('latch',u,.82,.79);this.win('停火');
+  }
+ }
+ jam(u){
+  u.jammedUntil=this.t+ticks(1.2);u.attackT=Math.max(u.attackT||0,u.jammedUntil);
+ }
+ barista({slot,a,d}){
+  const {t,p,marks:m,self:s}=this;
+  if(slot===1){
+   this.shield(p,167+.14*this.extraHP,3);
+   m.haste=span(t,3,{rate:.50,fade:true});m.knock=span(t,3);
+   this.fx('kettle',.88,{a,d});this.sound('cup0',p,.72,.92);
+  }else if(slot===2){
+   this.fx('vice',.71,{a,d});this.sound('cup1',p,.83,.88);
+   for(const u of this.live)if(strip(a,d,u,4,4.1,-.25)&&this.free(a,u,.03)){
+    this.crash(u,38+.38*s.attack+this.crushPower(u),'双钳合杯',true);
+    if(!this.structure(u)&&this.lock(u,'stun',1))this.win('夹击');
+   }
+  }else{
+   m.spin=span(t,3,{rank:this.rank||1});this.fx('tray',.87,{a,d});this.sound('cup2',p,.69);
   }
  }
  expire(){
-  const {t,id,marks:m}=this;
-  for(const [key,v]of Object.entries(m)){
-   if(!v||key==='dry'||!v.end)continue;
-   if((key==='ticket'?v.end<t:v.end<=t)||v.target!=null&&!alive(this.entity(v.target))){
-    if(key==='ticket'){this.info('回执过期');this.sound('tear',v.a,.58)}
-    if(key==='pin')this.sound('snap',v.a,.46);
-    m[key]=null;
-   }
+  const {marks:m,t,id}=this;
+  for(const key in m){
+   const v=m[key];
+   if(!v||!v.end||v.end>t)continue;
+   if(key==='show'||key==='belt')this.stopMode();
+   if(key==='dream'&&this.learned(2)>0)this.echo(true);
+   m[key]=null;
   }
-  if(m.dry)m.dry=m.dry.filter(w=>w.end>t);
-  if(this.gauge&&t>=this.stockTime&&(id==='guardian'||id==='mechanic')){
-   this.gauge--;this.stockTime=t+ticks(2);
-  }
+  if(this.gauge&&(
+   id==='stapler'?t-this.lastStrike>=ticks(1.5):
+   ['mechanic','lecturer','archer'].includes(id)&&t>=this.stockTime))this.gauge=0;
  }
+ nearBrush(){return !!this.p.hidden}
  persistent(){
-  const {marks:m,p,id,t}=this;
-  if(m.copy){
-   const x=m.copy,target=this.entity(x.target);
-   if(!alive(target)){m.copy=null;return}
-   x.blocked=this.visible(x.a,target)?0:x.blocked+1;
-   if(x.blocked>=ticks(.2)||t>=x.grace&&dist(x.a,target)>6.5){
-    this.sound('tear',x.a,.79);this.fx('tear',.41,{a:x.a});m.copy=null;this.info('副本断开');
+  const {p,t,id,marks:m,self:s,combat:c}=this;
+  if(!alive(p))return;
+  if(m.traps?.length)m.traps=m.traps.filter(x=>{
+   if(x.end<=t)return false;
+   const list=this.nearRemote(x.a);
+   for(const u of list)if(dist(x.a,u)<=3.3)this.reveal(u,.2);
+   if(list.some(u=>alive(u)&&!this.structure(u)&&u.kind!=='prop'&&dist(x.a,u)<=1.23)){
+    this.withRank(x.rank,()=>this.detonate(x.a));return false;
+   }
+   return true;
+  });
+  if(id==='courier'){
+   const next=this.tier;
+   if(c.gauge&&next!==c.gauge){
+    m.reserve={};this.fx('shift',.72,{a:pos(p),d:p.d,j:next});
+    this.win('换档');this.sound('return',p,.65);
+   }
+   c.gauge=next;
+  }
+  if(id==='custodian'){
+   if(p.stun>t||p.root>t||p.motion?.forced||p.slow>t)this.meter=0;
+   else if(t-c.lastMove>9&&!p.motion){
+    if(this.nearBrush()){
+     if(t%15===0){this.heal(p,(16+.006*this.extraHP)*(2-this.meter));this.charge(.1)}
+    }else this.meter=0;
    }
   }
-  if(m.screen)for(const u of this.live){
-   if(strip(m.screen.a,m.screen.d,u,2,8,-1)&&this.free(m.screen.a,u,.02))this.lock(u,'slow',.5,.25);
+  if(id==='guardian'){
+   if(t%60===0&&p.hp<p.max)this.heal(p,(35+.025*this.extraHP)*(p.slow>t?2:1));
+   const mark=this.live.find(v=>v.perks?.file>t&&v.perks.fileBy===p.id);
+   if(mark)for(const u of this.allies)if(alive(u)&&dist(mark,u)<=6)perks(u).chase=t+5;
   }
-  if(m.road)for(const u of this.live)if(this.inRect(u,m.road)&&!m.road.caught.includes(u.id)){
-   this.lock(u,'slow',1,.18+.05*m.road.paid);m.road.caught.push(u.id);
+  if(id==='broadcaster'&&t%180===0)this.dream();
+  if(m.show)this.withRank(m.show.rank,()=>this.project());
+  if(m.vortex){
+   const x=m.vortex;
+   x.a=shift(x.a,x.d,.037);
+   if((t-x.start-1)%15===0)this.withRank(x.rank,()=>{
+    this.fx('eddy',.63,{a:pos(x.a),d:x.d});
+    for(const u of this.around(x.a,2.5)){this.skill(u,38+.20*s.power,'ap','失控片盘');this.lock(u,'slow',1.5,.30)}
+   });
   }
-  if(id==='archer'&&this.gauge&&t-this.combat.arrowAt>ticks(2))this.gauge=0;
-  if(id==='stapler'){
-   if(this.gauge&&(t-this.lastStrike>ticks(1.5)||!this.atDesk()&&m.anchor&&dist(p,m.anchor)>2.4)){
-    this.gauge=0;this.sound('unfold',p,.45);
+  if(m.orbit&&(t-m.orbit.start-1)%30===0)this.withRank(m.orbit.rank,()=>{
+   this.fx('orbit',.94,{a:pos(p),d:p.d});
+   for(const u of this.around(p,3.8))this.skill(u,45+.68*s.attack,'ad','流转柜门');
+  });
+  if(m.seal&&(t-m.seal.start-1)%30===0)this.withRank(m.seal.rank,()=>{
+   this.fx('sealFloor',.99,{a:m.seal.a});
+   for(const u of this.around(m.seal.a,3.1,this.nearRemote(m.seal.a)))this.skill(u,38+.10*s.power,'ap','档案裁决');
+  });
+  if(m.spin&&(t-m.spin.start-1)%15===0)this.withRank(m.spin.rank,()=>{
+   const j=Math.floor((t-m.spin.start)/15);
+   this.fx('rotate',.58,{a:pos(p),d:p.d,j});this.sound('porcelain',p,.38,.89+j*.035);
+   for(const u of this.around(p,4)){
+    this.crash(u,62+.71*s.attack,'旋转茶盘');
+    if(!(j%2)&&!this.structure(u))this.lock(u,'slow',.5,.15);
    }
-   if(m.belt&&!this.atDesk()){m.belt=null;this.info('离开工位，停止连印')}
+  });
+ }
+ withRank(rank,fn){const prev=this.rank;this.rank=rank;try{fn()}finally{this.rank=prev}}
+ // Shared priorities. Each controller still owns sight, navigation,
+ // rank/cost checks and the decision to chase or withdraw.
+ choices(u,retreat=false){
+  const {id,p,marks:m,t}=this;
+  const foe=alive(u),n=foe?dist(p,u):Infinity,duel=foe&&hero(u),fort=foe&&this.structure(u);
+  const cc=controlled(p,t);
+  if(m.show){
+   if(duel)this.steer(towards(p,u));
+   return retreat?[3]:[];
   }
-  if(m.pin){
-   const v=m.pin,r=dist(p,v.a);
-   v.blocked=this.visible(v.a,p)?0:v.blocked+1;
-   if(r>13||v.blocked>=ticks(.4)||v.hp<=0){m.pin=null;this.sound('snap',v.a,.64);this.info('燕尾夹断开')}
-   else if(r<3)v.reset=true;
-   else if(!v.high&&v.reset&&r>=4){v.high=true;this.sound('tension',v.a,.67)}
+  if(m.belt)return retreat||n>15?[1,3]:[0];
+  if(id==='broadcaster'&&this.allies.some(q=>alive(q)&&dist(p,q)<=6&&controlled(q,t)))return [3,...cc?[1]:[]];
+  if(cc&&id==='mechanic')return n<=3.7?[2,1,3]:[1,2];
+  if(cc&&id==='custodian')return [2];
+  if(retreat)return ['stapler','guardian','barista','mechanic','broadcaster'].includes(id)?[1]:id==='custodian'?[2]:[];
+  if(!foe)return [];
+  if(m.knock&&n<=this.attackRange())return [0];
+  if(fort&&!(id==='barista'&&u.kind==='tower'))return [0];
+  const order=[];
+  const use=(slot,when)=>{if(when)order.push(slot)};
+  switch(id){
+   case 'stapler':use(2,n<9);use(3,duel&&n>5&&n<=13);use(1,n<=10);break;
+   case 'archer':use(3,duel&&n>=6);use(2,n<=12);use(1,n<=9);break;
+   case 'printer':use(2,duel&&n<=9);use(3,duel&&n<8.5);use(1,n<=11.5);break;
+   case 'lecturer':use(2,n<10);use(1,n<=11);use(3,duel&&n<=12.5);break;
+   case 'courier':use(3,duel&&n<=8);use(2,n<=this.shape(2)[1]);use(1,n>2.7&&n<=this.shape(1)[1]+1);break;
+   case 'mechanic':use(3,duel&&n<=6);use(2,n<3.7);use(1,n<=7);break;
+   case 'guardian':use(1,n<=8);use(2,n<=3.8);use(3,duel&&n<=6.4);break;
+   case 'custodian':use(3,duel&&this.charged&&n<8.5);use(1,n<=(this.charged?7.5:3.7));use(2,this.charged&&duel&&n<5.7);break;
+   case 'barista':use(1,n<6);use(2,n<4&&!(u.jammedUntil>t||u.stun>t));use(3,(duel||fort)&&n<4);break;
+   case 'broadcaster':use(1,n<=10);use(2,n<=4.2);use(3,duel&&this.allies.some(q=>alive(q)&&q.hp<.45*q.max&&dist(p,q)<=6));break;
   }
-  if(m.ticket&&dist(p,m.ticket.a)>10){this.sound('tear',m.ticket.a);m.ticket=null;this.info('回执超距')}
-  if(m.corner&&dist(p,m.corner.a)>3)m.corner=null;
-  if(id==='broadcaster')for(const u of this.allies){
-   if(u.enhanced>t&&u.radioOwner===p.id&&dist(u,p)>15){u.enhanced=0;this.info('搭档太远，扩音断开')}
-  }
-  if(m.split){
-   const {a,d,start,hit}=m.split;
-   const advance=8*(t-start)/ticks(.8);
-   for(const u of this.live)if(!hit.includes(u.id)&&strip(a,d,u,8,7)&&depth(a,d,u)<=advance+eps&&depth(a,d,u)>=advance-8/ticks(.8)-.3&&this.free(a,u,.02)){
-    hit.push(u.id);this.harm(u,125,'ad','分流作业');
-    const z=side(a,d,u),s=Math.sign(z)||Math.sign(side(at(0,0),d,u.velocity||at(0,0)))||(String(u.id).charCodeAt(String(u.id).length-1)%2?1:-1);
-    this.slide(u,at(-s*d.z,s*d.x),Math.max(0,Math.min(3,3.5-abs(z))),.23,'split');
-    this.sound('wake',u,.66,.99+.06*s);this.win('分流');
-   }
-  }
+  if(n<=this.attackRange())order.push(0);
+  return order;
+ }
+ stance(){
+  const {marks:m}=this;
+  if(this.charged)return 'charge';
+  return ['show','belt','spin','orbit','dream','redline','fan','overdrive','fleet','knock','haste'].find(k=>m[k])||'';
+ }
+ label(){
+  const {marks:m,t,id,p}=this;
+  const timer=(key,title)=>m[key]?title+' '+Math.max(0,(m[key].end-t)/HZ).toFixed(1)+' 秒':'';
+  const parts=({
+   stapler:['增压 '+this.gauge+'/5',m.belt?'架台 '+m.belt.ammo+' 发':m.traps?.length?'夹雷 ×'+m.traps.length:''],
+   archer:[this.gauge>=3?'三连射':'绞弦 '+this.gauge+'/3',timer('fan','分射')],
+   courier:[this.tier+' 档',m.reserve?'存有闪送':m.knock?'追击就绪':''],
+   mechanic:['逆压 '+this.gauge+'/6',timer('redline','破拆')||timer('overdrive','过载')],
+   printer:[timer('edition','连印')||'锁敌连印'],
+   lecturer:[timer('show',p.perks?.lampHp>0?'放映 · 免控':'放映')||timer('vortex','片盘'),'热量 '+this.gauge+'/10'],
+   guardian:[timer('knock','跳砸')||'定期维护',timer('orbit','柜门')],
+   custodian:[this.charged?'冲锋就绪':'蓄势 '+Math.floor(this.meter*100)+'%',timer('fleet','清场')],
+   barista:[timer('knock','跃砸')||'强攻拆塔',timer('spin','旋转')],
+   broadcaster:[timer('dream','静音')||'静音 '+((180-t%180)/HZ).toFixed(1)+' 秒',p.cleanUntil>t?'免控':'']
+  })[id];
+  return parts.filter(Boolean).join(' · ');
  }
 }

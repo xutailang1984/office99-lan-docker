@@ -11,9 +11,9 @@ const dir=process.env.CAMPUS_DIR+'/evidence',set=JSON.parse(fs.readFileSync(dir+
 // Release timings and passives shift these encounters. Pin both
 // actual opponents so a generic turn elsewhere cannot satisfy the test.
 for(const [seed,art,time,boss,opponent] of [
- [12,'stapler',31708,'boiler','mechanic'],
- [25,'printer',23381,'crab','custodian'],
- [31,'archer',18146,'boiler','printer']
+ [14,'stapler',35813,'boiler','barista'],
+ [8,'printer',19860,'crab','mechanic'],
+ [13,'archer',18700,'crab','mechanic']
 ]){
  const orig=set[seed-8],s=new League(orig.id,{autoplay:true,seed}),c=s.roles[art],p=c.p;
  assert.equal(c.p.art,art);

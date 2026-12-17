@@ -147,179 +147,229 @@ function tile(hero,key,draw){
 }
 
 const art={
+  // Rows use input order: passive, Q, E, R. The same pixels are packed
+  // for web controls, exported labels and the game HUD.
   stapler:[
-    ({poly,line,bar})=>{
-      poly([[4,14],[17,6],[28,12],[16,19]],2);line(7,14,18,8,2,3);
-      for(const x of [5,23])bar(x,16,4,9,1);bar(14,19,4,9,4);
+    ({bar,line,oval})=>{
+      for(let j=0;j<5;j++){
+        const x=4+j*5,y=18-j*3;bar(x,y,4,26-y,j===4?4:2);bar(x,y,4,2,3);
+      }
+      line(4,12,16,5,2,4);oval(18,5,2,2,3);
     },
-    ({bar,oval,line})=>{
-      oval(16,15,11,11,1);oval(16,14,9,9,2);oval(16,14,4,4,6);
-      for(let i=0;i<3;i++){bar(8+i*7,22,4,6,3);line(10+i*7,21,10+i*7,23,2,4)}
+    ({line,oval,poly,bar})=>{
+      line(9,23,20,12,5,3);oval(21,10,7,7,2);
+      poly([[20,3],[26,3],[27,6],[23,11],[18,9]],6);
+      bar(3,14,7,2,4);bar(6,10,7,2,2);oval(8,24,4,4,2);oval(8,24,2,2,6);
     },
-    ({line,poly,stroke})=>{
-      poly([[13,8],[25,8],[29,18],[17,18]],2);line(15,10,24,10,2,3);
-      stroke([[6,12],[3,18],[7,23]],3,4);line(4,18,17,18,2,3);line(14,23,25,23,2,1);
+    ({stroke,bar,oval,spark})=>{
+      oval(16,23,12,5,1);bar(6,19,21,5,2);bar(6,19,21,2,3);
+      for(const x of [8,16,24])stroke([[x,20],[x-3,15],[x+2,11]],2,4);
+      spark(18,7,5,3);
     },
-    ({stroke,bar,spark})=>{
-      for(let i=0;i<3;i++)stroke([[4+i*7,9],[10+i*7,15],[4+i*7,21]],4,[1,2,3][i]);
-      spark(24,6,4,4);bar(13,25,9,2,1);
+    ({line,bar,oval,poly,spark})=>{
+      line(12,16,23,9,7,1);line(12,14,23,7,3,3);line(20,7,25,13,4,2);
+      line(12,18,5,26,4,2);line(18,18,25,26,4,2);
+      bar(7,17,15,5,3);oval(15,16,5,5,1);oval(15,16,3,3,4);spark(27,5,3,4);
     }
   ],
   courier:[
+    ({bar,flash})=>{
+      bar(7,6,18,22,3);bar(12,3,8,4,2);bar(9,8,14,18,7);
+      for(let i=0;i<3;i++)bar(10,21-6*i,12,4,[5,4,2][i]);
+      flash(17,16,3);
+    },
     ({poly,line,bar})=>{
       poly([[3,15],[16,6],[28,10],[19,25],[12,25],[15,16]],2);
       poly([[3,15],[16,6],[28,10],[15,16]],3);line(16,16,26,11,2,5);
       bar(3,20,8,2,4);bar(6,24,5,2,2);
     },
-    ({wing,shield,stroke})=>{
-      wing(12,7,9);wing(9,12,6,4);shield(20,17,8);
-      stroke([[17,17],[19,19],[24,14]],2,3);
-    },
-    ({line,stroke,arrow})=>{
-      line(25,5,13,17,4,5);
-      stroke([[12,17],[17,22],[13,26],[8,26],[5,23],[5,17]],4,3);arrow(12,12,4,2);
-      line(14,5,7,12,2,4);
+    ({line,poly,cross})=>{
+      for(let i=-2;i<=2;i++){
+        const x=23+3-Math.abs(i)*2,y=15+5*i;
+        line(x-12,y+3,x-3,y,2,i?2:3);poly([[x-5,y-2],[x+2,y-1],[x-3,y+2]],3);
+      }
+      cross(7,19,5,4);
     },
     ({oval,spark,line,poly})=>{
-      oval(16,16,11,11,2,2);line(6,24,23,7,4,5);spark(18,14,9,3);spark(7,6,3,4);
-      poly([[20,24],[28,19],[23,27]],4);
+      oval(16,23,13,5,1,2);line(7,4,13,17,3,2);
+      poly([[12,4],[21,4],[18,15],[23,12],[16,24],[8,12],[14,15]],3);
+      spark(23,17,5,4);spark(6,19,3,5);
     }
   ],
   printer:[
-    ({stamp,line})=>{stamp(18,15);line(10,6,3,13,2,2);line(7,15,3,19,2,5)},
-    ({oval,stroke,spark})=>{
-      oval(16,20,12,6,1,3);oval(16,20,7,3,2,2);
-      stroke([[23,15],[15,8],[7,14]],4,3);spark(24,7,3,4);
+    ({bar,poly,line})=>{
+      for(let i=0;i<3;i++)poly([[3,11+6*i],[15,4+6*i],[28,11+6*i],[16,17+6*i]],i===2?1:2);
+      line(6,10,15,5,2,3);line(15,5,25,10,2,3);bar(13,10,6,3,4);
     },
-    ({bar,oval,line})=>{
-      oval(16,15,11,11,2,2);bar(11,9,4,13,3);bar(18,9,4,13,3);
-      line(4,26,8,22,3,4);line(24,8,28,4,3,4);
+    ({bar,line,poly,stroke})=>{
+      for(let i=0;i<3;i++){
+        const y=24-i*7;stroke([[4,y+1],[11,y-3],[20,y-3],[28,y+1]],3,i===2?3:i===1?2:1);
+      }
+      line(16,19,16,8,3,4);poly([[10,10],[16,2],[22,10]],4);
     },
-    ({stamp,line,poly})=>{
-      stamp(16,12);for(let i=0;i<3;i++)line(6+10*i,24,3+13*i,28,2,3);
-      poly([[3,17],[3,9],[8,15]],4);poly([[24,15],[29,9],[29,17]],4);
+    ({bar,line,oval,poly})=>{
+      bar(4,8,23,16,3);line(5,9,16,17,2,1);line(26,9,16,17,2,1);
+      poly([[12,16],[20,16],[22,28],[16,24],[11,28]],1);
+      oval(16,16,6,6,1);oval(16,15,4,4,4);bar(14,13,4,4,3);
+    },
+    ({oval,bar,poly,spark})=>{
+      for(const [x,y] of [[5,16],[10,7],[21,7],[26,16],[16,25]]){
+        oval(x,y-2,3,3,4);bar(x-4,y,9,4,1);bar(x-4,y+1,9,2,3);
+      }
+      spark(16,15,5,2);
     }
   ],
   guardian:[
-    ({filing,bar,poly})=>{
-      filing(17,16);bar(2,10,7,2,4);bar(4,14,5,2,2);bar(3,20,6,2,3);
-      poly([[24,9],[30,16],[24,23]],4);
+    ({filing,cross,stroke})=>{
+      filing(13,16);cross(23,21,6,4);
+      stroke([[4,10],[11,4],[22,5],[27,10]],2,2);
     },
-    ({oval,bar,poly})=>{
-      oval(16,21,13,6,2,2);bar(10,5,12,12,3);bar(12,8,8,7,1);bar(14,8,4,2,4);
-      poly([[10,19],[22,19],[16,25]],4);
+    ({bar,poly,line})=>{
+      bar(5,6,19,16,2);bar(8,9,13,9,6);poly([[11,20],[15,20],[9,26]],2);
+      line(5,26,26,5,5,1);line(5,26,26,5,3,3);
+      bar(4,11,5,2,4);bar(18,23,9,2,4);
     },
-    ({shield,bar})=>{
-      shield();for(let j=0;j<2;j++){bar(10,10+j*6,13,5,6);bar(14,11+j*6,5,2,4)}
+    ({bar,oval,line})=>{
+      oval(16,15,13,8,2,2);
+      for(const [x,y] of [[9,16],[22,15]]){
+        bar(x-4,y-7,9,14,3);bar(x-2,y-5,5,10,1);bar(x-1,y-1,3,3,4);
+      }
+      line(10,24,15,27,2,4);
     },
-    ({line,poly,oval})=>{
-      oval(16,21,13,6,2,2);poly([[10,4],[22,4],[19,11],[24,11],[16,22],[8,11],[13,11]],4);
-      line(5,15,3,9,3,3);line(26,15,28,9,3,3);
+    ({poly,oval,line,bar})=>{
+      oval(16,23,13,6,1,3);bar(14,3,5,14,2);bar(8,7,17,4,3);
+      poly([[10,14],[22,14],[16,25]],4);line(4,14,8,19,2,2);line(28,14,24,19,2,2);
     }
   ],
   barista:[
-    ({cup,cross})=>{cup(14,20);cross(16,8,5,4)},
-    ({poly,oval,line,spark})=>{
-      poly([[17,3],[25,18],[9,18]],2);oval(17,19,8,7,1);oval(15,17,3,4,3);
-      spark(24,8,3,4);line(8,8,4,14,2,5);
+    ({bar,oval,line,cross,poly})=>{
+      for(const x of [5,11,17])bar(x,6,4,8,3);
+      bar(6,11,14,16,2);bar(11,14,4,6,6);bar(10,22,6,5,1);
+      line(23,5,17,18,3,4);cross(23,22,6,4);
     },
     ({cup,shield,stroke})=>{
       shield(16,15,12);cup(15,17,2,3);
-      for(let x of [13,18])stroke([[x,12],[x+1,10],[x,8]],2,4);
+      for(const x of [13,18])stroke([[x,12],[x+1,10],[x,8]],2,4);
     },
-    ({oval,cup,cross,spark})=>{
-      oval(16,22,13,6,4,2);cup(15,15,1);cross(24,7,4,4);spark(6,7,4,5);
+    ({poly,spark,stroke})=>{
+      for(const side of [-1,1]){
+        const points=[[4,-8],[10,-10],[13,-5],[13,6],[9,11],[4,8],[8,4],[8,-4]].map(([x,y])=>[16+side*x,16+y]);
+        poly(points,2);stroke(points.slice(0,3),2,3);
+      }
+      spark(16,16,7,5);
+    },
+    ({cup,oval,poly,spark})=>{
+      oval(16,18,13,7,4,2);cup(15,12,2);poly([[5,20],[13,24],[5,29]],3);
+      poly([[22,15],[28,15],[27,7]],5);spark(9,6,3,5);
     }
   ],
   archer:[
-    ({bar,poly,stroke})=>{
-      poly([[6,13],[26,13],[22,25],[10,25]],2);bar(6,12,21,4,3);
-      for(const x of [9,15])stroke([[x,20],[x+2,6],[x+6,6],[x+7,20]],2,4);
+    ({line,oval,stroke})=>{
+      for(let i=0;i<3;i++){const x=7+8*i;line(x,26,x,10,3,2);oval(x,8,3,4,i===1?3:4)}
+      stroke([[3,24],[15,28],[28,24]],2,3);
     },
     ({line,poly})=>{
       for(let i of [-1,0,1]){
-        const x=16+11*i,y=i===0?3:8;
+        const x=16+10*i,y=i===0?3:8;
         line(16,27,x,y+4,2,2);
         poly([[x,y],[x+4-i*2,y+7-i*2],[x-4-i*2,y+7+i*2]],i===0?3:4);
       }
     },
-    ({line,stroke,poly})=>{
-      stroke([[6,23],[6,17],[11,12],[18,12],[22,16],[22,20],[16,24],[12,21]],3,2);
-      poly([[11,5],[24,5],[28,10],[14,9],[8,14]],3);line(13,26,24,26,2,4);
+    ({oval,poly,line,spark})=>{
+      oval(15,23,12,5,2,2);
+      for(let i=0;i<3;i++){
+        const x=5+8*i,y=i===1?9:4;line(x+4,y,x,y+9,3,3);
+        poly([[x-2,y+6],[x+4,y+9],[x-1,y+13]],4);
+      }
+      spark(24,24,4,5);
     },
-    ({line,stroke,arrow,spark})=>{
-      stroke([[5,4],[14,7],[21,14],[26,26]],3,2);line(5,4,26,26,1,4);
-      line(7,24,25,6,3,3);arrow(28,3,5,5);spark(6,25,4,2);
+    ({line,arrow,poly,stroke})=>{
+      poly([[3,13],[28,3],[18,28],[14,17]],3);
+      poly([[7,13],[26,5],[14,15]],4);
+      line(15,17,25,6,2,1);line(4,25,10,19,2,5);line(8,28,12,24,2,2);
     }
   ],
   mechanic:[
+    ({bar,oval,line,stroke})=>{
+      oval(16,17,12,11,1);oval(16,17,9,8,6);
+      for(const a of [0,.63,1.26,1.88,2.51,3.14])bar(15+10*Math.cos(a),16-10*Math.sin(a),3,3,3);
+      line(15,20,23,11,3,4);oval(15,20,3,3,2);
+    },
     ({line,oval,poly,stroke})=>{
       line(7,24,20,11,5,3);oval(20,11,7,7,2);poly([[19,10],[24,3],[28,3],[28,8],[23,13]],6);
       stroke([[12,5],[6,9],[3,16]],2,4);stroke([[16,27],[23,24],[27,18]],3,1);
     },
-    ({shield,line,bar})=>{
-      shield();bar(11,11,11,7,6);bar(13,12,7,3,4);
-      line(9,9,12,5,2,5);line(22,9,19,5,2,5);
+    ({poly,bar,line})=>{
+      poly([[8,4],[17,4],[18,12],[26,15],[26,20],[8,20]],2);bar(8,18,19,3,3);bar(9,9,8,2,6);
+      for(const sx of [-1,1]){
+        const x=16+sx*8;line(x,24,x+sx*4,26,2,4);line(x,24,16,27,2,1);
+      }
     },
-    ({bar,line,poly})=>{
-      poly([[15,5],[22,5],[20,16],[28,20],[28,24],[9,24],[9,19]],2);
-      line(11,23,27,23,3,3);bar(3,8,8,2,4);bar(6,12,5,2,3);bar(2,16,6,2,2);
-    },
-    ({flash,oval,line})=>{
-      for(let j=0;j<8;j++)line(16+9*Math.cos(j*.7854),16+9*Math.sin(j*.7854),16+12*Math.cos(j*.7854),16+12*Math.sin(j*.7854),4,1);
-      oval(16,16,10,10,2,4);flash(16,16,3);
+    ({oval,line,poly,spark})=>{
+      line(12,15,22,5,5,2);line(9,8,19,18,8,3);line(6,11,16,21,3,1);
+      poly([[4,25],[10,24],[20,26],[25,17],[23,24],[28,28],[4,28]],4);spark(6,20,4,2);
     }
   ],
   lecturer:[
-    ({oval,poly,spark,bar})=>{
-      oval(16,22,12,5,4,2);poly([[12,10],[20,10],[25,21],[7,21]],1);
-      bar(10,5,13,4,2);bar(12,6,7,2,3);spark(16,16,6,3);
+    ({oval,line,bar,spark})=>{
+      oval(16,20,8,8,1);oval(16,20,5,5,5);
+      for(const x of [10,16,22])line(x-2,5,x+1,11,2,3);
+      spark(16,20,4,3);
     },
-    ({shield,poly,oval})=>{
-      shield(16,15,12);poly([[5,15],[12,10],[20,10],[27,15],[20,20],[12,20]],3);
-      oval(16,15,5,5,4);oval(16,15,3,3,6);oval(17,14,1,1,3);
-    },
-    ({bar,spark,oval})=>{
-      for(const x of [4,22])for(const y of [5,25]){
-        bar(x,y,7,3,4);bar(x===4?4:26,y===5?5:20,3,7,2);
+    ({oval,line})=>{
+      for(let i=-2;i<=2;i++){
+        const x=16+6*i,y=6+Math.abs(i)*2;
+        line(x,y,16,25,2,1);oval(x,y,2,3,i===0?3:4);
       }
-      spark(16,16,7,3);oval(16,16,2,2,5);
+      oval(16,24,4,4,3);
     },
-    ({monitor,spark})=>{monitor(16,14);spark(13,14,5,5);spark(21,17,3,4)},
+    ({oval,stroke})=>{
+      oval(16,14,11,11,3);oval(16,14,9,9,1);
+      for(let i=0;i<4;i++)oval(16+5*Math.cos(i*1.57),14+5*Math.sin(i*1.57),3,3,4);
+      stroke([[24,18],[22,24],[17,27],[7,27],[3,24]],3,2);
+    },
+    ({poly,bar,line,oval})=>{
+      poly([[8,13],[28,5],[28,26],[8,18]],4);
+      poly([[8,15],[28,11],[28,19],[8,17]],3);
+      bar(3,9,7,14,1);bar(5,10,3,12,2);oval(11,16,3,6,3);
+    }
   ],
   custodian:[
-    ({line,poly,spark})=>{
-      line(14,18,24,5,3,4);poly([[7,11],[23,21],[18,28],[3,19]],2);
-      line(7,12,22,22,3,3);line(6,19,9,15,2,1);line(13,23,16,19,2,1);
-      spark(6,7,3,4);spark(24,16,3,3);
+    ({oval,bar,line})=>{
+      oval(18,16,11,11,2);oval(18,16,8,8,6);oval(18,16,4,4,3);
+      for(let j=0;j<3;j++)line(3,11+5*j,12,11+5*j,2,4);
     },
-    ({oval,poly,bar})=>{
-      oval(16,24,13,4,2,2);poly([[12,4],[20,4],[26,23],[6,23]],4);
-      bar(14,8,4,8,6);bar(14,18,4,3,6);
+    ({bar,line,poly,stroke})=>{
+      line(16,15,25,5,5,4);poly([[6,12],[19,16],[22,24],[3,18]],3);
+      for(let j=0;j<4;j++)line(5+j*5,18+j*2,4+j*5,22+j*2,3,2);
+      stroke([[6,7],[11,5],[16,6]],2,4);
     },
-    ({bar,line,poly})=>{
-      poly([[5,7],[16,3],[27,7],[27,25],[16,28],[5,25]],2);
-      bar(7,9,8,14,1);bar(18,9,7,14,1);
-      line(5,7,16,4,2,3);line(16,4,27,7,2,3);
-      line(6,18,14,12,3,4);line(18,18,24,13,3,4);
+    ({bar,line,stroke,poly})=>{
+      bar(12,17,8,10,1);bar(10,15,12,5,2);bar(3,25,25,3,4);
+      stroke([[4,18],[7,10],[14,6],[22,7],[27,14]],3,3);poly([[20,14],[29,17],[28,8]],3);
     },
-    ({poly,stroke,spark})=>{
-      poly([[2,24],[9,19],[12,10],[17,6],[24,6],[28,10],[22,11],[19,16],[24,23],[28,24],[27,26],[3,26]],2);
-      stroke([[5,24],[12,18],[15,10],[19,7],[25,8]],3,3);
-      stroke([[12,25],[16,21],[20,22],[23,25]],2,1);spark(6,11,3,4);
+    ({bar,stroke,poly})=>{
+      for(let i=-1;i<=1;i++){
+        const x=16+9*i,y=i===0?4:9;bar(x-3,y+7,7,11,2);bar(x-2,y+9,5,4,6);
+        poly([[x-4,y+7],[x,y],[x+4,y+7]],3);
+        bar(x-2,y+19,5,2,4);
+      }
     }
   ],
   broadcaster:[
-    ({sound,waves,bar})=>{sound(12,15);waves(20,15);bar(8,19,4,6,1)},
-    ({oval,bar,stroke})=>{
-      for(const x of [8,24]){oval(x,16,3,3,4);bar(x-4,21,8,5,4)}
-      oval(16,13,4,4,3);bar(11,19,11,8,2);
-      stroke([[10,8],[16,4],[22,8]],3,5);
+    ({sound,line,oval})=>{
+      oval(16,16,12,12,2,2);sound(15,16,3);line(6,26,26,6,4,6);line(6,26,26,6,2,4);
     },
-    ({shield,sound,spark})=>{shield();sound(16,16);spark(23,8,4,4)},
-    ({sound,waves,line})=>{
-      sound(13,15,2);waves(21,15,2);
-      line(5,27,26,5,5,6);line(5,27,26,5,3,5);
+    ({poly,oval,line})=>{
+      for(const side of [-1,1])poly([[16+side*12,8],[16+side*12,14],[16+side*3,21],[16+side*4,12]],4);
+      poly([[16,3],[20,11],[16,19],[12,11]],3);oval(16,23,4,4,2);
+    },
+    ({sound,waves,bar,oval})=>{
+      sound(12,15);waves(20,15);bar(8,19,4,6,1);oval(9,24,6,2,2);
+    },
+    ({shield,oval,bar})=>{
+      shield(16,15,12);
+      for(const [x,y]of [[11,15],[21,15],[16,12]]){oval(x,y,2,2,3);bar(x-2,y+3,5,4,4)}
     }
   ],
   common:[
@@ -346,16 +396,15 @@ function chunk(tag,data){
   part.writeUInt32BE(crc32(part.subarray(4,-4)),part.length-4);
   return part;
 }
-function encode(){
-  const w=width*cols,h=width*rows;
+function encode(pixels=sheet,w=width*cols,h=width*rows){
   const header=Buffer.alloc(13);
   header.writeUInt32BE(w,0);header.writeUInt32BE(h,4);header.set([8,6],8);
   const lines=Buffer.alloc((4*w+1)*h);
-  for(let y=0;y<h;y++)lines.set(sheet.subarray(4*w*y,4*w*(y+1)),1+(4*w+1)*y);
+  for(let y=0;y<h;y++)lines.set(pixels.subarray(4*w*y,4*w*(y+1)),1+(4*w+1)*y);
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),
     chunk('IDAT',deflateSync(lines,{level:9})),chunk('IEND',Buffer.alloc(0))]);
 }
-const keys=['q','passive','e','r'];
+const keys=['passive','q','e','r'];
 const shared=['skill-d','skill-f','skill-ward','recall','shop-open'];
 for(const [id,assets] of Object.entries(art)){
   const kit=id==='common'?shared:keys;
@@ -363,6 +412,20 @@ for(const [id,assets] of Object.entries(art)){
   assets.forEach((draw,i)=>tile(id,kit[i],draw));
 }
 export const png=encode();
+export function symbols(ids){
+  const out={};
+  for(const id of ids)out[id]=keys.map(k=>{
+    const item=index.get(id+'-'+k);
+    assert(Number.isInteger(item));
+    const tile=Buffer.alloc(width*width*4);
+    for(let y=0;y<width;y++){
+      const start=((Math.floor(item/cols)*width+y)*cols+item%cols)*width*4;
+      tile.set(sheet.subarray(start,start+width*4),y*width*4);
+    }
+    return 'data:image/png;base64,'+encode(tile,width,width).toString('base64');
+  });
+  return out;
+}
 export function emblemStyles(heroes){
   assert.deepEqual(Object.keys(art).filter(id=>id!=='common').sort(),Object.keys(heroes).sort());
   const pos=k=>{

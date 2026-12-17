@@ -54,12 +54,12 @@ export function barFor(s){
 function personal(s){
  const rows=Object.values(s.scores);
  const high=field=>Math.max(0,...rows.map(r=>r[field]));
- const goals=[['多件直击',high('targets')>=3,'短时间直接打中三件道具'],['送往下一站',high('push')>=1.5,'单次推走文件车至少 1.5 格'],['一递四件',high('chain')>=3,'打碎一台分拣机，再让三件道具连锁破碎']];
+ const goals=[['多件直击',high('targets')>=3,'印章术师 · 整页推印打中三件道具'],['送往下一站',high('push')>=1.5,'速印弩手 · 夹雷击退文件车 1.5 格'],['一递四件',high('chain')>=3,'投影讲师 · 五色聚焦打碎分拣机，连锁三件']];
  return `<h2>花园挑战　${goals.filter(t=>t[1]).length} / 3</h2>
   <div class="goals">${goals.map(([name,check,hint],j)=>`<button data-trial="${['boxes','cart','relay'][j]}" class="${check?'on':''}"><b>${check?'✓　':''}${name}</b><small>${hint}</small></button>`).join('')}</div>
   ${rows.length?`<h2>各项最佳</h2><table class="records"><thead><tr><th>同事</th><th>直击件数</th><th>连锁件数</th><th>推移格数</th><th>击碎件数</th></tr></thead><tbody>
    ${rows.map(r=>`<tr><td>${heroes()[r.id].name} · ${r.assist?'练习':'正常'}</td><td>${r.targets}</td><td>${r.chain}</td><td>${r.push.toFixed(1)}</td><td>${r.objects}</td></tr>`).join('')}</tbody></table>`:''}
-  ${tip('点挑战前往。两次命中间隔超过 2.5 秒算下一轮。各项分别取最高值，换人保留，刷新页面清空。连锁仅影响附近道具。')}`;
+  ${tip('点挑战切换对应英雄并前往。两次命中间隔超过 2.5 秒算下一轮。各项分别取最高值，换人保留，刷新页面清空。连锁仅影响附近道具。')}`;
 }
 function detail(s,what){
  const {h,id}=s;

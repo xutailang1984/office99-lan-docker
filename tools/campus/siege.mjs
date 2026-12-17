@@ -7,7 +7,7 @@ import {League} from './match.js';
 import {dist} from '../lineup/practice.js';
 import {out} from './chrome.mjs';
 // Both the showcase and the performance fixture replay this same match.
-const seed=29,hero='lecturer',s=new League(hero,{autoplay:true,seed});
+const seed=7,hero='lecturer',s=new League(hero,{autoplay:true,seed});
 const times=[],cut={hero,seed,times};
 for(let n=0;n<45000&&!s.result;n++){
  const len=s.scenes.length;
@@ -19,7 +19,7 @@ for(let n=0;n<45000&&!s.result;n++){
   minions:group.filter(q=>q.kind==='minion').length};
  times.push(row);
  if(u.side==='bot'&&(u.kind==='core'||u.l===1&&u.j===0)){
-  assert(row.d<16);cut[u.kind]=s.t;console.log(row);
+  assert(row.d<16&&s.p.hp>0&&row.hero.length>=5);cut[u.kind]=s.t;console.log(row);
  }
 }
 assert(cut.tower&&cut.core&&s.result==='ally');

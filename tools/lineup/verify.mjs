@@ -2,6 +2,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {symbols} from '../nightshift/emblems.mjs';
 import {HEROES,ITEMS,VERSION,KEYS} from '../../server/moba/catalog.mjs';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/pace.js';
@@ -19,7 +20,7 @@ const unique=a=>assert.equal(new Set(a).size,a.length);
 // A historical reference must not drift with the live simulation.
 assert.equal(old.version,'moba-0.5.0');
 assert.equal(createHash('sha256').update(read(new URL('baseline.json',dir))).digest('hex'),'9d7b2e3b0fb9a11b02cef81e1f1b42e579ac6000416a1eddd1fa992522761a78');
-assert.equal(VERSION,'moba-0.6.0');
+assert.equal(VERSION,'moba-0.7.0');
 assert.deepEqual(KEYS,['q','e','r']);
 assert.deepEqual(old.counts,{slots:40,labels:24,duplicateSlots:24});
 assert.equal(old.grouped.guard.length,6);
@@ -41,7 +42,7 @@ for(const r of roles){
 }
 for(const key of ['name','verb','resource','pattern','shape','combo','credit','counter','read','low','body'])unique(ids.map(id=>H[id][key]));
 for(const k of ['name','summary','art','tell','sound','rule'])unique(ids.flatMap(id=>H[id].skills.map(s=>s[k])));
-assert.equal(Object.keys(cases).length,29);
+assert.equal(Object.keys(cases).length,10);
 assert.deepEqual(Object.keys(O99_GUIDE),ids);
 unique(Object.values(O99_GUIDE).map(g=>g.primary));
 for(const [id,g]of Object.entries(O99_GUIDE)){
@@ -64,6 +65,7 @@ for(const [name,buffs]of Object.entries(A.items)){
 assert.deepEqual(Object.keys(O99_GLYPHS.shapes),ids);
 assert.equal(Object.values(O99_GLYPHS.shapes).flat().length,40);
 unique(Object.values(O99_GLYPHS.shapes).flat());
+assert.deepEqual(O99_GLYPHS.shapes,symbols(ids));
 const probes={},names=['name','gesture','reach','summary','rule','tell','counter','art','sound'];
 for(const id of ids){
  const h=H[id];
@@ -71,7 +73,8 @@ for(const id of ids){
  assert.equal(samples.filter(x=>x.id===id).length,32);
  assert.equal(h.build.length,3);h.build.forEach(i=>assert(A.items[i],i));
  assert.equal(h.demo.length,3);assert.equal(h.result.length,2);
- assert.equal(dt.beats[id].length,4);assert.equal(dt.fail[id].length,3);assert(h.ref.length>=2);
+ assert.equal(dt.beats[id].length,4);assert.equal(dt.fail[id].length,3);assert.deepEqual(h.ref,[O99_GUIDE[id].primary]);
+ assert(O99_GUIDE[id].slots.every(([key])=>key===h.ref[0]));
  h.skills.forEach((s,k)=>{
   const actual=k?HEROES[id].skills[KEYS[k-1]]:{name:HEROES[id].passiveName,summary:HEROES[id].passive};
   for(const key of k?['name','summary','wind','recovery','cd','cost']:['name','summary'])assert.equal(s[key],actual[key],id+' '+key);
@@ -109,7 +112,8 @@ assert.equal(solutions.size,12);assert.equal(P.gates.at(-1),7630);assert.equal(P
 assert.deepEqual(P.ranks.flatMap((x,i)=>x===3?[i+1]:[]),[4,8,12]);
 for(const r of Object.values(P.lanes))assert.equal(r.first4+33,r.minusOne);
 assert.deepEqual(Object.values(P.lanes).map(x=>x.first4),[103,103,103,136]);
-assert.equal(P.trials.length,8);assert(P.trials.every(r=>r.seconds>=80&&r.seconds<=100&&r.minHP>0&&r.xp===810&&r.steps[4].level===3));
+assert.equal(P.trials.length,8);
+assert(P.trials.every(r=>r.steps.every(m=>m.aa>0&&m.hp>0&&m.mana>=0)));assert(P.trials.every(r=>r.seconds>=80&&r.seconds<=100&&r.minHP>0&&r.xp===810&&r.steps[4].level===3));
 assert(P.trials.every((r,i)=>r.seconds<P.slower[i]&&r.seconds<P.withoutRoad[i]));
 assert.deepEqual(P.kpl,K.benchmark);
 assert.equal(P.chart.paths.mid.crab.d,86.27);assert.equal(P.chart.paths.farm.crab.d,92.35);
@@ -121,35 +125,35 @@ for(const [key,r] of Object.entries(P.endgame)){
 for(const [key,r] of Object.entries(P.chart.paths))for(const obj of ['archive','crab']){
  assert.deepEqual(r[obj].line.at(-1),P.chart.objective[obj],key);
 }
-// Check exact boundaries separately from the sweep. Outputs with less than one point are not kills.
-const ok=(id,a,b)=>Q[id].solve(a,b).ok, n=(id,a,b)=>+Q[id].solve(a,b).n;
-assert(ok('printer',6.5,1)&&!ok('printer',6.6,0)&&!ok('printer',6,2));
-assert.equal(n('printer',0,0),438);assert.equal(n('printer',2.2,2),209);assert.equal(n('printer',2.3,2),0);
-assert(ok('lecturer',1.5,0)&&!ok('lecturer',1.55,0)&&ok('lecturer',4,1)&&!ok('lecturer',0,2));
-assert.equal(n('stapler',3.2,0),6);assert.equal(n('stapler',2.7,0),5);assert.equal(n('stapler',.1,0),0);
-assert(ok('archer',.92,0)&&!ok('archer',.93,0)&&n('archer',0,0)>n('archer',0,1));
-assert(ok('courier',3,0)&&!ok('courier',3.05,0)&&!ok('courier',2.5,2));
-assert.equal(n('courier',2.3,1),30);
-assert(ok('mechanic',3,0)&&!ok('mechanic',2,0)&&!ok('mechanic',3,2)&&!ok('mechanic',3,1));
-assert(ok('barista',4,0)&&ok('barista',6,0)&&!ok('barista',3.9,0)&&!ok('barista',6.1,0)&&!ok('barista',4,1));
-assert(!ok('broadcaster',.95,0)&&ok('broadcaster',1,0)&&!ok('broadcaster',2,0)&&ok('broadcaster',1.9,1));
-assert(ok('guardian',60,0)&&!ok('guardian',61,0));assert.equal(n('guardian',60,0),324);
-assert(ok('custodian',1.2,0)&&!ok('custodian',1.25,0)&&[1,2,3].every(k=>!ok('custodian',.2,k)));
+// Values at the last hit, first miss and alternative input of each probe.
+const ok=(id,a,b)=>Q[id].solve(a,b).ok,n=(id,a,b)=>+Q[id].solve(a,b).n;
+assert.equal(n('printer',8.5,0),5);assert.equal(n('printer',8.75,0),0);
+assert(n('printer',4,1)<n('printer',4,0));
+assert.equal(n('lecturer',245,0),12);assert(n('lecturer',250,0)<12);assert.equal(n('lecturer',400,1),12);
+assert(ok('stapler',15,0)&&!ok('stapler',15.5,0)&&!ok('stapler',10,1));
+assert.deepEqual([0,1,2,3].map(i=>n('archer',i,0)),[3,3,3,9]);assert.equal(n('archer',3,1),3);
+assert(ok('courier',1.7,0)&&!ok('courier',1.8,0)&&!ok('courier',1,1));
+assert(n('courier',3.3,0)>0);assert.equal(n('courier',3.4,0),0);
+assert(ok('mechanic',3.7,0)&&!ok('mechanic',3.8,0)&&!ok('mechanic',3.7,1));
+assert(n('mechanic',3.7,0)<n('mechanic',3.8,0));
+assert(ok('guardian',6,0)&&!ok('guardian',6.25,0)&&!ok('guardian',6,1));
+assert(ok('custodian',9,0)&&!ok('custodian',8.75,0)&&ok('custodian',2.25,1)&&!ok('custodian',2,1));
+assert.equal(n('barista',4,0),1.2);assert.equal(n('barista',4,1),1);assert.equal(n('barista',4.1,0),0);
+assert(ok('broadcaster',6,0)&&!ok('broadcaster',6.25,0)&&!ok('broadcaster',2,1));
 const comparison=[4,8,12,15].flatMap(v=>[false,true].map(b=>A.compare(v,b)));
 for(const x of comparison){
- const [paper,ground,miss,two,one]=x.burst;
- assert(paper.hp>two.hp&&two.hp>one.hp&&one.hp>miss.hp&&ground.hp>miss.hp);
- assert(paper.pct<75&&paper.pct>(x.v===4?50:30)&&two.pct<50&&paper.pct>paper.tankPct);
- assert(x.farm.main>x.farm.still&&x.farm.away<x.farm.sweep);
- assert(x.jungle.solo.threshold>x.jungle.guarded.threshold);
- assert(x.clash.front<x.clash.behind);
+ assert.equal(Object.keys(x.metrics).length,5);
+ for(const {id} of roles){
+  const [title,rows,why]=x.metrics[id];
+  assert(title&&why&&rows.length>=4);
+  for(const [label,value] of rows)assert(label&&parseFloat(value)>0&&!/undefined|NaN/.test(value));
+ }
+ const sample=(k,i)=>parseFloat(x.metrics[k][1][i][1]);
+ assert(sample('mid',0)>sample('mid',1)&&sample('mid',2)<sample('mid',3));
+ assert(sample('farm',1)>sample('farm',0)&&sample('jungle',1)>sample('jungle',0));
+ assert(sample('jungle',2)>sample('jungle',3)&&sample('clash',3)>sample('clash',2));
 }
-const example=comparison[0];
-assert.deepEqual(example.burst.map(x=>x.pct),[57.9,35.5,15,35.5,28.4]);
-assert.equal(example.roam.three,n('barista',5,0));assert.equal(example.jungle.wall,n('mechanic',3,0));
-assert.equal(example.jungle.guarded.left,n('courier',2.5,1));
-assert.equal(example.clash.front,n('guardian',0,0));assert.equal(example.farm.edge,n('archer',0,0));
-assert.equal(example.farm.n,n('stapler',3.2,0));
+assert.equal(parseFloat(comparison[0].metrics.roam[1][3][1]),n('broadcaster',5,0));
 const summary={roleStudies:10,mappedSkills:40,slots:40,heroes:10,roles:5,teams:32,synergies:solutions.size,variants:comparison.length,probes: Object.values(probes).reduce((s,x)=>s+x.tested,0),cases:Object.keys(cases).length,references:reading.flatMap(r=>r[1]).length};
 const output=JSON.stringify({summary,probes,comparison},null,2)+'\n',dest=new URL('checks.json',dir);
 if(process.argv.includes('--check'))assert.equal(read(dest,'utf8'),output);else write(dest,output);

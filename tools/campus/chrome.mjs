@@ -10,7 +10,7 @@ export async function local(f,tag){
  const chrome=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:process.env.CAMPUS_SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
  const ctx=await chrome.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',deviceScaleFactor:1,offline:true});
  const p=await ctx.newPage(),errors=[];
- p.on('pageerror',err=>errors.push(String(err)));
+ p.on('pageerror',err=>errors.push((err.stack||String(err)).slice(0,1800)));
  p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
  p.setDefaultTimeout(20000);
  console.log(process.pid,chrome.version(),tag,new Date().toISOString());

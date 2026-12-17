@@ -119,7 +119,7 @@ await local(async (p,ctx,errors)=>{
   const scene=await open(new URL(c.href,file).href);
   assert.equal(scene.id,new URL(c.href,file).searchParams.get('hero'));assert.equal(scene.match,[18,19].includes(k));
   if([12,13,14].includes(k)){
-   await demo.locator('[data-slot="'+(k===13?2:3)+'"]').click();
+   await demo.locator('[data-slot="'+(k===13?2:1)+'"]').click();
    const trial=await demo.evaluate(()=>{for(let n=0;n<13;n++)office99.step(4);
     const {damage,count,links,indirect,objects}=office99.sim.batch||{};
     return {damage,count,links,indirect,objects,log:office99.sim.log.slice(0,10)};
@@ -129,9 +129,9 @@ await local(async (p,ctx,errors)=>{
     assert(await demo.locator('#report').isVisible());await demo.locator('#reset').click();
     assert.equal(await demo.evaluate(()=>office99.sim.selected?.art),k===12?'crate':'cart');
    }
-   if(k===12)assert.equal(trial.objects,3);
-   if(k===13)assert(trial.log.some(x=>JSON.stringify(x).includes('推移'))&&trial.log.some(x=>JSON.stringify(x).includes('固定')));
-   if(k===14)assert.deepEqual([trial.objects,trial.links,trial.count,trial.indirect,trial.damage],[4,3,1,520,186]);
+   if(k===12)assert.equal(trial.count,3);
+   if(k===13)assert(trial.log.some(x=>JSON.stringify(x).includes('推移'))&&trial.log.some(x=>JSON.stringify(x).includes('减速')));
+   if(k===14)assert.deepEqual([trial.objects,trial.links,trial.count,trial.indirect,trial.damage],[4,3,4,520,186]);
   }
   if(k===16||k===17)assert.equal(scene.selected,k===16?'审计巨蟹':'咖啡锅炉');
  }

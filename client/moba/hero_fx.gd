@@ -3,8 +3,8 @@ extends RefCounted
 # One instance batch per surface, never a scene node per paper or water voxel.
 const Magic=preload("res://nightshift/magic.gd")
 const Night=preload("res://nightshift/look.gd")
-const MOVER=["arrow","syllables","parcel","snap","cup","pass","rebound","paper","binder","carbon","echo","strike"]
-const FALLBACK={"staple":"stapler","arrow":"archer","light_bolt":"lecturer","stamp_bolt":"printer","coffee_bolt":"barista","sound":"broadcaster"}
+const MOVER=["clipMine","shell","skiff","inkWave","writ","seal","lens","film","petal","flotilla","rush","strike"]
+const FALLBACK={"staple":"stapler","arrow":"archer","light_bolt":"lecturer","stamp_bolt":"printer","shell":"stapler"}
 static var frames:Dictionary={}
 static var materials:Array=[]
 static var meshes:Array=[]
@@ -37,18 +37,16 @@ static func warm() -> void:
 		frames[key]={"seconds":float(table[key].seconds),"rows":rows,"peaks":peaks}
 	var solid:=ShaderMaterial.new()
 	solid.shader=preload("res://moba/motif.gdshader")
-	var translucent:=StandardMaterial3D.new()
-	translucent.vertex_color_use_as_albedo=true
-	translucent.albedo_color=Color.WHITE
-	translucent.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	translucent.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	translucent.cull_mode=BaseMaterial3D.CULL_BACK
+	var translucent:=ShaderMaterial.new()
+	translucent.shader=preload("res://moba/motif_tint.gdshader")
 	var floor_mat:=ShaderMaterial.new()
 	floor_mat.shader=preload("res://moba/motif_glow.gdshader")
-	floor_mat.render_priority=1
+	# Composite the coloured volume after the background, before the light.
+	translucent.render_priority=1
+	floor_mat.render_priority=2
 	var halo:ShaderMaterial=floor_mat.duplicate()
 	halo.set_shader_parameter("face_camera",true)
-	halo.render_priority=2
+	halo.render_priority=3
 	materials=[solid,translucent,floor_mat,halo]
 	var cube:=BoxMesh.new()
 	var quad:=QuadMesh.new()
@@ -111,20 +109,11 @@ static func key_for(e:Dictionary) -> String:
 	match shape:
 		"melee":return "melee_"+str(e.style)+str(clampi(j,1,3))
 		"contact":return "contact_"+str(e.style)+("3" if j==3 or e.get("heavy",false) else "1")
-		"strike":return "shot_"+str(e.style)
+		"strike":return "shot_"+str(e.style)+(str(j) if str(e.style)=="archer" and j in [1,2] else "")
 		"step":return "step_"+str(e.style)
-		"stamp":return "stampSmall" if e.get("small",false) else "stamp"
-		"twist":return "returnSwing" if j else "twist"
-		"radio":return "radio2" if j else "radio"
-		"sweep":return "returnMop" if j else "sweep"
-		"jet":return "steam" if float(e.get("n",5.5))<3. else "jet"
+		"glint","shard","seal","lens","imprint","thrust":return shape+(str(j%5) if j%5!=0 else "")
+		"shift":return shape+(str(j-1) if j in [2,3] else "")
 	return shape
-
-static func travel(shape:String,t:float) -> float:
-	match shape:
-		"pass":return minf(1.,t*1.55)
-		"binder","carbon","echo":return 1.
-	return t
 
 static func start(root:Node3D,key:String,origin:Vector3,to:Vector3,dir:Vector3,duration:float,move:="",low:=false) -> Dictionary:
 	if not mount(root,key,low):return {}
@@ -135,20 +124,30 @@ static func start(root:Node3D,key:String,origin:Vector3,to:Vector3,dir:Vector3,d
 static func advance(fx:Dictionary,t:float) -> void:
 	var root:Node3D=fx.node
 	if fx.has("fx"):
-		if fx.travel!="":root.position=fx.from.lerp(fx.to,travel(fx.travel,t))
+		if fx.travel!="":root.position=fx.from.lerp(fx.to,t)
 		sample(root,t)
 	if fx.get("sparks",false):Magic.advance(root,t)
 
-static func projectile(root:Node3D,kind:String,width:float,edge:Color) -> bool:
+static func projectile(root:Node3D,kind:String,width:float,edge:Color,j:=0) -> bool:
+	if kind=="shell":return mount(root,"shell",Night.lite or Night.relief>0)
+	if kind=="arrow" and j in [1,2]:return mount(root,"shot_archer"+str(j),Night.lite or Night.relief>0)
 	if FALLBACK.has(kind):
 		return mount(root,"shot_"+str(FALLBACK[kind]),Night.lite or Night.relief>0)
 	return Magic.flight(root,kind,width,edge)
 
-static func zone(node:Node3D,z:Dictionary) -> bool:
+static func zone_key(z:Dictionary) -> String:
 	var kind:=str(z.kind)
-	var ok:=mount(node,"zone_"+kind,Night.lite or Night.relief>0)
-	if ok and kind=="dry":node.scale.x=float(z.get("n",6.))/6.
-	return ok
+	var index:=0
+	if kind=="belt":index=clampi(6-int(z.get("ammo",6)),0,5)
+	if kind=="show" and not z.get("guarding",true):index=1
+	return "zone_"+kind+(str(index) if index else "")
+
+static func zone(node:Node3D,z:Dictionary) -> bool:
+	return mount(node,zone_key(z),Night.lite or Night.relief>0)
+
+static func animate_zone(node:Node3D,age:float) -> void:
+	var period:=float(frames[node.get_meta("motif")].seconds)
+	sample(node,fposmod(age,period)/period)
 
 static func sound(hero: String, ultimate: bool) -> String:
 	return str(({"stapler":"archive_open","archer":"paper_wave","courier":"impact_weak","mechanic":"motor_start","printer":"stamp","lecturer":"charge_copier","guardian":"break_metal","custodian":"break_partition","barista":"coffee_share","broadcaster":"broadcast"} if ultimate else {"stapler":"paper_throw","archer":"paper_throw","courier":"paper_throw","mechanic":"impact_metal","printer":"stamp","lecturer":"paper_wave","guardian":"impact_armor","custodian":"impact_partition","barista":"coffee_share","broadcaster":"broadcast"}).get(hero,"impact_hard"))

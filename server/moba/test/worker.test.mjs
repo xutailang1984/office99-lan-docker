@@ -38,7 +38,7 @@ test('a graceful handoff freezes commands and checkpoints a paid cast even with 
   next.send({type:'checkpoint_ack',epoch:3,revision:5});next.send({type:'resume',epoch:3});
   next.advance(400);next.send({type:'drain',epoch:3});
   const resumed=next.sent.filter(e=>e.type==='checkpoint').at(-1).state;
-  assert(resumed.heroes[0].combat.marks.desk);
+  assert(resumed.heroes[0].combat.marks.haste);
   assert(!resumed.casts.some(c=>c.source===me.id&&c.key==='q'));
  }
 });

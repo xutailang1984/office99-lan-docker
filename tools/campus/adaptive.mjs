@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {base,uri,local,out} from './chrome.mjs';
 const result={kind:'synthetic RAF, physical render timing measured separately in bench.json',stages:[]};
 await local(async(p,ctx,errors)=>{
- const file=uri(base+'/deliverables/Office99-campus.html')+'?hero=printer&zone=10';
+ const file=uri(base+'/deliverables/Office99-campus.html')+'?hero=lecturer&zone=10';
  await p.addInitScript(()=>{
   Object.defineProperty(navigator,'hardwareConcurrency',{configurable:true,value:12});
   Object.defineProperty(navigator,'deviceMemory',{configurable:true,value:8});
@@ -46,9 +46,9 @@ await local(async(p,ctx,errors)=>{
   result.stages.push(row);fs.writeFileSync(out+'/adaptive.json',JSON.stringify(result,null,2));
   return row;
  };
- await p.keyboard.down('r');
+ await p.keyboard.down('q');
  const aiming=await run(19,8);assert(aiming.aim&&aiming.stage===2);
- await p.keyboard.press('Escape');await p.keyboard.up('r');
+ await p.keyboard.press('Escape');await p.keyboard.up('q');
  const low=await run(21,31,'0/0.757');
  assert.equal(low.stage,0);assert.equal(low.scale,.757);
  const recovery=await run(62,72,'2/1.000');
@@ -62,13 +62,14 @@ await local(async(p,ctx,errors)=>{
  await p.locator('#settings').click();await p.locator('[data-tier="0"]').click();await p.locator('#close').click();
  await p.waitForFunction(()=>office99.app.options.tier<0&&office99.view.tier===2);
  const lesson=[];
- for(const [key,subject,slot] of [['boxes','crate',3],['cart','cart',2],['relay','relay',3]]){
+ for(const [key,subject,slot,actor] of [['boxes','crate',1,'printer'],['cart','cart',2,'stapler'],['relay','relay',1,'lecturer']]){
   await p.locator('#log').click();await p.locator('[data-trial="'+key+'"]').click();
+  await p.waitForFunction(id=>!office99.app.busy&&!office99.app.menu&&office99.sim.id===id,actor,{timeout:4500});
   const selected=await p.evaluate(()=>office99.sim.selected?.art);assert.equal(selected,subject);
   await p.locator('[data-slot="'+slot+'"]').click();
   await p.waitForFunction(k=>{
    const b=office99.sim.batch;
-   return k==='cart'?office99.sim.log.some(r=>r.what==='位移'&&r.value===2):b?.objects===(k==='boxes'?3:4);
+   return k==='cart'?office99.sim.log.some(r=>r.what==='位移'&&r.value===1.65):k==='boxes'?b?.direct?.size===3:b?.objects===4;
   },key,{timeout:3700});
   await p.locator('#report').click({timeout:2100});await p.waitForFunction(()=>office99.app.menu==='log');
   const completed=await p.locator('.goals button.on').count();

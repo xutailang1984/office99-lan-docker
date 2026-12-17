@@ -1,4 +1,5 @@
 import {clamp,dist,HZ,at} from '../lineup/practice.js';
+import {barrier} from '../../server/moba/combat.mjs';
 import {solid,teamInk} from './battle.js';
 const {sin,cos,min,max,abs,floor,PI}=Math;
 const face='"PingFang SC","Noto Sans CJK SC",sans-serif';
@@ -38,7 +39,8 @@ export function bars(c,v,s,{film=false,stats=true}={}){
   bar(c,left-pad,y-pad,barW+pad*2,barH+pad*2,'#061d2fe6',3*k);
   if(hit<10)bar(c,left,y,barW*min(1,health+.18*(1-hit/10)),barH,'#ffe1b4',2*k);
   bar(c,left,y,max(1.2,barW*health),barH,hit<2?'#fff7dd':col,1.6*k);
-  if(u.shield>0)bar(c,left,y-3.8*k,barW*min(1,u.shield/u.max),2.8*k,'#88f5ff',1);
+  const guard=(u.shield||0)+barrier(u,s.t);
+  if(guard>0)bar(c,left,y-3.8*k,barW*min(1,guard/u.max),2.8*k,'#88f5ff',1);
   if(u.kind==='scout')for(let n=1;n<3;n++)bar(c,left+barW*n/3,y,1.3,barH,'#061d2f',0);
   if(crew||gate)for(let n=1;n<4;n++)bar(c,left+barW*n/4,y,1,barH*.55,'#0b203963',0);
   if(crew||u.boss||chosen){
@@ -49,11 +51,17 @@ export function bars(c,v,s,{film=false,stats=true}={}){
    else {c.save();c.translate(left-8.8*k,y0);c.rotate(.785);bar(c,-3.46*k,-3.46*k,6.92*k,6.92*k,col,.87);c.restore()}
   }
   const threat=gate&&u.aggro===s.p&&s.p.hp>0;
-  const status=threat?'锁定你':s.status(u);
+  const status=u.jammedUntil>s.t?'停火':threat?'锁定你':s.status(u);
   let caption=self&&u.hidden?(u.spotted>s.t?'已暴露':'草中'):status||
    (u.back?'归巢':punish?'可惩戒':u.kind==='scout'?'巡园鸥':u.siege?'重装运输兵':u.escort?'加急运输兵':
     chosen||u.boss||u.site?.grant||u.site?.zone==='side'||gate?u.title+(s.jungle&&u.kind==='camp'?' '+Math.ceil(u.hp):''):'');
-  if(self&&s.gauge>0)for(let i=0;i<3;i++)bar(c,x-19*k+i*13*k,y+11*k,11*k,4.08*k,i<s.gauge?'#ffdd75':'#192b38bb',1);
+  if(self&&s.id==='custodian'){
+   bar(c,left,y+11*k,barW,4.1*k,'#192b38d9',1);
+   if(s.meter>0)bar(c,left,y+11*k,barW*s.meter,4.1*k,s.charged?'#ffe15b':'#5cfce7',1);
+  }else if(self&&s.gauge>0){
+   const n=({mechanic:6,stapler:5,lecturer:10})[s.id]||3,w=min(13*k,barW/n);
+   for(let i=0;i<n;i++)bar(c,x+(i-n*.5)*w,y+11*k,w-1.5*k,4.08*k,i<s.gauge?'#ffdd75':'#192b38bb',1);
+  }
   if(caption&&(!tiny||status||chosen||u.boss||punish||self))text(x,y-11.3*k,caption,Math.max(tiny?10:11,(film?13:12.5)*k),threat?'#ffad79':status?'#ffe68d':chosen?'#fff3b3':'#f5ffed');
  }
  if(!stats)return;

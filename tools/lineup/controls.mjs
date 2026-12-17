@@ -85,9 +85,9 @@ const cast=n=>'[data-cast="'+n+'"]';
 await tap('#liveFx');await tap('#liveSong');
 await page.waitForFunction(()=>{const u=O99_ROOM.training().audio;return u.fx&&u.running&&u.state==='running'});
 assert(await pressed('#liveFx')&&await pressed('#liveSong'));
-await tap(cast(1));let a=(await snapshot()).game;await waitT(a.t+11);
-await tap(cast(2));a=(await snapshot()).game;await waitT(a.t+13);
-await tap(cast(3));a=(await snapshot()).game;await waitT(a.t+20);await snap('phone-stamp');
+await tap(cast(2));let a=(await snapshot()).game;await waitT(a.t+16);
+await tap(cast(3));a=(await snapshot()).game;await waitT(a.t+34);
+await tap(cast(1));a=(await snapshot()).game;await waitT(a.t+20);await snap('phone-stamp');
 let b=await snapshot();
 assert(b.game.stats.finished&&b.audio.played>3&&b.game.stats.acts[1]===1&&b.game.stats.acts[3]===1,JSON.stringify(b.game.stats));
 out.audio=b.audio;
@@ -136,8 +136,10 @@ for(const [id,actions] of Object.entries(combos)){
  const track=[];
  for(const [slot,n]of actions){
   const before=(await snapshot()).game;
-  await page.keyboard.press(stepKeys[slot]);
+  if(slot<0)await page.keyboard.down('KeyD');
+  else await page.keyboard.press(stepKeys[slot]);
   await waitT(before.t+n);
+  if(slot<0)await page.keyboard.up('KeyD');
   const now=await snapshot();track.push([slot,before.t,now.game.t,now.game.note]);
  }
  const end=await snapshot();

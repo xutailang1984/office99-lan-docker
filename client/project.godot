@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="办公室的99夜"
-config/version="0.20.0"
+config/version="0.21.0"
 run/main_scene="res://boot.tscn"
 boot_splash/image="res://nightshift/boot.png"
 boot_splash/fullsize=false

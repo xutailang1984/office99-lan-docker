@@ -1,6 +1,6 @@
 // One set of combat rules for the approved ten-hero lineup, the garden and the lanes.
 import {attackTiming} from '../../server/moba/kits.mjs';
-import {initialCombat} from '../../server/moba/combat.mjs';
+import {initialCombat,immune,bankHeal} from '../../server/moba/combat.mjs';
 import {Drill,practiceStats,at,clamp,dist,HZ,norm,pos,shift,ticks,towards,unit} from '../lineup/practice.js';
 import {defend,drift,formation,helpSeconds,priority,towerScale} from '../../server/moba/lanes.mjs';
 import {walkRoute,cross} from './connections.js';
@@ -25,7 +25,7 @@ const living=u=>u.kind==='minion'||u.kind==='hero';
 export function init(u,t,hp=u.max){
  return Object.assign(u,pos(u.home),{hp,stride:0,velocity:at(0,0),hit:-600,died:-10000,motion:null,
   resetAt:0,born:t,attackT:t+18,root:0,stun:0,silence:0,slow:0,rate:0,immune:0,lastStop:-99,protectAt:0,
-  cleanUntil:0,liftUntil:0,jammedUntil:0,hot:0,coffee:0,coffeeEnd:0,enhanced:0,haste:0,focus:0,expose:0,freeze:0,signed:0,opened:0,
+  cleanUntil:0,liftUntil:0,jammedUntil:0,haste:0,focus:0,shield:0,shieldEnd:0,perks:{},
   blueUntil:0,redUntil:0,aggro:null,guarding:false,ramp:0,helpEnd:0,returning:false,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,gesture:null,crack:0});
 }
 export function castWithBoon(actor,slot,def){
@@ -138,22 +138,17 @@ export class Campus extends Drill{
  auto(list=this.live,range=Infinity){
   const u=this.selected;
   if(u&&u.hp&&this.live.includes(u)&&dist(this.p,u)<=Math.min(range,15)&&this.visible(this.p,u)&&
-     (list.includes(u)||list.length&&list.every(a=>a.kind==='hero')&&this.aimSlot!==0&&!(this.id==='courier'&&this.aimSlot===3)))return u;
+     list.includes(u))return u;
   const picked=super.auto(list.filter(a=>a.kind!=='prop'),Math.min(14,range));
   return picked||super.auto(list,Math.min(16,range));
  }
  aimInfo(slot,aim=null){
   this.aimSlot=slot;
   if(this.match)return super.aimInfo(slot,aim);
-  if(this.id==='mechanic'&&!aim&&dist(this.p,deck)<6){
-   if(slot===2)aim=this.reCast(slot)?at(-32.2,9.38):at(this.p.x,16);
-   if(slot===3&&this.marks.corner&&this.dummies[0].hp>0)aim=pos(this.dummies[0]);
-  }
-  if(!aim&&slot>0&&slot<4&&this.selected?.hp&&this.selected.kind!=='hero'&&this.visible(this.p,this.selected)){
-   const act=super.aimInfo(slot,null);
-   if(['dir','screen','dash','pin','place'].includes(act.type)&&!(this.id==='stapler'&&slot!==3)&&!act.rec&&
-      !(this.id==='printer'&&slot===3&&this.marks.copy)&&!(this.id==='archer'&&slot===2))aim=pos(this.selected);
-   else return act;
+  if(!aim&&slot>0&&slot<4&&this.selected?.hp&&this.visible(this.p,this.selected)){
+   const type=this.shape(slot)[0];
+   if(!['self','pick'].includes(type))aim=pos(this.selected);
+   if(type==='pick'&&this.selected.kind==='prop')aim={target:this.selected.id};
   }
   return super.aimInfo(slot,aim);
  }
@@ -167,8 +162,8 @@ export class Campus extends Drill{
   return super.fx(type,seconds,data);
  }
  win(text){
-  if(!this.stats.badges.includes(text))this.stats.badges.push(text);
-  if(['格挡','合柜','截停','折出','传伤','解控','回声','第三杯','拆包','双响','返程'].includes(text)){
+  super.win(text);
+  if(['架台','重炮','分射','三连','远晕','放映','五印','挂号','换档','五刺','震飞','逆压','过载','救场','回拍','停火','夹击','跃砸','冲锋','蓄势','沉默'].includes(text)){
    this.info(text+' 成功',.84);this.record(null,text,'联动','');
   }
  }
@@ -215,6 +210,7 @@ export class Campus extends Drill{
    const boss=this.wild.find(u=>u.boss&&dist(u,p)<12);if(boss)this.select(boss);
   }
   if(announce)this.info((tag?.[0]||'自由探索')+' · 已抵达');
+  if(this.selected?.art==='relay'&&!this.match)this.info(this.id==='printer'?'分拣机已选中 · 挂号急件后接整页推印':this.id==='lecturer'?'分拣机已选中 · 五色聚焦':'击碎金色分拣机可引发连锁',2.6);
  }
  select(u,explicit=false){
   this.pickTime=explicit?this.t:-1000;
@@ -222,6 +218,7 @@ export class Campus extends Drill{
   else{this.selected=u;this.preferred=null}
  }
  go(q){
+  if(this.steer(towards(this.p,q))||this.marks.belt)return;
   this.paths=walkRoute(this,this.p,q);this.goal=this.paths.shift()||null;
  }
  trial(u,why,what,value){
@@ -309,7 +306,7 @@ export class Campus extends Drill{
   const ember=why==='普攻'&&source.redUntil>t&&!solid(u)&&u.kind!=='prop'&&u.kind!=='scout';
   if(ember)raw+=18+2*(source.level||4);
   const value=super.harm(u,raw,type,why,source);
-  if(ember&&value>0&&u.hp&&!u.boss&&u.immune<=t){
+  if(ember&&value>0&&u.hp&&!u.boss&&u.immune<=t&&!immune(u,t)){
    u.rate=Math.max(u.slow>t?u.rate:0,.18);u.slow=Math.max(u.slow,t+ticks(1.6));
   }
   const number=this.aura.at(-1);
@@ -360,9 +357,9 @@ export class Campus extends Drill{
   }
   return value;
  }
- heal(u,amount,cup=false){
-  const gain=super.heal(u,amount,cup);
-  if(gain>0)this.record(u,cup?'热茶':'恢复','治疗',Math.round(gain));
+ heal(u,amount){
+  const gain=super.heal(u,amount);
+  if(gain>0)this.record(u,'恢复','治疗',Math.round(gain));
   return gain;
  }
  nextWave(u){
@@ -384,10 +381,10 @@ export class Campus extends Drill{
  }
  shot(u,v){
   const t=this.t,stat=u.stats;
-  if(!alive(v)||!alive(u)||u.attackT>t||u.stun>t||u.motion)return;
+  if(!alive(v)||!alive(u)||u.attackT>t||u.jammedUntil>t||u.stun>t||u.motion)return;
   const start=pos(u),end=pos(v);u.d=towards(u,v);
   if(u.kind==='hero'){
-   const timing=attackTiming(u.art,stat.interval/(u.coffeeEnd>t&&u.coffee>0?1.3:1));
+   const timing=attackTiming(u.art,stat.interval);
    const wind=ticks(timing.wind),born=v.born,life=u.born;
    u.gesture={slot:0,start:t,until:t+wind,recovery:ticks(timing.recovery),combo:t-u.fire>60?1:(u.gesture?.combo||0)%3+1};
    u.fire=t;u.attackT=t+ticks(timing.cd);u.spotted=t+35;
@@ -398,7 +395,7 @@ export class Campus extends Drill{
    },u);return;
   }
   const duration=stat.range<3?5:clamp(Math.round(dist(u,v)*1.3),5,11);
-  u.fire=t;u.attackT=t+ticks(stat.interval/(u.coffeeEnd>t&&u.coffee>0?1.3:1));u.spotted=t+35;
+  u.fire=t;u.attackT=t+ticks(stat.interval);u.spotted=t+35;
   const isClose=dist(v,this.p)<19;
   if(isClose){
    this.fx('delivery',duration/HZ,{a:start,b:end,unit:u,enemy:v,side:u.side,solid:solid(u)});
@@ -551,21 +548,20 @@ export class Campus extends Drill{
   const rival=this.dummies.find(alive);
   if(!rival)return;
   const helpers=this.allies.filter(u=>u.helper&&alive(u));
-  if(this.id==='barista'||this.id==='broadcaster'){
+  if(this.id==='broadcaster'){
    if(t%150===12&&helpers[0]){
     this.muteNPC=true;this.lock(helpers[0],'root',1.8);this.muteNPC=false;
     this.fx('bind',.44,{a:pos(rival),b:pos(helpers[0])});this.sound('lock',helpers[0],.62);
    }
    for(const u of helpers){
     if(t%96===17&&u.hp>u.ratio*u.max)this.harm(u,Math.min(164,u.hp-u.ratio*u.max),'true','陪练反击',rival);
-    if((u.hot>t||u.enhanced>t||u.coffee>0||u===helpers[0]&&this.id==='broadcaster')&&dist(u,rival)<=10)this.shot(u,rival);
+    if(u===helpers[0]&&dist(u,rival)<=u.stats.range)this.shot(u,rival);
    }
   }else if(this.id==='guardian'&&t%54===27&&dist(rival,this.p)<10){
    this.fx('delivery',.28,{a:pos(rival),b:pos(this.p),unit:rival,side:'bot'});
    this.after(.28,()=>{if(dist(this.p,rival)<11)this.harm(this.p,70,'ad','陪练反击',rival)},rival);
-  }else if(this.id==='custodian'&&t%159===55&&dist(rival,this.p)<9&&this.canWalk(rival)){
-   this.info('陪练蓄力 · 可立板',.85);this.sound('paddle',rival,.54);
-   this.after(.7,()=>{if(this.canWalk(rival))this.divide(rival,towards(rival,this.p),Math.min(5.4,dist(this.p,rival)),.35,null,false,'rush')},rival);
+  }else if(this.id==='mechanic'&&t%159===55&&dist(rival,this.p)<9){
+   this.lock(this.p,'root',1.3);this.info('受控时用任一招解控',.98);
   }
  }
  foeActs(){
@@ -582,10 +578,10 @@ export class Campus extends Drill{
    for(const h of this.aids)if(h.side==='ally'&&t>h.until&&dist(h,p)<1.65&&p.hp<p.max-1){
     this.heal(p,p.max*.35);this.sound('sip',p);h.until=t+ticks(14);
    }
-   if(dist(p,bases[0])<7)p.hp=Math.min(p.max,p.hp+56);
-   if(this.objective&&this.objective.end>t&&!this.objective.crab)p.hp=Math.min(p.max,p.hp+11);
+   if(dist(p,bases[0])<7)p.hp+=bankHeal(p,56);
+   if(this.objective&&this.objective.end>t&&!this.objective.crab)p.hp+=bankHeal(p,11);
   }
-  if(this.settle&&p.combat+ticks(6)<t)p.hp=Math.min(p.max,p.hp+p.max*.023/HZ);
+  if(this.settle&&p.combat+ticks(6)<t)p.hp+=bankHeal(p,p.max*.023/HZ);
  }
  advance(){
   const t=this.t,p=this.p;

@@ -20,12 +20,12 @@ test('duplicate attack clicks preserve the same windup and produce exactly one r
 });
 test('movement and attack-move cancel only an unreleased attack without losing a full cycle or a passive',()=>{
  for(const type of ['move','attack_move']){
-  const w=make(),h=w.heroes[0],target=w.heroes[5];h.hot=90;
+  const w=make(),h=w.heroes[0],target=w.heroes[5];h.combat.gauge=2;h.combat.lastStrike=0;
   command(w,h,{type:'attack',target:target.id});w.step();
   assert(command(w,h,{type,x:-2,z:0}).ok);assert(!w.casts.some(c=>c.source===h.id));
-  assert(h.attackAt<=w.time);assert.equal(h.combat.combo,0);assert.equal(h.hot,90);
+  assert(h.attackAt<=w.time);assert.equal(h.combat.combo,0);assert.equal(h.combat.gauge,2);
   command(w,h,{type:'attack',target:target.id});advance(w,.24);
-  assert.equal(h.combat.combo,1);assert.equal(h.hot,0);
+  assert.equal(h.combat.combo,1);assert.equal(h.combat.gauge,3);
   assert.equal(w.events.filter(e=>e.kind==='projectile_spawn'&&e.source===h.id).length,1);
  }
 });
@@ -42,9 +42,10 @@ test('a paid short cast keeps only the last movement or attack intent and revali
  assert(command(w,h,{type:'attack',target:target.id}).queued);
  assert.deepEqual(h.queuedOrder,{type:'attack',target:target.id});
  const mana=h.mana,otherCooldown=h.cooldowns.e;
- assert.equal(command(w,h,{type:'cast',skill:'e',x:0,z:0}).code,'CASTING');
+ assert(command(w,h,{type:'cast',skill:'e',x:0,z:0}).queued);
+ assert(command(w,h,{type:'attack',target:target.id}).queued);
  assert.equal(h.mana,mana);assert.equal(h.cooldowns.e,otherCooldown);assert.equal(w.casts.filter(c=>c.source===h.id).length,1);
- advance(w,.3);assert(w.events.some(e=>e.kind==='ability'&&e.shape==='fold'&&e.source===h.id));
+ advance(w,.3);assert(w.events.some(e=>e.kind==='ability'&&e.shape==='unwind'&&e.source===h.id));
  assert.equal(h.queuedOrder,null);assert.equal(h.order.target,target.id);
 });
 test('last movement intent is routed only after the spell releases, including replaced movement',()=>{
@@ -55,7 +56,7 @@ test('last movement intent is routed only after the spell releases, including re
 test('stop cancels a cast immediately and removes deferred movement without secretly replaying it',()=>{
  const w=make(),h=w.heroes[0];command(w,h,{type:'cast',skill:'q',x:10,z:0});command(w,h,{type:'move',x:-2,z:0});
  command(w,h,{type:'stop'});assert.equal(h.action,'idle');assert.equal(h.queuedOrder,null);
- advance(w,.6);assert.equal(h.x,0);assert(!w.events.some(e=>e.kind==='ability'&&e.shape==='fold'&&e.source===h.id));assert(!h.combat.marks.desk);
+ advance(w,.6);assert.equal(h.x,0);assert(!w.events.some(e=>e.kind==='ability'&&e.shape==='unwind'&&e.source===h.id));assert(!h.combat.marks.desk);
 });
 test('control, death and membership reset clear deferred player input',()=>{
  for(const scenario of ['stun','root','silence','death','reset']){

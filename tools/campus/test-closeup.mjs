@@ -25,10 +25,24 @@ await local(async(p,ctx,errors)=>{
   for(const dir of [1,-1]){
    for(let i=1;i<=4;i++){
     await p.locator(dir===1?'#knock':'#mend').click();
-    const need=dir===1?i:4-i;
-    await p.waitForFunction(need=>office99.snapshot().rank===need,need);
-    const state=await report();ranks.push({v:state.rank,hp:Math.round(state.hp*100)});
-    assert.equal(Math.round(state.hp*100),100-need*17);
+    const step=dir===1?i:4-i;
+    const bank=id==='courier'&&dir===-1?[0,9,26,13,0][i]:0;
+    const need=bank?[0,3,3,2][i]:step,hp=100-step*17-(bank||0);
+    await p.waitForFunction(([need,step])=>{
+     const s=office99.snapshot();return s.rank===need&&s.steps===step;
+    },[need,step]);
+    const state=await report();ranks.push({v:state.rank,hp:Math.round(state.hp*100),reserve:Math.round(state.reserve*100)});
+    assert.equal(Math.round(state.hp*100),hp);
+    assert.equal(Math.round(state.reserve*100),bank||0);
+    assert.equal(await p.locator('#percent').textContent(),hp+'%');
+    if(bank){
+     assert.equal(await p.locator('#status').textContent(),'护盾 +'+bank+'%');
+     if(i===2){
+      await screen('reserve');
+      await p.locator('#detail').click();await p.waitForFunction(()=>!office99.snapshot().busy);
+      assert.equal(Math.round((await report()).reserve*100),26);
+     }
+    }
     if(need===4&&['guardian','printer','archer'].includes(id)){await p.waitForTimeout(340);await screen(id)}
    }
   }

@@ -22,8 +22,9 @@ try{
  await page.setContent('<style>body{margin:0}canvas{height:645px;width:1080px}</style><canvas></canvas>');
  for(const f of ['heroes.js','tests.js','assets/models.js','assets/mobile.js','assets/stage.js'])await page.addScriptTag({path:path.join(folder,f)});
  await page.evaluate(()=>{window.view=new O99.Rooftop(document.querySelector('canvas'))});
- for(const id of ['guardian','stapler','mechanic'])for(const low of [false,true]){
-  const sample=await page.evaluate(async({id,low})=>{
+ const caps={stapler:5,archer:3,mechanic:6,courier:3,lecturer:10};
+ for(const id of Object.keys(caps))for(const low of [false,true]){
+  const sample=await page.evaluate(async({id,low,cap})=>{
     const g=view,canvas=g.canvas,rows=[],shots=[];
     await g.load(id,low);
     const s=new O99.Drill(id);
@@ -34,7 +35,7 @@ try{
      canvas.style.width=width+'px';canvas.style.height=height+'px';g.zoom=zoom;g.resize();
      for(let d=0;d<8;d++){
       s.p.d={x:Math.sin(d*Math.PI/4),z:Math.cos(d*Math.PI/4)};
-      for(let count=0;count<=3;count++){
+      for(let count=0;count<=cap;count++){
         s.gauge=count;
         g.model.angle=undefined;
         g.draw(s,null,true);
@@ -65,7 +66,7 @@ try{
      }
     }
     return {rows,shots};
-  },{id,low});
+  },{id,low,cap:caps[id]});
   report.tests.push(...sample.rows);
   for(const img of sample.shots){
    fs.writeFileSync(path.join(log,img.name+'.png'),Buffer.from(img.data,'base64'));report.screens.push(img.name);
@@ -74,7 +75,7 @@ try{
  }
  const invalid=report.bad=report.tests.filter(r=>r.shown!==r.count||r.shown&&(r.gap<2||r.rgb.some(([red,green,blue])=>red<211||green<158||blue>182)));
  report.minimumGap=Math.min(...report.tests.filter(r=>r.shown).map(r=>r.gap));
- assert.deepEqual(report.errors,[]);assert.equal(report.tests.length,960);
+ assert.deepEqual(report.errors,[]);assert.equal(report.tests.length,2560);
  assert.equal(invalid.length,0,JSON.stringify(invalid.slice(0,3)));note('done');
 }catch(e){
  report.errors.push(e.message);note('failure');console.error(e);

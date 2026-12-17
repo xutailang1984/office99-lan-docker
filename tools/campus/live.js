@@ -1,30 +1,18 @@
 // One simulated tick per frame, no edits to health, targets or cooldowns.
 // Use the same button events and drill as the playable web candidate.
-import {combos} from '../lineup/inputs.mjs';
+import {combos,input,performDemo} from '../lineup/inputs.mjs';
 import {drills,clamp,HZ} from '../lineup/practice.js';
 import {Campus,ids} from './battle.js';
 import {CampusView} from './view.js';
 import {bars} from './overlay.js';
 import {W,H,ivory,lemon,fog,ink,lettering,ease,two} from './titles.js';
-export const leads=[37,30,9,28,33,9,22,10,10,8];
-const notes=[
- ['把原身推开，再盖副本','命中副本，伤害传回原身'],
- ['转动幕布，覆盖两名陪练','连续曝光，定住目标'],
- ['普攻叠满齿数，开连印','折页穿过前排，撤台退场'],
- ['放下夹子，侧跳上弦','远弹命中，接上第二击'],
- ['留下回执，冲进人群','原路折返，回到票根'],
- ['普攻蓄压，准备借墙','借墙折出，拧紧追击'],
- ['先给低血量的同事续杯','热茶传到第三位队友'],
- ['队友被定身后再解控','队友命中，追加扩音'],
- ['举柜格挡，接着向前顶','柜门合拢，拉到一起'],
- ['等陪练冲过来再立板','拦下突进，推开追兵']
-];
+export const leads=Array(10).fill(0);
 const shots=[
  [-37.65,7.33,16.23,-.21,.816],[-36.74,7.2,17.33,.165,.873],[-36.23,7.34,18.14,-.037,.758],
  [-38.3,9.4,17.7,.614,.938],[-36.67,7.18,16.64,-.214,.83],[-34.32,7.78,17.9,.13,.982],
  [-39.32,9.4,16.13,-.28,.949],[-38.65,8.98,16.84,.16,.927],[-35.97,7.11,18.53,-.14,.785],[-36.71,6.94,18.74,.036,.91]
 ];
-export const orders=id=>id==='mechanic'?[...combos[id],[1,22]]:combos[id];
+export const orders=id=>combos[id];
 export async function filmLive(){
  const gl=document.getElementById('gl'),c=document.getElementById('screen').getContext('2d',{alpha:false});
  const v=new CampusView(gl,true),{rect,text,mark,gradient}=lettering(c);
@@ -55,12 +43,12 @@ export async function filmLive(){
    now=180*i+s.t;
    const q=slots[feed];
    if(q&&s.t===q.t){
-    const ok=s.request(q.slot,null);
+    const ok=input(s,q.slot);
     if(!ok)throw Error(id+' '+s.t+' '+s.note);
-    const label=q.slot?s.recent.name:'普攻';
+    const label=q.slot<0?'助跑':q.slot?s.getCast(q.slot).name:'普攻';
     actions.push({i,id,t:s.t,slot:q.slot,label});q.label=label;feed++;
    }
-   s.advance();
+   performDemo(s);s.advance();
    if(landed==null&&s.stats.badges.includes(goal))landed=s.t;
   }
   const [x,z,width,yaw,pitch]=shots[i],curve=ease(j/179);
@@ -75,26 +63,25 @@ export async function filmLive(){
   text('试验花园　/　原速连招　·　练习冷却',336,59,31,ivory,660);
   text(two(i+1)+' / 10',1854,61,33,ivory,760,'right');
   text(titles[i],64,153,66,ivory,835);
-  const result=s.batch,ok=landed!==null,late=ok&&(id!=='mechanic'||s.t>=132)&&(id!=='stapler'||s.t>=144)&&(id!=='custodian'||s.t>111);
-  text(notes[i][+late],65,881,50,ivory,800,'left',945);
+  const result=s.batch,ok=landed!==null;
+  text(O99_ROSTER.heroes[id].demo[Math.min(2,Math.floor(feed*2.8/slots.length))],65,881,50,ivory,800,'left',945);
   const keys=['普攻','Q','E','R'];
   let at=65;
   for(const [m,item]of slots.entries()){
    const active=m===feed-1,did=m<feed,wide=item.slot?92:114;
    rect(at,947,wide,66,active?lemon:did?'#458081':'#31495edb',14);
-   text(keys[item.slot],at+wide/2,981,item.slot?38:31,active?ink:did?ivory:'#b6cdd8',805,'center');
+   text(keys[item.slot]||'助跑',at+wide/2,981,item.slot?38:31,active?ink:did?ivory:'#b6cdd8',805,'center');
    at+=wide+11;
   }
   if(feed)text(slots[feed-1].label,at+15,981,32,lemon,745,'left',300);
   rect(1246,842,608,180,'#0a2439dc',23);
-  const heal=id==='barista',heard=id==='broadcaster';
+  const heard=id==='broadcaster';
   const color=ok?mint:fog;
   rect(1278,867,12,24,ok?mint:lemon,2);
   text(ok?goal+'已触发':'等待联动',1304,880,28,color,735);
-  text(heal?'有效治疗':heard?'试验花园':s.log.some(row=>row.kind==='prop'&&row.what==='伤害')?'含道具伤害':'实际结算',1820,880,26,'#b4ccda',615,'right');
-  const counts=[heal?['治疗',result?.healing]:['伤害',result?.damage],
-   heal?['队友',new Set(s.log.filter(a=>a.what==='治疗'&&a.reason==='热茶').map(a=>a.id)).size]:['命中',result?.count],
-   heal?['次数',s.log.filter(a=>a.what==='治疗').length]:heard?['解控',+s.stats.badges.includes('解控')]:id==='mechanic'?['治疗',result?.healing]:['控制',result?.cc]];
+  text(heard?'试验花园':s.log.some(row=>row.kind==='prop'&&row.what==='伤害')?'含道具伤害':'实际结算',1820,880,26,'#b4ccda',615,'right');
+  const counts=[['伤害',result?.damage],['命中',result?.count],
+   heard?['解控',+s.stats.badges.includes('解控')]:id==='mechanic'?['治疗',result?.healing]:['控制',result?.cc]];
   for(const [col,[name,amount]]of counts.entries()){
    const px=1277+col*194;
    text(name,px,966,28,fog,670);

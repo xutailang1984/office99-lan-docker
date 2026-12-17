@@ -3,6 +3,7 @@
 set -eu
 step="${1:-check}"
 if [ "$step" = check ]; then
+    node tools/moba/sync-guide.mjs --check
     node tools/lineup/pace.mjs --check
     node tools/lineup/verify.mjs --check
     node tools/lineup/document.mjs --check

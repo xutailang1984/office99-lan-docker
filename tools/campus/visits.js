@@ -26,7 +26,7 @@ export function visit(s,shot){
   const focus=s.stuff.find(u=>u.home.x===x&&u.home.z===z);
   s.select(focus);
   const label=boxes?'已对准中间的纸箱':'文件车已选中';
-  s.info(label+(s.id==='printer'?(boxes?' · 试试终审落印':' · 试试退件'):''),3.5);
+  s.info(label+(boxes&&s.id==='printer'?' · 试试整页推印':!boxes&&s.id==='stapler'?' · 试试弹簧夹雷':''),3.5);
  }else if(shot==='crab'||shot==='boiler'){
   const boss=s.wild.find(u=>u.art===shot&&u.boss);
   if(!boss)return false;

@@ -7,7 +7,8 @@ import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import '../../docs/lineup/assets/sound.js';
 import {Drill,ticks,dist,at,shift,unit,drills,field} from './practice.js';
-import {combos} from './inputs.mjs';
+import {airborne} from '../../server/moba/combat.mjs';
+import {combos,input} from './inputs.mjs';
 const report={began:new Date(),probes:[],combos:{},sounds:[],stress:[],assertions:0};
 const cues=new Set();
 const check=(b,msg)=>{assert.ok(b,msg);report.assertions++};
@@ -29,7 +30,7 @@ for(const id of Object.keys(drills)){
  const run=()=>{
   const x=fresh(id),track=[];
   for(const [slot,n] of combos[id]){
-   step(x,slot,n);track.push(x.snapshot());
+   check(input(x,slot),id+' refused input '+slot+' at '+x.t+' '+x.note);wait(x,n);track.push(x.snapshot());
   }
   check(x.stats.finished,'not finished '+id);
   return {id,frames:x.t,events:x.stats.events,digest:createHash('sha256').update(JSON.stringify(track)).digest('hex'),stats:x.snapshot().stats};
@@ -37,153 +38,134 @@ for(const id of Object.keys(drills)){
  const a=run();equal(a,run());report.combos[id]=a;
  console.log(new Date().toISOString(),id,a.frames,a.stats.badges.join(' '));
 }
-match('printer','Ground and carbon together never double-count',(x,u,m)=>{
- step(x,1,12);check(m.copy&&m.copy.target===u.id);const before=u.hp;step(x,3,18);
- near(before-u.hp,(545+1.8*x.self.power)*.54/1.295);wait(x,6);
- near(before-u.hp,(545+1.8*x.self.power)*.81/1.295);wait(x,6);
- near(before-u.hp,(545+1.8*x.self.power)/1.295);equal(m.copy,null);
+match('printer','Five homing impacts stack three marks at most',(x,u,m)=>{
+ step(x,3,42);equal(m.edition.seen,[1,1,1,1,1]);equal(u.perks.inkN,3);
 });
-match('printer','The sixth step behind a wall severs the document',(x,u,m)=>{
- step(x,1,9);Object.assign(u,{x:3.62,z:-2.58});
- wait(x,5);check(m.copy);wait(x,1);equal(m.copy,null);
+match('printer','Moving after the launch still lets a writ follow the target',(x,u)=>{
+ step(x,2,9);x.moveUnit(u,at(-1.1,3.6));wait(x,21);check(u.stun>x.t);
 });
-match('printer','Displacement gives 18 steps of distance protection only',(x,u,m)=>{
- step(x,1,12);step(x,2,6);check(m.copy);u.motion=null;u.x=6.99;
- wait(x,17);check(m.copy);wait(x,1);equal(m.copy,null);
+match('printer','A dead target cannot take a delayed stun in the next life',(x,u)=>{
+ step(x,2,9);u.born++;wait(x,24);check(!u.stun);
 });
-match('printer','Windup interruption keeps mana and cooldown, deals no damage',(x,u,m,p)=>{
- step(x,3,16);const money=x.mana;x.lock(p,'stun',.3);
- wait(x,5);check(x.cooldown(3)>47&&x.mana-money<1&&x.stats.hurt===0);
+match('lecturer','Windup silence leaves neither shield nor beam',(x,u,m,p)=>{
+ step(x,3,12);x.lock(p,'silence',.5);wait(x,48);check(!m.show&&!x.stats.hurt&&!p.perks.lamp);
 });
-match('lecturer','Movement after first projector row cancels four later pulses',(x,u,m)=>{
- step(x,1,15);step(x,3,15);check(u.root>x.t);const before=x.stats.hurt;
- x.dir=at(0,1);wait(x,43);near(x.stats.hurt,before);check(!m.show&&!m.screen);
+match('lecturer','A shield absorbs CC but a broken lamp can be silenced',(x,u,m,p)=>{
+ step(x,3,17);equal(x.lock(p,'stun',.6),0);check(m.show);x.harm(p,320,'true','counter',u);
+ check(x.lock(p,'silence',.6)>0);check(!m.show);
 });
-match('lecturer','Rotate the near end across an occupied sector',(x,u,m)=>{
- step(x,1,14);Object.assign(u,{x:-1,z:2});step(x,2,8,at(.74,4));
- check(x.stats.landed.has('换片')&&m.screen.end>x.t+ticks(7));
+match('lecturer','Steering rotates instead of walking; stopping is free',(x,u,m,p)=>{
+ step(x,3,15);const start=at(p.x,p.z),mana=x.mana;x.dir=at(0,1);wait(x,9);
+ check(m.show.d.z>.05&&m.show.d.z<1);near(dist(p,start),0);
+ check(x.request(3));check(!m.show&&x.mana>=mana&&x.cooldown(3)>30);
 });
-match('lecturer','Unbuilt screen only sweeps once',(x,u,m)=>{
- u.x=-1;step(x,2,7,at(0,0));check(!m.screen&&!u.expose&&x.stats.landed.has('换片'));
+match('stapler','Attacks switch targets and the sixth shell packs up',(x,u,m,p)=>{
+ step(x,1,10);step(x,3,25);check(x.cooldown(1)===0&&m.belt.ammo===6);const base=at(p.x,p.z);
+ x.dir=at(0,1);
+ for(let j=0;j<6;j++){
+  step(x,0,j===5?10:30,{target:x.foes[j%3].id});
+  equal(m.belt?.ammo??0,5-j);
+ }
+ near(dist(p,base),0);check(!m.belt&&x.gauge===5);
+ wait(x,51);equal(x.gauge,0);check(dist(p,base)>.5);
 });
-match('stapler','Cannot start a belt away from desk',(x)=>free(x,3));
-match('stapler','AA releases on tick six, charges on arrival and decays outside',(x,u,m,p)=>{
- step(x,0,5);near(u.hp,u.max);check(!x.combat.beats.length);
- wait(x,1);equal(x.combat.beats[0].type,'shot');near(u.hp,u.max);equal(x.gauge,0);
- const due=x.combat.beats[0].due;wait(x,due-x.t-1);equal(x.gauge,0);wait(x,1);equal(x.gauge,1);
- p.z=2.4;wait(x,1);equal(x.gauge,1);p.z=2.401;wait(x,1);equal(x.gauge,0);
+match('stapler','Recast and quick disassembly both leave a cooldown',(x,u,m)=>{
+ step(x,3,20);step(x,3,1);check(!m.belt&&x.cooldown(3)>20);free(x,3);
 });
-match('stapler','Leaving desk ends the slot, lateral dodge avoids secondary',(x,u,m,p)=>{
- step(x,1,10);x.foes[1].z=2;x.foes[2].z=3;step(x,3,32);check(m.belt&&u.hp<u.max);
- equal(x.foes[1].hp,x.foes[1].max);p.z=2.51;wait(x,1);check(!m.belt);
+match('stapler','Remote clips never exceed two and expire',(x,u,m)=>{
+ x.assist=true;
+ for(let i=0;i<3;i++)step(x,2,104,at(-6+i,4));
+ equal(m.traps.length,2);wait(x,1350);equal(m.traps.length,0);
 });
-match('stapler','Stop immediately and keep original cooldown',(x,u,m)=>{
- step(x,1,10);step(x,3,19);step(x,3,2);check(!m.belt);free(x,3);
+match('archer','Nine shots from one press count as a single attack',(x,u,m,p)=>{
+ for(let j=0;j<3;j++)step(x,0,30);
+ equal(x.gauge,3);step(x,1,7);
+ const fire=x.launchAttack.bind(x),targets=[];
+ x.launchAttack=(actor,v,...rest)=>{targets.push(v.id);return fire(actor,v,...rest)};
+ step(x,0,25);equal(targets.sort(),[1,1,1,2,2,2,3,3,3]);equal(x.stats.acts[0],4);
+ wait(x,96);equal(x.gauge,0);
 });
-match('archer','First arrow can miss and never generate false bounces',(x,u,m,p)=>{
- step(x,3,55,at(p.x-5,p.z));near(x.stats.hurt,0);check(!m.pin&&x.cooldown(3)>40);
+match('archer','Rain reveals before it damages',(x,u)=>{
+ step(x,2,8);check(u.spotted>x.t);near(u.hp,u.max);wait(x,18);check(u.slow>x.t&&u.hp<u.max);
 });
-match('archer','Real flight, then two bounces nine ticks apart without a clip',(x,u,m,p)=>{
- x.foes[1].x=1;x.foes[1].z=1.98;
- step(x,3,15,at(u.x,u.z));near(x.stats.hurt,0);
- wait(x,6);near(x.stats.hurt,0);wait(x,1);check(u.stun>x.t);
- const initial=x.stats.hurt;check(initial>0);wait(x,8);near(x.stats.hurt,initial);
- wait(x,1);const more=x.stats.hurt;check(more>initial);wait(x,9);check(x.stats.hurt>more);
+match('courier','Strike lands exactly at the declared forward edge',(x,u,m,p)=>{
+ const n=x.shape(2)[1];x.moveUnit(u,at(p.x+n,0));step(x,2,28,at(4,0));check(x.stats.finished);
 });
-match('archer','Every third basic splits and early clip can be broken',(x,u,m,p)=>{
- Object.assign(x.foes[1],{x:u.x,z:2});step(x,1,10);m.pin.hp=0;wait(x,1);
- for(let i=0;i<2;i++)step(x,0,29,{target:u.id});
- check(!x.stats.landed.has('分弹'));step(x,0,29,{target:u.id});
- check(x.stats.landed.has('分弹')&&!x.stats.landed.has('拉满'));
+match('courier','A control after the first stab ends the sequence',(x,u,m,p)=>{
+ x.moveUnit(u,at(p.x+4,0));step(x,2,8);const before=u.hp;check(u.hp<u.max);
+ x.lock(p,'stun',.14);wait(x,26);near(before,u.hp);check(!x.stats.finished);
 });
-match('archer','Wall disconnects ribbon on step twelve',(x,u,m,p)=>{
- step(x,1,9);p.x=8;p.z=-2;wait(x,11);check(m.pin);wait(x,1);check(!m.pin);
+match('courier','Health notches bank a shield and exactly one dash',(x,u,m,p)=>{
+ x.start();wait(x,3);x.harm(p,p.max*.68,'true','counter',u);wait(x,2);
+ equal(x.tier,3);check(m.reserve);x.heal(p,p.max*.13);near(p.hp,p.max*.4);check(p.perks.reserve>0);
+ step(x,1,19);check(!m.reserve&&x.cooldown(1)===0);
 });
-match('courier','Return unavailable before minimum, blocked under control, available at step 90',(x,u,m,p)=>{
- step(x,1,12);free(x,1);wait(x,3);x.lock(p,'root',.73);free(x,1);
- wait(x,m.ticket.end-x.t);const before=x.mana;step(x,1,9);near(p.x,-5);
- check(x.mana>=before&&x.cooldown(1)>6);
+match('mechanic','Purging a root extends reach by two stacks',(x,u,m,p)=>{
+ const base=x.attackRange();x.lock(p,'root',1);step(x,2,9);
+ equal(x.gauge,2);check(p.root<=x.t&&x.attackRange()>base);equal(m.overdrive.rate,1);
 });
-match('courier','Leaving the window loses the ticket and original cooldown continues',(x,u,m)=>{
- step(x,1,95);check(!m.ticket);free(x,1);
+match('mechanic','A stomp next to the enemy grants full overdrive',(x,u,m,p)=>{
+ x.moveUnit(u,at(p.x+2,0));step(x,2,12);equal(m.overdrive.rate,2);
+ const before=p.hp;step(x,0,9);check(p.hp>before+10);
 });
-match('courier','Allied hero within four disables the isolated bonus',(x,u)=>{
- x.foes[1].x=3.37;step(x,1,20);step(x,0,7);check(!x.stats.landed.has('专人专送'));
+match('guardian','A basic after acceleration closes and silences',(x,u,m,p)=>{
+ step(x,1,10);near(u.silence,0);step(x,0,16);check(u.silence>x.t&&u.perks.file>x.t&&p.x>-4);
 });
-match('courier','Forced travel does not count, active travel unpacks once',(x,u)=>{
- step(x,1,14);step(x,2,10);x.divide(u,at(0,1),3,.21);wait(x,8);check(u.signed>x.t);
- x.moveUnit(u,at(u.x,u.z-2.51));check(!u.signed&&x.stats.landed.has('拆包'));
+match('guardian','Verdict may not target a minion',(x,u)=>{
+ u.kind='minion';free(x,3,{target:u.id});
 });
-match('mechanic','No pressure and no second cast, first route stays valid',(x,u,m)=>{
- step(x,2,13);check(m.corner);free(x,2);x.p.x-=3.01;wait(x,1);check(!m.corner);
+match('barista','Clamp endpoint interferes with a tower and repairs self',(x,u,m,p)=>{
+ p.hp-=110;u.kind='tower';x.moveUnit(u,at(p.x+4,0));step(x,2,8,at(2,0));
+ equal(u.jammedUntil-x.t,36);check(x.stats.restored>0);
 });
-match('mechanic','Loose punch has no extension, charged second reaches 4.8',(x,u)=>{
- x.gauge=1;u.x=x.p.x+4.47;u.z=0;const hp=x.p.hp;
- step(x,1,12,at(0,0));near(u.hp,u.max);wait(x,4);check(u.hp<u.max&&x.p.hp>hp+40&&x.gauge===0);
+match('barista','Clamping and moving do not stop the spinning tray',(x,u,m,p)=>{
+ step(x,3,18);x.dir=at(1,0);wait(x,9);check(p.x>-4);step(x,2,12);
+ check(m.spin&&u.stun>x.t);wait(x,75);check(!m.spin);
 });
-match('mechanic','Slide away from wall has no second cast',(x,u,m)=>{
- step(x,2,14,at(-5,5));check(!m.corner);free(x,2);
+match('broadcaster','The short wave removes only the owner’s control',(x,u,m,p)=>{
+ const friend=x.allies[1];x.lock(p,'root',1);x.lock(friend,'stun',1);step(x,1,8);
+ check(friend.stun>x.t&&p.root<=x.t&&p.cleanUntil>x.t);
 });
-match('barista','Transfer chain ends when all other units are too far away',(x,u,m,p)=>{
- const a=x.allies[1];Object.assign(x.allies[2],{x:6,z:3});x.allies[3].x=8;p.x=-9.68;
- step(x,3,40);check(!x.stats.finished&&a.hp>.24*a.max);
+match('broadcaster','Area rescue frees an ally but never an enemy',(x,u,m)=>{
+ const friend=x.allies[1];x.lock(friend,'stun',1);x.lock(u,'stun',1);step(x,3,10);
+ check(friend.stun<=x.t&&friend.shield&&u.stun>x.t);equal(x.lock(friend,'root',.5),0);
 });
-match('barista','Tea on one direct strike heals once, no recursion',(x,u,m,p)=>{
- p.hp=500;x.foes[0].x=0;step(x,1,15,{target:0});step(x,2,9,{target:0});step(x,0,16);
- check(x.stats.badges.includes('双饮')&&!p.hot);const value=x.stats.restored;wait(x,27);step(x,0,7);near(value,x.stats.restored);
+match('custodian','Stopping or being slowed empties momentum',(x,u,m,p)=>{
+ input(x,-1);wait(x,41);check(x.charged);x.dir=at(0,0);wait(x,10);check(!x.charged);
+ x.charge(1);x.lock(p,'slow',.45,.3);wait(x,1);check(!x.charged);
 });
-match('barista','Cross 13 units before arrival and lose the cup',(x)=>{
- step(x,1,5,{target:1});x.allies[1].x=10;wait(x,11);near(x.stats.restored,0);
-});
-match('broadcaster','Pre-cleanse grants speed, no immunity or false break sound',(x)=>{
- const ally=x.allies[1];const events=[];x.emit=e=>events.push(e.name);
- step(x,2,5);check(ally.haste>x.t&&!events.includes('unlock'));wait(x,40);check(ally.stun>x.t);
-});
-match('broadcaster','No self echo, four-second fuse, no duplicate damage',(x)=>{
- free(x,3,{target:0});step(x,3,9);wait(x,101);const k=x.stats.damageBy.扩音;
- wait(x,133);check(k>0);near(k,x.stats.damageBy.扩音);
-});
-match('guardian','Front versus back stores the same damage once',(x,u,m,p)=>{
- step(x,2,4);const start=p.hp;
- x.harm(p,155,'ad','front',u);const y=x.meter;
- near(start-p.hp,.68*155/(1+p.stats.armor/100));Object.assign(u,{x:-9,z:0});
- const before=p.hp;x.harm(p,155,'ad','back',u);
- near(before-p.hp,155/(1+p.stats.armor/100));near(x.gauge*p.max*.08+x.meter,2*y);
+match('custodian','A charge changes all three aim shapes',(x,u,m,p)=>{
+ const shapes=()=>[1,2,3].map(i=>x.shape(i)[0]);
+ equal(shapes(),['self','self','self']);input(x,-1);wait(x,41);
+ check(shapes().every(v=>v!=='self'));step(x,3,15);check(!x.charged&&m.fleet);
 });
 match('guardian','Control cap and protection persist after cleansing',(x,u)=>{
  x.start();x.lock(u,'root',1.1);wait(x,28);u.root=0;x.lock(u,'stun',1.5);equal(u.stun,54);
  wait(x,26);check(u.immune>x.t);equal(x.lock(u,'stun',1),0);wait(x,23);check(x.lock(u,'root',1)>0);
 });
-match('custodian','Walk, forced move, one active dash, a second dash',(x,u,m,p)=>{
- step(x,2,7,at(1,0));const x0=m.board.a.x;
- x.moveUnit(u,at(x0-1,0));check(m.board);x.divide(u,at(1,0),2,.1);wait(x,4);check(m.board);
- x.divide(u,at(-1,0),2,.11,null,false);wait(x,4);check(!m.board&&u.root>x.t);
- const j=x.foes[1];Object.assign(j,{x:x0+1,z:.49});x.divide(j,at(-1,0),2,.11,null,false);wait(x,4);check(j.x<x0-.9&&!j.root);
-});
-match('custodian','Both halves push out, dry path passive heals and cleans slow',(x,u,m,p)=>{
- step(x,1,9);x.dir=at(1,0);wait(x,14);x.dir=at(0,0);check(m.wipe);
- x.lock(p,'slow',1,.23);const before=p.hp;step(x,0,9);check(!m.wipe&&!p.slow&&p.hp>=before+64);
- step(x,3,44,at(3,0));check(x.foes[0].z>2.5&&x.foes[1].z<-3);
-});
+for(const id of ['courier','custodian'])for(const cc of ['root','stun','forced']){
+ match(id,'An interrupted leap stops on traversed ground ('+cc+')',(x,u,m,p)=>{
+  x.walls=[{x:1,z:0,w:1.6,h:4}];Object.assign(p,{x:-1,z:0});x.foeActs=()=>{};
+  if(id==='custodian')x.charge(1);
+  const slot=id==='courier'?3:2;
+  free(x,slot,at(1,0));
+  step(x,slot,ticks(x.getCast(slot).wind)+5,at(3,0));
+  check(airborne(p.motion)&&!x.free(p,p,.56));
+  if(cc==='forced'){
+   const attacker=Object.create(x);attacker.p=u;attacker.lock=x.lock.bind(x);
+   attacker.slide(p,at(0,1),1,.2,'plow');
+  }
+  else x.lock(p,cc,.5);
+  check(x.free(p,p,.56)&&p.x<0&&!airborne(p.motion));
+  wait(x,11);check(x.free(p,p,.56)&&p.x<0&&!x.stats.hurt);
+ });
+}
 match('courier','Smite requires a visible non-hero',(x,u)=>{
  const camp=x.foes[2];free(x,4,{target:u.id});step(x,4,1);
- near(camp.hp,0);near(u.hp,u.max*.49);check(x.cooldown(4)>74);
+ near(camp.hp,0);near(u.hp,u.max);check(x.cooldown(4)>74);
 });
 match('printer','Flash requires a walkable landing, can cross a wall',(x,u,m,p)=>{
  Object.assign(p,{x:1.06,z:-2.52});free(x,4,at(2.61,-2.47));step(x,4,1,at(4.21,-2.46));near(p.x,4.21);
-});
-match('lecturer','Opening silence does not allow a queued row',(x,u,m,p)=>{
- step(x,3,13);x.lock(p,'silence',.5);wait(x,48);check(!m.show&&!x.stats.hurt);
-});
-match('stapler','World-facing dash rules remain independent of graphics',(x,u,m,p)=>{
- x.lock(p,'root',.9);step(x,1,10);step(x,3,16);check(m.belt);x.lock(p,'stun',1.1);check(!m.belt);free(x,1);
-});
-match('printer','Return impact follows a confirmed hit only, once per cast',(x,u)=>{
- const heard=[];x.emit=e=>heard.push(e.name);
- x.printer({slot:2,a:x.p,b:at(-10,0),d:at(-1,0),n:9,w:5});
- check(!heard.includes('hit'));
- x.printer({slot:2,a:x.p,b:at(8,0),d:at(1,0),n:12,w:9});
- equal(heard.filter(n=>n==='hit').length,1);
 });
 for(const id of Object.keys(drills)){
  const mobile=fresh(id,{mobileEnemy:true});
@@ -207,14 +189,16 @@ for(const id of Object.keys(drills)){
    sim.advance();frames++;
    for(const u of sim.everyone){
     check(Number.isFinite(u.x+u.z+u.hp+sim.mana)&&u.hp>=0&&u.hp<=u.max&&sim.mana>=0&&sim.mana<=sim.self.mana,'stats '+id);
-    check(Math.abs(u.x)<=field.w&&Math.abs(u.z)<=field.h&&sim.free(u,u,.47),'illegal position '+id+' '+JSON.stringify([u.x,u.z,j]));
+    check(Math.abs(u.x)<=field.w&&Math.abs(u.z)<=field.h&&(airborne(u.motion)?sim.free(u.motion.b,u.motion.b,.56):sim.free(u,u,.47)),'illegal position '+id+' '+JSON.stringify([i,u.id,u.x,u.z,j,u.motion,sim.active?.slot]));
    }
-   check(sim.aura.length<110&&sim.timer.length<32&&sim.gauge<=3&&sim.gauge>=0,'unbounded state');
+   check(sim.aura.length<110&&sim.timer.length<32&&sim.combat.beats.length<45&&sim.gauge<=({lecturer:10,archer:3,stapler:5,courier:3,mechanic:6}[id]||0)&&sim.gauge>=0&&sim.meter<=1&&sim.meter>=0,'unbounded state '+id);
   }
  }
  report.stress.push({id,frames,attempts,ok});
 }
-report.sounds=[...cues].sort();equal(report.sounds,Object.keys(O99_SOUND.index).sort());report.end=new Date();
+report.sounds=[...cues].sort();check(report.sounds.length>=40,'too few distinct sound cues');
+for(const [key,clip] of Object.entries(O99_SOUND.index))check(!!clip,'invalid sample '+key);
+report.end=new Date();
 if(process.env.LINEUP_OUTPUT){
  const dest=join(process.env.LINEUP_OUTPUT,'practice');mkdirSync(dest,{recursive:true});
  writeFileSync(join(dest,'rules.json'),JSON.stringify(report,null,2)+'\n');

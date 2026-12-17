@@ -97,7 +97,9 @@ func _sample(action:String,age:float) -> Dictionary:
 	var index:=clampi(int(state.get("combo",1))-1,0,2) if action=="attack" else slot+3
 	var pose:Dictionary={}
 	if slot<0 and action!="attack":return pose
-	var track:Dictionary=Tracks.SCORES[hero].tracks[index]
+	var score:Dictionary=Tracks.SCORES[hero]
+	var variation:=0 if action=="attack" else slot+1
+	var track:Dictionary=score.accents[variation] if bool(state.get("accent",false)) and variation<score.accents.size() else score.tracks[index]
 	var wind:=maxf(.033,float(state.get("castWindup",track.wind)))
 	var recovery:=maxf(.033,float(state.get("recovery",track.recovery)))
 	if age<0. or age>=wind+recovery:return pose
@@ -193,7 +195,7 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 				tail.position.y=-.08-i*.12+run*i*.06+.055*sin(5.*t-i*.48)
 		"mechanic":
 			j.Gauge.rotation.x=.076-t*3.7-tool*1.3-1.31*twist
-			var fill:=3. if bool(state.get("ult",false)) else float(state.get("attackStacks",0))
+			var fill:=.5*float(state.get("attackStacks",0))
 			for i in 3:j["Valve"+str(i)].position.y=.35+.22*clampf(fill-i,0.,1.)
 		"barista":
 			tool+=.08*sin(t*5.)
@@ -235,7 +237,14 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 		y+=sin(t*4.)*.06
 	var step:=sin(t*13.)*run
 	body.position=Vector3(float(pose.get("sway",0)),y+.02+.014*breath+.055*absf(step)-down*.19,-float(pose.get("drive",0))*(1.-.63*run))
-	body.rotation=Vector3(lean*.18,twist*.35,roll)
+	var spin:=.0
+	var stance_age:=maxf(.0,server_clock-float(state.get("stanceAt",.0)))
+	if str(state.get("stance",""))=="spin":
+		spin=-TAU*stance_age
+		roll-=.093*sin(spin)
+	if str(state.get("stance",""))=="show":lean+=.16*sin(stance_age*TAU*4.)
+	if str(state.get("moveKind",""))=="pounce":body.position.y+=.68*sin(PI*float(state.get("progress",0.)))
+	body.rotation=Vector3(lean*.18,twist*.35+spin,roll)
 	squash.scale=Vector3(1.+.04*down,1.-.09*down,1.+.04*down)
 	torso.rotation=Vector3(lean*.23+float(LEAN.get(hero,0.)),twist*.65,.03*step)
 	for k in sockets:j[k].position=torso.transform*sockets[k]

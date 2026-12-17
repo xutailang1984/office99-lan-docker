@@ -224,7 +224,7 @@ export function crewPose(d,u,s,rig,cheap,dt=1/60){
  a.y=.037+.34*down+.125*max(0,jitter(u,t));a.size=(rig.id==='guardian'?.765:rig.id==='custodian'?.785:.854)*(1-.932*down*down);
  perform(a,rig,rig.id,now,u.stun>t?null:u.gesture,{},0,u.stride,hit,stun,false);
  a.roll+=.28*down;a.down+=.51*down;
- if(u.liftUntil>t)a.y+=.83*sin(PI*unit((u.liftUntil-t)/14));
+ if(u.liftUntil>t)a.y+=.83*sin(PI*unit((u.liftUntil-t)/(u.liftTicks||14)));
  rig.pose(a,phase);
  d.shadow(u.x,u.z,1.9,1.36,.51*(1-down));
  if(hit)d.halo(u.x,1.26,u.z+.32,2.31,2.24,0xffcf86,hit*.56);

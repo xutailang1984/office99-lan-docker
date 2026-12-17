@@ -26,6 +26,9 @@ for(const hero of ['courier','mechanic'])for(const [route,order]of Object.entrie
   // from the last visible frame, including the frame before the first Space.
   const down=()=>{s.held=true;s.request(0,null,false)};
   const ready=()=>!s.active&&!s.cooldown(4);
+  // After level two, open each available pack with the hero's sustain.
+  // Do not simulate an unequipped jungler standing still under an invasion.
+  if(p.level>=2&&!s.cooldown(2)){s.aimInfo(2);s.request(2,null)}
   let shown=ready();
   down();
   for(let i=0;i<104&&p.hp>0&&u.pack.some(v=>v.hp);i++){
@@ -40,7 +43,7 @@ for(const hero of ['courier','mechanic'])for(const [route,order]of Object.entrie
   if(q.walking||!q.lock||!p.hp||q.remaining.some(Boolean)||q.shift>.01)break;
  }
  Object.assign(row,{t:s.t,xp:p.xp,farm:p.farm,hp:p.hp,level:p.level,casts:[...s.stats.acts],bots:s.captains.length});
- row.complete=row.groups.length===6&&row.groups.every(g=>!g.walking&&g.lock&&g.hp.every(Boolean)&&g.hpEnd>0&&g.shift<.01&&!g.remaining.some(Boolean))&&p.xp===846&&p.level===4&&p.farm===8&&row.bots===9;
+ row.complete=row.groups.length===6&&row.groups.every(g=>!g.walking&&g.lock&&g.hp.every(Boolean)&&g.hpEnd>0&&g.shift<.01&&!g.remaining.some(Boolean))&&p.xp===846&&p.level===4&&p.farm===8&&row.bots===9&&row.casts[2]>=2;
  const b=base.find(v=>v.hero===hero&&v.seed===seed&&v.kind===route);
  if(b)row.matchesPage=b.stops.every((v,i)=>v.end.t===row.groups[i]?.end&&v.end.xp===row.groups[i]?.xp&&v.start.t===row.groups[i]?.at&&Math.abs(v.end.hp-row.groups[i]?.hpEnd)<1e-6)&&String(b.stops.at(-1).end.casts)===String(row.casts);
  if(!row.complete)failed++;

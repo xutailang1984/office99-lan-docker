@@ -9,7 +9,7 @@ export function lettering(c){
  };
  const icon=(id,slot,x,y,size,color)=>{
   c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);
-  c.lineWidth=1.8;c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.stroke(new Path2D(O99_GLYPHS.shapes[id][slot]));c.restore();
+  O99_GLYPHS.paint(c,id,slot);c.restore();
  };
  const mark=(x,y,n,color=lemon)=>{
   const w=n/9;

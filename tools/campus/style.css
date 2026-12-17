@@ -289,6 +289,7 @@ header button svg{width:17px}
 #clinic #percent{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.2}
 #clinic #status{font-size:13px;color:var(--sub)}
 #clinic #gauge{height:8px;position:relative;background:#51657b;margin-top:7px;border-radius:2px;overflow:hidden}
+#clinic #bank{position:absolute;height:100%;top:0;background:#c1dcff;transition:left .23s,width .23s}
 #clinic #gauge span{height:100%;background:var(--active);transition:width .23s}
 #clinic #gauge i{position:absolute;width:2px;height:100%;background:var(--ink);left:35%}
 #clinic #gauge i:nth-of-type(2){left:52%}#clinic #gauge i:nth-of-type(3){left:70%}#clinic #gauge i:nth-of-type(4){left:85%}

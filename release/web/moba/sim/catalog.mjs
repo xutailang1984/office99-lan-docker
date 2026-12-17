@@ -1,6 +1,6 @@
 import {KITS,KEYS} from './kits.mjs';
 export {KEYS};
-export const VERSION='moba-0.6.0';
+export const VERSION='moba-0.7.0';
 export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:18,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
 export const HEROES={
  stapler:{name:'速印弩手',role:'射手',roleId:'marksman',lane:2,icon:'crossbow',color:'#ffac39',weapon:'crossbow'},
@@ -17,10 +17,10 @@ export const HEROES={
 for(const [id,hero] of Object.entries(HEROES)){
  const {stats:[hp,mana,speed,attack,range,interval,armor,magicResist],style,passive,passiveName,attack:basic,skills,tactics}=KITS[id];
  Object.assign(hero,{hp,mana,speed,attack,range,interval,armor,magicResist,style,passive,passiveName,basic,weakness:tactics[2]});
- const damageType=['mage','support'].includes(hero.roleId)?'magic':'physical';
- hero.skills=Object.fromEntries(KEYS.map(k=>[k,{...skills[k],damageType}]));
+ const damageType=['printer','lecturer','broadcaster'].includes(id)?'magic':'physical';
+ hero.skills=Object.fromEntries(KEYS.map(k=>[k,{...skills[k],damageType:id==='mechanic'&&k==='r'?'true':id==='guardian'&&k==='r'||id==='archer'&&k==='e'?'magic':damageType}]));
 }
-export const damageTypeFor=(heroId,kind='attack')=>kind==='smite'?'true':kind==='attack'||kind==='tower'?'physical':['mage','support'].includes(HEROES[heroId]?.roleId)?'magic':'physical';
+export const damageTypeFor=(heroId,kind='attack')=>kind==='smite'?'true':kind==='attack'||kind==='tower'?'physical':HEROES[heroId]?.skills[kind]?.damageType??(['printer','lecturer','broadcaster'].includes(heroId)?'magic':'physical');
 export const MINION_REWARDS=Object.freeze({melee:{gold:21,xp:60},ranged:{gold:14,xp:30},siege:{gold:60,xp:90},super:{gold:60,xp:90}});
 export const SUPPORT_INCOME=Object.freeze({capacity:30,perMinute:120,lastHit:8,combat:10,combatCooldown:8,radius:16});
 export const HERO_IDS=Object.keys(HEROES);
@@ -39,7 +39,7 @@ export const ITEMS={
  belt:{name:'连发器',icon:'crosshair',price:750,attack:12,attackSpeed:.2,branch:'output',hint:'持续普攻更快。'},
  badge:{name:'协作章',icon:'heart',price:650,power:25,hp:120,healing:.15,branch:'utility',hint:'提高治疗，保护队友。'}
 };
-export const RECOMMENDED={stapler:['boots','stapler','belt'],courier:['boots','stapler','vest'],printer:['battery','boots','timer'],guardian:['vest','boots','flask'],barista:['badge','boots','timer']};
+export const RECOMMENDED={stapler:['boots','stapler','belt'],courier:['boots','stapler','vest'],printer:['battery','boots','timer'],guardian:['vest','boots','flask'],barista:['boots','vest','timer']};
 export const LANES={stapler:'下路 · 持续输出',courier:'野区 · 游走支援',printer:'中路 · 清线控场',guardian:'上路 · 扛伤开团',barista:'下路 · 保护队友'};
 Object.assign(RECOMMENDED,{archer:['boots','stapler','timer'],mechanic:['boots','stapler','flask'],lecturer:['battery','boots','timer'],custodian:['vest','boots','flask'],broadcaster:['badge','boots','timer']});
 for(const id of HERO_IDS)LANES[id]=({marksman:'下路',jungle:'野区',mage:'中路',tank:'上路',support:'游走'})[HEROES[id].roleId]+' · '+HEROES[id].style;

@@ -10,11 +10,14 @@ const FX=preload("res://moba/hero_fx.gd")
 const Strike=preload("res://survival/enemy_strike.gd")
 const BOSSES=["boss_crab","auditor","overload","boss_shredder","boss_printer","boss_coffee_boiler","boss_stamp_press"]
 const MOVES=["slam","stamp_marks","overload_ring","shredder_fan","printer_wave","coffee_wave","stamp_press"]
+# Four persistent fixtures + six projectiles provide a constant load in the
+# stress scene. The single-hero view replays only recorded actions.
 const ZONES=[
-	{"id":"class","kind":"screen","x":3.71,"z":-2.28,"team":0,"radius":4.,"dir":{"x":.64,"z":-.768}},
-	{"id":"stage","kind":"desk","x":-5.2,"z":3.95,"team":0,"radius":2.5},
-	{"id":"sign","kind":"board","x":6.12,"z":-5.25,"team":1,"radius":2.5,"dir":{"x":-.6,"z":.8}},
-	{"id":"clamp","kind":"pin","x":-1.52,"z":-5.22,"team":1,"radius":1.6,"high":true}]
+	{"id":"class","kind":"vortex","x":3.71,"z":-2.28,"team":0,"radius":2.5,"dir":{"x":.64,"z":-.768}},
+	{"id":"stage","kind":"belt","x":-5.2,"z":3.95,"team":0,"radius":1.2,"dir":{"x":.69,"z":-.72}},
+	{"id":"sign","kind":"seal","x":6.12,"z":-5.25,"team":1,"radius":3.1,"dir":{"x":-.6,"z":.8}},
+	{"id":"clamp","kind":"traps","x":-1.52,"z":-5.22,"team":1,"radius":1.6}]
+var stage_origin:=Vector2.ZERO
 var rehearsals:Dictionary
 var heroes:Dictionary
 var bridge
@@ -161,7 +164,7 @@ func _staff(delta:float) -> void:
 func _stage_point(p:Dictionary) -> Vector3:
 	# The recorded floor is compacted around the subject. Prop height and
 	# action times remain unscaled, even when the user turns the camera.
-	return Vector3(float(p.z)*.425,0.,-float(p.x)*.425+1.13)
+	return Vector3((float(p.z)-stage_origin.y)*.46,0.,-(float(p.x)-stage_origin.x)*.46+1.13)
 
 func _actor_frame(clip:Dictionary,tick:float,h,delta:float) -> Dictionary:
 	var i:=clampi(floori(tick),0,clip.motion.size()-1)
@@ -171,14 +174,15 @@ func _actor_frame(clip:Dictionary,tick:float,h,delta:float) -> Dictionary:
 	var next:=_stage_point({"x":b[0],"z":b[1]})
 	h.position=here.lerp(next,tick-i)
 	h.rotation.y=lerp_angle(h.rotation.y,-float(a[2]),1.-exp(-delta*27.))
-	var pose:Dictionary={"stance":a[3],"attackStacks":a[4],"guarding":a[3]=="guard" or a[3]=="board"}
+	var pose:Dictionary={"stance":a[3],"attackStacks":a[4],"guarding":a[3]=="belt",
+		"stanceAt":float(a[5])/30.,"moveKind":a[6],"progress":a[7]}
 	var act:Dictionary={}
 	for key in clip.actions:
 		if float(key.t)>tick:break
 		act=key
 	if not act.is_empty():
 		var k:=str(act.key)
-		pose.merge({"action":"attack" if k=="attack" else "cast_"+k,"combo":act.combo,"actionAt":float(act.t)/30.,
+		pose.merge({"action":"attack" if k=="attack" else "cast_"+k,"combo":act.combo,"accent":act.get("accent",false),"actionAt":float(act.t)/30.,
 			"castWindup":float(act.wind)/30.,"recovery":float(act.recovery)/30.,"actionSeq":last_cycle*10000+int(act.t)})
 	h.apply_state(pose,tick/30.)
 	h.animate(delta,(next-here)*30.)
@@ -196,11 +200,29 @@ func _exhibit(code:String,key:String,at:Vector3,to:Vector3,dir:Vector3,f:float,m
 			push_error("Missing clip "+key)
 			return
 	root.show()
-	root.position=at.lerp(to,FX.travel(move,f)) if move!="" else at
+	root.position=at.lerp(to,f) if move!="" else at
 	root.rotation.y=FX.yaw(dir)
 	root.scale=Vector3.ONE*scale
-	if key.begins_with("shot_") or move in ["pass","cup","arrow","rebound","parcel","snap","syllables","paper"]:
-		root.position.y=1.22*(1.-scale)
+	# Compact the floor without lowering the muzzle and handheld props to
+	# shoe height. Ground contact, shadows and launch fixtures stay planted.
+	if key.begins_with("zone_show"):
+		root.position.y=.55
+		root.rotation.z=-.095
+		root.scale.y=.76
+	elif key in ["zone_spin","zone_orbit","zone_knock","zone_redline","zone_dream","zone_fan"]:
+		root.position.y=.53
+		root.scale.y=.75
+	elif key.begins_with("zone_belt"):
+		root.scale.y=.92
+		root.scale.x=.56
+		root.scale.z=.61
+	elif key.begins_with("melee_") or key.begins_with("contact_") or key.begins_with("thrust"):
+		root.position.y=.57
+		root.scale.y=.78
+	elif key.begins_with("wind_") or key in ["vice","tray","file","wrench","radiance","iris","breech"]:
+		root.position.y=.55
+	elif move!="" and not move in ["flotilla","rush","clipMine"]:
+		root.position.y=1.39*(1.-scale)+.28
 	FX.sample(root,f)
 
 func _training_partner(actor:Dictionary,clip:Dictionary,tick:float) -> void:
@@ -228,13 +250,16 @@ func _training_partner(actor:Dictionary,clip:Dictionary,tick:float) -> void:
 		if age<0. or age>.4:continue
 		if hit.heal:heal=maxf(heal,sin(age*PI/.4))
 		else:hurt=maxf(hurt,sin(age*PI/.4)*exp(-age*3.45))
-	var close:=q.distance_to(hero)<.8
-	helper.visible=(int(sample[3])>=0 or hurt>.04) and (not close or hurt>0.)
+	var separation:=hero.distance_to(q)
+	var close:=1.-smoothstep(.39,1.18,separation)
+	# A fully overlapping practice dummy stays in view behind the prop.
+	# The real contact position and cue time remain unchanged.
+	helper.visible=int(sample[3])>=0 or hurt>.04
 	if not helper.visible:return
 	var body:Node3D=helper.get_meta("marcher")
-	helper.position=q+d*hurt*.27
+	helper.position=q+d*hurt*.27+Vector3.UP*float(sample[4])+Vector3(.27,0.,-.74)*close
 	helper.rotation.y=atan2(d.x,d.z)
-	helper.scale=Vector3.ONE*(.85 if close else 1.08)
+	helper.scale=Vector3.ONE*(.81-.12*close)
 	body.position.y=.12*hurt+.27*heal+.028*sin(t*3.6+float(actor.id))
 	body.rotation.x=-.52*hurt
 	body.rotation.z=.06*sin(t*4.3+float(actor.id))+.21*sin(t*21.)*float(int(sample[3])>0)
@@ -257,6 +282,7 @@ func _hero(delta:float) -> void:
 	var portrait:=screen.x>0. and screen.y>screen.x
 	var margin:=1.19 if screen.y>0. and screen.y<=540. and not portrait else 1.
 	var scene_size:=6.12 if action=="chain" or action=="r" else 5.48
+	if selected=="archer":scene_size+=.56
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=scene_size*margin*maxf(1.,.94/maxf(.36,screen.aspect()) if portrait else 1.)/zoom
 	var center:=Vector3(.38 if portrait else -.49,1.47 if portrait else .98,0.)
@@ -279,19 +305,28 @@ func _hero(delta:float) -> void:
 		audio_tick=tick
 	effect.show()
 	for item in effect.get_children():item.hide()
+	# Keep broad, multi-step dashes in shot with a short symmetric glide.
+	# Positions are sought by tick, so replay and slow playback agree.
+	stage_origin=Vector2.ZERO
+	if selected in ["courier","custodian","guardian","mechanic","barista"]:
+		for j in range(-9,10):
+			var sample:Array=clip.motion[clampi(floori(tick)+j,0,clip.motion.size()-1)]
+			stage_origin+=Vector2(maxf(0.,float(sample[0])-1.97),float(sample[1])*.8)/19.
 	var act:=_actor_frame(clip,tick,h,delta)
 	target_count=clip.targets.size()
 	for actor in clip.targets:_training_partner(actor,clip,tick)
 	beat=str(act.get("key",""))
-	cue="蓄势" if tick<float(act.t)+float(act.wind) else "收势" if tick<float(act.t)+float(act.wind)+float(act.recovery) else ""
+	cue="助跑" if act.is_empty() else "蓄势" if tick<float(act.t)+float(act.wind) else "收势" if tick<float(act.t)+float(act.wind)+float(act.recovery) else ""
 	for hit in clip.hits:
 		if hit.id!=0. and tick>=float(hit.t) and tick<float(hit.t)+6.:
 			cue="治疗" if hit.heal else "命中"
-	if selected=="lecturer" and beat=="r" and tick>=float(act.t)+float(act.wind) and tick<=float(act.t)+52. and cue=="收势":cue="放映"
+	var stance:=str(clip.motion[floori(tick)][3])
+	if not cue in ["命中","治疗","蓄势"]:
+		cue=str({"show":"放映","spin":"旋转","belt":"架台","orbit":"环绕","charge":"冲锋"}.get(stance,cue))
 	if not act.is_empty() and tick<float(act.t)+float(act.wind):
 		var f:=(tick-float(act.t))/maxf(1.,float(act.wind))
 		var d:=FX.point(act.dir).rotated(Vector3.UP,PI*.5)
-		var pos:Vector3=_stage_point(act.to) if selected=="printer" and act.key=="r" or selected=="lecturer" and act.key=="q" else h.position
+		var pos:Vector3=h.position
 		_exhibit("Wind"+str(int(act.t)),"wind_"+selected+"_"+str(act.key),pos,pos,d,f,"",.59)
 	var zones:Dictionary=clip.marks[0]
 	for row in clip.marks:
@@ -301,7 +336,10 @@ func _hero(delta:float) -> void:
 		var zone:Dictionary=zones.items[i]
 		var dir:=FX.point(zone.dir) if zone.get("dir") is Dictionary else Vector3.RIGHT
 		var pos:=_stage_point(zone.at)
-		_exhibit("Prop"+str(i)+str(zone.kind),"zone_"+str(zone.kind),pos,pos,dir.rotated(Vector3.UP,PI*.5),fmod(tick/45.,1.),"",.46)
+		var key:=FX.zone_key(zone)
+		var period:=float(FX.frames[key].seconds)*30.
+		var f:=fposmod(tick-float(zone.start),period)/period
+		_exhibit("Prop"+str(i)+key,key,pos,pos,dir.rotated(Vector3.UP,PI*.5),f,"",.46)
 	for i in clip.fx.size():
 		var event:Dictionary=clip.fx[i]
 		var f:=(tick-float(event.t))/maxf(1.,float(event.duration)*30.)
@@ -311,7 +349,7 @@ func _hero(delta:float) -> void:
 		var dir:=FX.point(event.dir).rotated(Vector3.UP,PI*.5) if event.get("dir") is Dictionary else pos.direction_to(dest)
 		var key:=FX.key_for(event)
 		var move:=str(event.shape) if event.shape in FX.MOVER else ""
-		var size:=.79 if move!="" and not move in ["carbon","binder"] else .47 if key in ["crush","split","sweep","returnMop","push"] else .58
+		var size:=.51 if move=="flotilla" else .79 if move!="" else .55 if key in ["verdict","broom","hush","sweep","unfurl","voltaic"] else .68
 		_exhibit("Beat"+str(i),key,pos,dest,dir,f,move,size)
 
 func _boss(delta:float) -> void:
@@ -396,11 +434,11 @@ func _crowd(delta:float) -> void:
 	if action=="cast":
 		var rows:=[]
 		for k in 6:
-			var a:Vector3=actors[k].position
-			var b:Vector3=actors[9-k].position
+			var a:Vector3=actors[[0,2,5,7,5,5][k]].position
+			var b:Vector3=actors[[9,7,4,2,3,1][k]].position
 			var p:=a.lerp(b,fmod(t*(.68+.058*k)+.23*k,1.))
 			var direction:=a.direction_to(b)
-			rows.append({"id":"stage"+str(k),"x":p.x,"z":p.z,"dx":direction.x,"dz":direction.z,"team":k%2,"kind":["staple","stamp","arrow","light_bolt","sound","coffee_bolt"][k],"width":.41})
+			rows.append({"id":"stage"+str(k),"x":p.x,"z":p.z,"dx":direction.x,"dz":direction.z,"team":k%2,"kind":["shell","stamp_bolt","arrow","light_bolt","arrow","arrow"][k],"j":k-3 if k>3 else 0,"width":.41,"speed":19.})
 		arena._sync_projectiles(rows)
 		arena.elapsed=t
 		arena._advance_visuals(delta)
@@ -425,4 +463,5 @@ func _crowd(delta:float) -> void:
 				var origin:=pos+FX.point(event.at).rotated(Vector3.UP,rotation)
 				var end:=pos+FX.point(event.to).rotated(Vector3.UP,rotation) if event.get("to") is Dictionary else origin
 				var move:=str(event.shape) if event.shape in FX.MOVER else ""
-				_exhibit(id+key+str(j),FX.key_for(event),origin,end,dir,f,move,1.)
+				var aim:=FX.point(event.dir).rotated(Vector3.UP,rotation) if event.get("dir") is Dictionary else dir
+				_exhibit(id+key+str(j),FX.key_for(event),origin,end,aim,f,move,1.)

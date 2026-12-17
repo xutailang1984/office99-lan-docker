@@ -209,27 +209,17 @@ static func target(cursor:Node3D,hero:String,key:String,skill:Dictionary) -> voi
 	var radius:=float(skill.get("radius",1.))
 	var shape:=str(skill.get("shape","point"))
 	var extent:=Vector2.ONE*maxf(1.31,radius)
-	var tint:=Color("08b577") if shape=="friend" else Color("ea632b") if shape=="pick" else Color("025cea")
+	var tint:=Color("08b577") if hero=="broadcaster" and key=="r" else Color("ea632b") if shape=="pick" else Color("025cea")
 	var style:=0
 	match shape:
-		"screen","block":
-			extent=Vector2(radius*1.06,1.37 if shape=="screen" else .95)
-			style=1
-		"project":
-			extent=Vector2(radius,4.5)
-			style=1
-		"reel","brace":
-			extent=Vector2.ONE*maxf(radius,reach)
-			style=2
-		"place":style=1
-		"dir":
-			# Narrow throws light only their final landing. The three or four
-			# metre slams are broad enough to show the whole affected floor.
+		"fan":extent=Vector2.ONE*reach;style=2
+		"dir","rush":
 			if reach<=radius*4.62:
 				extent=Vector2(radius,reach*.53)
 				style=1
 			else:extent=Vector2.ONE*maxf(radius,1.38)
-		"friend","pick":extent=Vector2.ONE*maxf(1.7,radius)
+		"pick":extent=Vector2.ONE*maxf(1.7,radius)
 	# The bright base paving still needs a readable centre under a finger.
 	var item:=pool(cursor,extent,tint,style,.77 if style==0 else .74,true)
 	item.set_meta("spell",hero+key)
+	item.set_meta("shape",shape)

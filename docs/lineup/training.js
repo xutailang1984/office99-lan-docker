@@ -15,7 +15,7 @@ const pressed=(el,b)=>el.setAttribute('aria-pressed',String(b));
 function connect(foley,onReturn){
  const keyboard=new Set(),bars=[],textPool=[],voice=()=>foley.inspect();
  let failedSwitch=false,run,view,quality='auto',zoom='auto',adapted=false,lean=false;
- let paused=false,help=false,raf=0,prev=null,lastPaint=0,carry=0,loading=false,token=0,activeId,drag,joy,holding,tapped=null,needsAim=false;
+ let paused=false,help=false,raf=0,prev=null,lastPaint=0,carry=0,loading=false,token=0,activeId,drag,joy,holding,tapped=null;
  let rate=null,frameCosts=[],measureAt=0;
  let buffered=null,frameN=0,stamp=0,lowRuns=0,reduced=false,forcedHint=false,statsStamp=-1,soundWarn='';
  const options={mobileEnemy:false,assist:false};
@@ -28,7 +28,7 @@ function connect(foley,onReturn){
   const wasAiming=!!drag;
   keyboard.clear();input.x=input.z=0;
   if(run){run.dir={x:0,z:0};run.held=false}
-  drag=joy=tapped=holding=buffered=null;needsAim=false;
+  drag=joy=tapped=holding=buffered=null;
   stick.classList.remove('active');stick.querySelector('i').style.transform='';
   for(const b of buttons)b.el.classList.remove('press','targeting');
   if(wasAiming)clearAim();
@@ -248,7 +248,7 @@ function floaters(){
      y=y>21?y-11:y+12;
     }
     arrange.push({x,y});
-    row.className='life-strip '+(ally?'friend':'foe')+(run.selected===u||run.preferred===u?' focus':'');
+    row.className='life-strip '+(ally?'friend':'foe')+(run.selected===u?' focus':'');
     row.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-50%)';
     row.style.width=Math.round(w)+'px';
     row.firstElementChild.style.transform='scaleX('+Math.min(1,u.hp/u.max)+')';
@@ -287,7 +287,7 @@ function floaters(){
   if(view.zoom!==zoom)view.zoom=zoom;
   view.lockCamera=!!(preview&&drag.onMap);
   view.draw(run,preview,reset);floaters();
-  if(statsStamp!==run.t||reset||drag||needsAim){
+  if(statsStamp!==run.t||reset||drag){
    statsStamp=run.t;hud(preview);
   }
  }
@@ -305,12 +305,11 @@ function floaters(){
   set($('#dojoCC'),run.status(p));
   let hint=run.task[2];
 
-  if(m.ticket)hint='按一技能回到票根，控制期间无法返程。';
-  if(m.corner)hint='借力点已亮，排气之后再按二技能折出。';
-  if(m.show)hint='保持站立，走动会打断下一排。';
-  if(m.pin&&!m.heel)hint='拉开后侧跳，脚印会自动成为第三个点。';
-  if(m.desk&&!m.belt)hint='站在工位里按住普攻，攒满三齿再开大。';
-  if(m.guard)hint='保持正面，存档后前顶可以回血。';
+  if(m.belt)hint='选一个目标普攻，换靶继续轰击。再按大招或快拆都能撤台。';
+  if(m.show)hint='移动摇杆转向，再按大招停机。';
+  if(m.spin)hint='旋转中可以走动、普攻、夹击。';
+  if(m.reserve)hint='有一次额外闪送，选好方向再出发。';
+  if(run.charged)hint='冲锋已就绪，调整朝向后出招。';
   if(st.finished)hint='本轮达成　'+st.badges.join(' · ');
   if(drag){
    const ally=preview?.type==='friend'&&preview.target;
@@ -339,12 +338,11 @@ function floaters(){
  }
  function fire(slot,aim=null,quiet=false){
   if(!enabled())return;
-  needsAim=false;
+
   if(slot>0&&(run.active||run.p.motion)&&!run.marks.show&&!run.p.motion?.forced){
    buffered={slot,aim,until:run.t+O99.ticks(.36)};return true;
   }
   const accepted=run.request(slot,aim,quiet);
-  if(!accepted&&slot===3&&activeId==='archer'&&run.marks.pin&&!run.marks.heel&&!aim)needsAim=true;
   if(accepted&&slot>0)run.goal=null;
   statsStamp=-1;return accepted;
  }
@@ -373,7 +371,7 @@ function floaters(){
   el.addEventListener('contextmenu',e=>e.preventDefault());
   el.addEventListener('pointerdown',e=>{
    if(!enabled()||e.button!==0)return;
-   e.preventDefault();needsAim=false;
+   e.preventDefault();
    if(holding!=null&&slot===0||drag&&slot!==0)return;
    el.setPointerCapture(e.pointerId);el.classList.add('press');
    if(slot===0){holding=e.pointerId;hold(true);return}
@@ -419,7 +417,6 @@ function floaters(){
   canvas.setPointerCapture(e.pointerId);
   const ground=view.ground(e.clientX,e.clientY);
   const p=canvas.getBoundingClientRect(),x=e.clientX-p.left,y=e.clientY-p.top;
-  if(needsAim){fire(3,ground);return}
   const hits=run.everyone.filter(u=>u.hp>0).map(u=>{
    const v=view.pixel(u,u===run.p?1.2:1);
    return {u,r:Math.hypot(x-v.x,(y-v.y)*.8)};
@@ -428,8 +425,7 @@ function floaters(){
   if(e.button===0&&nearest?.r<Math.max(19,view.w/view.span*.83)){
    if(actor.side==='ally'){
     if(actor===run.p){run.goal=null;run.selected=null;run.info('取消锁定');return}
-    run.preferred=actor===run.preferred?null:actor;
-    run.info(run.preferred?'优先队友 '+actor.id:'自动选择队友');return;
+    run.info('靠近搭档，静默时一起获得保护');return;
    }
    run.selected=run.selected===actor?null:actor;
    run.info(run.selected?'锁定目标':'取消锁定',.9);return;

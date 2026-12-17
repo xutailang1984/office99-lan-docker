@@ -60,14 +60,21 @@ function resize(){
  c.width=round(v.w*r);c.height=round(v.h*r);overlay=c.getContext('2d');
  overlay.setTransform(r,0,0,r,0,0);v.zoom=[.79,1,1.3][conf.zoom];app.nowHud=true;
 }
+// Attack and an aimed spell belong to different fingers. Pause repeats
+// while aiming, and resume only if the original press is still down.
+function releaseAttack(){
+ if(!app.attack)return;
+ app.attack=null;app.buttons[0]?.classList.remove('aimed');
+ if(s)s.held=false;
+}
 function stopAim(){
  if(app.aim){app.buttons[app.aim.slot]?.classList.remove('aimed');app.aim=null}
  $('cancel').style.display='none';$('aimknob').style.display='none';if(v)v.fixed=false;
- if(s){s.aim=null;s.held=false;app.nowHud=true}
+ if(s){s.aim=null;s.held=!!app.attack;app.nowHud=true}
 }
 function stop(keepRoute=false){
  if(v)v.look=null;
- stopAim();keyDown.clear();app.stick=null;app.tap=null;
+ releaseAttack();stopAim();keyDown.clear();app.stick=null;app.tap=null;
  $('knob').style.transform='';if(s){s.dir=at(0,0);if(keepRoute!==true){s.goal=null;s.paths=[];s.walkTo=null}}
 }
 async function setHero(id,where=0,ranked=false){
@@ -157,7 +164,9 @@ async function action(e){
  if(data.jump!=null){tryJump(+data.jump);return}
  if(data.trial&&!s.match){
   stop();
-  if(data.trial==='relay'){s.trialEntry=null;s.jump(10,false);s.resetLocal();s.info('分拣机已选中 · 试试大招',2.1)}
+  const partner={boxes:'printer',relay:'lecturer',cart:'stapler'}[data.trial];
+  if(partner&&partner!==s.id)await setHero(partner,0);
+  if(data.trial==='relay'){s.trialEntry=null;s.jump(10,false);s.resetLocal();s.info('分拣机已选中 · 试试五色聚焦',2.1)}
   else if(visit(s,data.trial)){
    const tip=s.note;restart(s);s.info(tip,2.1);
   }
@@ -192,12 +201,17 @@ function clickWorld(e){
  if(!s.p.hp||s.result)return;
  const x=e.clientX,y=e.clientY,unit=pickAt(x,y);
  if(unit){
+  if(s.marks.show){
+   s.steer(towards(s.p,unit));s.paths=[];s.goal=null;s.walkTo=null;
+   return;
+  }
   s.select(unit,true);s.paths=[];s.goal=null;s.walkTo=null;
   if(unit.side==='ally'){s.info(unit.title+' · 已选为搭档');return}
   const distance=dist(s.p,unit);
-  if(distance>s.self.range+.04){
+  if(s.marks.belt&&distance>s.attackRange()+.04){s.info('目标在炮台射程外',.92);return}
+  if(distance>s.attackRange()+.04){
    const dir=towards(s.p,unit);
-   s.go(shift(unit,dir,-Math.max(.96,s.self.range*.71)));
+   s.go(shift(unit,dir,-Math.max(.96,s.attackRange()*.71)));
    s.walkTo=unit;
    s.info('靠近'+unit.title,1.14);
   }else s.info('已选中'+unit.title,.67);
@@ -218,12 +232,15 @@ function moveJoystick(e){
 }
 function activate(slot,code,key,x,y){
  if(!s.p.hp||app.aim||s.result)return;
- if(s.match&&!unlocked(s.p,slot)){s.request(slot,null);return}
- const a=app.aim={slot,code,key,x,y,show:false,point:null,started:performance.now(),cancel:false};
- app.buttons[slot].classList.add('aimed');
- if(slot===0){
+ if(!slot){
+  if(app.attack)return;
+  app.attack={code,key};app.buttons[0].classList.add('aimed');
   s.held=true;s.request(0,null,false);return;
  }
+ if(s.match&&!unlocked(s.p,slot)){s.request(slot,null);return}
+ s.held=false;
+ const a=app.aim={slot,code,key,x,y,show:false,point:null,started:performance.now(),cancel:false};
+ app.buttons[slot].classList.add('aimed');
  a.info=s.aimInfo(slot);a.show=!key||slot>0;
  if(!key)$('cancel').style.display='block';
 }
@@ -310,7 +327,8 @@ function listen(){
  document.addEventListener('contextmenu',e=>e.preventDefault());
  document.addEventListener('keydown',keydown);
  document.addEventListener('keyup',e=>{
-  keyDown.delete(e.code);if(app.aim?.key&&app.aim.code===e.code)release();
+  keyDown.delete(e.code);if(app.attack?.key&&app.attack.code===e.code)releaseAttack();
+  if(app.aim?.key&&app.aim.code===e.code)release();
  });
  canvas.addEventListener('pointerdown',e=>{
   if(freeze()||e.button!==0||app.aim)return;
@@ -334,6 +352,7 @@ function listen(){
  });
  const done=(e,cancel)=>{
   if(app.stick?.id===e.pointerId){app.stick=null;$('knob').style.transform='';s.dir=at(0,0)}
+  if(app.attack&&!app.attack.key&&app.attack.code===e.pointerId)releaseAttack();
   if(app.aim&&!app.aim.key&&app.aim.code===e.pointerId)cancel?stopAim():release();
   if(app.tap?.id===e.pointerId){
    if(!cancel&&!app.aim&&!freeze()&&hypot(app.tap.x-e.clientX,app.tap.y-e.clientY)<14)clickWorld(e);
@@ -366,10 +385,11 @@ function move(){
  const pressed=(a,b)=>keyDown.has(a)||keyDown.has(b);
  const dx=+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),dz=+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
  s.dir=app.stick?.dir||at(dx,dz);
- if(s.walkTo&&s.walkTo.hp>0&&dist(s.p,s.walkTo)<s.self.range*.93&&s.visible(s.p,s.walkTo)){
+ if(s.walkTo&&s.walkTo.hp>0&&dist(s.p,s.walkTo)<s.attackRange()*.93&&s.visible(s.p,s.walkTo)){
   s.paths=[];s.goal=null;s.walkTo=null;
  }
  s.advance();
+ if(!s.p.hp||s.result){releaseAttack();if(app.aim)stopAim()}
 }
 function loop(now){
  if(freeze()){last=0;raf=requestAnimationFrame(loop);return}

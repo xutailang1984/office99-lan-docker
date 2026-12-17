@@ -4,16 +4,25 @@ extends SceneTree
 const Gallery=preload("res://nightshift/showcase.gd")
 const ORDER=["stapler","archer","courier","mechanic","printer","lecturer","guardian","custodian","barista","broadcaster"]
 const LOOK=[
-	["发育路","架稳工位，打穿前排再撤台"],
-	["发育路","侧跳拉弓，让远弹再弹两次"],
-	["打野","突入封包，落地拆包再折返"],
-	["打野","攒满压力，贴墙借力再排气"],
-	["中路","推开原身，让巨章追印三次"],
-	["中路","转动幕布，朝幕前放映五次"],
-	["对抗路","举柜挡伤，冲撞后合柜聚敌"],
-	["对抗路","来回拖地，分开两侧的敌人"],
-	["游走","浓缩强化普攻，热茶接力治疗"],
-	["游走","给搭档解控，再为普攻扩音"]
+	["发育路","先埋夹雷，架台换靶，再快拆撤走"],
+	["发育路","三射叠满弦，分射九发，飞梭留人"],
+	["打野","空投震飞，五刺回血，再闪送追击"],
+	["打野","先锋跃砸，跺地提速，连打吸血"],
+	["中路","挂号晕住，五章追同一人，再推印"],
+	["中路","片盘定人，五镜聚焦，持续放映"],
+	["对抗路","加速跳砸沉默，柜门环绕，腾空裁决"],
+	["对抗路","跑满蓄势，车队推阵，再冲锋追击"],
+	["游走","开盾跃砸，双钳夹击，旋转追打"],
+	["游走","救下被控队友，再用两次合拍追击"]
+]
+# Sample action-specific release and resolution frames in addition to the
+# first/last pose. A generic percentage often falls between two volleys.
+const BEATS=[
+	[12,38,50,58,81,92], [11,73,111,128,148,153],
+	[14,23,33,45,61,81], [8,24,32,46,55,69],
+	[9,15,31,35,46,62], [11,28,39,57,76,112],
+	[12,22,38,55,67,90], [27,49,63,73,97,106],
+	[8,30,59,82,106,135], [6,57,65,79,91,131]
 ]
 const WHITE=Color("f7faff")
 const MILK=Color("b7c8e2")
@@ -125,20 +134,26 @@ func _run() -> void:
 		i=hero_index
 		var id:String=ORDER[i]
 		hero=cast.heroes[id]
-		for section in (["attack","q","chain"] if id=="mechanic" else ["attack","chain"]):
+		for section in ["attack","q","e","r","chain"]:
 			key=section
 			var clip:Dictionary=cast.rehearsals[id][key]
 			n=clip.motion.size()
 			serial+=1
 			chapters.append({"start":when,"frames":n,"name":hero.name,"id":id,"key":key,"sounds":clip.sounds})
 			var yaw:float=-.40 if id in ["lecturer","broadcaster","stapler","archer","guardian"] else -.23
-			var zoom:float=1.23 if key=="attack" else 1.16
-			var shift:=1.21
+			var zoom:float=1.19 if key=="attack" else 1.10
+			var shift:=1.01
 			if id=="mechanic" and key!="chain":yaw=-.53
 			if key=="attack" and id=="archer":
 				zoom=1.03
 				shift=.94
 			if id=="broadcaster":zoom-=.14
+			if id=="archer" or id=="lecturer":
+				shift=.56
+				yaw=-.24
+			if key=="r" and id in ["archer","lecturer","stapler"]:
+				shift=.30
+				zoom=.97
 			if key=="chain":
 				match id:
 					"barista":
@@ -162,7 +177,10 @@ func _run() -> void:
 				cast._process(1./fps)
 				cast.cam.position.x-=shift
 				cast.cam.position.y+=.31 if id=="broadcaster" else .16
-				if sample and not (j in [8,roundi(n*.42),roundi(n*.65),n-4]):continue
+				if sample:
+					var strike:=int(clip.actions[0].wind)
+					var peaks:Array=BEATS[i] if section=="chain" else [2,strike-1,strike+3,strike+10,roundi(n*.54),n-5]
+					if not (j in peaks):continue
 				cover.queue_redraw()
 				await RenderingServer.frame_post_draw
 				var file:="%05d.jpg" % (when+j)
@@ -172,7 +190,7 @@ func _run() -> void:
 					quit(1)
 					return
 			when+=n
-			print("REEL ",serial,"/21 ",id," ",key," ",when," frames")
+			print("REEL ",serial,"/50 ",id," ",key," ",when," frames")
 	var manifest:=FileAccess.open(output.path_join("reel.json"),FileAccess.WRITE)
 	manifest.store_string(JSON.stringify(chapters))
 	manifest.close()

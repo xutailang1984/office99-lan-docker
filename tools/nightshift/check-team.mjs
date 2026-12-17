@@ -38,7 +38,7 @@ function inspect(){
  const d=window.mobaDiagnostics(),s=d.state,v=window.mobaRenderDiagnostics;
  return {hosting:d.hosting,transport:d.transport,epoch:d.room?.epoch,checkpoint:d.checkpointReceipt,
   tick:s?.tick,self:s?.self.heroId,side:s?.team,mana:s?.self.mana,rank:s?.self.skills,
-  me:s?.selfId,quality:v?.modelTier,zones:v?.zones,played:officeFoley.inspect().played,
+  me:s?.selfId,quality:v?.modelTier,zones:v?.zones,fields:s?.zones?.filter(z=>s.team===z.team&&['traps','vortex'].includes(z.kind)).map(({id,kind,x,z,startAt,endAt})=>({id,kind,x,z,startAt,endAt})),played:officeFoley.inspect().played,
   allies:s?.entities.filter(h=>s.team===h.team&&!h.bot&&h.kind==='hero')
    .map(h=>({name:h.name,id:h.heroId,action:h.action,seq:h.actionSeq,at:h.actionAt,wind:h.castWindup}))};
 }
@@ -49,16 +49,16 @@ async function stage(key){
 }
 async function cast(p,hero){
  await p.bringToFront();
- await p.locator('.skill-cell:has(#skill-q) .learn').click();
- await p.waitForFunction(()=>mobaDiagnostics().state.self.skills.q===1);
+ await p.locator('.skill-cell:has(#skill-e) .learn').click();
+ await p.waitForFunction(()=>mobaDiagnostics().state.self.skills.e===1);
  assert.deepEqual(await p.locator('#skill-buttons .skill-cell button[id]').evaluateAll(bs=>bs.map(b=>b.id)),['skill-q','skill-e','skill-r']);
- await p.click('#skill-q');
- await p.waitForFunction(()=>mobaRenderDiagnostics.aim==='q');
+ await p.click('#skill-e');
+ await p.waitForFunction(()=>mobaRenderDiagnostics.aim==='e');
  await p.locator('#game-frame').click({position:{x:706,y:385}});
- await p.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.q>s.time});
+ await p.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.e>s.time});
  await p.keyboard.press('Escape');
  for(const other of pages){
-  await other.waitForFunction(id=>mobaDiagnostics().state?.entities?.some(h=>h.heroId===id&&!h.bot&&h.action==='cast_q'&&h.castWindup>0),hero);
+  await other.waitForFunction(id=>mobaDiagnostics().state?.entities?.some(h=>h.heroId===id&&!h.bot&&h.action==='cast_e'&&h.castWindup>0),hero);
  }
 }
 const leave=async p=>{await p.bringToFront();await p.click('#menu-open');await p.click('#exit-match');await p.waitForSelector('#create')};
@@ -82,9 +82,19 @@ try{
  await guest.waitForFunction(net=>mobaDiagnostics().transport===net,relay?'relay':'direct');
  await cast(host,'stapler');
  await cast(guest,'lecturer');
- await Promise.all(pages.map(p=>p.waitForFunction(()=>mobaRenderDiagnostics.zones>=2&&officeFoley.inspect().played>=3)));
+ // E places a long-lived trap for the host and a drifting film vortex
+ // for the guest. Both must be visible in the clients' actual render trees.
+ await Promise.all(pages.map(p=>p.waitForFunction(()=>{
+  const s=mobaDiagnostics().state;
+  return ['traps','vortex'].every(kind=>s.zones.some(z=>z.kind===kind&&z.team===s.team))&&
+   mobaRenderDiagnostics.zones>=2&&officeFoley.inspect().played>=3;
+ })));
  const [aa,bb]=await stage('same casts');
  assert.deepEqual(aa.allies,bb.allies);
+ const trap=aa.fields.find(f=>f.kind==='traps');
+ assert.deepEqual(trap,bb.fields.find(f=>f.kind==='traps'));
+ const vortex=aa.fields.find(f=>f.kind==='vortex');
+ assert.equal(vortex.id,bb.fields.find(f=>f.kind==='vortex').id);
  for(const [i,p] of pages.entries())await p.screenshot({path:path.join(out,'team-'+i+'.png')});
  if(drop){
   // An abrupt disconnect can only resume the last acknowledged world.
@@ -99,20 +109,23 @@ try{
    return d.hosting&&d.room.epoch>prev.epoch&&d.room.status==='running'&&d.state.tick>prev.tick+6;
  },bb,{timeout:25000});
  const [,cc]=await stage('handoff');
- assert.equal(cc.me,b.me);assert(cc.rank.q===1);
- assert(cc.checkpoint>aa.checkpoint);assert(cc.zones>=2);
- await guest.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.q<=s.time});
- await guest.bringToFront();await guest.click('#skill-q');
- await guest.waitForFunction(()=>mobaRenderDiagnostics.aim==='q');
+ assert.equal(cc.me,b.me);assert(cc.rank.e===1);
+ assert(cc.checkpoint>aa.checkpoint);assert(cc.zones>=1);
+ assert.deepEqual(cc.fields.find(f=>f.id===trap.id),trap);
+ // The first vortex has expired. Only a new release can satisfy this.
+ await guest.waitForFunction(id=>!mobaDiagnostics().state.zones.some(z=>z.id===id),vortex.id);
+ await guest.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.e<=s.time});
+ await guest.bringToFront();await guest.click('#skill-e');
+ await guest.waitForFunction(()=>mobaRenderDiagnostics.aim==='e');
  await guest.locator('#game-frame').click({position:{x:646,y:374}});
- await guest.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.q>s.time&&mobaRenderDiagnostics.zones>=1});
+ await guest.waitForFunction(()=>{const s=mobaDiagnostics().state;return s.self.cooldowns.e>s.time&&s.zones.some(z=>z.kind==='vortex'&&z.source===s.selfId)&&mobaRenderDiagnostics.zones>=2});
  await guest.keyboard.press('Escape');
  await stage('cast after handoff');
  await guest.screenshot({path:path.join(out,'handoff.png')});
  await leave(guest);assert.deepEqual(report.errors,[]);
  report.passed=true;await save();console.log('TEAM_OK');
 }catch(e){
- report.problem=e.message.slice(0,310);await save();console.error(e,report.errors);
+ await stage('failure').catch(()=>{});report.problem=e.message.slice(0,310);await save();console.error(e,report.errors);
  for(const [i,p] of pages.entries())await p.screenshot({path:path.join(out,'diagnostic-'+i+'.png'),timeout:3000}).catch(()=>{});
  if(process.env.ART_PRESERVE==='1'){console.log('Evidence preserved. Send SIGUSR2 to release.');await new Promise(r=>process.once('SIGUSR2',r))}
  throw e;

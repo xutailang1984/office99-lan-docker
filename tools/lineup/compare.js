@@ -1,5 +1,5 @@
 import {decodeParts} from './rig.js';
-import {combos} from './inputs.mjs';
+import {combos,input} from './inputs.mjs';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 const {book,stats,backup,audioTake,control,span,rosters}=globalThis.O99_COMPARE;
 const sides=[globalThis.O99_BEFORE,globalThis.O99];
@@ -8,16 +8,16 @@ const on=(key,fn)=>all(`button[data-${key}]`).forEach(el=>el.addEventListener('c
 const fmt=value=>value.toLocaleString('zh-CN');
 const shell=$('#work'),panes=all('.pane');
 const prompts={
- printer:['印面伸出袖口，手柄、压板和纸槽各有一层。','纸张留下副本，印章落下后，原身脚下再震一次。听纸边摩擦和木章落桌。'],
- lecturer:['转到侧面，看帽檐一层层挑出，放映机的镜头由几圈短方块收口。','架幕转向，看一排排曝光怎样推进。听支架落脚和放映机的节拍。'],
- stapler:['看侧面压杆和送纸槽的空隙，再转到背面看纸仓。','纸从工位一张张弹出。听压杆下压、卡住和回位的不同声响。'],
- archer:['发丛、夹口和护臂都保留了阶梯状的外轮廓。','夹子钉住位置，起跳后依次弹击。听每次弹动的粗细和停顿。'],
- courier:['从侧面看帽檐和围巾，背后三段飘带可以分别摆动。','回执留在原地，影客切入再折返。听鞋底擦地和纸张翻转。'],
- mechanic:['看护目镜两边的台阶和背后锅炉上的阀门。','贴墙借力，拳套排气。听活塞压紧、金属卡扣和最后的放气。'],
- barista:['看杯口和托盘的厚度，再转到背面看随身热水壶。','看杯子在队友间接力。听三次瓷杯落下，杯身的余音和杯底的轻碰。'],
- broadcaster:['耳机罩贴住两侧，扩音器从背包上伸出来。','锁扣在队友身上打开，音符随后弹出。听开扣和扩音的先后。'],
- guardian:['转到背面看两扇档案柜。柜顶、把手和侧板分别突出。','两列柜门打开再合拢。听沉重的柜体落地和合柜的顿挫。'],
- custodian:['车轮、挡板和前刷分层安装。俯看可以看到两侧履带。','看挡板弹起，泡沫向两侧分开。听拖把回收和水浪落地。']
+ printer:['印面伸出袖口，手柄、压板和纸槽各有一层。','先看飞章分散，再看它们依次落在同一人身上。'],
+ lecturer:['转到侧面，看帽檐一层层挑出，放映机的镜头由几圈短方块收口。','照射时盾与镜头一起亮起，光束随转向移动。'],
+ stapler:['看侧面压杆和送纸槽的空隙，再转到背面看纸仓。','先滑步再展开支架，观察压杆下压和回位。'],
+ archer:['发丛、夹口和护臂都保留了阶梯状的外轮廓。','沿着飞梭看过去，碰到第一位英雄时两翼展开。'],
+ courier:['从侧面看帽檐和围巾，背后三段飘带可以分别摆动。','看影客起跳时的重心和落地后带电的目标。'],
+ mechanic:['看护目镜两边的台阶和背后锅炉上的阀门。','看活塞压紧、跃起落锤和机械卡扣的震动。'],
+ barista:['看杯口和托盘的厚度，再转到背面看随身热水壶。','观察双臂展开、旋身扫过和瓷件回收。'],
+ broadcaster:['耳机罩贴住两侧，扩音器从背包上伸出来。','净化时锁扣在同伴身上打开，护盾撑开。'],
+ guardian:['转到背面看两扇档案柜。柜顶、把手和侧板分别突出。','落地瞬间看裁决震飞，地面随后留下残印。'],
+ custodian:['车轮、挡板和前刷分层安装。俯看可以看到两侧履带。','持续移动蓄势，车队并排冲出，敌人被推离原位。']
 };
 const notes={
  printer:['收短双排礼服，手肘带动印台，掀起时仍能看见腰带和靴子。','看镜框里的眼窝和紧抿的嘴角，下巴短而方。'],
@@ -26,7 +26,7 @@ const notes={
  archer:['斜挎束带和单边衣摆，窄腰与轻靴让出跳转需要的空间。','上挑的绿眼睛、短鼻尖和偏向一边的笑，下巴收得更尖。'],
  courier:['十人中最窄的肩线，轻鞋和后飘的围巾顺着前倾方向。'],
  mechanic:['单侧机械臂承担重量，另一侧收紧。后背的气罐贴近躯干。'],
- barista:['杯花围裙向下展开，短袖和宽袖口衬出托盘接力的动作。','弯眉、圆眼和鼓起的脸颊，鼻尖短，笑时下巴也短。'],
+ barista:['杯花围裙向下展开，短袖和宽袖口衬出托盘回旋的动作。','弯眉、圆眼和鼓起的脸颊，鼻尖短，笑时下巴也短。'],
  broadcaster:['短夹克、节拍灯和偏侧挂件，抬臂时露出腰侧。','麦克风让开嘴角。抬眉、颧侧星标和张口喊话连成一个表情。'],
  guardian:['肩甲横向展开，腰腹厚实，重靴撑住档案柜的重量。'],
  custodian:['反光围领、厚围兜和低重心站姿，搭配宽底清洁车。']
@@ -279,7 +279,7 @@ function drill(index){
    const sim=new sides[index].Drill(hero.id);
    for(const [slot,ticks] of combos[hero.id]){
      if(slot===3)break;
-     if(!sim.request(slot))throw Error('Bad input '+hero.id);
+     if(!input(sim,slot))throw Error('Bad input '+hero.id);
      for(let i=0;i<ticks;i++)sim.advance();
    }
    return {sim,tick:-1};
@@ -295,7 +295,7 @@ function train(step){
    if(pass?.sim.id!==hero.id||pass.tick>n)pass=passes[index]=drill(index);
    const {sim}=pass;
    if(n>=0&&pass.tick<0){
-     if(!sim.request(3))throw Error('Cast rejected '+hero.id);
+     if(!input(sim,3))throw Error('Cast rejected '+hero.id);
      pass.tick=0;
    }
    while(pass.tick<n){sim.advance();pass.tick++}

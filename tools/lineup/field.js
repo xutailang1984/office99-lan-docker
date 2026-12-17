@@ -12,7 +12,7 @@ const frac=(a,b,c)=>k((a-b)/Math.max(.00001,c-b));
 const mid=(a,b,t=.5)=>at(m(a.x,b.x,t),m(a.z,b.z,t));
 function movePose(sim,model,theme,dt=1/60,heading){
  const {p,t,active:cast,recent:r,id,marks:g}=sim;
- const a=initial(),time=t/HZ,hit=k(1-(t-p.hit)/7),aim=g.guard?.d||g.belt?.d||cast?.d||p.d;
+ const a=initial(),time=t/HZ,hit=k(1-(t-p.hit)/7),aim=g.show?.d||cast?.d||p.d;
  a.x=p.x;a.z=p.z;a.y=.025;a.size=theme;
  const facing=Math.atan2(-aim.x,-aim.z);
  // Offline takes keep the original weight. Interactive views may supply elapsed seconds.
@@ -20,8 +20,9 @@ function movePose(sim,model,theme,dt=1/60,heading){
  const gain=dt===1/60?weight:1-Math.pow(1-weight,60*dt);
  model.angle=heading??(model.angle===undefined?facing:model.angle+turn(model.angle,facing)*gain);
  a.yaw=model.angle;
- perform(a,model,id,time,r,g,sim.gauge,p.stride,hit,p.stun>t,sim.atDesk());
- if(p.liftUntil>t)a.y+=.83*sin(PI*k((p.liftUntil-t)/14));
+ perform(a,model,id,time,r,g,sim.gauge,p.stride,hit,p.stun>t,sim.stance());
+ if(p.liftUntil>t)a.y+=.93*sin(PI*k((p.liftUntil-t)/(p.liftTicks||13)));
+ if(p.motion?.kind==='pounce')a.y+=.68*sin(PI*k((t-p.motion.start)/p.motion.steps));
  if(!p.hp){a.roll=.91;a.down=1.1}
  model.pose(a,time);return a;
 }
@@ -77,23 +78,20 @@ function holdLight(v,s){
  const field=s.extent||{w:11.8,h:6.8};
  const {type,a,b,d:f,w,n,id,slot,target,reason,rec}=v;
  const col=reason?0xff9e88:type==='friend'?0x8fffdc:0x9ae6ff;
- if(rec==='收柜'||rec==='停印')return null;
+ if(rec==='撤台'||rec==='停机')return null;
  let center=b,width=2.74,depth=2.74,r=0,style=2;
  switch(type){
-  case 'aa':case 'pick':case 'camp':case 'friend':
+  case 'aa':case 'pick':case 'camp':
    if(!target)return null;
-   center=target;width=depth=slot===3&&id==='broadcaster'?w*1.08:3.52;break;
-  case 'place':width=depth=w*1.12;style=3;break;
-  case 'pin':width=depth=w;break;
+   center=target;width=depth=Math.max(2.8,w);break;
+  case 'self':
+   if(w<=2)return null;
+   center=a;width=depth=w;break;
+  case 'place':case 'leap':width=depth=w;break;
   case 'blink':case 'dash':break;
-  case 'screen':case 'block':width=type==='screen'?2.54:1.93;depth=w*1.13;style=3;r=angle(f);break;
-  case 'project':center=shift(a,f,3);width=8.33;depth=9.11;style=3;r=angle(f);break;
-  case 'reel':
-   r=angle(f);style=s.marks.screen?3:4;
-   if(style===3){center=a;width=2.58;depth=w*1.14}
-   else{center=a;width=depth=9.31}
-   break;
-  case 'brace':center=a;style=4;width=depth=n*2.25;r=angle(f);break;
+  case 'fan':center=a;style=4;width=depth=n*2.13;r=angle(f);break;
+  case 'global':case 'beam':
+   center=shift(a,f,Math.min(8.6,n));width=depth=Math.max(2.6,w*1.12);break;
   default:{
    // For long narrow passes light only the landing footprint, so no strip runs
    // through other actors. Broad attacks show their actual affected area.
@@ -103,7 +101,7 @@ function holdLight(v,s){
  }
  // For a long pass ending beyond the roof, show the last point on the
  // playable floor. Do not change the original aim, path or hit geometry.
- if(type==='dir'&&(Math.abs(center.x)>field.w||Math.abs(center.z)>field.h)){
+ if(Math.abs(center.x)>field.w||Math.abs(center.z)>field.h){
   const reach=(o,t,edge)=>t>edge?(edge-o)/(t-o):t< -edge?(-edge-o)/(t-o):1;
   center=mid(a,center,k(Math.min(reach(a.x,center.x,field.w),reach(a.z,center.z,field.h))));
  }
@@ -115,7 +113,7 @@ function holdLight(v,s){
 // One cached local AABB per part, no vertex iteration or extra draw calls.
 const axisUp=new T.Vector3(),eyeDir=new T.Vector3();
 function resources(view,{id,gauge,p}){
- if(!gauge||!p.hp||!['stapler','guardian','mechanic'].includes(id))return null;
+ if(!gauge||!p.hp||!['stapler','archer','mechanic','courier','lecturer'].includes(id))return null;
  const {model,cam,d,span,w,h}=view;
  const scale=span/w;
  axisUp.setFromMatrixColumn(cam.matrixWorld,1);
@@ -146,7 +144,7 @@ function resources(view,{id,gauge,p}){
    const x=pos.x+(i*step-half)*scale;
    d.glow(x,pos.y,pos.z,2*radius,1.58*radius,1.6*radius,ink);
    d.glow(x,pos.y+eyeDir.y*radius*.54,pos.z+eyeDir.z*radius*.54,
-     1.51*radius,1.27*radius,1.27*radius,gauge===3?0xffe893:gold);
+     1.51*radius,1.27*radius,1.27*radius,gauge===({stapler:5,archer:3,mechanic:6,courier:3,lecturer:10}[id])?0xffe893:gold);
  }
  return {count:gauge,x:px.x,y,head,r,step};
 }

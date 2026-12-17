@@ -105,6 +105,7 @@ func setup(id:String,config:Dictionary,portrait:=false,staff:=false) -> void:
 	bg.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	backdrop=ShaderMaterial.new()
 	backdrop.shader=preload("res://nightshift/studio.gdshader")
+	backdrop.render_priority=-126
 	backdrop.set_shader_parameter("tint",card_color)
 	backdrop.set_shader_parameter("simple",Night.lite)
 	bg.material_override=backdrop

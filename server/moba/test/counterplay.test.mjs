@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {blocked} from '../map.mjs';
 import {MobaWorld} from '../world.mjs';
 import {defaultTeam,HERO_IDS,TACTICS} from '../catalog.mjs';
 
@@ -44,104 +45,236 @@ test('spaced controls keep full duration; weaker shields cannot prolong a strong
  world.time=until+.01;world.shield(hero('barista'),ally,100,3);assert.equal(ally.shield,100);
 });
 
-test('brace softens frontal hits on the guardian and nearby allies but leaves flanks open',()=>{
- const {world,hero}=fixture(),tank=position(hero('guardian'),0,0),ally=position(hero('stapler'),-1,0);
- const foe=position(hero('archer'),5,0);
- cast(world,tank,'e',foe);advance(world,6);
- const own=world.damage(foe,tank,30),guarded=world.damage(foe,ally,30);
- position(foe,-5,0);
- assert(Math.abs(own/world.damage(foe,tank,30)-.68)<1e-6);
- assert(Math.abs(guarded/world.damage(foe,ally,30)-.84)<1e-6);
- position(foe,5,0);position(ally,-5,0);
- assert(Math.abs(guarded/world.damage(foe,ally,30)-.84)<1e-6);
- advance(world,60);assert(!tank.combat.marks.guard);
-});
-test('tea relay checks missing health and range again between all three handoffs',()=>{
- const {world,hero}=fixture(),healer=position(hero('barista'),0,0);
- const allies=world.heroes.filter(h=>h.team===healer.team&&h!==healer);
- allies.forEach((h,i)=>{position(h,1,i*1.5);h.hp=h.maxHp*(.1+i*.11)});
- cast(world,healer,'r',allies[0]);advance(world,11);
- const healed=()=>world.events.filter(e=>e.kind==='heal'&&e.amount>5).map(e=>e.target);
- assert.deepEqual(healed(),[allies[0].id]);
- allies[1].hp=allies[1].maxHp;advance(world,15);
- assert.deepEqual(healed(),[allies[0].id,allies[2].id]);
- position(allies[1],20,0);allies[1].hp=1;advance(world,14);
- assert.deepEqual(healed(),[allies[0].id,allies[2].id,allies[3].id]);
- advance(world,30);assert.equal(healed().length,3);
-});
-test('projector advances five distinct fronts and stops on movement or silence',()=>{
- for(const interrupt of ['move','silence',null]){
-  const {world,hero}=fixture(),mage=position(hero('lecturer'),0,0);
-  const target=position(hero('stapler'),4,0),distant=position(hero('guardian'),8,0);
-  cast(world,mage,'r',{x:8,z:0});advance(world,15);
-  assert(target.hp<target.maxHp);assert.equal(distant.hp,distant.maxHp);
-  advance(world,9);assert(target.rootUntil>world.time);
-  if(interrupt==='move')assert(world.input(mage,{type:'move',x:0,z:2}).ok);
-  if(interrupt==='silence')world.control(target,mage,'silence',1);
-  advance(world,30);
-  assert.equal(world.events.filter(e=>e.shape==='slice').length,interrupt?2:5);
-  assert.equal(distant.hp===distant.maxHp,!!interrupt);
-  assert(!mage.combat.marks.show&&!mage.combat.marks.screen);
- }
-});
 test('all ten hero choices describe their own play, their teammate and the counter',()=>{
  assert.deepEqual(Object.keys(TACTICS).sort(),[...HERO_IDS].sort());
  for(const tips of Object.values(TACTICS)){assert.equal(tips.length,3);assert(tips.every(s=>s.length>=8&&s.length<=27));}
 });
 
-test('a board stops one dash at the crossing and leaves walking and blink available',()=>{
- for(const kind of ['walk','blink','dash']){
-  const {world,hero}=fixture(),cleaner=position(hero('custodian'),0,0),enemy=position(hero('courier'),4,0);
-  cast(world,cleaner,'e',enemy);advance(world,6);
-  const input=kind==='dash'?{type:'cast',skill:'q'}:kind==='blink'?{type:'summoner',skill:'d'}:{type:'move'};
-  assert(world.input(enemy,{...input,x:-2,z:0}).ok);
-  advance(world,20);
-  if(kind==='dash'){
-   assert.equal(enemy.x,1.5);assert(enemy.rootUntil>world.time);assert(!cleaner.combat.marks.board);
-  }else{assert(enemy.x<1.5);assert(cleaner.combat.marks.board)}
-  advance(world,35);assert(!cleaner.combat.marks.board);
+test('a shielded beam rotates without walking and stops at the first silence after the shield breaks',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('lecturer'),0,0),q=position(hero('printer'),7,0),r=position(hero('courier'),0,7);
+ cast(w,p,'r',q);advance(w,15);assert(q.hp<q.maxHp);const start=q.hp;
+ assert(p.perks.lampHp>0);assert.equal(w.control(q,p,'stun',1),0);
+ assert(w.input(p,{type:'move',x:0,z:9}).steering);advance(w,27);
+ assert(r.hp<r.maxHp&&q.hp>=start);assert.equal(p.x,0);assert.equal(p.z,0);
+ w.damage(q,p,350,'attack','true');assert.equal(p.perks.lampHp,0);
+ assert(w.control(q,p,'silence',.45)>0);assert(!p.combat.marks.show);
+ const count=w.events.filter(e=>e.shape==='radiance').length;
+ advance(w,60);assert.equal(w.events.filter(e=>e.shape==='radiance').length,count);
+});
+test('a continuous channel pulses twelve times in three seconds and R cancels it early at no extra cost',()=>{
+ for(const cancel of [false,true]){
+  const {world:w,hero}=fixture(),p=position(hero('lecturer'),0,0),u=position(hero('barista'),8,0);
+  cast(w,p,'r',u);advance(w,40);
+  const mp=p.mana,cd=p.cooldowns.r;
+  if(cancel){cast(w,p,'r',u);assert.equal(p.mana,mp);assert.equal(p.cooldowns.r,cd);assert(!p.perks.lamp)}
+  advance(w,70);assert(!p.combat.marks.show);
+  const beats=w.events.filter(e=>e.shape==='radiance');
+  assert.equal(beats.length,cancel?4:12);
+  for(const [j,e]of beats.entries())assert(Math.abs(e.time-beats[0].time-j/4)<=1/60+.0001);
  }
 });
-test('radio cleanses twice, blocks incoming control briefly, then allows a new slow',()=>{
- const {world,hero}=fixture(),speaker=position(hero('broadcaster'),0,1),friend=position(hero('archer'),3,0);
- const foe=position(hero('printer'),4,0),actor=world.fighter(foe.id),target=actor.entity(friend.id);
- friend.slowUntil=5;friend.slow=.3;friend.stunUntil=1;
- cast(world,speaker,'r',friend);advance(world,8);
- assert.equal(friend.slowUntil,0);assert.equal(friend.stunUntil,0);
- assert.equal(actor.lock(target,'slow',1,.5),0);assert.equal(world.control(foe,friend,'root',1),0);
- advance(world,20);assert(world.control(foe,friend,'root',1)>0);
- advance(world,2);assert.equal(friend.rootUntil,0);assert(actor.lock(target,'slow',1,.5)>0);
- assert(friend.slowUntil>world.time);
+test('broadcast protects nearby allies, can break its own stun and triggers the learned echo on dream exit',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('broadcaster'),0,0),q=position(hero('printer'),3,0);
+ const near=position(hero('archer'),0,5.5),far=position(hero('mechanic'),7,0);
+ for(const u of [p,near,far])w.control(q,u,'stun',1);
+ cast(w,p,'r',p);advance(w,6);
+ assert(!p.stunUntil&&!near.stunUntil&&far.stunUntil>w.time);
+ assert(p.shield&&near.shield&&!far.shield);assert.equal(w.control(q,near,'root',1),0);
+ const before=q.hp;cast(w,p,'q',q);advance(w,64);
+ assert(q.hp<before);assert.equal(q.perks.harmonyN,1);assert(w.control(q,near,'root',.5)>0);
+ assert.equal(near.supportedBy[p.id]>0,true);
 });
-test('a copied hero absorbs three timed transfers into shield before health',()=>{
- function run(shield){
-  const {world,hero}=fixture(),caster=position(hero('printer'),0,0),target=position(hero('archer'),3,0);
-  cast(world,caster,'q',target);advance(world,14);target.hp=target.maxHp;
-  position(target,7,0);target.shield=shield;target.shieldUntil=10;
-  cast(world,caster,'r',{x:3,z:0});advance(world,17);
-  const impacts=()=>world.events.filter(e=>e.shape==='carbon').length;assert.equal(impacts(),0);
-  advance(world,1);assert.equal(impacts(),1);advance(world,6);assert.equal(impacts(),2);
-  advance(world,6);assert.equal(impacts(),3);assert(!caster.combat.marks.copy);
-  return {health:target.maxHp-target.hp,shield:target.shield};
+test('five lens shots can be intercepted, while a wide stamp hits the entire line',()=>{
+ for(const id of ['lecturer','printer']){
+  const {world:w,hero}=fixture(),p=position(hero(id),0,0),q=position(hero(id==='printer'?'archer':'guardian'),4,0),r=position(hero(id==='printer'?'custodian':'courier'),8,0);
+  cast(w,p,'q',r);advance(w,34);
+  assert(q.hp<q.maxHp);
+  if(id==='lecturer')assert(q.perks.heatN>=1&&r.perks.heatN<5);
+  else assert.equal(r.perks.inkN,1);
  }
- const bare=run(0),small=run(10),large=run(1800);
- assert(Math.abs(bare.health-small.health-10)<.001);
- assert.equal(large.health,0);assert(Math.abs((1800-large.shield)-bare.health)<1);
 });
-test('a forced landing on the release tick suppresses the later action, even if it was ready',()=>{
- const {world,hero}=fixture(),tank=position(hero('guardian'),0,0),enemy=position(hero('lecturer'),3,1);
- cast(world,tank,'r',{x:5,z:0});advance(world,12);cast(world,enemy,'q',tank);
- advance(world,10);assert(enemy.motion?.forced);assert(!enemy.combat.marks.screen);
- assert(!world.events.some(e=>e.source===enemy.id&&e.shape==='screen'));
+test('skill purges cannot be spent through an invalid target or with no mana, hard and soft control grant different reach',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('mechanic'),0,0),q=position(hero('printer'),3,0),a=w.fighter(p.id);
+ w.control(q,p,'root',1);assert(!w.cast(p,'r',{target:p.id}).ok);assert.equal(a.gauge,0);
+ const mp=p.mana;p.mana=0;
+ assert.equal(w.input(p,{type:'cast',skill:'q'}).code,'NO_MANA');assert(p.rootUntil>w.time);
+ p.mana=mp;cast(w,p,'q',p);assert.equal(a.gauge,2);assert.equal(p.rootUntil,0);advance(w,7);
+ assert(a.attackRange()>5);a.p.slow=90;cast(w,p,'e',q);assert.equal(a.gauge,3);assert(!p.slowUntil);
+ advance(w,10);assert.equal(a.marks.overdrive.rate,2);
+ advance(w,185);assert.equal(a.gauge,0);assert.equal(a.attackRange(),2.7);
 });
-test('bots roll away from a diver, peel for the shooter and rally a slowed ally',()=>{
- const {world,hero}=fixture(),archer=position(hero('archer'),0,0),diver=position(hero('courier'),3,0);
- world.bot(archer);advance(world,8);assert(archer.x<0);
- position(archer,0,0);const board=position(hero('custodian'),1,0);
- world.bot(board);assert.equal(board.action,'cast_r');advance(world,30);
- assert(Math.abs(diver.z)>2);
- const support=position(hero('broadcaster'),0,1);
- archer.slow=.4;archer.slowUntil=world.time+4;
- world.bot(support);advance(world,8);
- assert(archer.hasteUntil>world.time);assert.equal(archer.slowUntil,0);
+test('running charges three distinct followups, slowing or stopping drains charge',()=>{
+ for(const key of ['q','e','r']){
+  const {world:w,hero}=fixture(),p=position(hero('custodian'),-10,0),u=position(hero('printer'),4,0);
+  const a=w.fighter(p.id);w.input(p,{type:'move',x:3,z:0});advance(w,41);assert(a.charged);
+  w.input(p,{type:'stop'});const before=p.x;cast(w,p,key,u);advance(w,45);
+  assert(!a.charged);
+  if(key==='r'){assert.equal(p.x,before);assert(u.x>5);assert(a.marks.fleet)}
+  if(key==='q'){assert(p.x>before+5);assert(u.x>5)}
+  if(key==='e'){assert(p.x>before+2);assert(a.marks.haste)}
+  assert(MobaWorld.validate(w.serialize()));
+ }
+ const {world:w,hero}=fixture(),p=position(hero('custodian'),-10,0),a=w.fighter(p.id);
+ w.input(p,{type:'move',x:3,z:0});advance(w,41);assert(a.charged);
+ p.slowUntil=w.time+.5;p.slow=.25;advance(w,1);assert.equal(a.meter,0);
+ w.input(p,{type:'stop'});advance(w,16);assert(!a.charged);
 });
+test('turret retargets in a different direction, then automatically folds at six shells',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('stapler'),0,0),u=position(hero('archer'),13,0),v=position(hero('broadcaster'),2,12);
+ cast(w,p,'r',u);advance(w,19);
+ for(let i=0;i<6;i++){
+  const target=i%2?v:u;
+  w.input(p,{type:'attack',target:target.id});advance(w,26);
+ }
+ assert(!p.combat.marks.belt);assert(!p.perks.fortified);assert(u.hp<u.maxHp&&v.hp<v.maxHp);
+ assert.equal(w.events.filter(e=>e.shape==='breech').length,6);
+});
+test('a vice pauses an ongoing tower windup but cannot open a protected lane',()=>{
+ const {world:w,hero}=fixture(),p=hero('barista'),a=hero('stapler');
+ const t=w.entity('tower-1-1-0'),inner=w.entity('tower-1-1-1');
+ position(p,t.x-3,t.z);position(a,t.x-5,t.z);
+ p.hp-=350;const hp=p.hp;
+ t.attackAt=1;cast(w,p,'e',t);advance(w,6);t.attackAt=0;
+ w.attack(t,a);assert(w.casts.some(c=>c.source===t.id));advance(w,4);
+ assert(t.hp<t.maxHp&&p.hp>hp+5);assert(!w.casts.some(c=>c.source===t.id));
+ assert(t.jammedUntil>w.tick);const r=w.fighter(p.id);
+ const pre=p.hp;r.crash(r.entity(inner.id),200,'双钳合杯',true);assert(!inner.jammedUntil);
+ assert.equal(pre,p.hp);assert.equal(inner.hp,inner.maxHp);
+ advance(w,29);assert(!w.casts.some(c=>c.source===t.id));
+ advance(w,14);assert(w.events.some(e=>e.kind==='attack'&&e.source===t.id&&e.time>1.2));
+});
+test('bots slow a diver with falling pellets, protect an ally in range and never waste a rescue on a remote target',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('archer'),0,0),d=position(hero('printer'),3,0),b=position(hero('broadcaster'),0,3);
+ const drop=w.botCounterMove(p,[d]);assert.equal(drop.skill,'e');assert.equal(drop.x,3);
+ w.control(d,p,'stun',1);assert.equal(w.botCounterMove(b,[d]).skill,'r');
+ p.x=14;assert(!w.botCounterMove(b,[d]));
+});
+
+test('one cross-map sail crosses the wall, preserves its flight on transfer and gives a post-stun escape window',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('archer'),-65,55),q=position(hero('printer'),65,55);
+ assert(!w.visible(p.team,q));
+ cast(w,p,'r',{x:0,z:55});advance(w,60);
+ const flight=p.combat.beats.find(e=>e.key==='skiff').flight;
+ const next=new MobaWorld({state:w.serialize()});
+ advance(next,75);
+ const u=next.entity(q.id),a=next.entity(p.id);
+ const result=next.events.filter(e=>e.kind==='intercept');
+ assert.equal(result.length,1);assert.equal(result[0].flight,flight);
+ assert.equal(next.events.filter(e=>e.shape==='unfurl').length,1);
+ assert(!next.events.some(e=>e.shape==='skiff'&&e.id>result[0].id));
+ const c=u.recentControls.find(e=>e.type==='stun');
+ assert.equal(c.duration,3);
+ assert.equal(next.control(a,u,'root',5),u.controlDeadline-next.time);
+ advance(next,80);
+ assert(next.time>u.stunUntil);assert.equal(next.control(a,u,'stun',1),0);
+ assert(MobaWorld.validate(next.serialize()));
+});
+test('the first contact retires just that flight and not a piercing stamp or neighbouring lens',()=>{
+ for(const [id,k,shape,count]of [['stapler','e','clipMine',1],['lecturer','e','film',1],['lecturer','q','lens',5],['printer','q','inkWave',0]]){
+  const {world:w,hero}=fixture(),p=position(hero(id),0,0),q=position(hero(id==='lecturer'?'printer':'lecturer'),4,0);
+  cast(w,p,k,{x:4,z:0});advance(w,33);
+  const launch=w.events.filter(e=>e.shape===shape);
+  const ends=w.events.filter(e=>e.kind==='intercept');
+  assert.equal(ends.length,count,id);
+  assert.equal(new Set(ends.map(e=>e.flight)).size,count);
+  for(const e of ends){
+   assert(launch.some(v=>v.flight===e.flight&&v.time<e.time));
+   assert.equal(e.at.x,4);assert.equal(e.at.z,0);
+  }
+  assert(q.hp<q.maxHp);
+ }
+});
+test('one charged fan releases three separate three-shot volleys, spends once and refreshes on final contact',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('archer'),0,0),q=position(hero('printer'),5,0);
+ position(hero('stapler'),6,-2);position(hero('guardian'),6,2);position(hero('courier'),-4,0);
+ const f=w.fighter(p.id),cycle=f.getCast(0).cd;
+ for(let j=0;j<3;j++){w.attack(p,q);advance(w,31)}
+ assert.equal(f.gauge,3);assert(f.getCast(0).cd<cycle);
+ cast(w,p,'q',q);advance(w,7);
+ const first=w.eventSeq;
+ w.attack(p,q);advance(w,23);
+ const e=w.events.filter(v=>v.id>first);
+ const volley=e.filter(v=>v.kind==='projectile_spawn');
+ assert.equal(e.filter(v=>v.kind==='attack').length,1);
+ assert.equal(volley.length,9);
+ assert.deepEqual([...new Set(volley.map(v=>v.target))].sort(),[q.id,hero('stapler').id,hero('guardian').id].sort());
+ assert.equal(e.filter(v=>v.kind==='hit'&&v.style==='attack').length,9);
+ assert.equal(f.stockTime,Math.round(e.filter(v=>v.kind==='hit').at(-1).time*30)+90);
+ advance(w,91);assert.equal(f.gauge,0);
+});
+test('a held movement order does not erase the sweeper swing or charge gained before contact',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('custodian'),0,0),q=position(hero('printer'),2.6,0);
+ const f=w.fighter(p.id);
+ w.attack(p,q);advance(w,2);
+ assert(w.input(p,{type:'move',x:4,z:0}).ok);advance(w,8);
+ assert(p.x>.4);assert(f.meter>.04);assert(q.hp<q.maxHp);
+ assert.equal(w.events.filter(e=>e.shape==='melee').length,1);
+});
+test('turret attack bonus increases on activation and ends at exactly 45 ticks without a shot',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('stapler'),0,0),q=position(hero('mechanic'),5,0),f=w.fighter(p.id);
+ const base=f.self.attack;
+ cast(w,p,'q',p);advance(w,5);assert(f.self.attack>base);
+ w.attack(p,q);advance(w,6);assert.equal(f.gauge,1);
+ const hot=f.self.attack;
+ cast(w,p,'r',q);advance(w,21);assert.equal(f.marks.belt.ammo,6);
+ assert(f.self.attack>hot);assert(p.cooldowns.q<=w.time);
+ advance(w,23);assert.equal(f.gauge,1);advance(w,1);assert.equal(f.gauge,0);
+ cast(w,p,'q',p);assert(!f.marks.belt);assert(!p.perks.fortified);
+});
+test('a targeted leap outside reach does not break a stun, start a path or consume mana',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('mechanic'),0,0),q=position(hero('printer'),8,0);
+ const mp=p.mana;
+ w.control(q,p,'stun',1);
+ assert.equal(w.input(p,{type:'cast',skill:'r',target:q.id}).code,'CONTROLLED');
+ assert(!p.pendingCast);assert.equal(p.mana,mp);assert.equal(p.path.length,0);assert.equal(p.stunUntil,1);
+});
+test('healing, chill and allied haste expire separately from the guardian orbit and impact mark',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('guardian'),0,0),q=position(hero('mechanic'),4,0),a=position(hero('stapler'),2,-3);
+ p.hp-=600;
+ cast(w,p,'q',p);advance(w,6);w.attack(p,q);advance(w,16);
+ assert(q.silenceUntil>w.time);assert.equal(q.perks.fileBy,p.id);assert(a.perks.chase>w.tick);
+ cast(w,p,'e',p);advance(w,37);
+ const hp=p.hp;w.step();const heal=p.hp-hp;
+ advance(w,59);const hp2=p.hp;p.slowUntil=w.time+.3;p.slow=.25;w.step();
+ assert(heal>0&&p.hp-hp2>heal*1.9);
+ advance(w,64);assert(!p.combat.marks.orbit);
+ assert.equal(w.events.filter(e=>e.shape==='orbit').length,5);
+ assert(a.perks.chase<=w.tick);
+});
+test('spinning tea service permits movement and a second skill without truncating its six contacts',()=>{
+ const {world:w,hero}=fixture(),p=position(hero('barista'),0,0),q=position(hero('mechanic'),3,0);
+ cast(w,p,'r',p);advance(w,14);
+ assert(w.input(p,{type:'move',x:1,z:0}).ok);advance(w,6);assert(p.x>.3);
+ cast(w,p,'e',q);advance(w,10);assert(q.stunUntil>w.time);
+ assert(w.fighter(p.id).marks.spin);advance(w,75);
+ assert.equal(w.events.filter(e=>e.shape==='rotate').length,6);assert(!p.combat.marks.spin);
+});
+test('invalid target status data cannot turn a resumed hit into a non-finite value',()=>{
+ const {world:w}=fixture();
+ for(const corrupt of [ {ink:27},{heat:3,heatN:11},{reserve:-1},{lamp:3,lampHp:NaN},{plateN:3},{voltBy:'stranger'} ]){
+  const s=w.serialize();s.heroes[3].perks=corrupt;assert.throws(()=>MobaWorld.validate(s));
+ }
+ const s=w.serialize();s.units[1].jammedUntil=Infinity;assert.throws(()=>MobaWorld.validate(s));
+});
+
+
+for(const id of ['courier','custodian'])for(const cc of ['root','stun','forced']){
+ test(id+' stops on open ground after '+cc+' mid-leap on a new host',()=>{
+  const {world,hero}=fixture(),p=position(hero(id),61,71.21);
+  if(id==='custodian')world.fighter(p.id).charge(1);
+  const key=id==='courier'?'r':'e';
+  const before=p.mana;
+  assert.equal(world.command(p.id,{type:'cast',seq:p.lastSeq+1,skill:key,x:61,z:74}).code,'BLOCKED');
+  assert.equal(p.mana,before);
+  cast(world,p,key,{x:61,z:76.8});
+  advance(world,Math.round(p.castWindup*30)+5);
+  assert.ok(p.motion&&blocked(p.x,p.z,p.radius));
+  const restored=new MobaWorld({state:world.serialize()}),q=restored.entity(p.id);
+  const enemy=restored.heroes.find(h=>h.team!==q.team),caster=restored.fighter(enemy.id);
+  if(cc==='forced')caster.slide(caster.entity(q.id),{x:1,z:0},1,.2,'plow');
+  else restored.control(enemy,q,cc,.5);
+  assert.ok(q.z<72&&!blocked(q.x,q.z,q.radius));
+  advance(restored,16);
+  assert.ok(q.z<72&&!blocked(q.x,q.z,q.radius)&&!q.motion);
+ });
+}

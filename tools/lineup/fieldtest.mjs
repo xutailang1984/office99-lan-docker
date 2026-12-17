@@ -28,6 +28,11 @@ try{
     const states=[],stills=[],previews=[];
     if(g.info().held)throw Error('Unexpected aim at rest '+id);
     for(const [slot,n]of arr){
+     if(slot<0){
+      sim.start();sim.dir={x:1,z:0};
+      for(let f=0;f<n;f++){sim.advance();g.draw(sim)}
+      sim.dir={x:0,z:0};continue;
+     }
      const aim=sim.aimInfo(slot);
      g.draw(sim,aim);
      const held=g.info().held;
@@ -50,13 +55,22 @@ try{
     // off-axis thumb gestures. The input distances stay in world units.
     const edge={tested:0,valid:0,hidden:0,invalid:0,absent:0,clips:[],minMargin:1};
     for(const [width,height,zoom] of [[390,417,'auto'],[360,392,'near'],[844,240,'auto'],[568,160,'near'],[1200,700,'far']]){
+     for(const charged of id==='custodian'?[false,true]:[false]){
      const entry=new O99.Drill(id);
+     if(charged){
+      entry.start();entry.dir={x:1,z:0};
+      for(let j=0;j<41;j++)entry.advance();
+      if(!entry.charged)throw Error('Uncharged alternate preview');
+     }
      const view=g.canvas;
      view.style.width=width+'px';view.style.height=height+'px';g.zoom=zoom;g.resize();
      const probe=(slot,aim,direction)=>{
       g.draw(entry,aim,true);
       const {held,frame}=g.info();
       edge.tested++;
+      const personal=slot===1&&['stapler','archer','mechanic','barista','guardian'].includes(id)||
+         id==='custodian'&&!charged&&(slot===2||slot===3);
+      if(Boolean(held)===personal)throw Error('Incorrect preview '+JSON.stringify({id,slot,direction,charged,held}));
       if(!held){edge.absent++;return}
       if(!held.valid){edge.invalid++;return}
       edge.valid++;
@@ -78,6 +92,7 @@ try{
        probe(slot,aim,j*45);
       }
      }
+     }
     }
     g.zoom='auto';g.canvas.style.width='990px';g.canvas.style.height='540px';g.resize();
     return {result:sim.snapshot(),states,stills,previews,edge};
@@ -95,9 +110,10 @@ try{
  }
  report.edge=Object.fromEntries(['tested','valid','hidden','invalid','absent'].map(k=>[k,report.results.reduce((s,v)=>s+v.edge[k],0)]));
  console.log(report.edge);
- assert.equal(report.edge.tested,3600);
+ assert.equal(report.edge.tested,3960);
  assert.equal(report.edge.valid+report.edge.absent+report.edge.invalid,report.edge.tested);
- assert.ok(report.edge.valid>3000);
+ assert.equal(report.edge.absent,630);
+ assert.equal(report.edge.valid,3330);
  assert.equal(report.edge.hidden,0);
  report.end=new Date();console.log('MATCHED',report.results.length,report.end);
 }catch(error){

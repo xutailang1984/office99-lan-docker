@@ -9,7 +9,7 @@ await local(async(p,ctx,errors)=>{
  for(const [w,h,dpr,touch,mode]of [[844,390,2,true,0],[1280,720,1,false,0],[844,390,2,true,-1]]){
   await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:touch,maxTouchPoints:touch?5:1});
   await cdp.send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:dpr,mobile:touch});
-  await p.goto(uri(playable)+'?hero=printer&zone=10');
+  await p.goto(uri(playable)+'?hero=lecturer&zone=10');
   await p.waitForFunction(()=>window.office99?.sim.t>3,null,{timeout:16000});
   await p.locator('#settings').click();
   await p.locator('[data-tier="'+(mode+1)+'"]').click();await p.waitForFunction(m=>office99.app.options.tier===m,mode);
@@ -29,7 +29,7 @@ await local(async(p,ctx,errors)=>{
      if(s.batch){
       if(s.batch.objects===4&&s.batch.damage===186&&s.batch.indirect===520)complete++;else throw Error('Chain did not settle');
      }
-     s.resetLocal();last=s.t;attempts++;s.request(3,null);
+     s.resetLocal();last=s.t;attempts++;s.request(1,null);
     }
     const t=await next();
     if(prev)samples.push(t-prev);prev=t;

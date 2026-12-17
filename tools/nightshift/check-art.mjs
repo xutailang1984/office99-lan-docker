@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {png,symbols} from './emblems.mjs';
 import {soundBank} from '../moba/sound-bank.mjs';
 import {HEROES} from '../../server/moba/catalog.mjs';
 
@@ -26,6 +27,9 @@ export function checkArt(web){
   }
   const docs=read('docs/campus/index.html');
   const faces=JSON.parse(docs.match(/globalThis\.O99_FACES=(\{[^}]+\});/)[1]);
+  const sourceSymbols=Object.values(symbols(ids)).flat();
+  assert.equal(new Set(sourceSymbols).size,40);
+  for(const src of sourceSymbols)assert(docs.includes(src),'Refresh garden skill icons');
   const portraits='tools/nightshift/web/portraits/';
   assert.deepEqual(Object.keys(faces).sort(),ids);
   assert.equal(ids.length,10);
@@ -71,6 +75,7 @@ export function checkArt(web){
   const dir=path.resolve(web);
   const file=f=>path.join(dir,f);
   const proof=json(file('candidate.json'));
+  for(const style of ['nightshift.css','studio.css'])assert(read(file(style)).includes(png.toString('base64')),style+' skill icons');
   assert.deepEqual(proof.profiles,['auto','studio','balanced','light']);
   assert.deepEqual(readdirSync(file('portraits')).filter(f=>f.endsWith('.webp')).sort(),pictures);
   for(const picture of pictures)equal(portraits+picture,file('portraits/'+picture));

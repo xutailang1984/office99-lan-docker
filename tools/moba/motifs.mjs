@@ -40,24 +40,32 @@ function batch(low){
  const painter={cheap:low,box:solid,glow:solid,halo,floor,sparks,shadow(){}};
  return {layers,painter,fx:motifs(painter,low)};
 }
-const items={
- stamp:['printer',1.03],stampSmall:['printer',.69,{type:'stamp',small:true}],push:['printer',.55,{},4],
- tear:['printer',.41],carbon:['printer',.49],screen:['lecturer',.72],slide:['lecturer',.63,{delta:1.11}],
- slice:['lecturer',.59],freeze:['lecturer',.62],fold:['stapler',.69],unfold:['stapler',.61],
- pressrun:['stapler',1.02],paper:['stapler',.32],snap:['archer',.22],binder:['archer',.48],
- fan:['archer',.46,{},4.2],arrow:['archer',.69],claspHit:['archer',.68],rebound:['archer',.3],
- parcel:['courier',.52],boxopen:['courier',.46],burst:['courier',.81],solo:['courier',.38],
- twist:['mechanic',.51,{n:3.8}],returnSwing:['mechanic',.51,{type:'twist',j:1,n:4.8}],
- jet:['mechanic',.88,{n:5.5}],steam:['mechanic',.44,{type:'jet',n:2}],break:['mechanic',.58],
- coffee:['barista',.82],cup:['barista',.3],pass:['barista',.68],heal:['barista',.76],
- radio:['broadcaster',.79],radio2:['broadcaster',.79,{type:'radio',j:1}],unlock:['broadcaster',.75],
- haste:['broadcaster',.52],syllables:['broadcaster',.57],echo:['broadcaster',.79],
- brace:['guardian',.66],crush:['guardian',.99],shield:['guardian',.42],stop:['guardian',.51],
- split:['custodian',1.13],sweep:['custodian',.52,{},6],returnMop:['custodian',.52,{type:'sweep',j:1},6],
- block:['custodian',.54],out:['mechanic',.65],win:['stapler',.86]
+// Keep moving accents centred at (0,0). The runtime uses the true cast
+// distance, facing and lifetime from the server, including moving targets.
+const items={};
+const sets={
+ stapler:'unwind foldout clipMine minePop deploy breech shell burstBox win',
+ archer:'splitBow skylight rain sail skiff unfurl',
+ printer:'inkWave inkHit wax writ stack seal imprint',
+ lecturer:'lens shard film develop eddy iris radiance glint',
+ courier:'thrust cut rush voltaic shift',
+ mechanic:'ratchet wrench stomp piston steam break out',
+ guardian:'file gag unlockCab orbit verdict sealFloor shield',
+ custodian:'sweep rev ignition flotilla landing wash broom buffet',
+ barista:'kettle tray vice cupSlam rotate jam',
+ broadcaster:'quiet petal dome hush chime heal unlock updraft deny'
 };
-for(const [id,styles] of Object.entries({guardian:['ram'],courier:['rush','urgent','back'],
- archer:['leap'],mechanic:['slide','recoil']})){
+const lengths={clipMine:.42,skiff:.41,shell:.58,thrust:.31,seal:.4,lens:.43,develop:.56,
+ radiance:.38,glint:.37,rain:.7,unfurl:.87,verdict:.93,stomp:.85,voltaic:.86,
+ stamp:.69,slip:.43,hush:1.24,dome:1.5,jam:1.2,shield:.57,orbit:.94,deploy:.88};
+for(const [id,keys] of Object.entries(sets)){
+ for(const key of keys.split(' ')){
+  const count=['lens','shard','seal','imprint','thrust','glint'].includes(key)?5:key==='shift'?3:1;
+  for(let j=0;j<count;j++)items[key+(j?j:'')]=[id,lengths[key]||.68,{type:key,j:key==='shift'?j+1:j}];
+ }
+}
+for(const [id,styles] of Object.entries({guardian:['verdict','pounce'],courier:['rush','drop'],
+ stapler:['deploy'],mechanic:['hammer'],custodian:['plunge','hurdle']})){
  for(const style of styles)items['step_'+style]=[id,.48,{type:'step',style}];
 }
 export function bakeMotifs(low=false){
@@ -100,22 +108,29 @@ export function bakeMotifs(low=false){
    add('contact_'+id+j,.42,({fx,painter},u)=>
     showEffect(painter,fx,{type:'contact',a,d,style:id,j,from:0,to:1},u,c,low));
   }
-  if(!melee)add('shot_'+id,.32,({fx,painter},u)=>
-   showEffect(painter,fx,{type:'strike',a,b:a,d,style:id,from:0,to:1},u,c,low));
+  if(!melee)for(let j=0;j<(id==='archer'?3:1);j++){
+   add('shot_'+id+(j?j:''),.32,({fx,painter},u)=>
+    showEffect(painter,fx,{type:'strike',a,b:a,d,style:id,j,from:0,to:1},u,c,low));
+  }
   for(const [slot,key]of ['attack','q','e','r'].entries()){
    const def=slot===0?h.basic:h.skills[key],end=def.wind*HZ;
    add('wind_'+id+'_'+key,def.wind,({fx,painter},u)=>
     windup(painter,{p:a,t:end*u},{a,b:a,d,start:0,until:end,id,slot},fx,c));
   }
  }
- for(const [kind,id]of Object.entries({screen:'lecturer',desk:'stapler',road:'stapler',ticket:'courier',
-    pin:'archer',copy:'printer',guard:'guardian',corner:'mechanic',board:'custodian',dry:'custodian'})){
-  const still=['screen','desk','road','copy','guard','board'].includes(kind);
-  const mark={a,d,n:kind==='road'?4:6,w:3.6,start:-40,ready:-10,end:4000,high:true};
-  add('zone_'+kind,still?.04:1.5,({fx,painter},u)=>{
-   const sim={id,marks:{[kind]:kind==='dry'?[mark]:mark},t:u*45,p:a,everyone:[],gauge:0,atDesk:()=>false};
-   cases(painter,sim,fx,tint(id));
-  },still?20:16);
+ for(const [kind,id]of Object.entries({belt:'stapler',traps:'stapler',fan:'archer',
+    show:'lecturer',vortex:'lecturer',orbit:'guardian',seal:'guardian',spin:'barista',
+    dream:'broadcaster',fleet:'custodian',knock:'guardian',redline:'mechanic'})){
+  const period=kind==='spin'?1:kind==='orbit'?Math.PI*2/3.98:1.5;
+  const p={...a,hp:1,d};
+  const variants=kind==='belt'?6:kind==='show'?2:1;
+  for(let v=0;v<variants;v++){
+   const mark={a,d,start:kind==='spin'||kind==='orbit'?0:-45,end:4000,ammo:6-v};
+   const marks={[kind]:kind==='traps'?[mark]:mark};
+   add('zone_'+kind+(v?v:''),period,({fx,painter},u)=>{
+    cases(painter,{id,offline:!v,marks,t:u*period*HZ,p},fx,tint(id));
+   },kind==='belt'?8:kind==='spin'||kind==='show'?30:20);
+  }
  }
  // Lightweight feedback for the server-only neutral attacks.
  add('smite',.5,({fx},u)=>{fx.burst(0,.7,0,u,gold,1.43);fx.clasp(0,.57+4*(1-u)**5,0,u*2,gold,1-u**3)});

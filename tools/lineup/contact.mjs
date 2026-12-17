@@ -78,6 +78,11 @@ try{
     const images=[];
     const take=key=>images.push({id,key,image:g.canvas.toDataURL('image/webp',.965).split(',')[1]});
     for(const [button,wait]of sequence){
+     if(button<0){
+      sim.start();sim.dir={x:1,z:0};
+      for(let i=0;i<wait;i++)sim.advance();
+      sim.dir={x:0,z:0};continue;
+     }
      if(button===3){
       g.draw(sim,null);take('rest');
       g.draw(sim,sim.aimInfo(3));take('aim');

@@ -11,8 +11,8 @@ const lineup={
  stapler:['guardian','mechanic','lecturer'],
  archer:['custodian','courier','printer'],
  courier:['archer','guardian',null],
- mechanic:[null,'stapler','courier'],
- barista:['stapler','guardian','lecturer','courier'],
+ mechanic:['stapler','courier',null],
+ barista:['stapler','guardian','lecturer'],
  broadcaster:['archer','lecturer','mechanic'],
  guardian:['stapler','courier','archer'],
  custodian:['stapler','courier','mechanic']
@@ -76,6 +76,7 @@ export function spar(d,s,u,rig,reduced){
  a.x=u.x;a.z=u.z;
  a.size=(rig.id==='guardian'?.69:rig.id==='custodian'?.711:.792)*(1-.805*dead*dead);
  a.y=.031+.22*fly+.39*dead;
+ if(u.liftUntil>t)a.y+=.83*sin(PI*sat((u.liftUntil-t)/(u.liftTicks||14)));
  a.yaw=rig.face??yaw;a.look=.15-.42*impact+.14*punch;
  a.run=run;a.down=.32*impact+.52*dead+.15*stunned;
  a.roll=.036*sin(now*3.1+phase)+.09*impact+.31*stunned+.22*fly+1.28*dead;

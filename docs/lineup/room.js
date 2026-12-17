@@ -90,7 +90,7 @@ function trial(reset=false){
   <h2>${q.title}</h2></div><button class="textlink" data-zero>恢复示例 ↶</button></div>
   <div class="playtest"><div><p>${q.given}</p>${controls}</div>
   <div id="score" aria-live="polite"></div></div>
-  <p class="fine">独立计算示例，不改变上方分镜。四级裸装，技能等级为 2、1、1，未另标时敌人为四级速印弩手。结果按公式保留小数计算，显示时伤害与回复取整。</p>
+  <p class="fine">每档输入都用训练场跑过一次。四级裸装，技能均为一级，默认对手是同级速印弩手。这里调整条件不会改变上方分镜。</p>
   </section>`;
  solve();
 }
@@ -111,35 +111,13 @@ document.addEventListener('input',ev=>{
 let levelTest=4,withItems=false;
 function compareNums(){
  const role=roleOf(id),x=O99_BALANCE.compare(levelTest,withItems);
- const {target:t,burst:z,farm:f,jungle:j,roam:h,clash:c}=x;
- const pct=i=>`${z[i].hp} 点 · ${z[i].pct}%`;
- const settings={
-  mid:['同一套投入，换多少爆发和控制？',
-    [['术师 · 有效副本',pct(0)],['术师 · 纸作废只中地面',pct(1)],['术师 · 大招全空',pct(2)],
-     ['讲师 · 吃到两排',pct(3)],['讲师 · 只吃一排',pct(4)]],
-    '两人的一、二技能都命中。讲师先架幕、转幕扫中，目标随后处在相邻两排的重叠处，额外定身一次。只吃一排也能触发第二次曝光。若对方是同级档案铁卫，未开正面装甲，术师打全占 '+z[0].tankPct+'%，讲师两排占 '+z[3].tankPct+'%。'],
-  farm:['站稳三秒，和边打边换位有多大差距？',
-    [['满齿连印 · 最近一人',f.n+' 发 · '+f.main+' 点'],['同槽后排一人',f.back+' 点'],['撤台清齿后 · 持续走位',f.nAway+' 发 · '+f.away+' 点'],
-     ['游侠 · 拉满一次',f.rn+' 发 · '+f.still+' 点'],['拉满两次',f.mobile+' 点'],['再命中一次侧跳扫带',f.sweep+' 点']],
-    '同样给 3.2 秒普攻，进场时普攻就绪。弩手首行从满齿连印生效起算，第三行假设每次攻击间都走远而无法保齿。游侠先有夹子，侧跳放在普攻间隔中，夹子一直可见。这里不计落夹和远弹，移动途中丢失目标会少打。'],
-  jungle:['同一个坑口，何时有把握上？',
-    [['外勤 · 孤立收割线',j.solo.threshold+'%'],['外勤 · 有同伴保护',j.guarded.threshold+'%'],
-     ['检修 · 两格排气',j.wall+' 点 · 可撞墙'],['检修 · 空罐排气',j.open+' 点 · 短推']],
-    '收割线指一技能、一次普攻、包裹和大招全中时，能击败的最高起始血量比例，向下取到 0.1%。外勤只攻击一次，不算野怪。检修两行仅算大招，撞墙增加控制，开阔处也有伤害。存满三格才能打满两格再借墙撤。'],
-  roam:['保住队友还能做的下一件事',
-    [['茶水 · 单杯回复',h.one+' 点'],['茶水 · 三人都接到',h.three+' 点'],['广播 · 及时净化', '只解现有控制'],['广播 · 一次扩音',h.echo+' 点']],
-    '茶水三人均有足够缺血，不计喝茶被动。广播增幅一次原始 500 点的普攻命中英雄，这里只列追加法伤。把定身解除，让射手重新走位的价值要看局势，不能折算成固定伤害。'],
-  clash:['同一个入口，谁该先接触敌人？',
-    [['铁卫 · 正面承伤',c.front+' 点'],['铁卫 · 背面承伤',c.behind+' 点'],['铁卫 · 三档回顶',c.repair+' 点回复'],['队长 · 截首个突进','0.65 秒定身'],['队长 · 分流两侧','最多各推 3 格']],
-    '对铁卫各打一次原始 720 点物伤，正面用二技能、背面绕过装甲。回血一项独立预存三档。铁卫与队长生命分别是 '+c.guardHP+'、'+c.cleanHP+'，队长能阻止一次突进，不能限制走路。']
- };
- const [title,rows,why]=settings[role.id];
- $('#numbers').innerHTML=`<section class="panel"><div class="eyebrow">同路对照　 /　条件计算</div><h2>${title}</h2>
+ const t=x.target,[title,rows,why]=x.metrics[role.id];
+ $('#numbers').innerHTML=`<section class="panel"><div class="eyebrow">同路对照　 /　训练场实测</div><h2>${title}</h2>
  <div class="experiments"><div><b>双方等级</b><div class="plain-tabs">${[4,8,12,15].map(v=>`<button data-level="${v}" aria-pressed="${levelTest===v}">${v} 级</button>`).join('')}</div></div>
  <div><b>购买</b><div class="plain-tabs">${['裸装','各自前三件'].map((n,i)=>`<button data-buy="${i}" aria-pressed="${withItems===!!i}">${n}</button>`).join('')}</div></div></div>
  <div class="outcomes">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>
  <p>${why}</p>
- <p class="fine">只切换这一栏。为单独比较属性和装备，技能固定为 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 忽略自然回复、护盾、反击和其他干扰。</p>
+ <p class="fine">只切换这一栏。为单独比较属性和装备，技能固定为 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 目标静止且不反击。每组独立开局，伤害按实际扣血累计。</p>
  </section>`;
 }
 
@@ -165,7 +143,7 @@ function details(){
  $('#detail').innerHTML=`<section class="panel" id="every">
    <div class="above"><div><div class="eyebrow">${h.name}　 /　技能卡</div><h2>“${h.headline}”</h2></div><button data-hero="${other}" class="textlink">切到${H[other].name} →</button></div>
    ${skills}
-   <p class="fine">每项技能均可展开。数值为首轮提案，n 为当前技能等级减一。分镜默认静音。喇叭控制动作音效，配乐可以独立开关。</p>
+   <p class="fine">每项技能均可展开。技能和训练场共用同一套规则。冷却按基础值显示。分镜默认静音。喇叭控制动作音效，配乐可以独立开关。</p>
   </section>
   <section class="panel halves">
    <div><div class="eyebrow">成长曲线　 /　一级裸装</div><h2>${h.name}的取舍</h2>
@@ -290,7 +268,7 @@ let pit='crab',departure=202,hasShoes=false,side=0;
 const later=()=>`<section class="panel"><div class="eyebrow">等级与对局　 /　不计击败和推塔</div><h2>大招的三次升级，赶得上哪次争夺？</h2>
 <div class="level-matrix"><b>位置</b>${['4 级','8 级','12 级','满级'].map(s=>`<b>${s}</b>`).join('')}
 ${[['solo','中路'],['farm','下路双人 · 射手'],['wild','打野 · 检修'],['roam','下路双人 · 辅助'],['top','对抗路']].map(([k,n])=>`<b>${n}</b>${P.endgame[k].gates.map(v=>`<span>${v===null?'—':clock(v)}</span>`).join('')}`).join('')}</div>
-<p>打到十分钟，吃满经验的对抗路刚好有机会升级第三次大招。一直和射手分线的辅助则更依赖技能本身的解控、传杯和站位。</p>
+<p>打到十分钟，吃满经验的对抗路刚好有机会升级第三次大招。一直和射手分线的辅助则更依赖技能本身的解控、控塔和站位。</p>
 <p class="fine">单独验算成长开销。线上一直吃满，4 分钟后下路继续两人同行，各取约 70.7%。打野首轮用检修路线，后续假设每 105 秒完成相同一轮。无资源奖励、无抓人、无回城或死亡损失，仅用于检查升级门槛。表中时刻四舍五入，独立于上方的局部试算。</p></section>`;
 function drawMap(){
  const atlas=P.chart;
@@ -396,7 +374,7 @@ function pace(){
 }
 function research(){
  $('#research').innerHTML=panelLead('04　/　研究与取舍','先定玩法，再定动作','参考《王者荣耀》的五路分工和技能联动，保留办公室的职业与道具。下方按每位同事列出具体借鉴和变化，链接可核对原始资料。')+
- `<section class="panel"><div class="eyebrow">10 位同事　 /　23 个参考英雄 · 40 项操作</div><h2>逐人对照 · 按技能拆开看</h2><p class="fine">每人选一位主要参照，按 Office99 各按钮核对操作、取舍与反制。资料涵盖不同版本，用于对比玩法。数值和时间均按本站设计。</p>
+ `<section class="panel"><div class="eyebrow">10 位同事　 /　10 位参考英雄 · 40 项机制</div><h2>逐人对照 · 按技能拆开看</h2><p class="fine">每人选一位主要参照，按 Office99 各按钮核对操作、取舍与反制。资料涵盖不同版本，用于对比玩法。数值和时间均按本站设计。</p>
  ${Object.entries(H).map(([v,h])=>`<details class="fold big" ${id===v?'open':''}><summary>${img(v)}<strong>${h.name}</strong><span>${h.ref.map(k=>cases[k][0]).join('　/　')}</span></summary>
  <p>${h.origin}</p>${match(v)}<div class="bykey">${h.skills.map((skill,index)=>`<article><h3>${names[index]} · ${skill.name}</h3>${match(v,index)}</article>`).join('')}</div>${note('验证局面',O99_GUIDE[v].test)}<ul class="refs">${h.ref.map(k=>{const [n,url,src,choice,kind]=cases[k];return `<li><div>${ext(url,n)}　<small>${kind}</small></div><p>${src} ${choice}</p></li>`}).join('')}</ul>
  <a href="#heroes/${v}" class="textlink">看${h.name}的分镜 →</a></details>`).join('')}</section>

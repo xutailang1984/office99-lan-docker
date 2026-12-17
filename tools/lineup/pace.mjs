@@ -4,6 +4,7 @@ import {writeFileSync,readFileSync} from 'node:fs';
 import {HEROES,RULES,MINION_REWARDS} from '../../server/moba/catalog.mjs';
 import {MAP,distance,pathPoint,findPath} from '../../server/moba/map.mjs';
 import '../../docs/lineup/heroes.js';
+import {Drill,practiceStats,at,HZ} from './practice.js';
 const {heroes}=globalThis.O99_ROSTER;
 const get=name=>JSON.parse(readFileSync(new URL('../../docs/lineup/'+name+'.json',import.meta.url)));
 const baseline=get('baseline'), kpl=get('kpl');
@@ -42,70 +43,64 @@ const routes=MAP.lanes.map((l,i)=>{
 });
 // Camps are fixed to the existing geometry in both halves. No boots, no speculative attack item.
 // Conservative timings: pay full center-to-center movement and attack the same target until dead.
-// Basic attacks lock 0.16s. Cast recovery, monster hits, mana and passive effects use fixed ticks.
+// Preserve the battle clock (including attack recovery, multi-hit timing,
+// banked health and cooldowns) across camps. Only the walk is analytical.
 function routeTrial(id,side,reverse,delay=0,travel=c.travel){
- const fighter=id==='mechanic',hero=heroes[id],S=hero.stats;
  const jungle=MAP.camps.filter(m=>m.team===side);
- const order=reverse?[5,4,3,0,1,2]:[2,1,0,3,4,5];
- const camps=order.map(i=>jungle[i]);
- const start=path(MAP.spawn[side],camps[0]);
- const speed=S[2];
- let at=Math.max(c.jungleStart,tick(start/speed/c.exitBoost)),xp=0,v=1,move=0,hp=S[0],mana=S[1],minimum=hp;
- let ready=[0,0,0],pressure=0,lastCombat=0;
- const steps=[];
- function wait(sec){
-  const duration=tick(sec);
-  mana=Math.min(S[1]+22*(v-1),mana+duration*4);
-  hp=Math.min(S[0]+70*(v-1),hp+duration*2);
-  at+=duration;
+ const camps=(reverse?[5,4,3,0,1,2]:[2,1,0,3,4,5]).map(i=>jungle[i]);
+ const sim=new Drill(id),{p,foes}=sim,monster=foes.find(u=>u.kind==='camp');
+ const speed=heroes[id].stats[2],steps=[];
+ let xp=0,v=1,move=0,minimum=heroes[id].stats[0];
+ function levelUp(){
+  p.stats=practiceStats(id,v);p.max=p.stats.health;
+  p.skillRanks={q:rank(v,1),e:rank(v,2),r:rank(v,3)};
  }
- function heal(n){hp=Math.min(S[0]+70*(v-1),hp+n)}
+ levelUp();p.hp=p.max;sim.mana=p.stats.mana;
+ sim.walls=[];sim.start();sim.botNext=Infinity;
+ sim.t=Math.round(HZ*Math.max(c.jungleStart,tick(path(MAP.spawn[side],camps[0])/speed/c.exitBoost)));
+ // Leave the two practice partners out of range for the entire run.
+ for(const q of foes)Object.assign(q,at(70,70));
+ monster.hp=0;
+ const advance=()=>{
+  sim.advance();minimum=Math.min(minimum,p.hp);
+  assert(!sim.ended&&p.hp>0,id+' failed at '+sim.t);
+ };
  for(let i=0;i<camps.length;i++){
   const camp=camps[i],d=i?path(camps[i-1],camp):0;
   if(i){
    const bonusTime=Math.max(c.travelUntil-delay,0);
-   const dt=Math.min(bonusTime,d/speed/travel)+Math.max(0,d/speed-bonusTime*travel);
-   move+=tick(dt);wait(dt);
+   const dt=tick(Math.min(bonusTime,d/speed/travel)+Math.max(0,d/speed-bonusTime*travel));
+   move+=dt;
+   for(let n=Math.round((dt+delay)*HZ);n>0;n--)advance();
   }
-  if(at-lastCombat>=10)pressure=Math.max(0,pressure-Math.floor((at-lastCombat-8)/2));
-  const startAt=at,p=S[3]+(v-1)*4;
-  let mob=camp.hp,hitAt=at+.16,aaAt=at,procAt=0,aa=0,parcel=false,clock=0;
-  if(!i){mob-=600+v*30;heal(100)}
-  function hit(n){mob-=n*1.3/1.08}
-  while(mob>1e-6){
-   assert(++clock<1800);
-   if(at>=hitAt-1e-5){hp-=35*100/(100+S[6]+2.4*(v-1));hitAt+=1.1;minimum=Math.min(hp,minimum);assert(hp>0)}
-   const k=[1,2].find(k=>ready[k]<=at+1e-6&&mana>=hero.skills[k].cost&&rank(v,k)>0);
-   if(k){
-    const skill=hero.skills[k],n=rank(v,k)-1;
-    ready[k]=at+skill.cd;mana-=skill.cost;
-    wait(skill.wind);
-    if(fighter){
-     if(k===1){
-      const boosted=pressure>0;
-      if(boosted)pressure--;
-      hit(48+11*n+.32*p);
-      if(mob>0){wait(.3);hit(48+11*n+.32*p+(boosted?50:0));heal(35+7*n)}
-     }else hit(58+13*n+.33*p);
-    }else if(k===1)hit(82+18*n+.42*p);
-    else{hit(64+16*n+.36*p);parcel=true}
-   }else if(at>=aaAt-1e-5){
-    aa++;aaAt=at+S[5];wait(.16);hit(p);
-    if(fighter){pressure=Math.min(3,pressure+1);if(aa%3===0)heal(65+4*v)}
-    else{
-     if(at>=procAt-1e-5){hit(44+5*v);heal(42+3*v);procAt=at+5}
-     if(parcel){hit(72+.38*p);parcel=false}
+  // Start the dash with room to cross the monster and land in
+  // basic range on the other side. Walk back if an enemy leaves reach.
+  Object.assign(p,at(id==='courier'?-2.4:-1,0));
+  Object.assign(monster,at(1,0),{max:camp.hp,hp:camp.hp,attackT:sim.t+5});
+  sim.selected=monster;
+  const start=sim.t,attacks=sim.stats.acts[0];
+  if(!i){sim.harm(monster,600+30*v,'true','惩戒');sim.heal(p,100)}
+  while(monster.hp>0){
+   assert(sim.t-start<1800,id+' stuck at '+camp.id);
+   if(!sim.active&&!p.motion&&sim.t>=sim.combat.lockUntil){
+    const delta=distance(p,monster);
+    sim.dir=delta>sim.attackRange()?at(Math.sign(monster.x-p.x),0):at(0,0);
+    for(const key of [1,2,0]){
+     if(key&&!sim.learned(key))continue;
+     if(sim.request(key,monster,true))break;
     }
-   }else wait(1/30);
+   }
+   advance();
   }
+  sim.dir=at(0,0);
   xp+=c.jungleXP;
-  if(level(xp)>v){v=level(xp);hp+=70;mana+=22}
-  if(camp.kind==='printer')mana=Math.min(S[1]+22*(v-1),mana+150);
-  lastCombat=at;
-  steps.push({id:camp.id,distance:round(d),arrive:round(startAt),end:round(at),level:v,mana:Math.round(mana),hp:Math.round(hp),aa});
-  if(i<5)wait(delay)
+  if(level(xp)>v){v=level(xp);levelUp();p.hp+=70;sim.mana+=22}
+  if(camp.kind==='printer')sim.mana=Math.min(p.stats.mana,sim.mana+150);
+  steps.push({id:camp.id,distance:round(d),arrive:round(start/HZ),end:round(sim.t/HZ),level:v,
+   mana:Math.round(sim.mana),hp:Math.round(p.hp),aa:sim.stats.acts[0]-attacks});
  }
- return {id,side,reverse,steps,seconds:round(at),move:round(move),distance:round(steps.reduce((s,b)=>s+b.distance,0)),minHP:Math.floor(minimum),xp};
+ assert(sim.stats.landed.has(id==='courier'?'五联签收':'踏板到底'));
+ return {id,side,reverse,steps,seconds:round(sim.t/HZ),move:round(move),distance:round(steps.reduce((s,b)=>s+b.distance,0)),minHP:Math.floor(minimum),xp};
 }
 const trials=[],withoutRoad=[],slower=[];
 for(const id of ['courier','mechanic'])for(const team of [0,1])for(const r of [false,true]){

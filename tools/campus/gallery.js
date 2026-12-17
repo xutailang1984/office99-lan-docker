@@ -47,7 +47,7 @@ function chapter(j,scroll=false){
  }
  $('skills').hidden=!c.skills;
  $('skills').innerHTML=(c.skills||[]).map(([name,path,info],i)=>
-  `<button aria-expanded="false" data-skill="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="${path}"></path></svg><span><small>${['被动','Q','E','R'][i]}</small>${name}</span></button>`).join('')+'<div id="about" role="status" hidden></div>';
+  `<button aria-expanded="false" data-skill="${i}"><svg aria-hidden="true" viewBox="0 0 32 32"><image width="32" height="32" style="image-rendering:pixelated" href="${path}"/></svg><span><small>${['被动','Q','E','R'][i]}</small>${name}</span></button>`).join('')+'<div id="about" role="status" hidden></div>';
  for(const b of $('skills').querySelectorAll('button')){
   b.onclick=()=>{
    const open=b.getAttribute('aria-expanded')==='false';

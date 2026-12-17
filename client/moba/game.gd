@@ -184,7 +184,10 @@ func _poll_bridge() -> void:
 						if blocked_input: _release_held()
 					"aim":
 						_read_web_controls(false)
-						if not blocked_input:_set_aim(str(p.key),false)
+						if not blocked_input:
+							var requested:=str(p.key)
+							_set_aim(requested,false)
+							if _immediate_skill(requested):_cast()
 					"aim_drag":
 						if not blocked_input:_finger_preview(p)
 					"aim_drop":
@@ -472,9 +475,8 @@ func _target(mouse: Vector2, mode := "any") -> String:
 		if float(e.hp)<=0: continue
 		if target_heroes_only and str(e.kind)!="hero": continue
 		if mode in ["enemy","ally"]:
-			var dispatch:=mode=="enemy" and aiming=="e" and str(e.kind) in ["minion","monster"]
+			var dispatch:=mode=="enemy" and str(snapshot.self.heroId)!="guardian" and str(e.kind) in ["minion","monster"]
 			if str(e.kind)!="hero" and not dispatch:continue
-			if mode=="ally" and id==self_id and aiming=="r" and str(snapshot.self.heroId)=="broadcaster":continue
 			if mode=="enemy" and int(e.team)==team: continue
 			if mode=="ally" and int(e.team)!=team: continue
 		var p:=Vector3(float(e.x),1,float(e.z))
@@ -512,11 +514,6 @@ func _finger_preview(packet:Dictionary) -> void:
 	mouse_world=_ground(web_pointer)
 	selected=_hover_target(web_pointer)
 
-func _own_zone(kind:String) -> Dictionary:
-	for zone in snapshot.get("zones",[]):
-		if zone.source==self_id and zone.kind==kind:return zone
-	return {}
-
 func _update_aim() -> void:
 	aim_cursor.visible=show_guide and not aiming.is_empty() and entities.has(self_id) and not blocked_input and aim_cursor.get_child_count()>0
 	if not aim_cursor.visible:return
@@ -527,77 +524,46 @@ func _update_aim() -> void:
 	var p:=HeroFX.point(own)
 	var skill:Dictionary=_skill_data(aiming)
 	var shape:=str(skill.get("shape","point"))
-	var target:=_command_point(mouse_world)
-	var dir:=target-p
+	var dir:=_command_point(mouse_world)-p
+	if dir.length()<.01:dir=Vector3.FORWARD.rotated(Vector3.UP,float(own.get("angle",0.)))
 	var reach:=float(skill.range)
 	var radius:=float(skill.radius)
 	var recast:=str(snapshot.self.get("combat",{}).get("recast",{}).get(aiming,""))
 	var spot:=p+dir.limit_length(reach)
 	var oriented:=false
-	# Reuse the simulation's wall and building limits while a button is held.
-	# A blocked placement produces no false confirmation on the far side.
-	if bridge!=null and shape in ["pin","screen","place"] and not bridge.openGround(spot.x,spot.z):
+	if recast in ["撤台","停机"] or shape=="self" and radius<=1.:
 		aim_cursor.hide()
 		return
-	if recast in ["停印","收柜"]:
+	if bridge!=null and shape in ["place","leap"] and not bridge.openGround(spot.x,spot.z):
 		aim_cursor.hide()
 		return
-	if dir.length()<.01:dir=Vector3.FORWARD.rotated(Vector3.UP,float(own.get("angle",0.)))
+	var current:MeshInstance3D=aim_cursor.get_child(0)
+	if str(current.get_meta("shape",""))!=shape:
+		aim_cursor.remove_child(current)
+		current.queue_free()
+		Magic.target(aim_cursor,str(snapshot.self.heroId),aiming,skill)
 	match shape:
-		"place":
-			if str(snapshot.self.heroId)=="printer" and aiming=="r":
-				var copy:=_own_zone("copy")
-				if not copy.is_empty() and HeroFX.point(copy).distance_to(spot)<1.22 and HeroFX.point(copy).distance_to(p)<=reach:spot=HeroFX.point(copy)
-		"screen":oriented=true
-		"friend","pick":
-			if entities.has(selected):spot=HeroFX.point(entities[selected])
-			elif shape=="friend" and not (aiming=="r" and str(snapshot.self.heroId)=="broadcaster"):spot=p
-			else:
+		"self":spot=p
+		"pick":
+			if not entities.has(selected):
 				aim_cursor.hide()
 				return
-		"block":spot=p+dir.normalized()*reach;oriented=true
-		"dash":
-			var ticket:=_own_zone("ticket")
-			if recast=="返程" and not ticket.is_empty():spot=HeroFX.point(ticket)
-			else:spot=p+dir.normalized()*(5.5 if recast=="折出" else reach)
+			spot=HeroFX.point(entities[selected])
+		"dash","sweep":
+			spot=p+dir.normalized()*reach
 			if bridge!=null:
 				var landing:=float(bridge.reach(spot.x,spot.z,false))
 				if landing<.08:
 					aim_cursor.hide()
 					return
 				spot=p.move_toward(spot,landing)
-		"project","reel":
-			var panel:=_own_zone("screen")
-			oriented=true
-			var anchor:=HeroFX.point(panel) if not panel.is_empty() else p
-			if shape=="project":
-				if not panel.is_empty() and p.distance_to(anchor)<=12.:dir=HeroFX.point(panel.dir)
-				else:anchor=p+dir.normalized()*3.
-				spot=anchor+dir.normalized()*2.86
-			else:
-				spot=anchor
-				if target.distance_to(anchor)>.01:dir=target-anchor
-				# With an active screen the user is rotating a physical prop.
-				# Show its new position, not the empty-hand cone.
-				var projection:MeshInstance3D=aim_cursor.get_child(0)
-				var rotated:=not panel.is_empty()
-				if projection.get_meta("rotated",false)!=rotated:
-					aim_cursor.remove_child(projection)
-					projection.queue_free()
-					var settings:=skill.duplicate()
-					if rotated:settings.shape="screen"
-					Magic.target(aim_cursor,"lecturer",aiming,settings)
-					aim_cursor.get_child(0).set_meta("rotated",rotated)
-		"brace":spot=p;oriented=true
-		"dir":
+		"fan":spot=p;oriented=true
+		"global","beam":spot=_command_point(p+dir.normalized()*minf(8.6,reach))
+		"dir","rush":
 			if reach<=radius*4.62:
 				spot=p+dir.normalized()*reach*.5
 				oriented=true
-			else:
-				if bridge!=null and str(snapshot.self.heroId)=="archer" and aiming=="r":
-					var far:=p+dir.normalized()*reach
-					reach=float(bridge.reach(far.x,far.z,true))
-				spot=_command_point(p+dir.normalized()*maxf(.0,reach-.43))
+			else:spot=_command_point(p+dir.normalized()*maxf(.0,reach-.43))
 	aim_cursor.position=spot
 	aim_cursor.rotation.y=atan2(-dir.x,-dir.z) if oriented else .0
 
@@ -608,6 +574,13 @@ func _send(data: Dictionary) -> void:
 		data.x=point.x;data.z=point.z
 	_local_intent(data)
 	if bridge!=null: bridge.send(JSON.stringify(data))
+
+# A tap on a self buff or the second press of a toggle is the whole
+# command. Never require a second click on a meaningless ground point.
+func _immediate_skill(key:String) -> bool:
+	if key not in ["q","e","r"] or snapshot.get("self")==null:return false
+	if str(snapshot.self.get("combat",{}).get("recast",{}).get(key,"")) in ["撤台","停机"]:return true
+	return str(_skill_data(key).get("shape",""))=="self"
 
 func _cast(self_cast := false) -> void:
 	if aiming.is_empty(): return
@@ -632,7 +605,14 @@ func _skill_data(key: String) -> Dictionary:
 	if key=="d": return {"range":8.0,"radius":.65,"target":"point"}
 	if key=="ward": return {"range":12.0,"radius":1.0,"target":"point"}
 	if key=="f": return {"range":10.0,"radius":1.0,"target":"point"}
-	return config.heroes[str(snapshot.self.heroId)].skills[key]
+	var def:Dictionary=config.heroes[str(snapshot.self.heroId)].skills[key]
+	var spec:Array=snapshot.self.get("combat",{}).get("shapes",{}).get(key,[])
+	if spec.size()<3:return def
+	var adjusted:=def.duplicate()
+	adjusted.shape=str(spec[0])
+	adjusted.range=float(spec[1])
+	adjusted.radius=float(spec[2])*.5
+	return adjusted
 
 func _right_order() -> void:
 	if not _pointer_can_command(): return
@@ -717,7 +697,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.ctrl_pressed and key in [KEY_Q,KEY_E,KEY_R]: _send({"type":"learn","skill":cast_key});return
 				_set_aim(cast_key)
 				if cast_mode=="release": release_armed_key="Digit4" if key==KEY_4 else "Key"+OS.get_keycode_string(key)
-				if cast_mode=="quick" or event.shift_pressed or event.alt_pressed or str(_skill_data(cast_key).get("target",""))=="self": _cast(event.alt_pressed)
+				if cast_mode=="quick" or event.shift_pressed or event.alt_pressed or _immediate_skill(cast_key): _cast(event.alt_pressed)
 	if event is InputEventMouseButton and not event.pressed:
 		if event.button_index==MOUSE_BUTTON_RIGHT: right_order_held=false
 		if event.button_index==MOUSE_BUTTON_MIDDLE: middle_dragging=false
@@ -769,11 +749,9 @@ func _accept_state(data: Dictionary) -> void:
 				rig.apply_state(e,float(data.time))
 				continue
 			var action:="idle"
-			if str(e.get("action",""))=="attack": action="shot" if str(e.kind)=="hero" and str(e.heroId) in ["stapler","printer","barista"] else "melee"
+			if str(e.get("action",""))=="attack": action="shot" if e.get("ranged",false) else "melee"
 			if str(e.get("action","")).begins_with("cast"): action="cast"
-			var equipment:=""
-			if str(e.kind)=="hero": equipment=str(config.heroes[str(e.heroId)].weapon)
-			rig.apply_state({"hp":e.hp,"lifeState":"ALIVE" if float(e.hp)>0 else "DEAD_WAIT","action":action,"actionSeq":e.get("actionSeq",0),"actionStartedAt":e.get("actionAt",0),"serverTime":data.time,"pitch":0,"grounded":true},equipment)
+			rig.apply_state({"hp":e.hp,"lifeState":"ALIVE" if float(e.hp)>0 else "DEAD_WAIT","action":action,"actionSeq":e.get("actionSeq",0),"actionStartedAt":e.get("actionAt",0),"serverTime":data.time,"pitch":0,"grounded":true},"")
 	for id in visuals.keys():
 		if not next.has(id): visuals[id].queue_free();visuals.erase(id)
 	entities=next
@@ -855,7 +833,7 @@ func _sync_projectiles(rows: Array) -> void:
 			add_child(root)
 			projectile_nodes[id]=root
 			var edge:=Color("f59575") if int(p.team)!=team else Color("80d7e4")
-			HeroFX.projectile(root,kind,float(p.get("width",.3)),edge)
+			HeroFX.projectile(root,kind,float(p.get("width",.3)),edge,int(p.get("j",0)))
 			root.set_meta("start",elapsed)
 			root.position=pos
 		var shot:Node3D=projectile_nodes[id]
@@ -865,7 +843,9 @@ func _sync_projectiles(rows: Array) -> void:
 			pos.y=.36
 			shot.scale=Vector3.ONE*1.31
 			shot.rotation.y=HeroFX.yaw(direction)
-			HeroFX.sample(shot,fmod((elapsed-float(shot.get_meta("start")))*3.25,1.))
+			var age:=maxf(.001,float(snapshot.get("time",.0))-float(p.get("bornAt",.0)))
+			var flight:=age+float(p.get("remaining",0.))/maxf(1.,float(p.get("speed",.0)))
+			HeroFX.sample(shot,clampf(age/flight,.0,1.))
 		else:
 			pos.y=1.18
 			shot.rotation.y=atan2(-direction.x,-direction.z)
@@ -884,32 +864,21 @@ func _sync_zones(rows: Array) -> void:
 	for z in rows:
 		var id:=str(z.id)
 		ids[id]=true
+		if zone_nodes.has(id) and zone_nodes[id].get_meta("motif")!=HeroFX.zone_key(z):
+			zone_nodes[id].queue_free()
+			zone_nodes.erase(id)
 		if not zone_nodes.has(id):
 			var root:=Node3D.new()
 			add_child(root)
 			if not HeroFX.zone(root,z):
 				root.queue_free()
 				continue
-			root.set_meta("since",elapsed)
-			var hostile:=int(z.team)!=team
-			var tint:=Color("fc815b") if hostile else Color("63edd5")
-			var kind:=str(z.kind)
-			var radius:=float(z.radius)
-			if kind in ["desk","screen","pin","board"]:
-				# Keep the object visible when the floor under it is crowded.
-				var depth:=1.21 if kind in ["screen","board"] else radius
-				var pool:=Magic.pool(root,Vector2(depth,radius),tint,0 if kind=="pin" else 1,.29 if hostile else .24)
-				pool.name="Footprint"
+			if not str(z.kind) in ["seal","traps","vortex"]:root.set_meta("follow",str(z.get("source","")))
 			zone_nodes[id]=root
 		var current:Node3D=zone_nodes[id]
+		current.set_meta("since",elapsed-maxf(0.,float(snapshot.get("time",.0))-float(z.get("startAt",.0))))
 		current.position=HeroFX.point(z)
-		if z.get("dir") is Dictionary:
-			var aim:=HeroFX.yaw(HeroFX.point(z.dir))
-			if current.has_meta("rot") and str(z.kind)=="screen":current.rotation.y=lerp_angle(current.rotation.y,aim,.44)
-			else:current.rotation.y=aim
-			current.set_meta("rot",true)
-		if str(z.kind)=="pin":
-			current.get_node("Footprint").visible=bool(z.get("high",false))
+		if z.get("dir") is Dictionary:current.rotation.y=HeroFX.yaw(HeroFX.point(z.dir))
 	for id in zone_nodes.keys():
 		if not ids.has(id):
 			zone_nodes[id].queue_free()
@@ -922,7 +891,9 @@ func _advance_visuals(delta:float) -> void:
 		var age:=elapsed-float(node.get_meta("since"))
 		if age<.24:node.scale.y=.33+.67*(1.-pow(1.-age/.24,3.))
 		elif node.scale.y!=1.:node.scale.y=1.
-		HeroFX.sample(node,fmod(age/1.5,1.))
+		var owner:=str(node.get_meta("follow",""))
+		if visuals.has(owner):node.position=visuals[owner].position
+		HeroFX.animate_zone(node,age)
 	for e in effects:
 		e.life-=delta
 		if not is_instance_valid(e.node):continue
@@ -984,6 +955,13 @@ func _effect(e: Dictionary,age:=.0) -> void:
 	var end:=HeroFX.point(e.to) if e.get("to") is Dictionary else p
 	var dir:=HeroFX.point(e.dir) if e.get("dir") is Dictionary else p.direction_to(end)
 	var near:=camera_center.distance_to(p)
+	if kind=="intercept":
+		# An intercepted shot can stop before its nominal flight timer.
+		for active in effects:
+			if active.get("flight",-1)==e.flight:
+				active.life=0.
+				active.node.hide()
+		return
 	if kind=="income":
 		if source==self_id and age<.6:labels.floating(p,"+"+str(int(e.amount))+" 金","gold")
 		return
@@ -996,15 +974,11 @@ func _effect(e: Dictionary,age:=.0) -> void:
 			var wind:=float(e.get("windup",.16))
 			if not config.heroes.has(hero) or age>=wind:return
 			if str(actor.get("action",""))!=("attack" if key=="attack" else "cast_"+key):return
-			var aimed:=hero=="printer" and key=="r" or hero=="lecturer" and key=="q"
-			var fx:=_batch("wind_"+hero+"_"+key,end if aimed else p,dir,end,wind,age,"",key!="attack" or source==self_id)
+			var fx:=_batch("wind_"+hero+"_"+key,p,dir,end,wind,age,"",key!="attack" or source==self_id)
 			if not fx.is_empty():
 				fx.cast_source=source
 				fx.cast_seq=int(actor.actionSeq)
-				if not aimed:fx.follow=source
-				if hostile and aimed:
-					var extent:=Vector2(1.3,4.) if hero=="lecturer" else Vector2.ONE*float(e.radius)
-					Magic.pool(fx.node,extent,Color("ff825d"),1,.42)
+				fx.follow=source
 			var intensity:=.43 if key=="attack" else .89 if key=="r" else .68
 			var pitch:=.93+.044*float(actor.get("combo",1)) if key=="attack" else 1.
 			if not _material(str(e.get("foley","")),p,source,age,intensity,pitch):cue=HeroFX.sound(hero,key=="r")
@@ -1013,19 +987,16 @@ func _effect(e: Dictionary,age:=.0) -> void:
 		"ability":
 			var shape:=str(e.shape)
 			var key:=HeroFX.key_for(e)
-			if shape=="claspHit":
-				for previous in effects:
-					if previous.get("arrow","")==source:previous.life=0.
 			var fx:=_batch(key,p,dir,end,seconds,age,shape if shape in HeroFX.MOVER else "",shape!="contact" or source==self_id or target==self_id)
 			if not fx.is_empty():
-				if shape=="arrow":fx.arrow=source
+				if e.has("flight"):fx.flight=e.flight
 				if shape=="melee" or shape=="contact":
 					# At battle zoom the centre sits behind the target's torso.
 					# Bring the voxel accent to weapon height, clear of the feet.
 					fx.node.position.y=.77 if shape=="melee" else 1.35
 					fx.node.scale=Vector3.ONE*(1.15 if shape=="melee" else 1.28)
 					if shape=="contact":fx.node.position-=dir*.62
-				if shape=="twist" and int(e.get("j",0))==1:fx.node.scale.x=float(e.get("n",4.8))/4.8
+				if shape=="thrust":fx.node.scale.x=float(e.get("n",4.6))/4.6
 		"projectile_spawn":
 			if age>.18 or not HeroFX.FALLBACK.has(e.projectileKind):return
 			# A one-shot release at the weapon also covers point-blank hits

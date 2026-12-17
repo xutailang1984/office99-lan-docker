@@ -266,6 +266,6 @@ export class CampusView{
  }
  inspect(){
   const info=this.renderer.info,gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
-  return {frame:this.ct,tier:this.tier,ratio:this.ratio,span:this.span,hero:this.model?.id,shown:this.visible.length,held:this.held,chips:this.chips,returns:this.returns,triangles:info.render.triangles,calls:info.render.calls,geometries:info.memory.geometries,renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)};
+  return {frame:this.ct,tier:this.tier,ratio:this.ratio,span:this.span,hero:this.model?.id,shown:this.visible.length,particles:this.d.budget(),held:this.held,chips:this.chips,returns:this.returns,triangles:info.render.triangles,calls:info.render.calls,geometries:info.memory.geometries,renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)};
  }
 }

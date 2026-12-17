@@ -1,5 +1,6 @@
 import {HEROES,HERO_IDS,KEYS,ITEMS,RECOMMENDED,VERSION,LANES,ROLE_IDS,ROLE_HEROES,TACTICS,upgradePrice,RULES} from './sim/catalog.mjs';
 import {MAP,clearLine} from './sim/map.mjs';
+import {canPurge} from './sim/combat.mjs';
 import {landingDistance} from './sim/network-combat.mjs';
 import {createInputRouter,guardRendererApi} from './input-router.mjs';
 import {parsePacket} from './sim/wire.mjs';
@@ -135,7 +136,7 @@ function receive(from,raw){
 }
 function deliver(m){
  if(m.type==='state'){if(!hosting())runtimeFault=false;if(lastState&&m.tick<lastState.tick)return;lastState=m;seq=Math.max(seq,m.self?.lastSeq??0);push(m);scheduleHUD();}
- else if(m.type==='result'){if(!m.ok)toast(({COOLDOWN:'技能还在冷却',NO_MANA:'法力不足',LEVEL_REQUIRED:'先升级技能，大招'+RULES.ultimateEvery+'级可学',CASTING:'正在出招',DESK_REQUIRED:'先用 Q 铺开工位，站在台内再连印',INVALID_POINT:'落点超距或被阻挡',NO_SKILL_POINT:'暂无可用技能点',INVALID_SKILL_RANK:'还不能升级这招',WARD_COOLDOWN:'侦查灯还在冷却',SHOP_AT_BASE:'回到基地才能购买',NO_GOLD:'金币不足',INVALID_TARGET:'请选择范围内可见的目标',BLOCKED:'这里无法到达',CONTROLLED:'正在被控制',ROOTED:'定身中，暂时不能移动',SILENCED:'沉默中，仍可移动和普攻',SLOTS_FULL:'最多六件，同类不重复'})[m.code]??'这次操作暂时无法执行');}
+ else if(m.type==='result'){if(!m.ok)toast(({COOLDOWN:'技能还在冷却',NO_MANA:'法力不足',LEVEL_REQUIRED:'先升级技能，大招'+RULES.ultimateEvery+'级可学',CASTING:'正在出招',INVALID_POINT:'落点超距或被阻挡',NO_SKILL_POINT:'暂无可用技能点',INVALID_SKILL_RANK:'还不能升级这招',WARD_COOLDOWN:'侦查灯还在冷却',SHOP_AT_BASE:'回到基地才能购买',NO_GOLD:'金币不足',INVALID_TARGET:'请选择范围内可见的目标',BLOCKED:'这里无法到达',CONTROLLED:'正在被控制',ROOTED:'定身中，暂时不能移动',SILENCED:'沉默中，仍可移动和普攻',SLOTS_FULL:'最多六件，同类不重复'})[m.code]??'这次操作暂时无法执行');}
 }
 function command(m){if(!transportReady()||!frameReady)return;const cmd={...m,seq:++seq};inputTimes.set(cmd.seq,{at:performance.now(),type:m.type});while(inputTimes.size>128)inputTimes.delete(inputTimes.keys().next().value);if(hosting())worker?.postMessage({type:'command',epoch,peerId:self.peerId,command:cmd});else transmit(room.hostPeerId,JSON.stringify({type:'input',command:cmd}));}
 window.makeMobaTransport=(child,token)=>{const current=()=>String(rendererToken)===String(token)&&child===$('game-frame').contentWindow&&loadedURL;
@@ -226,9 +227,9 @@ function updateSkills(){
   timer.textContent=!rank?'未学':cd>0&&cd<1?cd.toFixed(1):Math.ceil(cd);
   b.parentElement.querySelector('.learn').hidden=!mine.learnable?.includes(k);
   b.parentElement.querySelector('.rank').textContent='●'.repeat(rank);
-  b.title=skill.name+' · '+rank+'级\n'+skill.hint+'\n出手 '+skill.windup.toFixed(2)+' 秒 · 收势 '+skill.recovery.toFixed(2)+' 秒\n冷却 '+(skill.cooldown*(1-mine.stats.haste)).toFixed(1)+' 秒 · 法力 '+skill.mana+' · 射程 '+skill.range+(mine.learnable?.includes(k)?'\n可升级，提升招式效果':'');
+  b.title=skill.name+' · '+rank+'级\n'+skill.hint+'\n出手 '+skill.windup.toFixed(2)+' 秒 · 收势 '+skill.recovery.toFixed(2)+' 秒\n冷却 '+(skill.cooldown*(1-mine.stats.haste)).toFixed(1)+' 秒 · 法力 '+skill.mana+((status.shapes?.[k]?.[0]??skill.shape)==='self'?' · 自身':skill.shape==='global'?' · 跨图':' · 射程 '+Number((status.shapes?.[k]?.[1]??skill.range).toFixed(2)))+(mine.learnable?.includes(k)?'\n可升级，提升招式效果':'');
   b.classList.toggle('locked',!rank);
-  b.classList.toggle('unavailable',!rank||(!recast&&mine.mana<skill.mana)||mine.silenced||mine.hp<=0);
+  b.classList.toggle('unavailable',!rank||(!recast&&mine.mana<skill.mana)||(mine.silenced&&!canPurge(mine.heroId,KEYS.indexOf(k)+1))||mine.hp<=0);
   b.setAttribute('aria-label',k.toUpperCase()+' '+(recast||skill.name)+'　'+skill.hint);
  }
  for(const k of ['d','f','ward']){
@@ -247,7 +248,7 @@ function renderHUD(){
  $('hp-fill').style.width=(m.hp/m.maxHp*100)+'%';$('hp-label').textContent=Math.ceil(m.hp)+' / '+m.maxHp;$('mana-fill').style.width=(m.mana/m.maxMana*100)+'%';$('mana-label').textContent=Math.floor(m.mana)+' / '+m.maxMana;$('xp-fill').style.width=(m.level===RULES.maxLevel?100:m.xp/m.nextXp*100)+'%';$('gold').textContent=m.gold+' 金';updateSkills();
  const equipment=$('equipped'),equipmentKey=JSON.stringify([m.items,m.itemRanks]);if(equipment.dataset.key!==equipmentKey){equipment.dataset.key=equipmentKey;equipment.replaceChildren();for(let i=0;i<RULES.itemSlots;i++){const id=m.items[i],slot=text('span','','equipped-slot');if(id){slot.innerHTML=icon(ITEMS[id].icon);slot.title=ITEMS[id].name+(m.itemRanks?.[id]?' · 强化':'');if(m.itemRanks?.[id])slot.classList.add('upgraded');}else slot.title='空装备位';equipment.append(slot);}}
  const objective=s.objective;$('objective-status').textContent=(s.objectives??[]).map(o=>{const secs=Math.max(0,Math.ceil(o.nextAt-s.time));return o.name+' '+(o.alive?'可争夺':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'));}).join(' · ');
- $('lane-hint').textContent=s.time<35?LANES[m.heroId]:(m.skillPoints>0?'有技能点 · 点技能上方＋':m.level<RULES.ultimateEvery?'发育到'+RULES.ultimateEvery+'级，解锁大招':'推塔破基地 · G集合 V撤退');
+ $('lane-hint').textContent=m.combat?.channel?'移动指令转向 · 再按 R 停机':m.combat?.deployed?'点击敌人换靶 · Q 或 R 撤台':s.time<35?LANES[m.heroId]:(m.skillPoints>0?'有技能点 · 点技能上方＋':m.level<RULES.ultimateEvery?'发育到'+RULES.ultimateEvery+'级，解锁大招':'推塔破基地 · G集合 V撤退');
  $('phase-hint').textContent=s.time<RULES.firstWave?'出兵倒计时 '+Math.ceil(RULES.firstWave-s.time):s.time<RULES.firstWave+5?'兵线出发！':s.time>=RULES.objectiveStart-30&&s.time<RULES.objectiveStart?'河道首领即将出现':'巨蟹助战 · 巨像强化兵线';
  $('death').hidden=m.hp>0;const recap=m.deathRecap;const totals=new Map();for(const hit of recap?.damage??[]){const key=hit.source+'|'+hit.type,entry=totals.get(key)??{name:hit.name,type:hit.type,amount:0};entry.amount+=hit.amount;totals.set(key,entry);}const cause=[...totals.values()].sort((a,b)=>b.amount-a.amount).slice(0,2).map(d=>(d.name??'敌方单位')+' '+Math.round(d.amount)+' '+({physical:'物理',magic:'法术',true:'真实'}[d.type]??'')).join(' / ');$('death').replaceChildren(text('b',Math.max(0,Math.ceil(m.respawnAt-s.time))+' 秒后归队'),text('small',recap?'击败你的：'+(recap.killer?.name??'敌方单位'):'等待队友，留意小地图'),text('small',cause?'主要承伤：'+cause:'可在基地商店调整装备'));$('death').title=(recap?.controls??[]).map(c=>({stun:'眩晕',root:'定身',silence:'沉默',slow:'减速'}[c.type]??c.type)+' '+Number(c.duration).toFixed(1)+'秒').join(' / ');if(m.recallAt>s.time){$('recall').querySelector('b').textContent=Math.ceil(m.recallAt-s.time)+'秒';}else $('recall').querySelector('b').textContent='回城';
  drawMap(s);if(scoreHeld)renderScore($('score-preview-rows'));if($('scoreboard').open)renderScore($('score-rows'));if($('shop').open)renderShop();
@@ -351,5 +352,5 @@ window.addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&load
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==='Escape'&&loadedURL&&!document.querySelector('dialog[open]')){e.preventDefault();openDialog('menu');}});
 window.addEventListener('pagehide',()=>{pageClosing=true;clearTimeout(reconnectTimer);inputs.dispose();unbindPointer();worker?.terminate();closePeers();socket?.close();});
 setInterval(()=>{if(room?.status==='running'&&!hosting())transmit(room.hostPeerId,JSON.stringify({type:'ping',at:performance.now()}));},1500);
-window.mobaDiagnostics=()=>({version:VERSION,inputFeedback:feedbackSamples,visualFeedback:visualFeedbackSamples,input:controlState(),room:room?{status:room.status,epoch:room.epoch,slots:room.roster.length}:null,hosting:hosting(),frameReady,checkpointReceipt,transport:hosting()?'local':peers.get(room?.hostPeerId)?.mode??'relay',rtt,state:lastState?{phase:lastState.phase,tick:lastState.tick,time:lastState.time,self:lastState.self,entities:lastState.entities,team:lastState.team,selfId:lastState.selfId}:null});
+window.mobaDiagnostics=()=>({version:VERSION,inputFeedback:feedbackSamples,visualFeedback:visualFeedbackSamples,input:controlState(),room:room?{status:room.status,epoch:room.epoch,slots:room.roster.length}:null,hosting:hosting(),frameReady,checkpointReceipt,transport:hosting()?'local':peers.get(room?.hostPeerId)?.mode??'relay',rtt,state:lastState?{phase:lastState.phase,tick:lastState.tick,time:lastState.time,self:lastState.self,entities:lastState.entities,zones:lastState.zones,team:lastState.team,selfId:lastState.selfId}:null});
 void connect().catch(()=>{connecting=false;scheduleReconnect();});

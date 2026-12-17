@@ -7,7 +7,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {combos} from './inputs.mjs';
+import {combos,input} from './inputs.mjs';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import {Drill,HZ} from './practice.js';
@@ -24,11 +24,11 @@ const sceneKeys=order.map((id,i)=>{
  const s=new Drill(id,{emit:e=>takes.push(e)});
  for(const [slot,wait]of combos[id]){
   if(slot===3)break;
-  assert(s.request(slot),id);
+  assert(input(s,slot),id);
   for(let j=0;j<wait;j++)s.advance();
  }
  const t=s.t;takes.length=0;
- assert(s.request(3));const held=s.t;
+ assert(input(s,3));const held=s.t;
  for(let j=1;j<chapter-release;j++){
    s.advance();
    if(j===contacts[id].tick)assert(s.aura.some(v=>v.type===contacts[id].effect),id);
@@ -100,16 +100,16 @@ try{
    ctx.fillText(txt,x,y);
   };
   const comments={
-   printer:'副本被压中，原身再震一下',
-   lecturer:'幕布连续放映五次，命中时短暂闪白',
-   stapler:'纸张沿工位方向飞出，穿过前排',
-   archer:'重箭命中后继续弹跳两次',
-   courier:'回执留在原地，包裹在对手身边拆开',
-   mechanic:'排气撞墙，机械卡扣随之震动',
-   barista:'三杯接力，落杯时亮起暖光',
-   broadcaster:'音符落在搭档身上，命中再响一次',
-   guardian:'两列档案柜从两边合拢',
-   custodian:'泡沫往两侧推开，留出中间的干路'
+   printer:'五枚飞章分批落印，跟随目标',
+   lecturer:'投影盾亮起，光束能连续转向',
+   stapler:'滑步展开台架，装入六发重钉',
+   archer:'长箭命中首位英雄，展开冲击',
+   courier:'跃到落点，中心击飞并通电',
+   mechanic:'活塞落锤，追打附加真实伤害',
+   barista:'瓷臂旋扫三秒，仍能普攻和夹击',
+   broadcaster:'净化同伴，同时撑开护盾',
+   guardian:'锁定后跃击，落地留下裁决区',
+   custodian:'蓄满后带领一排扫地机推开敌人'
   };
   const sub='按住时只看落点或范围，松手看动作';
   function drawPane(canvas,i){
@@ -132,8 +132,10 @@ try{
     const sim=new api.Drill(hero.id);
     for(const [slot,count] of combos[hero.id]){
      if(slot===3)break;
-     if(!sim.request(slot))throw Error(hero.id+' prelude');
+     if(slot<0){sim.start();sim.dir={x:1,z:0}}
+     else if(!sim.request(slot))throw Error(hero.id+' prelude');
      for(let j=0;j<count;j++)sim.advance();
+     if(slot<0)sim.dir={x:0,z:0};
     }
     return sim;
    });

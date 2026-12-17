@@ -7,7 +7,7 @@ import {Campus,castWithBoon,init,flip,solid,unitHero,unitStats,other,hpStage,tea
 import {lanes,lengths,bases,jumps,sites,lineAt,open,safe,hiding,door} from './plan.js';
 import {limit,trace,route} from './navigation.js';
 import {towerSlow} from '../../server/moba/lanes.mjs';
-import {initialCombat} from '../../server/moba/combat.mjs';
+import {initialCombat,bankHeal} from '../../server/moba/combat.mjs';
 import * as team from './shared-actions.js';
 const {min,max,round,floor,abs}=Math;
 const roleLanes=[1,2,-1,2,0];
@@ -199,6 +199,7 @@ export class League extends Campus{
  cancel(u,reason,kind){team.stopCast(this,u,reason,kind)}
  persistent(){if(!this.test)team.persistent(this)}
  progressMotion(u){team.advanceMotion(this,u)}
+ learned(slot){return +unlocked(this.p,slot)}
  mark(what,who){this.scenes.push({t:+this.seconds.toFixed(2),what,who});if(this.scenes.length>240)this.scenes.shift()}
  auto(list=this.live,range=Infinity){
   if(this.selected&&this.selected.kind==='prop'&&!list.includes(this.selected)&&this.aimSlot!==0&&!(this.id==='courier'&&this.aimSlot===3)&&list.every(u=>u.kind==='hero'))return;
@@ -208,9 +209,9 @@ export class League extends Campus{
  }
  aimInfo(slot,aim=null){
   this.aimSlot=slot;
-  if(!aim&&this.selected?.kind==='prop'&&this.selected.hp>0&&!(this.id==='courier'&&slot===3)&&!(this.id==='stapler'&&slot===1)){
+  if(!aim&&this.selected?.kind==='prop'&&this.selected.hp>0){
    const a=Drill.prototype.aimInfo.call(this,slot,null);
-   if(['place','dir','pin','screen'].includes(a.type))aim=pos(this.selected);
+   if(['place','dir','leap','beam','global','fan','dash','rush','sweep'].includes(a.type))aim=pos(this.selected);
   }
   return Drill.prototype.aimInfo.call(this,slot,aim);
  }
@@ -295,7 +296,7 @@ export class League extends Campus{
     if(crab)this.buff[side].pushThrough=this.wave+2;
     if(dead.final){
      this.buff[side].storm=this.t+ticks(90);
-     for(const q of allies)if(q.hp)q.hp=min(q.max,q.hp+q.max*.22);
+     for(const q of allies)if(q.hp)q.hp+=bankHeal(q,q.max*.22);
     }
     this.mark(dead.art,side);this.capture[side].push(dead.art);
     this.info((side==='ally'?'蓝方':'红方')+(dead.final?'拿下风暴首领 · 全队强化':crab?'拿下巨蟹 · 强化两波兵线':'拿下锅炉 · 强化输出与回复'),2.46);
@@ -347,7 +348,7 @@ export class League extends Campus{
     if(u.hp<=1)return 0;
     raw*=.13;
    }
-   if(why!=='普攻'&&hero)raw*=.42;
+   if(why!=='普攻'&&hero&&!(source.art==='barista'&&u.kind==='tower'))return 0;
    if(u.kind==='core'&&this.t<ticks(720))raw*=.85;
    if(source.kind==='minion')raw*=this.seconds<1200?.68:1.28;
    if(u.kind==='tower'&&u.shield>0&&this.t<ticks(240)){
@@ -368,24 +369,6 @@ export class League extends Campus{
    if(u.kind==='camp'&&type!=='true'&&source!==this.p&&source.role===2)raw*=1.3;
   }
   if(u.kind==='hero'&&u.hp>0){
-   const cover=this.positionBots.get(u.id);
-   if(cover&&u.art==='guardian'&&hero){
-    cover.meter+=raw*100/(100+(type==='ap'?u.stats.mr:u.stats.armor));
-    while(cover.meter>=u.max*.08){cover.gauge=min(3,cover.gauge+1);cover.meter-=u.max*.08}
-    cover.stockTime=this.t+ticks(9);
-   }
-   if(cover?.marks.guard&&u.art==='guardian'&&hero){
-    const d=towards(u,source);if(d.x*cover.marks.guard.d.x+d.z*cover.marks.guard.d.z>=.5)raw*=.68;
-   }
-   const tank=this.roles.guardian,brace=tank?.marks.guard;
-   if(hero&&brace&&brace.end>t&&tank.p!==u&&tank.p.hp&&tank.p.side===u.side&&
-      dist(tank.p,u)<=3.6&&this.free(tank.p,u,.1)){
-    const facing=towards(tank.p,source);
-    if(facing.x*brace.d.x+facing.z*brace.d.z>=.5){
-     this.fx('shield',.36,{a:pos(u),d:brace.d});
-     raw*=.84;
-    }
-   }
    if(u===this.p)this.recall=0;
    if(source.side!=='neutral'&&source.kind!=='prop')u.threat=source;
   }
@@ -444,7 +427,7 @@ export class League extends Campus{
   if(this.t+1>=this.spawnNext)this.sendWave();
   for(const c of this.captains)c.t=this.t+1;
   if(this.recall&&this.recall<=this.t){
-   Object.assign(this.p,pos(this.p.home));this.p.hp=this.p.max;this.mana=this.self.mana;
+   Object.assign(this.p,pos(this.p.home));this.p.hp+=bankHeal(this.p,this.p.max);this.mana=this.self.mana;
    this.voyage++;this.recall=0;this.info('已返回蓝方基地');
   }
   if(this.dir.x||this.dir.z||this.goal||this.held)this.recall=0;
@@ -467,16 +450,16 @@ export class League extends Campus{
      if(!h.hp)continue;
      const ctrl=this.positionBots.get(h.id)||this;
      if(dist(h,h.home)<6.85){
-      h.hp=min(h.max,h.hp+h.max*.048);
+      h.hp+=bankHeal(h,h.max*.048);
       ctrl.mana=min(h.stats.mana,ctrl.mana+h.stats.mana*.055);
      }else{
-      if(h.combat+ticks(6)<t)h.hp=min(h.max,h.hp+h.max*.00083);
-      if(this.buff[side].boiler>t)h.hp=min(h.max,h.hp+h.max*.005);
+      if(h.combat+ticks(6)<t)h.hp+=bankHeal(h,h.max*.00083);
+      if(this.buff[side].boiler>t)h.hp+=bankHeal(h,h.max*.005);
       for(const a of this.aids)if(a.side===side&&a.until<=t&&h.hp<h.max*.82&&dist(h,a)<1.59){
-       h.hp=min(h.max,h.hp+h.max*.33);a.until=t+ticks(27);
+       h.hp+=bankHeal(h,h.max*.33);a.until=t+ticks(27);
        if(h.role!==3){
         const sup=team.find(v=>v.role===3&&v.hp&&dist(v,a)<6.8);
-        if(sup)sup.hp=min(sup.max,sup.hp+.198*sup.max);
+        if(sup)sup.hp+=bankHeal(sup,.198*sup.max);
        }
        if(h===p)this.sound('sip',p);
       }
@@ -552,6 +535,7 @@ class Driver extends Drill{
  win(name){if(!this.stats.badges.includes(name))this.stats.badges.push(name)}
  info(){}
  end(){}
+ learned(slot){return +unlocked(this.p,slot)}
  getCast(slot){return castWithBoon(this,slot,super.getCast(slot))}
  visible(a,b){return !!(a&&b&&this.free(a,b)&&this.world.known(b,a.side?a:this.p))}
  free(a,b,r=0){return this.world.free(a,b,r)}
@@ -565,9 +549,9 @@ class Driver extends Drill{
   const n=this.world.harm(u,raw,type,why,source);
   if(n>0)this.stats.hurt+=n;return n;
  }
- heal(u,raw,hot=false){
+ heal(u,raw){
   if(!living(u))return 0;
-  const value=min(u.max-u.hp,raw);u.hp+=value;if(value&&hot)u.hot=this.t+ticks(3);
+  const value=bankHeal(u,raw);u.hp+=value;
   if(value>0)this.fx('heal',.57,{a:pos(u),target:u});return value;
  }
  lock(u,type,seconds,rate=0){
@@ -580,74 +564,15 @@ class Driver extends Drill{
   return super.lock(u,type,seconds,rate);
  }
  order(u){
-  const p=this.p,t=this.t,w=this.world;
-  this.selected=u;const n=u?dist(p,u):Infinity;
-  const can=(j)=>unlocked(p,j)&&this.cooldown(j)===0;
-  const cast=(j,q=null)=>can(j)&&this.request(j,q,true);
-  const v=u&&pos(u),duel=u?.kind==='hero';
-  const h=this.allies.filter(a=>a.hp>0&&dist(p,a)<=9&&this.visible(p,a));
-  const wounded=h.filter(a=>a.hp<a.max*.81).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
-  if(this.id==='barista'&&wounded){
-   if(h.filter(v=>v.hp<v.max*.9).length>=2&&cast(3,{target:wounded.id}))return;
-   if(cast(1,{target:wounded.id}))return;
-   if(cast(2,{target:wounded.id}))return;
+  const p=this.p;
+  this.selected=u;
+  if(!living(u)||!this.visible(p,u))u=null;
+  if(u?.kind==='camp'&&this.jungle&&u.hp<=720&&dist(p,u)<=10&&this.cooldown(4)===0&&this.request(4,{target:u.id},true))return;
+  for(const slot of this.choices(u,this.retreat)){
+   if(!unlocked(p,slot)||this.cooldown(slot)>0)continue;
+   if(slot===0&&!u)continue;
+   if(this.request(slot,u?{...pos(u),target:u.id}:null,true))return;
   }
-  if(this.id==='broadcaster'){
-   const locked=h.find(u=>u.root>t||u.stun>t||u.silence>t||u.slow>t);
-   if(locked&&cast(2,{target:locked.id}))return;
-   const near=h.find(v=>v!==p&&(!u||dist(v,u)<v.stats.range+1));
-   if(u&&near&&duel&&cast(3,{target:near.id}))return;
-  }
-  if(!u||!u.hp||!this.visible(p,u))return;
-  if(u.kind==='scout'){if(n<=p.stats.range)cast(0,{target:u.id});return}
-  if(u.kind==='camp'&&this.jungle&&u.hp<=720&&n<=10&&cast(4,{target:u.id}))return;
-  if(!solid(u)){
-   const d=towards(p,u);
-   switch(this.id){
-    case 'printer':
-     if(this.marks.copy&&cast(3,this.marks.copy.a))return;
-     if(n<=11&&cast(1,v))return;
-     if(n<=4&&cast(2,v))return;
-     if(p.level>=4&&n<11&&duel&&u.hp<290&&cast(3,v))return;
-     break;
-    case 'lecturer':
-     if(n<10&&!this.marks.screen&&cast(1,dir(p,u,max(1.5,n-1))))return;
-     if(this.marks.screen&&duel&&n<=10&&cast(3,v))return;
-     if(n<=4&&cast(2,v))return;
-     break;
-    case 'stapler':
-     if(this.marks.belt)return;
-     if(n<=10&&!this.atDesk()&&cast(1,pos(p)))return;
-     if(this.atDesk()&&n<=10&&this.gauge>=2&&cast(3,v))return;
-     if(n<=3&&duel&&cast(2,shift(p,d,-4)))return;
-     break;
-    case 'archer':
-     if(n<8&&!this.marks.pin&&cast(1,v))return;
-     if(duel&&(n>7||this.marks.pin)&&cast(3,v))return;
-     if(this.marks.pin&&n<7&&duel&&cast(2,shift(p,d,-.5,p.side==='ally'?4:-4)))return;
-     break;
-    case 'courier':
-     if(duel&&n<3.4&&cast(2,{target:u.id}))return;
-     if(duel&&n<5&&cast(3,{target:u.id}))return;
-     if(this.marks.ticket&&p.hp<p.max*.36&&cast(1))return;
-     if(duel&&n>3&&n<7&&!this.marks.ticket&&cast(1,v))return;
-     break;
-    case 'mechanic':
-     if(n<4.8&&this.gauge>=2&&duel&&cast(3,v))return;
-     if(n<3.73&&cast(1,v))return;
-     if(n>4&&n<6.1&&duel&&cast(2,v))return;break;
-    case 'broadcaster':if(n<11&&cast(1,v))return;break;
-    case 'guardian':
-     if(duel&&n>3&&n<5.49&&cast(1,v))return;
-     if(n<4.77&&duel&&cast(3,v))return;
-     if(!this.marks.guard&&duel&&p.hp<p.max*.5&&cast(2,v))return;break;
-    case 'custodian':
-     if(n<=6&&cast(1,v))return;
-     if(n<=7&&duel&&cast(3,v))return;
-     if(n<=4&&duel&&u.motion&&cast(2,v))return;break;
-   }
-  }
-  if(n<=p.stats.range+.001)cast(0,{target:u.id});
  }
  pathfind(goal){
   if(!goal)return;
@@ -744,8 +669,8 @@ class Driver extends Drill{
   this.line=lane;
   const vanguard=w.troops.filter(a=>a.l===lane&&a.side===so&&a.hp>0).sort((a,b)=>b.travel-a.travel)[0];
   const cap=lengths[lane]*.5,offset=p.role===3?2.28:p.role===1?-1.65:.19;
-  let travel=vanguard?vanguard.travel+(p.stats.range>4?-2.35:1.21):cap-7;
-  if(sec<30)travel=cap-(p.stats.range>4?6.5:4.7);
+  let travel=vanguard?vanguard.travel+(this.attackRange()>4?-2.35:1.21):cap-7;
+  if(sec<30)travel=cap-(this.attackRange()>4?6.5:4.7);
   travel=clamp(travel,9,lengths[lane]-1);
   let goal=lineAt(so,lane,travel,offset);
   if(!roads[lane]&&sec>=940&&p.hp>.39*p.max)goal=w.forts.find(f=>f.side!==so&&f.kind==='core');
@@ -774,14 +699,14 @@ class Driver extends Drill{
   const radius=p.role===2?11:10.8;
   let enemy=null,bestN=1e8;
   for(const a of opponents){
-   if(!living(a)||a.kind==='scout'&&dist(a,p)>p.stats.range||abs(p.x-a.x)>radius||abs(p.z-a.z)>radius||solid(a)&&(w.locked(a)||this.escape||forts.includes(a)))continue;
+   if(!living(a)||a.kind==='scout'&&dist(a,p)>this.attackRange()||abs(p.x-a.x)>radius||abs(p.z-a.z)>radius||solid(a)&&(w.locked(a)||this.escape||forts.includes(a)))continue;
    const n=dist(p,a);
    if(n>radius||!this.visible(p,a))continue;
-   if(defend&&n>p.stats.range&&dist(a,threatened[0])>16)continue;
+   if(defend&&n>this.attackRange()&&dist(a,threatened[0])>16)continue;
    const priority=solid(a)?(sec>320?-5:.41):a.kind==='hero'?(a.hp/a.max<.33?-3:sec<68?2.86:-.81):0;
    // Avoid repeated target swaps when two attackers straddle a ranged hero.
-   const keep=a!==this.target?0:t<this.focusUntil&&n<=p.stats.range?2.4:.72;
-   const cost=n+priority+(n>p.stats.range?1.64:0)+a.hp/a.max*.93-keep;
+   const keep=a!==this.target?0:t<this.focusUntil&&n<=this.attackRange()?2.4:.72;
+   const cost=n+priority+(n>this.attackRange()?1.64:0)+a.hp/a.max*.93-keep;
    if(cost<bestN){enemy=a;bestN=cost}
   }
   let camp=null;
@@ -835,13 +760,13 @@ class Driver extends Drill{
   if(this.retreat){goal=p.home;enemy=null}
   else if(this.escape){
    goal=this.escape;
-   if(enemy&&(dist(enemy,p)>p.stats.range||solid(enemy)))enemy=null;
+   if(enemy&&(dist(enemy,p)>this.attackRange()||solid(enemy)))enemy=null;
   }else if(this.defending){goal=this.defending;enemy=null}
   else if(enemy){
    const n=dist(p,enemy);
-   if(n<=p.stats.range&&this.free(p,enemy)){
+   if(n<=this.attackRange()&&this.free(p,enemy)){
     goal=null;
-    if(n<(backing&&this.target===enemy?4.45:3.4)&&p.stats.range>6&&enemy.kind==='hero'&&dist(p,p.home)>7){
+    if(n<(backing&&this.target===enemy?4.45:3.4)&&this.attackRange()>6&&enemy.kind==='hero'&&dist(p,p.home)>7){
      this.kiting=true;
      goal=limit(p,shift(p,towards(p,enemy,p.d),-min(1.92,4.65-n)));
     }
@@ -852,7 +777,7 @@ class Driver extends Drill{
   // ticks. Use only the last visible point. Hidden targets cannot be hit.
   const last=this.lastSeen;
   if(this.retreat||this.escape||this.defending||p.role===2&&sec<30)this.lastSeen=null;
-  else if(last?.back&&last.unit!==enemy&&living(last.unit)&&t<last.until&&(!enemy||dist(p,enemy)>p.stats.range)){
+  else if(last?.back&&last.unit!==enemy&&living(last.unit)&&t<last.until&&(!enemy||dist(p,enemy)>this.attackRange())){
    // Finish a backstep when the threat vanishes in grass. Do not run
    // straight back towards it to pursue a more distant target.
    goal=last.back;enemy=null;
@@ -894,17 +819,17 @@ class Driver extends Drill{
   const due=this.timer.filter(q=>q.n<=t);this.timer=this.timer.filter(q=>q.n>t);
   for(const r of due)if(!r.actor||r.actor.hp>0)r.fn();
   this.mana=min(this.self.mana,this.mana+(6.65+(p.blueUntil>t?this.self.mana*.022:0))/HZ);
-  if(this.marks.belt)this.request(0,null,true);
+  if(this.marks.show&&living(this.target))this.steer(towards(p,this.target));
   if(t>=this.nextBrain){
    this.nextBrain=t+6;
    this.decide();
-   if(!this.active&&!p.motion&&!this.retreat)this.order(this.target);
+   if(!this.active&&(!p.motion||p.motion.forced))this.order(this.target);
   }
   cross(this.world,p,this);
   // Never cut a corner early if the next segment still crosses a wall.
   if(this.dest&&!this.dest.cross&&dist(this.dest,p)<.29&&(!this.path.length||this.free(p,this.path[0],.56)))
    this.dest=this.path.shift()||null;
-  if(this.dest&&this.canWalk(p)&&!this.marks.show&&!this.active&&!this.marks.belt){
+  if(this.dest&&this.canWalk(p)&&!this.marks.show&&!this.marks.belt&&t>=this.combat.lockUntil&&(!this.active||this.id==='custodian'&&this.active.slot===0)){
    const n=dist(this.dest,p),speed=min(n*HZ,p.stats.speed);
    this.walk(p,towards(p,this.dest),speed);
   }

@@ -7,7 +7,7 @@ import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import '../../docs/lineup/pace.js';
 import {at,dist,pos,drills,HZ,shift,towards} from '../lineup/practice.js';
-import {combos} from '../lineup/inputs.mjs';
+import {combos,input} from '../lineup/inputs.mjs';
 import {Campus,ids,wound,unitHero,hpStage,solid} from './battle.js';
 import {League,unlocked} from './match.js';
 import {bases,grass,walls,jumps,lanes,lineAt,lengths,sites,turrets,props,safe,open,rotate,door,region} from './plan.js';
@@ -22,6 +22,21 @@ const save=(name,value)=>{
 const tick=(s,n)=>{for(let j=0;j<n;j++)s.advance()};
 const hash=src=>createHash('sha256').update(src).digest('hex');
 const R=()=>new League('printer');
+{
+ // Both the player and AI use the same recovery notches at their fountain.
+ for(const id of ['courier','mechanic']){
+  const s=new League(id),p=s.roles.courier.p;
+  // Keep the AI in the fountain for the duration of this probe.
+  if(p!==s.p)s.roles.courier.nextBrain=s.t+75;
+  p.hp=p.max*.39;tick(s,5);
+  assert(Math.abs(p.hp/p.max-.4)<1e-6&&p.perks.reserve>0);
+  tick(s,30);
+  assert(p.hp/p.max>.69&&p.hp/p.max<=.70001);
+  tick(s,35);
+  assert.equal(p.hp,p.max);assert.equal(p.perks.reserve,0);
+ }
+ save('courierFountain',{human:true,bot:true});
+}
 const fixed=()=>hash(JSON.stringify({lanes,bases,grass,walls,turrets}));
 const layout=fixed();
 assert.deepEqual([lanes.length,bases.length,sites.length,turrets.length,props.length,walls.length,grass.length],[3,2,24,18,96,104,68]);
@@ -58,58 +73,75 @@ const rows=[];
 for(const id of ids()){
  const s=new Campus(id),h=s.h;
  assert.equal(h.skills.length,4);
- for(const [slot,n] of combos[id]){s.request(slot,null);tick(s,n)}
+ for(const [slot,n] of combos[id]){assert(input(s,slot),id+" "+s.note);tick(s,n)}
  assert(s.stats.badges.includes(drills[id][3]),id);
  assert(s.everyone.every((u,i)=>u.id===i&&u.hp>=0&&u.hp<=u.max));
  assert.equal(s.ended,false);
  rows.push({id,title:h.name,goal:drills[id][3],badges:s.stats.badges,casts:s.stats.acts,damage:s.batch?.damage,heal:s.batch?.healing,hits:s.batch?.count,controls:s.batch?.controls});
 }
+for(const route of ['blue','red']){
+ const s=new Campus('printer',{place:10,bots:false});s.track=route;
+ assert(s.request(2,null));tick(s,20);assert(s.stats.badges.includes('挂号'));assert.equal(s.track,route);
+}
 assert.equal(rows.length,10);assert.equal(new Set(rows.map(a=>a.goal)).size,10);save('lineup',rows);
 const stations=[];
 for(const place of [10,11]){
- const s=new Campus('printer',{place,bots:false}),near=s.selected,pre=pos(s.p),compare=route(pre,bases[1]),q=s.stuff;
+ const s=new Campus('lecturer',{place,bots:false}),pre=pos(s.p),compare=route(pre,bases[1]),q=s.stuff;
  const intact=s.everyone.filter(u=>u.kind!=='prop').map(u=>u.hp);
  for(let trial=1;trial<=2;trial++){
-  assert.equal(s.selected?.art,'relay');assert(s.request(3,null));
-  tick(s,46);
+  assert.equal(s.selected?.art,'relay');assert(s.request(1,null));tick(s,46);
   const a=s.batch;
-  assert.deepEqual([a.count,a.directTargets.size,a.damage,a.links,a.indirect,a.objects],[1,1,186,3,520,4]);
+  assert.deepEqual([a.count,a.directTargets.size,a.damage,a.links,a.indirect,a.objects],[4,1,186,3,520,4]);
   assert.deepEqual(s.everyone.filter(u=>u.kind!=='prop').map(u=>u.hp),intact);
   assert.equal(s.stats.knocks,0);
   assert.deepEqual(route(pre,bases[1]),compare);assert.equal(fixed(),layout);
   assert.equal(q.filter(u=>!u.hp).length,4);
-  stations.push({place,trial,direct:a.damage,indirect:a.indirect,targets:a.directTargets.size,chain:a.links,broken:a.objects,challenge:s.scores.printer_practice.chain});
+  stations.push({place,trial,direct:a.damage,indirect:a.indirect,targets:a.directTargets.size,chain:a.links,broken:a.objects,challenge:s.scores.lecturer_practice.chain});
   if(trial===1){
    s.resetLocal();assert.deepEqual(pos(s.p),pre);assert.equal(s.selected?.art,'relay');
    assert(q.every(u=>u.hp===u.max));assert.equal(s.log.length,0);
   }
  }
- tick(s,211);assert(q.every(u=>u.hp===u.max));assert.equal(s.scores.printer_practice.retry,2);
- const m=R();Object.assign(m.p,pre);m.p.xp=1200;m.refresh(m.p);
+ tick(s,211);assert(q.every(u=>u.hp===u.max));assert.equal(s.scores.lecturer_practice.retry,2);
+ const m=new League('lecturer');Object.assign(m.p,pre);m.p.xp=1200;m.refresh(m.p);
  const mGold=m.p.gold;m.select(m.stuff.find(u=>u.art==='relay'&&dist(m.p,u)<3.9));
- assert(m.request(3,null));tick(m,47);
+ assert(m.request(1,null));tick(m,47);
  assert.deepEqual([m.p.farm,m.p.xp,m.p.gold,m.batch?.objects,m.batch?.links,m.tally.ally,m.tally.bot],[0,1200,mGold+2,4,3,0,0]);
+ const caster=new Campus('printer',{place,bots:false});
+ assert(caster.request(2,null));tick(caster,15);
+ assert(caster.request(1,null));tick(caster,50);
+ assert.deepEqual([caster.batch.damage,caster.batch.links,caster.batch.objects],[186,3,4]);
 }
 save('relay',stations);
 const sandbox=[];
 for(const side of [1,-1]){
  const place=side===1?9:0;
  const s=new Campus('printer',{place,bots:false});
- assert(s.request(3,at(34.3*side,-5*side)));tick(s,46);
+ assert(s.request(1,at(34.3*side,-5*side)));tick(s,46);
  const b=s.batch;
- assert.deepEqual([b.damage,b.count,b.direct.size,b.objects],[648,3,3,3]);
- const other=new Campus('printer',{place:at(37.32*side,-9.5*side),bots:false});
+ assert.deepEqual([b.damage,b.count,b.direct.size,b.objects],side===1?[525,3,3,0]:[689,4,3,0]);
+ assert(s.request(3,null));tick(s,45);
+ if(side===1)assert(b.objects>0&&b.direct.size>=3);
+ else{
+  // Dummies share the northern workbench. Seals seek combatants, never
+  // the broken boxes in the same area when an opponent is in range.
+  assert.equal(b.objects,0);assert.equal(b.direct.size,3);
+  assert.equal(s.log.filter(v=>v.reason==='五枚终审'&&v.kind!=='prop').length,5);
+ }
+ const other=new Campus('stapler',{place:at(37.32*side,-9.5*side),bots:false});
  const cart=other.stuff.find(u=>dist(u,at(33.5*side,-9.5*side))<.05),cup=other.stuff.find(u=>dist(u,at(36.3*side,-9.5*side))<.05);
  assert(other.request(2,pos(cart)));tick(other,37);
- const movement=other.log.find(e=>e.what==='位移'),cc=other.log.find(e=>e.what==='控制');
- assert.equal(dist(cup,cup.home),0);assert.equal(movement.value,2);assert.equal(cc.value,.23);
- assert(other.log.some(e=>e.what==='固定'&&e.id===cup.id));assert.equal(other.batch.cc,1);
+ const movement=other.log.find(e=>e.what==='位移'),cc=other.log.find(e=>e.what==='控制'&&e.reason==='推移');
+ assert.equal(dist(cup,cup.home),0);assert.equal(movement.value,1.65);assert.equal(cc.value,.33);
+ assert.equal(other.batch.cc,2);
  sandbox.push({place,damage:b.damage,hits:b.count,push:movement.value,cc:cc.value,stationary:cup.title,cartHp:cart.hp});
  tick(other,214);assert.equal(dist(cart,cart.home),0);assert.equal(cart.hp,cart.max);
- assert(other.request(2,pos(cart)));tick(other,33);assert.equal(other.batch.count,2);
+ assert(other.request(2,pos(cart)));tick(other,33);assert.equal(other.batch.count,1);
+ const probe=new Campus('printer',{place:at(37.32*side,-9.5*side),bots:false});
+ assert(probe.request(2,pos(cup)));tick(probe,28);
+ assert(probe.log.some(e=>e.what==='固定'&&e.id===cup.id));
 }
 save('props',sandbox);
-
 
 const meter=[1,.85,.84,.70,.69,.52,.51,.35,.34,.01,0].map(p=>wound({hp:p*100,max:100}));
 assert.deepEqual(meter,[0,0,1,1,2,2,3,3,4,4,4]);
@@ -125,7 +157,8 @@ for(const id of ids()){
  }
  assert.deepEqual(layers,[1,2,3,4]);assert.equal(s.hits.filter(h=>h.crack).length,4);
  for(let j=0;j<4;j++){s.heal(p,p.max*.17,true);layers.push(wound(p))}
- assert.deepEqual(layers,[1,2,3,4,3,2,1,0]);
+ // Courier repairs to 40%, stores the overflow, then crosses at 70%.
+ assert.deepEqual(layers,id==='courier'?[1,2,3,4,3,3,1,0]:[1,2,3,4,3,2,1,0]);
  attacks.push({id,layers,restoredHP:p.hp});
 }
 save('heroDamage',attacks);

@@ -35,16 +35,13 @@ export function botFacing(rig,c,dt){
  if(reset)rig.close=false;
  rig.life=p.born;rig.actor=p.id;rig.poseTick=t;
  if(!reset&&(!p.hp||p.stun>t||p.motion?.forced))return rig.angle;
- const lock=marks.guard?.d||marks.belt?.d;
+ const lock=marks.show?.d;
  const aim=lock||cast?.d||p.d;
  let yaw=Math.atan2(-aim.x,-aim.z);
  const target=c.target&&c.everyone[c.target.id];
  // A planted ranged actor follows through on the shot, not every tentative
  // target between attacks. A cast, movement or withdrawal releases the hold.
  const held=p.stats.range>6&&!c.dest&&!c.kiting&&c.recent?.target?.boss&&t-c.recent.until<HZ;
- // Keep the prior heading during a sidestep cut short by a wall.
- const hop=c.id==='archer'&&(cast?.slot===2?cast:p.motion?.kind==='leap'?p.motion:null);
- if(!reset&&!lock&&hop&&dist(hop.a,hop.b)<.65)return rig.angle;
  if(!lock&&!p.motion&&!c.retreat&&!c.defending&&target?.hp>0&&(!cast||cast.slot===0)){
   const n=dist(p,target);
   rig.close=n<(rig.close ? .92 : .62);

@@ -26,7 +26,7 @@ try {
   const click=sel=>p.locator(sel)[touch?'tap':'click']();
   step='login '+width;
   await p.goto(url.origin+'/');
-  await p.waitForFunction(()=>document.querySelector('#pve-version')?.textContent.includes('0.20.0'));
+  await p.waitForFunction(()=>document.querySelector('#pve-version')?.textContent.includes('0.21.0'));
   await shot('login');
   const layout=await p.evaluate(()=>{
     const keys=['#auth-submit','#auth-toggle','#auth-view .garden-gate a:first-of-type','#auth-view .garden-gate a:last-child','#night-profile','.studio-link'];

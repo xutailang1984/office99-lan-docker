@@ -1,38 +1,16 @@
 // Original motion graphics and studio blocking at the native 1920x1080 film viewport.
 import * as T from 'three';
 import {actor,initial} from '../lineup/rig.js';
-import {stageCompany} from '../lineup/sparring.js';
+import {colleagues} from '../lineup/sparring.js';
 import {painter} from '../lineup/paint.js';
 import {storyboard,cuts} from '../lineup/story.js';
-import {supporting,provision} from './blocks.js';
 import {ids} from './battle.js';
-import {wearActor} from './restore.js';
+import {combos} from '../lineup/inputs.mjs';
 import {climate,plant} from './gardens.js';
 import {W,H,ivory,lemon,ink,fog,lettering,ease,two,mix} from './titles.js';
 const {sin,cos,PI,abs,max,min}=Math;
 const roleTitle=['中路','发育路','打野','游走','对抗路'];
-const passive=[
- '印在纸上，伤害会追到本人。','连续曝光两次，敌人定在原地。',
- '越印越快，停手就会掉速。','拉开夹子，普攻多弹一次。',
- '落单的对手会吃到更重的第一击。','命中英雄或野怪，气缸开始蓄压。',
- '喝到热茶，下一次命中还能回血。','搭档离得越远，越容易追上他。',
- '受击攒出抽屉，前顶命中能回血。','经过干路，下一次普攻会吸水。'
-];
-const crewKeys=[['lecturer'],['courier','stapler','mechanic'],['guardian','lecturer'],['custodian'],['archer'],['stapler'],['stapler','guardian','lecturer','courier'],['archer','lecturer'],['archer','stapler'],['courier','mechanic','stapler']];
-const moments=[
- [[0,1,'先给对手留一份副本'],[1.72,2,'把原身推出落点'],[3.36,3,'压中副本，伤害传回原身']],
- [[0,1,'先在路口架幕'],[1.62,2,'旋转幕布，改变朝向'],[3.11,3,'第二次曝光把人定住']],
- [[0,1,'工位内普攻，越印越快'],[2.98,3,'连印穿过前排'],[4.66,2,'撤台，把余齿铺成退路']],
- [[0,1,'在远处放下夹子'],[1.55,2,'侧跳拉开，再次上弦'],[3.04,3,'重箭打中，接连弹射两次']],
- [[0,1,'直切落单目标，留下回执'],[1.95,2,'给目标套上包裹'],[2.86,3,'追过去，强制拆包'],[4.08,1,'回执生效，原路撤出']],
- [[0,1,'先攒气压，再连续拧紧'],[1.71,2,'贴墙，留出第二次转向'],[3.01,3,'排气把人推向墙边'],[4.03,2,'用最后一格气压折出']],
- [[0,1,'先给伤员续杯'],[1.61,2,'让下一口治疗翻倍'],[2.97,3,'把第三杯送到后排']],
- [[0,1,'点名，帮队友跟上'],[1.78,2,'等队友被锁住再解控'],[3,3,'搭档下一次命中触发回声']],
- [[0,2,'正面收下伤害，攒出抽屉'],[1.61,1,'前顶接敌，回收存档'],[3.05,3,'两扇柜门合拢，聚到中间']],
- [[0,1,'先拖出一条干路'],[1.69,2,'立板截住正在突进的敌人'],[3.13,3,'分开追兵，留出撤离通道']]
-];
 const accent=['#ff8a8b','#b8a3ff','#ffbe58','#a9eb71','#59ebce','#ff9e67','#ffa8ae','#e4a2ff','#85b7ff','#5de1df'];
-const hits=[4.25,4.09,3.39,3.84,3.421,3.61,4.67,4.38,4.16,3.59];
 const stageColors=[
  [0x557686,0x344b68,0x50c9bc,0xf7c56c],[0x5c7f7b,0x354c54,0xe88a4e,0xffdb7c],
  [0x426773,0x24425d,0x5dc8b0,0xbbe9cd],[0x5c738d,0x364166,0xe48e96,0xffd790],[0x637b85,0x2a4f5d,0x5bd9d1,0xffc578]
@@ -118,7 +96,6 @@ function lead(id,u){
  return a;
 }
 export async function filmCrew(){
- await provision();
  const gl=document.getElementById('gl'),screen=document.getElementById('screen');
  const c=screen.getContext('2d',{alpha:false});
  const r=new T.WebGLRenderer({canvas:gl,alpha:true,preserveDrawingBuffer:true,antialias:true,powerPreference:'high-performance'});
@@ -143,16 +120,16 @@ export async function filmCrew(){
   const i=Math.floor(n/315),v=(n%315)/30,id=heroIds[i],h=O99_ROSTER.heroes[id],k=i>>1;
   const a=accent[i],role=roleTitle[k],isPortrait=v<3.5,index=two(i+1);
   if(id!==current){
-   if(main){main.root.removeFromParent();for(const x of company)x.free()}
-   main=await actor(id);company=await Promise.all(crewKeys[i].map(supporting));
-   for(const q of [main,...company])scene.add(q.root);
+   if(main){main.root.removeFromParent();for(const x of company)x?.free()}
+   main=await actor(id);company=await colleagues(id);d.company=company;
+   for(const q of [main,...company])if(q)scene.add(q.root);
    current=id;
   }
   for(const [j,o]of sets.entries())o.visible=!isPortrait&&j===k;
   d.starts();
   if(isPortrait){
    const u=v/3.5,anim=ease((v-.71)/.785),pose=lead(id,u);
-   for(const q of company)q.root.visible=false;
+   for(const q of company)if(q)q.root.visible=false;
    const headY=O99_MESH[id].anchors.Head[1];
    main.pose(pose,v);
    const measure=[6.58,6.53,6.62,6.58,6.6,6.73,6.59,7.9,6.91,6.87][i];
@@ -192,31 +169,13 @@ export async function filmCrew(){
    text(h.headline,93,606,43,'#d9eeee',600,'left',874);
    icon(id,0,130,799,63,a);
    text('被动',195,784,29,fog,640);text(h.skills[0].name,283,783,36,a,795);
-   text(passive[i],195,850,36,ivory,655,'left',745);
+   text(h.headline,195,850,36,ivory,655,'left',745);
    c.restore();
    for(let j=0;j<10;j++)rect(91+69*j,977,j===i?58:51,7,i===j?a:'#b3d8e556',3);
   }else{
    const t=(v-3.5)/1.25;
-   stageCompany(company,d,id,t,false,false);
-   const dummy=d.dummy,clock={t:Math.floor((n%315-105)/1.25)},budget={remaining:30,visible:0,quality:2};let seen=0;
-   d.dummy=(x,z,state={})=>{
-    const rig=company[seen];
-    const result=dummy(x,z,state);
-    if(rig&&!(id==='mechanic'&&x===-2.58)){
-     const unit=rig.standIn??={born:0,max:1};
-     unit.hp=state.hp??1;
-     wearActor(clock,rig,unit,d,budget);
-     const step=rig.damageRank;seen++;
-     const n=state.hit||0;
-     if(n>.14&&step&&!state.ally)for(let j=0;j<(step>=3?9:6);j++){
-      const r=j*2.4,u=1-n,s=.127*n+.042;
-      d.box(x+cos(r)*(.37+u*1.01),.92+j%4*.212+1.2*u-2.15*u*u,z+sin(r)*(.39+.73*u),s,s*.8,s,j%3?0xeb9166:0xffe99e,u*7+j,1,u*5+j);
-     }
-    }
-    return result;
-   };
    const leadPose=storyboard(id,d,t,false,false);main.pose(leadPose,t);
-   const strike=t-hits[i],impulse=strike>=0&&strike<.19?sin(strike*PI*14)*Math.exp(-11*strike):0;
+   const strike=t-cuts[id][1][1],impulse=strike>=0&&strike<.19?sin(strike*PI*14)*Math.exp(-11*strike):0;
    const factor=ease(t/5.5),focus=1.4+.052*impulse;
    const wide=[14.67,15.03,15.63,15.32,14.81,15.29,15.38,15.21,14.89,15.13][i];
    const angle=[-.065,.09,.041,-.064,-.099,.083,.042,-.086,.087,-.052][i]*(1-factor*1.24);
@@ -225,11 +184,11 @@ export async function filmCrew(){
    mark(59,52,36,lemon);
    text(role,315,72,35,lemon,745);text(h.name,462,71,42,ivory,820);
    text(index+'  /  10',1857,70,36,ivory,720,'right');
-   const events=moments[i],active=events.findLastIndex(q=>q[0]<=t),now=events[active];
-   const slots=events.map(q=>q[1]).slice(0,3);
-   const chosen=slots.indexOf(now[1]);
+   const slots=[...new Set(combos[id].map(([key])=>key).filter(k=>k>0))];
+   const chosen=slots.findLastIndex(q=>cuts[id][0][q]<=t);
+   const beat=Number(t>=cuts[id][1][0])+Number(t>=cuts[id][1][1]);
    c.save();c.shadowBlur=10;c.shadowColor='#051831cd';c.shadowOffsetY=2;
-   text(now[2],68,966,48,ivory,730,'left',832);c.restore();
+   text(h.demo[beat],68,966,48,ivory,730,'left',832);c.restore();
    for(const [j,slot]of slots.entries()){
     const on=j===chosen,x=983+j*296;
     const f=on?a:'#d4ecef';

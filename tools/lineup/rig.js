@@ -225,7 +225,7 @@ export async function actor(id,light=false){
     }
     if(j.Lever){j.Lever.rotation.x=.27*(1-p.fire);j.Feeder.rotation.x=.11+.13*p.fire}
     if(j.Roll)j.Roll.rotation.x=.38*p.run+.16*p.twist;
-    if(j.Boiler)for(let i=0;i<3;i++)j['Valve'+i].position.y=.35+.22*Number(p.fill>i);
+    if(j.Boiler)for(let i=0;i<3;i++)j['Valve'+i].position.y=.35+.22*Math.max(0,Math.min(1,p.fill-i));
     if(j.Headset){
       j.Headset.position.y=p.clean*.31;
       j.Headset.rotation.z=-.21*p.clean;

@@ -111,7 +111,8 @@ export async function buildTiers(web,{study,logDir,watch}={}){
         await copyFile(path.join(models,'crew.glb'),path.join(isolated,'watch/watch.glb'));
       }
       await writeFile(preset,source);
-      run(godot,['--headless','--path',isolated,'--import']);
+      // Keep editor notifications on the main thread during a clean import.
+      run(godot,['--headless','--single-threaded-scene','--path',isolated,'--import']);
       // Parse the actual HUD and game scene too. A successful import alone can miss a lazy preload.
       const startup=run(godot,['--headless','--path',isolated,'--','--smoke-survival']);
       assert.match(startup,/SURVIVAL_CLIENT_READY/);

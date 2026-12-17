@@ -31,9 +31,9 @@ export function groundFor(v){
  switch(v.art){
   case 'crab':return {hero:'mechanic',zone:2,shot:'crab'};
   case 'boiler':return {hero:'courier',zone:3,shot:'boiler'};
-  case 'relay':return {hero:'printer',zone:10};
+  case 'relay':return {hero:'lecturer',zone:10};
   case 'crate':return {hero:'printer',zone:9,shot:'boxes'};
-  case 'cup':case 'cart':return {hero:'printer',zone:9,shot:'cart'};
+  case 'cup':case 'cart':return {hero:'stapler',zone:9,shot:'cart'};
   case 'tower':case 'core':return {hero:'printer',zone:v.side==='ally'?6:7};
   default:return {hero:'lecturer',zone:1};
  }

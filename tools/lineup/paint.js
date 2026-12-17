@@ -8,6 +8,7 @@ const base=new T.MeshLambertMaterial(),flat=new T.MeshBasicMaterial({toneMapped:
 const t=new T.Object3D(),color=new T.Color();
 export function painter(scene) {
  const opaque={},light=radiance(scene);
+ let dropped=0;
  const {halo,floor,shade}=light;
  // One instanced draw for loose sheets, spray and translucent fragments.
  function translucent(base,order,capacity){
@@ -24,7 +25,7 @@ export function painter(scene) {
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   opaque['alpha'+order]=mesh;
   return (a)=>{
-   if(mesh.count>=capacity)throw Error('FX capacity');
+   if(mesh.count>=capacity){dropped++;return}
    const i=mesh.count++;alpha.setX(i,a);mesh.setMatrixAt(i,t.matrix);mesh.setColorAt(i,color);
   };
  }
@@ -41,11 +42,11 @@ export function painter(scene) {
   t.updateMatrix();color.set(col);
   if(a>=.998){
    const mesh=opaque[lit?'litBox':'box'];
-   if(mesh.count===1200)throw Error('Storyboard pool exceeded');
+   if(mesh.count>=mesh.instanceMatrix.count){dropped++;return}
    mesh.setMatrixAt(mesh.count,t.matrix);mesh.setColorAt(mesh.count++,color);
   }else boxAlpha(a);
  }
- function starts(){light.starts();for(const o of values)o.count=0}
+ function starts(){dropped=0;light.starts();for(const o of values)o.count=0}
  function finish(){
   light.finish();
   for(const o of values){
@@ -74,5 +75,6 @@ export function painter(scene) {
   glow(x,y,z,.14*s,.54*s,.105,c,0,o);glow(x,y,z,.54*s,.14*s,.11,c,0,o)
  }
  // The film installs a cast callback. Offline pose sampling only needs the protagonist.
- return {starts,finish,halo,floor,box,glow,shadow,sparks,cross,dummy:null};
+ return {starts,finish,halo,floor,box,glow,shadow,sparks,cross,dummy:null,
+  budget:()=>({layers:values.map(o=>o.count),dropped})};
 }

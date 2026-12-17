@@ -3,7 +3,7 @@
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import {Drill} from '../lineup/practice.js';
-import {combos} from '../lineup/inputs.mjs';
+import {combos,input,performDemo} from '../lineup/inputs.mjs';
 import {HEROES} from '../../server/moba/catalog.mjs';
 import {HZ,at,pos,unit,angle} from '../../server/moba/combat.mjs';
 import assert from 'node:assert/strict';
@@ -28,20 +28,43 @@ function record(id,key){
   for(const [j,u]of allies.slice(1).entries()){
    u.x=3.36+j*1.17;u.z=[0,1.52,-1.72][j];
   }
-  if(id==='stapler'&&slot===3){m.desk={a:pos(p),start:0,end:181};sim.gauge=3;sim.lastStrike=0;m.anchor=pos(p)}
-  if(id==='stapler'&&slot===2){sim.gauge=3;sim.lastStrike=0;m.anchor=pos(p)}
-  if(id==='archer'&&slot===2)m.pin={a:at(4,-2),high:true,reset:true,start:0,end:211,hp:2,blocked:0};
-  if(id==='printer'&&slot>=2)m.copy={a:at(3.05,0),target:main.id,grace:0,end:98,blocked:0};
-  if(id==='lecturer'&&slot>=2)m.screen={a:at(2.65,0),d:slot===2?unit(-1.25):at(1,0),start:0,end:181};
-  if(id==='mechanic'){sim.gauge=3;sim.stockTime=200}
-  if(id==='courier'&&slot===3){main.signed=100;main.signedBy=p.id;main.walked=0}
-  if(id==='broadcaster'&&slot===2)allies[1].root=90;
-  if(id==='guardian'&&slot===1)sim.gauge=3;
+  // Give the demonstration the same targets as the attack it leads into.
+  if(id==='broadcaster'&&slot===3){allies[1].stun=90;allies[1].z=1.6}
+  if(id==='mechanic'&&slot===1)p.root=45;
+  if(id==='mechanic'&&slot===2)main.x=2.32;
+  if(id==='printer'&&slot===3)foes[1].x=9.5;
+  if(id==='lecturer'&&slot===3){main.x=5.1;foes[1].x=7.4;foes[2].x=7.2}
+  if(id==='stapler'&&slot===3){main.x=7;foes[1].x=7.1;foes[2].x=8.8}
+  if(id==='archer'&&slot===3)main.x=8.5;
+  if(id==='guardian'&&slot===2)main.x=2.83;
+  if(id==='courier'&&slot===3)main.x=5.15;
+  if(id==='custodian'&&!attack){
+   // Walk up to the podium, keeping a charged start under the actual rules.
+   p.x=-9.25;
+   for(let k=0;k<25;k++)sim.walk(p,at(1,0),HZ*.37);
+  }
  }
  const plan=combo?combos[id]:attack?Array.from({length:3},()=>[0,Math.ceil(hero.interval*HZ)]):
-   [[slot,slot===3&&id==='stapler'?121:slot===2&&id==='guardian'?76:64]];
+   slot===1&&['mechanic','guardian','barista','stapler','archer'].includes(id)?[[1,15],[0,37]]:
+   slot===3&&id==='stapler'?[[3,25],[0,34],[0,42]]:
+   slot===2&&id==='mechanic'?[[2,14],[0,16],[0,29]]:
+   [[slot,slot===3&&['lecturer','barista'].includes(id)?107:slot===2&&id==='guardian'?151:
+     slot===2&&id==='lecturer'?117:slot===1&&id==='broadcaster'?86:slot===3&&id==='guardian'?157:64]];
  const fx=[],hits=[],motion=[],marks=[],actions=[],targets=[];
+ // Leave room for an impact silhouette when several opponents overlap.
+ if(combo&&id==='stapler')Object.assign(foes[1],{x:4.07,z:-1.93});
+ if(combo&&id==='barista')foes[1].z=-1.32;
  const start=pos(p),point=o=>o&&at(+(o.x-start.x).toFixed(3),+(o.z-start.z).toFixed(3));
+ const travelling=new Map(),oldIntercept=sim.intercept.bind(sim);
+ sim.intercept=(flight,at)=>{
+  const event=travelling.get(flight);
+  if(event){
+   event.to=point(at);
+   event.duration=(sim.t-event.t)/HZ;
+   travelling.delete(flight);
+  }
+  oldIntercept(flight,at);
+ };
  const oldFx=sim.fx.bind(sim);
  sim.fx=(shape,seconds,values={})=>{
   const {a,b,d,j,style,n,small,heavy}=values;
@@ -49,11 +72,8 @@ function record(id,key){
    if(shape==='contact'&&style!==id&&!combo)return oldFx(shape,seconds,values);
    const event={shape,t:sim.t,duration:seconds,at:point(a),to:point(b),dir:d,j,style,n,small,heavy};
    if(shape==='strike'&&style!==id&&!combo)return oldFx(shape,seconds,values);
+   if(values.flight!=null)travelling.set(values.flight,event);
    fx.push(event);
-   if(shape==='claspHit'){
-    const arrow=fx.findLast(f=>f.shape==='arrow');
-    if(arrow){arrow.to=point(a);arrow.duration=(sim.t-arrow.t)/HZ}
-   }
   }
   return oldFx(shape,seconds,values);
  };
@@ -72,9 +92,8 @@ function record(id,key){
   const before=sim.recent,ok=oldRequest(slot,aim,quiet),act=sim.recent;
   if(ok&&act&&act!==before){
    const key=['attack','q','e','r'][slot],wind=act.until-act.start;
-   const event={t:act.start,key,at:point(act.a),to:point(act.b),dir:pos(act.d),combo:act.combo,wind,recovery:act.recovery};
+   const event={t:act.start,key,at:point(act.a),to:point(act.b),dir:pos(act.d),combo:act.combo,wind,recovery:act.recovery,charged:act.charged,accent:act.accent};
    actions.push(event);
-   if(key==='r'&&id==='archer')fx.push({shape:'arrow',t:act.until,duration:.69,at:point(act.a),to:point(act.b),dir:pos(act.d)});
   }
   return ok;
  };
@@ -85,18 +104,18 @@ function record(id,key){
  function tick(advance=true){
   for(const {id:key,path}of company){
    const unit=sim.entity(key),q=point(unit),t=sim.t;
-   const lock=unit.stun>t||unit.root>t?1:unit.hp<=0?-1:0;
+   const lock=unit.stun>t||unit.root>t||unit.silence>t?1:unit.hp<=0?-1:0;
+   const lift=unit.liftUntil>t?+(.93*Math.sin(Math.PI*(unit.liftUntil-t)/unit.liftTicks)).toFixed(3):0;
    const last=path.at(-1);
-   if(!last||last[1]!==q.x||last[2]!==q.z||last[3]!==lock)path.push([t,q.x,q.z,lock]);
+   if(!last||last[1]!==q.x||last[2]!==q.z||last[3]!==lock||last[4]!==lift)path.push([t,q.x,q.z,lock,lift]);
   }
-  const stance=m.belt?'belt':m.guard?'guard':m.overdrive?'overdrive':m.board?'board':
-    m.split?'split':m.wipe?'wipe':m.pin?.high?'pin':sim.atDesk()?'desk':'';
-  const pose=[point(p).x,point(p).z,+angle(p.d).toFixed(3),stance,sim.gauge];
-  motion.push(pose);
+  const stance=sim.stance(),r=p.motion;
+  motion.push([point(p).x,point(p).z,+angle(p.d).toFixed(3),stance,sim.gauge,(m.show||m.spin)?.start||0,
+   r?.kind||'',r?+((sim.t-r.start)/r.steps).toFixed(3):0]);
   const items=[];
-  for(const kind of ['desk','screen','board','ticket','copy','pin','guard','dry','corner','road']){
+  for(const kind of ['belt','traps','fan','show','vortex','orbit','seal','spin','dream','fleet','knock','redline']){
    for(const mark of m[kind]?(Array.isArray(m[kind])?m[kind]:[m[kind]]):[]){
-    items.push({kind,at:point(kind==='guard'?p:mark.a),dir:mark.d,n:mark.n});
+    items.push({kind,at:point(mark.a||p),dir:mark.d||p.d,ammo:mark.ammo,start:mark.start,guarding:p.perks.lampHp>0});
    }
   }
   const value=JSON.stringify(items);
@@ -104,10 +123,15 @@ function record(id,key){
   if(advance)sim.advance();
  }
  for(const [slot,wait] of plan){
-  const aim=!combo&&((id==='mechanic'&&slot===2)||(id==='archer'&&slot===2)||(id==='lecturer'&&slot===2))?at(5,.27):null;
-  const ok=sim.request(slot,aim);
+  const ok=input(sim,slot);
   assert(ok,[id,key,slot,sim.t,sim.note].join(' '));
-  for(let i=0;i<wait;i++)tick();
+  for(let i=0;i<wait;i++){
+   if(combo)performDemo(sim);
+   else if(m.show)sim.steer(unit(.31*Math.sin((i-13)*.073)));
+   else if(m.spin)sim.dir=unit(-1.04+.132*i);
+   tick();
+  }
+  if(id==='stapler'&&slot===0&&m.belt)sim.selected=foes[1];
  }
  sim.held=false;
  for(let i=0;i<(combo?33:attack?12:15);i++)tick();
@@ -122,11 +146,9 @@ function record(id,key){
  assert(actions.length&&fx.length,id+' '+key);
  if(combo)assert(sim.stats.badges.includes(sim.task[3]),id+' combo');
  if(attack)assert.equal(actions.length,3,id+' three attacks');
- const friendly=['barista','broadcaster'].includes(id)&&!attack;
  for(const actor of company){
-  const marked=hits.some(x=>x.id===actor.id);
-  if(!marked&&!(friendly&&actor.ally&&actor.id===1)&&!(id==='custodian'&&slot===2&&actor.id===2))continue;
-  if(!combo&&key!=='attack'&&friendly&&id==='barista'&&!actor.ally)continue;
+  const marked=hits.some(x=>x.id===actor.id)||actor.path.some(q=>q[3]!==0);
+  if(!marked&&!(id==='broadcaster'&&actor.ally&&!attack))continue;
   targets.push(actor);
  }
  return {actions,motion,marks,fx,hits,targets,sounds};
