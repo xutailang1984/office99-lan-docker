@@ -163,7 +163,7 @@ export async function actor(id,light=false){
   function pose(p,t) {
     const breath=sin(t*3),step=sin(t*13)*p.run,wide=p.spread;
     root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scale.setScalar(p.size);
-    axis.position.y=(.02+.014*breath+.055*Math.abs(step))-p.down*.19;
+    axis.position.set(p.sway||0,(.02+.014*breath+.055*Math.abs(step))-p.down*.19,-(p.drive||0));
     b.scale.set(1+.04*p.down,1-.09*p.down,1+.04*p.down);
     axis.rotation.set(p.lean*.18,p.twist*.35,p.roll);
     const set=p.flat?0:1;
@@ -181,7 +181,7 @@ export async function actor(id,light=false){
       j['Leg'+s].position.y=.772;
       j['Leg'+s].scale.y=.74;
     }
-    const ready=set*stagger*(1-Math.min(1,Math.abs(p.run)));
+    const ready=set*stagger*(1-Math.min(1,Math.abs(p.run)))+(p.step||0);
     j.LegL.rotation.set(.77*step+p.knee*.63+ready,.42*ready,-stance-.18*p.down);
     j.LegR.rotation.set(-.77*step+p.knee*.96-ready,-.68*ready,stance+.18*p.down);
     j.KneeL.rotation.x=-Math.max(0,-step)*.93-p.knee*.9;

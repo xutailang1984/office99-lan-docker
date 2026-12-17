@@ -87,7 +87,7 @@ const extraStyles=`
 `;
 const usage=`<dialog id="usage" aria-labelledby="usage-title">
   <h2 id="usage-title">随身展示厅</h2>
-  <p>点「特写」看发梢、眼睛和服饰，拖动转身，滚轮缩放。点头像换人，按 Q、W、E、R 看动作。守夜队员可查看受击与修复，守夜营地可切换日夜。自动模式持续减轻光影负载，下次打开时再换模型。手动选择立即重新载入展示厅。</p>
+  <p>点「特写」看发梢、眼睛和服饰，拖动转身，滚轮缩放。点头像换人，按 Q、E、R 看技能，点「连招」看被动联动。守夜队员可查看受击与修复，守夜营地可切换日夜。自动模式持续减轻光影负载，下次打开时再换模型。手动选择立即重新载入展示厅。</p>
   <p>在「十人同屏」中打开「技能叠加」，点击「测一下这台设备」。预热后会记录 12 秒画面。切换画质可在同一视角复测。</p>
   <p>本文件独立运行，不会联网或上传结果。使用支持 WebGL 2 和本地解压的新版浏览器。完整对局请在项目目录中打开「预览 Office99.command」。</p>
   <small>Godot ${escape(proof.engineVersion)} · 资源包 ${proof.sha256.slice(0,12)}</small>
@@ -108,6 +108,7 @@ studio=insert(studio,'const config=window.officeConfig;',`const config=Object.as
 studio=insert(studio,'const engine=new Engine(config);',"if(!window.DecompressionStream)throw new Error('DecompressionStream');\n  const engine=new Engine(config);");
 studio=insert(studio,"$('loading').textContent='无法启动三维画面。","$('loading').textContent=!window.DecompressionStream?'请升级浏览器以打开压缩的离线展示厅。':'无法启动三维画面。");
 html=insert(html,'<script src="/quality.js"></script>',js(await read('quality.js')));
+html=insert(html,'<script src="/combat-sound.js"></script>',js(await read('combat-sound.js')));
 html=insert(html,'<script src="studio.js"></script>',js(studio));
 html=insert(html,'<script src="measure.js"></script>',js(await read('measure.js')));
 await writeFile(dest,html);

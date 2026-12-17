@@ -9,15 +9,12 @@ const home=import.meta.dirname;
 // Expose the existing rig / simulation views to this isolated build without
 // rewriting or publishing a second copy of any lineup file.
 const helpers={name:'lineup-reuse',setup(b){
- b.onLoad({filter:/lineup\/(field|sparring)\.js$/},({path:p})=>{
-  const combat=p.endsWith('field.js');
-  let body=read(p);
-  if(combat)body=body.replace('function holdLight(v,s){','function holdLight(v,s){ const field=s.extent||{w:11.8,h:6.8};');
-  return {contents:body+'\nexport {'+(combat?'movePose,holdLight,cases,showEffect,windup':'rigidMesh')+'};',loader:'js'};
- });
+ b.onLoad({filter:/lineup\/sparring\.js$/},({path:p})=>({
+  contents:read(p)+'\nexport {rigidMesh};',loader:'js'
+ }));
 }};
 export async function compile(file,includeSound=true,film=false){
- const files=['heroes','tests','glyphs','pace','assets/models','assets/mobile'];
+ const files=['heroes','glyphs','pace','assets/models','assets/mobile'];
  if(includeSound)files.push('assets/sound','foley');
  const code=await esbuild.build({entryPoints:[path.join(home,file)],nodePaths:[work+'/core/node_modules'],minify:true,
   bundle:true,write:false,target:'es2021',platform:'browser',format:'iife',plugins:[helpers],legalComments:'inline'});

@@ -80,30 +80,25 @@ export function plazas(floor){
   const rim=boss||side?0xffd88d:blue?0xafe8f2:0xffcd98;
   const main=grant||boss||side,d=boss?8.9:side?5.84:grant?5.32:3.31;
   const fill=boss?0x418b9a:side?0x729c9f:blue?0x83bbba:0xc4b180;
-  oct(x,z,d,main?0x385670:0x567f76,.0082);
-  oct(x,z,d-.39,main?rim:fill,.0101);
-  oct(x,z,d-.74,main?tone:blue?0xaad0bb:0xd6c899,.012);
+  oct(x,z,d,main?fill:blue?0xaad0bb:0xd6c899,.012);
   if(!main){
    for(const s of [-1,1])floor(x+s*1.38,z,.38,.6,rim,.0182);
    continue;
   }
-  oct(x,z,d-1.37,fill,.0146);
   emblem(x,z,key,boss?.61:side?.44:.369,rim,.0168);
   for(const s of [-1,1])for(const j of [-1,1]){
    const off=d*.323;
-   floor(x+s*off,z+j*off,d*.083,d*.085,0xffe7b8,.0177);
-   floor(x+s*off,z+j*off,d*.046,d*.048,tone,.0189);
+   floor(x+s*off,z+j*off,d*.093,d*.095,tone,.0177);
   }
  }
  for(const sign of [1,-1])for(const [cx,cz,l] of ramps){
   const x=cx*sign,z=cz*sign,c=sign>0?0x397da9:0xc3695b;
   const dx=[0,Math.SQRT1_2,1][l]*sign,dz=[-1,-Math.SQRT1_2,0][l]*sign;
   for(let j=0;j<5;j++){
-   if(l!==1)floor(x+dx*(2.55+j*.65),z+dz*(2.55+j*.65),l===0?8.2:.615,l===0?.615:8.2,j%2?0xb7c7bf:0xe1e2c6,.0086);
-   else for(let i=-5;i<=5;i++)floor(x+sign*(4+j+i)*.58,z-sign*(4+j-i)*.58,1.16,1.16,j%2?0xb7c7bf:0xe1e2c6,.014+j*.001);
+   if(l!==1)floor(x+dx*(2.55+j*.65),z+dz*(2.55+j*.65),l===0?8.2:.615,l===0?.615:8.2,j%2?0xc0d3c5:0xd3dbcb,.0086);
+   else for(let i=-5;i<=5;i++)floor(x+sign*(4+j+i)*.58,z-sign*(4+j-i)*.58,1.16,1.16,j%2?0xc0d3c5:0xd3dbcb,.014+j*.001);
   }
   const px=x-5.4*dx,pz=z-5.4*dz;
-  oct(px,pz,4.4,0xffedc6,.0098);
   oct(px,pz,4,c,.011);
   emblem(px,pz,[sign===1?'guard':'cargo','ink',sign===1?'cargo':'guard'][l],.41,0xffedc6,.015);
  }

@@ -1,5 +1,7 @@
 // One set of combat rules for the approved ten-hero lineup, the garden and the lanes.
-import {Drill,at,clamp,dist,HZ,norm,pos,shift,ticks,towards,unit} from '../lineup/practice.js';
+import {attackTiming} from '../../server/moba/kits.mjs';
+import {initialCombat} from '../../server/moba/combat.mjs';
+import {Drill,practiceStats,at,clamp,dist,HZ,norm,pos,shift,ticks,towards,unit} from '../lineup/practice.js';
 import {defend,drift,formation,helpSeconds,priority,towerScale} from '../../server/moba/lanes.mjs';
 import {walkRoute,cross} from './connections.js';
 import {jumps,door,deck,lanes,lengths,props,turrets,bases,sites,heal,walls,hiding,lineAt,open,rotate,edge} from './plan.js';
@@ -16,15 +18,15 @@ const reasons={forced:'推移',root:'定身',slow:'减速',stun:'眩晕',silence
 export const unitStats=(health,attack=0,range=0,interval=1,speed=0,armor=8)=>({health,attack,range,interval,speed,armor,mr:armor});
 export const other=side=>side==='ally'?'bot':'ally';
 export const flip=(p,side)=>rotate(p,side==='ally'?1:-1);
-export const unitHero=(id,level=4)=>globalThis.O99_TRIALS.unit(id,level);
+export const unitHero=(id,level=4)=>practiceStats(id,level);
 const label=id=>globalThis.O99_ROSTER.heroes[id].name;
 const signs=(side)=>side==='ally'?1:-1;
 const living=u=>u.kind==='minion'||u.kind==='hero';
 export function init(u,t,hp=u.max){
  return Object.assign(u,pos(u.home),{hp,stride:0,velocity:at(0,0),hit:-600,died:-10000,motion:null,
   resetAt:0,born:t,attackT:t+18,root:0,stun:0,silence:0,slow:0,rate:0,immune:0,lastStop:-99,protectAt:0,
-  hot:0,coffee:0,coffeeEnd:0,enhanced:0,haste:0,focus:0,expose:0,freeze:0,signed:0,opened:0,
-  blueUntil:0,redUntil:0,aggro:null,guarding:false,ramp:0,helpEnd:0,returning:false,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,crack:0});
+  cleanUntil:0,liftUntil:0,jammedUntil:0,hot:0,coffee:0,coffeeEnd:0,enhanced:0,haste:0,focus:0,expose:0,freeze:0,signed:0,opened:0,
+  blueUntil:0,redUntil:0,aggro:null,guarding:false,ramp:0,helpEnd:0,returning:false,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,gesture:null,crack:0});
 }
 export function castWithBoon(actor,slot,def){
  if(slot===4&&actor.jungle)return {...def,cd:30};
@@ -190,7 +192,7 @@ export class Campus extends Drill{
  }
  release(){
   this.held=false;this.walkTo=null;this.goal=null;this.paths=[];this.dir=at(0,0);this.recent=null;
-  this.active=null;this.aim=null;this.marks={};this.gauge=this.meter=0;
+  this.active=this.buffer=null;this.aim=null;this.combat=initialCombat();
   this.selected=this.preferred=null;this.timer=this.match?this.timer.filter(a=>a.actor&&a.actor!==this.p):[];this.aura=[];this.p.motion=null;
   this.ready.fill(0);this.mana=this.self.mana;
  }
@@ -384,6 +386,17 @@ export class Campus extends Drill{
   const t=this.t,stat=u.stats;
   if(!alive(v)||!alive(u)||u.attackT>t||u.stun>t||u.motion)return;
   const start=pos(u),end=pos(v);u.d=towards(u,v);
+  if(u.kind==='hero'){
+   const timing=attackTiming(u.art,stat.interval/(u.coffeeEnd>t&&u.coffee>0?1.3:1));
+   const wind=ticks(timing.wind),born=v.born,life=u.born;
+   u.gesture={slot:0,start:t,until:t+wind,recovery:ticks(timing.recovery),combo:t-u.fire>60?1:(u.gesture?.combo||0)%3+1};
+   u.fire=t;u.attackT=t+ticks(timing.cd);u.spotted=t+35;
+   this.after(wind/HZ,()=>{
+    if(!v.hp||v.born!==born||u.born!==life||!u.hp||u.stun>this.t||u.motion?.forced||
+      dist(u,v)>stat.range+1.2||!this.free(u,v))return;
+    this.attack(u,v);
+   },u);return;
+  }
   const duration=stat.range<3?5:clamp(Math.round(dist(u,v)*1.3),5,11);
   u.fire=t;u.attackT=t+ticks(stat.interval/(u.coffeeEnd>t&&u.coffee>0?1.3:1));u.spotted=t+35;
   const isClose=dist(v,this.p)<19;
@@ -396,8 +409,7 @@ export class Campus extends Drill{
   if(solid(u))u.ramp=guard?Math.min(5,u.ramp+1):0;
   this.after(duration/HZ,()=>{
    if(!alive(v)||v.born!==version||dist(u,v)>stat.range+1.95||!this.free(u,v)||u.stun>this.t)return;
-   if(u.kind==='hero'&&u.side==='ally'&&isClose)return this.attack(u,v);
-   this.harm(v,power,'ad',u.kind==='hero'?'同事普攻':u.title,u);
+   this.harm(v,power,'ad',u.title,u);
   },u);
  }
  drive(u,t){

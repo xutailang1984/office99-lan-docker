@@ -99,12 +99,13 @@ function floorboard(b,rand){
     const r=dist(p,pools[x<0?0:1]);
     if(r>4.65)c=0x7bc8bc;
     if(r<3.95)c=pick([0x56a4ab,0x58a4ad,0x58a6ab]);
-    if(r>2.81&&r<3.14)c=0x87c0b0;
    }
   }else if(style==='road'){
-   if(dd>2.86)c=pick([0x9db6b5,0xa6bfb8,0xb1c5b6]);
-   if(abs(x+z)>10&&dd>2.86)c=x+z<0?(dd>3.37?0xad9890:0xc5ae9c):(dd>3.37?0x639c9b:0x8db8b1);
-   if(dd>3.37&&abs(x+z)<=10)c=0x91b1ad;
+   // Colour the whole corner once. Scatter the verge into the grass.
+   if(dd>2.86){
+    const verge=pick([0xb0c8b9,0xbdd0be,0xb5ccbc]);
+    if(dd+hash(x,z)*.67>3.56)c=verge;
+   }
    if(f<.15)floor(x+.24,z+.31,.2,.075,0xb4bfb1,.004);
    if(dd<1.2&&Math.round(x+z)%17===0&&abs(x+z)>7)floor(x,z,.16,.18,0xf5e0b2,.006);
   }else if(style==='yard'){
@@ -115,12 +116,12 @@ function floorboard(b,rand){
    if(f<.16)floor(x+.36,z-.36,.092,.09,0xa9d2c7,.006);
   }else if(style==='base'){
    const r=dist(p,bases[x<0?0:1]);
-   if(r>10||r<5.8)c=r>11?0xaccabc:0x88b2b9;
+   if(r>10+2*hash(x,z))c=0xaccabc;
+   if(r<5.8+hash(x,z))c=0x88b2b9;
    if(r<3.4)c=x<0?0x3170aa:0xdd7658;
   }else if(style==='bridge'){
-   if(dd>2.59)c=0xaa7450;
+   if(dd+hash(x,z)*.64>3.4)c=0xd7b180;
    if(f<.26)floor(x+.12,z,.33,.061,0xb48359,.006);
-   if(dd>3.45)floor(x,z,.135,.15,0xffdd90,.015);
   }
   // Integral seams share one edge, not a thin strip of competing colours.
   // Soft contact shade is baked into existing tiles, including on phones.
@@ -130,11 +131,8 @@ function floorboard(b,rand){
  }
  for(const p of turrets){
   const c=p.side==='bot'?0xe67555:0x1389c8;
-  for(let j=0;j<3;j++){
-   const n=[4.16,3.92,3.55][j];
-   floor(p.x,p.z,n,n,[0x52677c,c,0x718692][j],.005+j*.002);
-  }
-  for(const dx of [-1,1])for(const dz of [-1,1])floor(p.x+dx*1.93,p.z+dz*1.93,.42,.42,honey,.013);
+  floor(p.x,p.z,3.92,3.92,0x728a95,.007);
+  for(const dx of [-1,1])for(const dz of [-1,1])floor(p.x+dx*1.75,p.z+dz*1.75,.63,.63,c,.013);
  }
  plazas(floor);
  const stamp=(x,z,c,unit,y=.012)=>{

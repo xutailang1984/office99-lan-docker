@@ -10,7 +10,7 @@ const SocialView = preload("res://survival/social_view.gd")
 var social_ui := SocialUI.new()
 var social_view
 var query_only_physics := false
-const CLIENT_BUILD := "0.19.1"
+const CLIENT_BUILD := "0.20.0"
 const SaleUI := preload("res://survival/sale_ui.gd")
 var sale_ui := SaleUI.new()
 const InventoryUI = preload("res://survival/inventory_ui.gd")

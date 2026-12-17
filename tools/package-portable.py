@@ -22,7 +22,7 @@ if dest.exists():
     raise SystemExit("Output already exists")
 extras = [
     "deploy.sh", "deploy.ps1", "START.md", "RELEASE_NOTES.md", "NOTICE.md",
-    "docs/ACCEPTANCE-" + manifest["version"] + ".md",
+    "docs/ACCEPTANCE-" + manifest["version"] + ".md", "docs/MOBA-COMBAT.md",
     "tools/run-local.mjs", "tools/test-local-deploy.mjs", "tools/smoke-portable.mjs",
     "tools/smoke-portable-browser.mjs", "art/watch/CC0-sources.txt",
     "third-party-licenses/GODOT_COPYRIGHT.txt", "third-party-licenses/THREE-LICENSE.txt",

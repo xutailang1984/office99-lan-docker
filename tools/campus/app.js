@@ -257,9 +257,17 @@ function release(){
  if(!a.cancel&&a.slot){if(s.request(a.slot,a.point)){s.paths=[];s.walkTo=null}}
  stopAim();app.nowHud=true;
 }
+// Mouse movement and release already belong to window. Immediately after
+// a first click the browser can have pointer lock before pointerlockchange
+// runs. Native capture is then illegal. Only fingers and pens need it.
+function captureFinger(e){
+ if(!e.isTrusted||e.pointerType==='mouse'||document.pointerLockElement)return;
+ try{e.currentTarget.setPointerCapture(e.pointerId)}
+ catch(err){if(!['NotFoundError','InvalidStateError'].includes(err.name))throw err}
+}
 function down(e){
  if(freeze()||e.button!==0||app.aim)return;
- e.preventDefault();if(e.isTrusted)e.currentTarget.setPointerCapture(e.pointerId);
+ e.preventDefault();captureFinger(e);
  activate(+e.currentTarget.dataset.slot,e.pointerId,false,e.clientX,e.clientY);
 }
 function reset(){stop();if(s.match)s.recallHome();else {restart(s);motion.reset()}}
@@ -306,13 +314,13 @@ function listen(){
  });
  canvas.addEventListener('pointerdown',e=>{
   if(freeze()||e.button!==0||app.aim)return;
-  if(e.isTrusted)canvas.setPointerCapture(e.pointerId);app.tap={id:e.pointerId,x:e.clientX,y:e.clientY};
+  captureFinger(e);app.tap={id:e.pointerId,x:e.clientX,y:e.clientY};
   canvas.focus({preventScroll:true});
  });
  const stick=$('stick');
  stick.addEventListener('pointerdown',e=>{
   if(freeze()||app.stick)return;
-  e.preventDefault();if(e.isTrusted)stick.setPointerCapture(e.pointerId);
+  e.preventDefault();captureFinger(e);
   const b=stick.getBoundingClientRect();app.stick={id:e.pointerId,x:b.left+b.width*.5,y:b.top+b.height*.5,dir:at(0,0)};moveJoystick(e);
  });
  window.addEventListener('pointermove',e=>{

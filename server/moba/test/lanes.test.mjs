@@ -281,7 +281,7 @@ test('a nearby support helps finish a public river fight after the jungler gets 
  const {w,support,boss,ally}=make();
  w.damage(ally,boss,55);
  w.bot(support);
- assert(w.casts.some(c=>c.source===support.id&&c.key==='q'&&c.target===boss.id));
+ assert(w.casts.some(c=>c.source===support.id&&c.target===ally.id&&c.key==='r'));
  assert.equal(boss.focus,ally.id);
  for(let i=0;i<22;i++)w.step();
  assert(boss.contributors[support.id]>454);
@@ -289,7 +289,8 @@ test('a nearby support helps finish a public river fight after the jungler gets 
  assert(support.summoners.f>w.time);
  for(let i=0;i<22;i++)w.step();
  w.bot(support);
- assert(w.casts.some(c=>c.source===support.id&&c.target===ally.id&&c.key==='w'));
+ assert(w.casts.some(c=>c.source===support.id&&c.key==='q'&&
+   c.action.d.x*(boss.x-support.x)+c.action.d.z*(boss.z-support.z)>0));
  for(let i=0;i<22;i++)w.step();
  w.bot(support);
  assert.equal(support.order?.target,boss.id);
@@ -305,7 +306,7 @@ test('a nearby support helps finish a public river fight after the jungler gets 
   }
   w.bot(support);
   assert.notEqual(support.order?.target,boss.id,reason);
-  assert(!w.casts.some(c=>c.source===support.id&&c.target===boss.id),reason);
+  assert(!w.casts.some(c=>c.source===support.id&&(c.key==='q'||c.target===boss.id)),reason);
  }
 });
 
@@ -343,7 +344,7 @@ test('a wave at the exposed high ground takes priority over a new river detour',
  assert(MobaWorld.validate(w.serialize()));
 });
 
-test('a shield is assigned to a recently hurt teammate, not to the hostile target',()=>{
+test('support targets an ally, the projector instead opens on the hostile target',()=>{
  for(const index of [7,9]){
   const w=new MobaWorld({roster:HERO_IDS.map((heroId,i)=>({id:'shield-'+i,heroId,team:i<5?0:1,connected:true}))});
   const buffer=w.heroes[index],ally=w.heroes[5],foe=w.heroes[2];
@@ -353,12 +354,14 @@ test('a shield is assigned to a recently hurt teammate, not to the hostile targe
   Object.assign(foe,{x:6,z:5});
   w.damage(foe,ally,6);
   w.bot(buffer);
-  assert(w.casts.some(c=>c.source===buffer.id&&c.target===ally.id&&c.key==='w'));
-  for(let i=0;i<8;i++)w.step();
-  assert(ally.shield>0);assert.equal(ally.shieldSource,buffer.id);
-  assert(!foe.shield);
-  buffer.cooldowns.w=0;w.bot(buffer);
-  assert(!w.casts.some(c=>c.source===buffer.id&&c.key==='w'));
+  const cast=w.casts.find(c=>c.source===buffer.id);
+  if(index===9)assert(cast.target===ally.id&&cast.key==='r');
+  else assert(cast.key==='q'&&distance(cast.action.b,foe)<.1);
+  for(let i=0;i<12;i++)w.step();
+  if(index===9)assert(ally.enhanced>0&&!foe.enhanced);
+  else assert(foe.expose>0&&!ally.expose);
+  w.bot(buffer);
+  assert(!w.casts.some(c=>c.source===buffer.id&&c.key===cast.key));
   assert(MobaWorld.validate(w.serialize()));
  }
 });

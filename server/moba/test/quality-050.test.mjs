@@ -7,7 +7,7 @@ import {MAP,blocked,distance} from '../map.mjs';
 const make=()=>{
  const roster=Array.from({length:10},(_,i)=>({id:'quality-'+i,heroId:HERO_IDS[i%5],team:Math.floor(i/5),connected:true,bot:false}));
  const w=new MobaWorld({roster});w.nextWave=1e6;
- for(const h of w.heroes){h.level=6;h.skillRanks={q:1,w:1,e:1,r:1};w.refreshStats(h);h.hp=h.maxHp;h.mana=h.maxMana;}
+ for(const h of w.heroes){h.level=6;h.skillRanks={q:1,e:1,r:1};w.refreshStats(h);h.hp=h.maxHp;h.mana=h.maxMana;}
  return w;
 };
 const place=(h,x,z)=>Object.assign(h,{x,z,path:[],order:null});
@@ -17,7 +17,7 @@ const minion=(w,attrs={})=>{const m={id:'fixture-'+(++w.serial),kind:'minion',te
 
 test('interrupting targeted approach clears movement, ordinary movement is preserved',()=>{
  for(const control of ['silence','stun']){
-  const w=make(),h=w.heroes[2],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);
+  const w=make(),h=w.heroes[1],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);
   assert(command(w,h,{type:'cast',skill:'e',target:enemy.id}).approaching);assert(h.path.length);
   w.control(enemy,h,control,1);assert.equal(h.pendingCast,null);assert.equal(h.path.length,0);
   advance(w,1.2);assert(distance(h,{x:0,z:0})<.05);
@@ -55,7 +55,7 @@ test('physical and magic defenses are independent, smite ignores both',()=>{
  const sample=(item,kind)=>{const w=make(),source=w.heroes[2],target=w.heroes[5];place(source,0,0);place(target,3,0);target.items=item?[item]:[];w.refreshStats(target);target.hp=target.maxHp;return w.damage(source,target,100,kind);};
  assert(sample('vest','attack')<sample(null,'attack'));assert.equal(sample('flask','attack'),sample(null,'attack'));
  assert(sample('flask','spell')<sample(null,'spell'));assert.equal(sample('vest','spell'),sample(null,'spell'));assert.equal(sample('flask','smite'),100);
- assert.equal(Object.keys(ITEMS).length,8);assert.equal(stats({heroId:'guardian',level:6,items:['flask']}).magicResist,59.5);
+ assert.equal(Object.keys(ITEMS).length,8);assert.equal(stats({heroId:'guardian',level:6,items:['flask']}).magicResist,65.5);
 });
 test('selling equipment does not manufacture total-earned-gold statistics',()=>{
  const w=make(),h=w.heroes[0];h.gold=1000;const earned=h.totalGold;assert(w.buy(h,'boots').ok);assert(w.sell(h,'boots').ok);assert.equal(h.totalGold,earned);advance(w,.1);assert(h.totalGold>earned&&h.totalGold<earned+1);
@@ -70,14 +70,14 @@ test('economy and recap snapshots reject malformed or oversized values',()=>{
  const snap=w.snapshot(0,w.heroes[0].id);assert.equal(snap.score[0].totalGold,500);assert.equal(snap.score[5].totalGold,undefined);assert.equal(snap.score[5].cs,0);assert.equal(snap.entities.find(e=>e.id==='nexus-tower-0-0').role,'nexus');
 });
 test('targeted skill walks into range, spends once, and survives checkpoint while approaching',()=>{
- const w=make(),h=w.heroes[2],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);const mana=h.mana;const result=command(w,h,{type:'cast',skill:'e',target:enemy.id});assert(result.ok&&result.approaching);assert.equal(h.mana,mana);assert.equal(h.cooldowns.e,0);assert.equal(w.playerState(h.id).pendingCast.target,enemy.id);assert(MobaWorld.validate(w.serialize()));
- advance(w,1.8);assert(h.x>5);assert.equal(h.pendingCast,null);assert(h.cooldowns.e>w.time);assert(enemy.rootUntil>w.time);assert.equal(w.events.filter(e=>e.kind==='cast'&&e.source===h.id).length,1);
+ const w=make(),h=w.heroes[1],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);const mana=h.mana;const result=command(w,h,{type:'cast',skill:'e',target:enemy.id});assert(result.ok&&result.approaching);assert.equal(h.mana,mana);assert.equal(h.cooldowns.e,0);assert.equal(w.playerState(h.id).pendingCast.target,enemy.id);assert(MobaWorld.validate(w.serialize()));
+ advance(w,2.2);assert(h.x>5);assert.equal(h.pendingCast,null);assert(h.cooldowns.e>w.time);assert(enemy.signed>w.time*30);assert.equal(w.events.filter(e=>e.kind==='cast'&&e.source===h.id).length,1);
 });
 test('stop, hold, movement, recall and a new cast clear pending targeted casts',()=>{
- for(const next of [{type:'stop'},{type:'hold'},{type:'move',x:-3,z:0},{type:'recall'},{type:'cast',skill:'q',x:5,z:2}]){const w=make(),h=w.heroes[2],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);assert(command(w,h,{type:'cast',skill:'e',target:enemy.id}).approaching);assert(command(w,h,next).ok);assert.equal(h.pendingCast,null);advance(w,.2);assert.equal(h.cooldowns.e,0);}
+ for(const next of [{type:'stop'},{type:'hold'},{type:'move',x:-3,z:0},{type:'recall'},{type:'cast',skill:'q',x:5,z:2}]){const w=make(),h=w.heroes[1],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);assert(command(w,h,{type:'cast',skill:'e',target:enemy.id}).approaching);assert(command(w,h,next).ok);assert.equal(h.pendingCast,null);advance(w,.2);assert.equal(h.cooldowns.e,0);}
 });
 test('queued targeted cast cancels when enemy is hidden or dies, without charging mana',()=>{
- for(const hidden of [true,false]){const w=make(),h=w.heroes[2],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);command(w,h,{type:'cast',skill:'e',target:enemy.id});if(hidden)place(enemy,100,-100);else{enemy.hp=0;enemy.respawnAt=100;}advance(w,.1);assert.equal(h.pendingCast,null);assert.equal(h.cooldowns.e,0);}
+ for(const hidden of [true,false]){const w=make(),h=w.heroes[1],enemy=w.heroes[5];place(h,0,0);place(enemy,15,0);command(w,h,{type:'cast',skill:'e',target:enemy.id});if(hidden)place(enemy,100,-100);else{enemy.hp=0;enemy.respawnAt=100;}advance(w,.1);assert.equal(h.pendingCast,null);assert.equal(h.cooldowns.e,0);}
 });
 test('soft separation disperses overlapping units with bounded work and respects walls',()=>{
  const w=make(),h=w.heroes[0],a=w.heroes[2];place(h,0,0);place(a,.05,0);for(let i=0;i<20;i++)w.separateUnits(1/30);assert(distance(h,a)>.8);

@@ -110,11 +110,16 @@ func setup(id:String,config:Dictionary,portrait:=false,staff:=false) -> void:
 	bg.material_override=backdrop
 	add_child(bg)
 	Night.prime("campus")
-	var podium:=Night.add(self,"league__Gate",Night.material("studio"+id,card_color),false)
-	var size:=1.17 if is_staff else 1.63 if is_hero else (2.51 if crab else 2.02)
-	podium.scale=Vector3(size,.92,size)
-	podium.position.y=-.226
-	Scenery.ring_shadow(self,size*1.55,.015)
+	if is_hero:
+		Scenery.ring_shadow(subject,2.62,.011)
+		var floor_light:=preload("res://nightshift/magic.gd").pool(self,Vector2(3.8,2.18),card_color,0,.22)
+		floor_light.position.y=-.032
+	else:
+		var podium:=Night.add(self,"league__Gate",Night.material("studio"+id,card_color),false)
+		var size:=1.17 if is_staff else (2.51 if crab else 2.02)
+		podium.scale=Vector3(size,.92,size)
+		podium.position.y=-.226
+		Scenery.ring_shadow(self,size*1.55,.015)
 	set_camera(-.32,1.,false)
 
 func light(angle:Vector3,tint:Color,energy:float,shadows:bool) -> void:

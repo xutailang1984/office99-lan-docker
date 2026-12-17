@@ -7,7 +7,7 @@ import {League} from './match.js';
 import {dist,HZ} from '../lineup/practice.js';
 import {ids} from './battle.js';
 import {out} from './chrome.mjs';
-const results=[],count=Number(process.argv[2]||1),until=Number(process.argv[3]||1450);
+const results=[],count=Number(process.argv[2]||1),until=Number(process.argv[3]||2400);
 let total=0;
 for(let i=0;i<count;i++){
  const id=ids()[i%10],s=new League(id,{autoplay:true,seed:8+i});

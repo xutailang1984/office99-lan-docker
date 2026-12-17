@@ -7,7 +7,7 @@ import {League} from './match.js';
 import {dist} from '../lineup/practice.js';
 import {out} from './chrome.mjs';
 // Both the showcase and the performance fixture replay this same match.
-const seed=28,hero='printer',s=new League(hero,{autoplay:true,seed});
+const seed=29,hero='lecturer',s=new League(hero,{autoplay:true,seed});
 const times=[],cut={hero,seed,times};
 for(let n=0;n<45000&&!s.result;n++){
  const len=s.scenes.length;

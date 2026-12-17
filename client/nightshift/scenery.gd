@@ -241,9 +241,9 @@ static func flowerbeds(parent:Node3D,lane:Array,width:float) -> void:
 		var flowers:=[]
 		for i in n:
 			for side in [-1,1]:
-				var mid:=start.lerp(end,(float(i)+.5)/n)
-				var bank:Vector3=mid+normal*side*(width*.5+1.42+.75*sin(4.6*i))
-				if absf(bank.x-bank.z)<12.2 or (i*3+j+side)%8<3:continue
+				var mid:=start.lerp(end,(float(i)+.5+.29*sin(i*.64+side+j))/n)
+				var bank:Vector3=mid+normal*side*(width*.5+1.92+1.13*sin(4.6*i+j))
+				if absf(bank.x-bank.z)<12.2 or sin(i*.58+j+side*3.9)<.19 or (i*3+j+side)%7<2:continue
 				if absf(bank.x)>109. and absf(bank.z)>109.:continue
 				# Sink each clump once. The old shared base plane flickered on bends.
 				bank.y-=.0061+fposmod(i*.0175+j*.015+side*.007+start.x*.0037+start.z*.0071,.039)
@@ -255,8 +255,6 @@ static func flowerbeds(parent:Node3D,lane:Array,width:float) -> void:
 static func start_pad(node:Node3D,tint:Color,idx:int) -> void:
 	Night.prime("campus")
 	var mat:=Night.material("team"+str(idx),tint)
-	var pad:=Night.add(node,"league__Gate",mat,false)
-	pad.scale=Vector3(5.68,.565,5.68)
 	for i in 3:
 		var beacon:=Night.add(node,"boulevard__Beacon",mat)
 		beacon.position=Vector3(-3+i*3,.014,5.3 if idx==0 else -5.3)
@@ -270,6 +268,7 @@ static func unit(node:Node3D,e:Dictionary,tint:Color) -> void:
 		var title:="chief" if e.get("super",false) else "carrier" if e.get("siege",false) else "glider" if e.get("ranged",false) else "runner"
 		var model:=Night.add(node,"league__"+title,mat,not Night.lite)
 		node.set_meta("marcher",model)
+		ring_shadow(node,2.15 if title=="chief" else 1.74,.035)
 		if title=="chief":model.scale=Vector3.ONE*1.19
 	else:
 		Night.add(node,"league__"+key,mat)
@@ -320,17 +319,10 @@ static func rails(parent:Node3D,boundary:float) -> void:
 		badge.position=Vector3(-side*(boundary+6.21),-.37,side*(boundary+6.36))
 		badge.rotation.y=-.24
 
-static func clearing(node:Node3D,kind:String,epic:bool) -> void:
-	Night.prime("arcade")
-	var tint:Color={"archive":Color("c599ff"),"crab":Color("fe7663"),"coffee":Color("edac56"),"paper":Color("67dfb4"),"printer":Color("54abf4")}.get(kind,Color.WHITE)
+static func clearing(node:Node3D,kind:String) -> void:
+	var tint:=Color("c599ff") if kind=="archive" else Color("fe7663")
 	var mat:=Night.material("pad"+kind,tint)
-	var r:=5.5 if epic else 2.5
-	var base:=Night.add(node,"arcade__Pad",mat,false)
-	base.position.y=-.036
-	base.scale=Vector3(r,1.,r)
-	if epic:
-		slab(node,Vector3(0.,-.043,0.),Vector2(21.,21.),6,.0)
-		for i in [-1.,1.]:
-			var mark:=Night.add(node,"boulevard__Beacon",mat,false)
-			mark.position=Vector3(i*4.46,.09,0.)
-			mark.scale=Vector3.ONE*.56
+	for i in [-1.,1.]:
+		var mark:=Night.add(node,"boulevard__Beacon",mat,false)
+		mark.position=Vector3(i*4.46,.09,0.)
+		mark.scale=Vector3.ONE*.56

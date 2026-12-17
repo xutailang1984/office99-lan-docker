@@ -6,7 +6,11 @@ import {readFile, writeFile, copyFile, mkdir, stat, access, cp, readdir} from 'n
 import path from 'node:path';
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
-import {HEROES,ITEMS,VERSION,RULES} from '../../server/moba/catalog.mjs';
+import {HEROES,ITEMS,VERSION,RULES,TACTICS} from '../../server/moba/catalog.mjs';
+import {soundBank} from '../moba/sound-bank.mjs';
+import {showreel,clips} from '../moba/showreel.mjs';
+import {trackScript} from '../moba/track-script.mjs';
+import {terrace} from '../moba/terrain.mjs';
 import {MAP} from '../../server/moba/map.mjs';
 import {checkArt} from './check-art.mjs';
 import {buildTiers} from './tiers.mjs';
@@ -35,6 +39,9 @@ function run(command,args,strict=false){
 const digest=async file=>createHash('sha256').update(await readFile(file)).digest('hex');
 const engineVersion=run(godot,['--version']);
 assert.match(engineVersion,/^4\.7\.2\./,'The bundled Web engine requires Godot 4.7.2');
+assert.equal(await readFile(path.join(project,'moba/rehearsal.json'),'utf8'),showreel,'Run node tools/moba/sync-data.mjs to refresh showroom');
+assert.equal(await readFile(path.join(project,'moba/combat_tracks.gd'),'utf8'),trackScript,'Run node tools/moba/sync-data.mjs to export attack poses');
+assert(terrace(MAP).equals(await readFile(path.join(project,'moba/terrace.png'))),'Run node tools/moba/sync-data.mjs to bake updated lanes');
 assert.deepEqual(JSON.parse(await readFile(path.join(project,'moba/data.json'))),{version:VERSION,rules:RULES,map:MAP,heroes:HEROES,items:ITEMS},'Run node tools/moba/sync-data.mjs before packaging');
 const read=name=>readFile(path.join(web,name),'utf8');
 const write=(name,data)=>writeFile(path.join(web,name),data);
@@ -101,11 +108,16 @@ await write('index.html',lobby.replace('<div class="top-right">','<div class="to
   .replace('</body>',script+'</body>'));
 const assets=path.join(import.meta.dirname,'web');
 await cp(assets,web,{recursive:true,filter:p=>!p.endsWith('.gitattributes')});
+await write('combat-sound.js',soundBank);
 const glyphs=emblemStyles(HEROES);
 await write('studio.css',await read('studio.css')+'\n'+glyphs.studio);
 const studio=await read('studio.html');
 assert(studio.includes('$GODOT_CONFIG') && studio.includes('$HEROES') && studio.includes('$PROFILE_SETTINGS'));
-await write('studio.html',studio.replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
+const chains=Object.fromEntries(Object.entries(clips).map(([id,c])=>[id,{
+  hint:TACTICS[id][0],
+  keys:c.chain.actions.map(a=>a.key==='attack'?'普攻':a.key.toUpperCase()).join(' → ')
+}]));
+await write('studio.html',studio.replace('$CHAINS',()=>JSON.stringify(chains)).replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
 const mobaLobby=await read('moba/index.html');
 const mobaMenu='<label class="setting">画质<select id="match-profile"></select></label><p class="quality-note" id="match-note"></p><p class="mobile-help">点地移动，点对手攻击。选技能后点落点，再点同一技能可取消。</p>';
 const mobaScript=`<script>
@@ -119,31 +131,15 @@ qualityPanel.bind(document.getElementById('match-profile'),'moba',matchQuality);
 new MutationObserver(matchQuality).observe(document.getElementById('menu'),{attributes:true,attributeFilter:['open']});
 </script>`;
 assert(mobaLobby.includes('<span id="connection">')&&mobaLobby.includes('<p>对局仍在进行。</p>'));
-await write('moba/index.html',mobaLobby.replace('</head>','<link rel="stylesheet" href="/nightshift.css">'+settings+'</head>')
+await write('moba/index.html',mobaLobby.replace('</head>','<script src="/combat-sound.js" defer></script><link rel="stylesheet" href="/nightshift.css">'+settings+'</head>')
   .replace('<span id="connection">','<label class="night-chooser">画质<select id="moba-profile" aria-label="对战画质"></select></label><span id="connection">')
   .replace('<p>对局仍在进行。</p>','<p>对局仍在进行。</p>'+mobaMenu)
   .replace('</body>',mobaScript+'</body>'));
 const mobaApp=await read('moba/app.mjs');
 assert(mobaApp.includes('function loadGame(){if(loadedURL)return;'));
 assert(mobaApp.includes("$('self-icon').dataset.hero=m.heroId"));
-assert(mobaApp.includes("const box=$('skill-buttons');box.replaceChildren()"));
-const touchAiming=`
-let touchSelection='';
-addEventListener('pointerdown',event=>{
-  const button=event.target.closest?.('.skill');
-  touchSelection=event.pointerType==='touch'&&button?.id==='skill-'+aiming?aiming:'';
-},true);
-function armSkill(k){
-  push({type:'aim',key:touchSelection===k?'':k});
-  touchSelection='';focusGame();
-}
-`;
-assert.equal(mobaApp.split("push({type:'aim',key:k});focusGame();").length,3);
-await write('moba/app.mjs',touchAiming+mobaApp
-  .replaceAll("push({type:'aim',key:k});focusGame();","armSkill(k);")
-  .replace('function loadGame(){if(loadedURL)return;', "function loadGame(){if(loadedURL)return;if(matchMedia('(pointer:coarse)').matches&&!chatCollapsed)$('chat-toggle').click();")
-  .replace("aim:key=>{aiming=String(key);","aim:key=>{aiming=String(key);document.getElementById('hud').classList.toggle('placing',!!aiming);")
-  .replace("const box=$('skill-buttons');box.replaceChildren()","const box=$('skill-buttons');box.dataset.presenting=m.heroId;box.replaceChildren()"));
+assert(mobaApp.includes('function wireSkill(')&&mobaApp.includes('box.dataset.presenting='));
+await write('moba/app.mjs',mobaApp);
 let css=await readFile(path.join(import.meta.dirname,'nightshift.css'),'utf8');
 for(const [id,h] of Object.entries(HEROES)){
   await access(path.join(web,'portraits',id+'.webp'));
@@ -163,7 +159,7 @@ const files={};
     if((await stat(path.join(web,key))).isFile())files[key]=await digest(path.join(web,key));
   }
 }
-for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','studio.js','measure.js','studio.css','studio.html',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
+for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','combat-sound.js','studio.js','measure.js','studio.css','studio.html',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
   files[file]=await digest(path.join(web,file));
 }
 // A rules-only change must invalidate a previous candidate even when

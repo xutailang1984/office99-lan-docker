@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {crewFacing,response} from './motion.js';
+import {perform} from '../lineup/choreography.mjs';
 import {actor,decodeParts,initial} from '../lineup/rig.js';
 import {rigidMesh} from '../lineup/sparring.js';
 import {clamp,turn,HZ} from '../lineup/practice.js';
@@ -217,18 +218,13 @@ export function chassis(d,u,t,rig,cheap,dt=1/60){
 }
 export function crewPose(d,u,s,rig,cheap,dt=1/60){
  const {t}=s,now=t/HZ,phase=now+u.id*.73,stage=hpStage(u);
- const down=u.hp?0:unit((t-u.died)/14),hit=unit(1-(t-u.hit)/8),strike=sin(unit((t-u.fire)/9)*PI);
- const a=initial(),run=u.stride,stun=u.stun>t||u.root>t;
- rig.face=crewFacing(rig,u,s,dt);
- a.x=u.x;a.z=u.z;
+ const down=u.hp?0:unit((t-u.died)/14),hit=unit(1-(t-u.hit)/8),stun=u.stun>t||u.root>t;
+ const a=initial();rig.face=crewFacing(rig,u,s,dt);
+ a.x=u.x;a.z=u.z;a.yaw=rig.face;
  a.y=.037+.34*down+.125*max(0,jitter(u,t));a.size=(rig.id==='guardian'?.765:rig.id==='custodian'?.785:.854)*(1-.932*down*down);
- a.yaw=rig.face;a.look=.16-.37*hit+.16*strike;a.run=run;
- a.roll=.035*sin(phase*3.2)+.18*hit+.28*stun+.32*down;a.lean=.13*run+.37*strike-.22*hit;
- a.left=.36+.36*strike;a.right=.58+strike;a.down=.47*hit+.51*down+.23*stun;
- a.twist=.31*strike-.24*hit;
- if(rig.id==='custodian')a.plow=.36*strike;
- if(rig.id==='guardian')a.open=.31+.28*hit;
- if(rig.id==='printer'){a.left=a.right=1.2;a.reach=.3*strike;a.lift=.23*strike}
+ perform(a,rig,rig.id,now,u.stun>t?null:u.gesture,{},0,u.stride,hit,stun,false);
+ a.roll+=.28*down;a.down+=.51*down;
+ if(u.liftUntil>t)a.y+=.83*sin(PI*unit((u.liftUntil-t)/14));
  rig.pose(a,phase);
  d.shadow(u.x,u.z,1.9,1.36,.51*(1-down));
  if(hit)d.halo(u.x,1.26,u.z+.32,2.31,2.24,0xffcf86,hit*.56);

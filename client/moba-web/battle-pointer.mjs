@@ -89,6 +89,7 @@ export function battlePointer({canvas,host=canvas,enabled,blocked,position,relea
   listen(win,type,e=>{
    if(!e.isTrusted||e.pointerType&&e.pointerType!=='mouse')return;
    if(type==='pointercancel')armed=false;
+   if(!active&&pending&&doc.pointerLockElement===canvas&&!closing)changed();
    if(!active)return;
    e.stopImmediatePropagation();
    if(type==='contextmenu')e.preventDefault();
@@ -102,6 +103,7 @@ export function battlePointer({canvas,host=canvas,enabled,blocked,position,relea
  }
  function mouse(e){
   if(!e.isTrusted)return;
+  if(!active&&pending&&doc.pointerLockElement===canvas&&!closing)changed();
   if(closing){e.stopImmediatePropagation();return}
   if(!active)return;
   if(!canLock()||closing){e.stopImmediatePropagation();if(!closing)unlock();return}

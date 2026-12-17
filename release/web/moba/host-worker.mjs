@@ -5,7 +5,17 @@ let world,roster=[],epoch=0,revision=0,pending=null,pendingAt=0,finishedSaved=fa
 const emit=m=>postMessage(m);
 // Keep only one snapshot batch in transit to the UI thread. Loading the renderer
 // may block that thread; queued historical frames must not burst onto the network.
-let frameSerial=0,framePending=0;
+let frameSerial=0,framePending=0,drainTo=0;
+// Commands have already been applied when this message is dequeued. Freeze
+// the world and commit these exact bytes AFTER any outstanding checkpoint.
+// A stale acknowledgement or a duplicated exit must never advance the barrier.
+function drain(){
+ if(drainTo)return;
+ running=false;
+ if(finishedSaved){emit({type:'drained',epoch,revision});return}
+ drainTo=revision+(pending&&pending.state.phase!=='finished'?2:1);
+ if(!pending)checkpoint();
+}
 const snapshotInterval=1000/Math.max(20,RULES.snapshotHz);
 const immediateEvents=new Set(['cast','attack','projectile_spawn','hit','ability','dash','slam','death','victory']);
 function fatal(e){running=false;clearInterval(timer);timer=null;emit({type:'fatal',message:'对局出现异常，已暂停。请返回大厅重试。',detail:String(e.message).slice(0,160)});}
@@ -25,8 +35,9 @@ function frame(immediate=false){
 self.onmessage=({data:m})=>{
  try{
   if(m.type==='init'){
-   clearInterval(timer);framePending=0;world=new MobaWorld({roster:m.roster,state:m.state});epoch=m.epoch;revision=m.revision;pending=null;finishedSaved=false;running=false;members(m.roster);
-   if(m.state){for(const h of world.heroes)if(!h.bot)world.resetInput(h);}
+   clearInterval(timer);framePending=0;drainTo=0;world=new MobaWorld({roster:m.roster,state:m.state});epoch=m.epoch;revision=m.revision;pending=null;finishedSaved=false;running=false;members(m.roster);
+   // members() resets input on seats that actually changed hands. A
+   // continuing player keeps their paid windup, channel and buffered action.
    last=performance.now();carry=0;nextFrameAt=last+snapshotInterval;lastFrameEvent=0;lastCheckpoint=0;lastPulse=0;
    timer=setInterval(()=>{
     try{
@@ -34,14 +45,22 @@ self.onmessage=({data:m})=>{
     if(now>=nextFrameAt){nextFrameAt+=(Math.floor((now-nextFrameAt)/snapshotInterval)+1)*snapshotInterval;frame();}
     else if(world.events.some(e=>e.id>lastFrameEvent&&immediateEvents.has(e.kind)))frame(true);
     if(now-lastPulse>=2000){lastPulse=now;emit({type:'pulse',epoch});}
-    if(now-lastCheckpoint>=RULES.checkpointSeconds*1000||world.phase==='finished'&&pending?.state.phase!=='finished')checkpoint();
+    if((!drainTo||pending)&&(now-lastCheckpoint>=RULES.checkpointSeconds*1000||world.phase==='finished'&&pending?.state.phase!=='finished'))checkpoint();
     }catch(e){fatal(e);}
    },16);
    checkpoint();emit({type:'host_ready',epoch});frame(true);
   }else if(m.type==='frame_ack'&&m.epoch===epoch&&m.frameId===framePending){framePending=0;}
-  else if(m.type==='resume'&&m.epoch===epoch){running=world.phase==='running';}
+  else if(m.type==='resume'&&m.epoch===epoch&&!drainTo){running=world.phase==='running';}
+  else if(m.type==='drain'&&m.epoch===epoch){drain();}
   else if(m.type==='membership'&&m.epoch===epoch){members(m.roster);frame(true);}
-  else if(m.type==='checkpoint_ack'&&m.epoch===epoch&&pending?.revision===m.revision){revision=m.revision;finishedSaved=pending.state.phase==='finished';pending=null;if(finishedSaved)running=false;}
+  else if(m.type==='checkpoint_ack'&&m.epoch===epoch&&pending?.revision===m.revision){
+   revision=m.revision;finishedSaved=pending.state.phase==='finished';pending=null;
+   if(finishedSaved)running=false;
+   if(drainTo){
+    if(revision===drainTo)emit({type:'drained',epoch,revision});
+    else checkpoint();
+   }
+  }
   else if(m.type==='command'&&m.epoch===epoch){
    const seat=roster.find(s=>s.peerId===m.peerId&&s.connected);if(!seat||!running)return;
    if(!m.command||typeof m.command!=='object'||Array.isArray(m.command)||!Number.isSafeInteger(m.command.seq)){emit({type:'packet',peerId:m.peerId,data:JSON.stringify({type:'result',ok:false,code:'INVALID_INPUT'})});return;}

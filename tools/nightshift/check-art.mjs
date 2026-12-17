@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {soundBank} from '../moba/sound-bank.mjs';
 import {HEROES} from '../../server/moba/catalog.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
@@ -84,6 +85,9 @@ export function checkArt(web){
   assert(read(file('campus.html')).includes('globalThis.O99_FACES='+JSON.stringify(faces)));
   assert(read(file('studio.html')).includes('data-scene="staff"'));
   assert(read(file('index.html')).includes('/studio.html'));
+  assert(read(file('combat-sound.js'))===soundBank,'Outdated foley bank');
+  for(const page of ['studio.html','moba/index.html'])assert(read(file(page)).includes('src="/combat-sound.js"'));
+  assert(!read(file('play.html')).includes('combat-sound.js'));
   assert(read(file('play.html')).includes('--watch'));
   assert(read(file('moba-play.html')).includes('--moba'));
   assert(!read(file('quality.js')).includes('classic'));
@@ -100,7 +104,11 @@ export function checkArt(web){
     assert.deepEqual(stats.verification.problems,[]);
     assert.deepEqual(stats.watch.issues,[]);
     assert.equal(stats.watch.tools,tools.length);
-    assert.equal(stats.verification.hero_casts,40);
+    assert.equal(stats.verification.hero_casts,30);
+    assert.equal(stats.verification.aim_previews,30);
+    assert.equal(stats.verification.basic_tracks,30);
+    assert(stats.verification.batches>=147);
+    assert(stats.verification.gallery_scenarios>=60);
     assert.equal(stats.verification.heroes.portrait,stats.grid.portrait);
     for(const k of ['index','pve','moba']){
       const {file:name,sha256,included}=proof.catalog[tier][k];

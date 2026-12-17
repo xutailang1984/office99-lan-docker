@@ -2,7 +2,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-import {HEROES,ITEMS,VERSION} from '../../server/moba/catalog.mjs';
+import {HEROES,ITEMS,VERSION,KEYS} from '../../server/moba/catalog.mjs';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/pace.js';
 import '../../docs/lineup/sources.js';
@@ -16,9 +16,11 @@ const old=json('baseline'),K=json('kpl'),mesh=json('geometry');
 const {roles,heroes:H}=O99_ROSTER,ids=Object.keys(H),dt=O99_DESIGN,Q=O99_TRIALS.trials;
 const {reading,cases}=O99_RESEARCH,P=O99_PACE,A=O99_BALANCE;
 const unique=a=>assert.equal(new Set(a).size,a.length);
-assert.equal(VERSION,old.version);
-for(const [file,expected] of Object.entries(old.hashes))
- assert.equal(createHash('sha256').update(read(new URL('../../'+file,import.meta.url))).digest('hex'),expected,file+' has changed since baseline measurement');
+// A historical reference must not drift with the live simulation.
+assert.equal(old.version,'moba-0.5.0');
+assert.equal(createHash('sha256').update(read(new URL('baseline.json',dir))).digest('hex'),'9d7b2e3b0fb9a11b02cef81e1f1b42e579ac6000416a1eddd1fa992522761a78');
+assert.equal(VERSION,'moba-0.6.0');
+assert.deepEqual(KEYS,['q','e','r']);
 assert.deepEqual(old.counts,{slots:40,labels:24,duplicateSlots:24});
 assert.equal(old.grouped.guard.length,6);
 assert.equal(old.grouped.haste.length,5);
@@ -39,7 +41,7 @@ for(const r of roles){
 }
 for(const key of ['name','verb','resource','pattern','shape','combo','credit','counter','read','low','body'])unique(ids.map(id=>H[id][key]));
 for(const k of ['name','summary','art','tell','sound','rule'])unique(ids.flatMap(id=>H[id].skills.map(s=>s[k])));
-assert.equal(Object.keys(cases).length,23);
+assert.equal(Object.keys(cases).length,29);
 assert.deepEqual(Object.keys(O99_GUIDE),ids);
 unique(Object.values(O99_GUIDE).map(g=>g.primary));
 for(const [id,g]of Object.entries(O99_GUIDE)){
@@ -71,6 +73,8 @@ for(const id of ids){
  assert.equal(h.demo.length,3);assert.equal(h.result.length,2);
  assert.equal(dt.beats[id].length,4);assert.equal(dt.fail[id].length,3);assert(h.ref.length>=2);
  h.skills.forEach((s,k)=>{
+  const actual=k?HEROES[id].skills[KEYS[k-1]]:{name:HEROES[id].passiveName,summary:HEROES[id].passive};
+  for(const key of k?['name','summary','wind','recovery','cd','cost']:['name','summary'])assert.equal(s[key],actual[key],id+' '+key);
   for(const key of names)assert(typeof s[key]==='string'&&s[key].trim(),[id,key]);
   for(const key of ['cd','cost','wind'])assert(k?s[key]>0:s[key]===0,[id,key]);
  });
@@ -123,7 +127,7 @@ assert(ok('printer',6.5,1)&&!ok('printer',6.6,0)&&!ok('printer',6,2));
 assert.equal(n('printer',0,0),438);assert.equal(n('printer',2.2,2),209);assert.equal(n('printer',2.3,2),0);
 assert(ok('lecturer',1.5,0)&&!ok('lecturer',1.55,0)&&ok('lecturer',4,1)&&!ok('lecturer',0,2));
 assert.equal(n('stapler',3.2,0),6);assert.equal(n('stapler',2.7,0),5);assert.equal(n('stapler',.1,0),0);
-assert(!ok('archer',59,0)&&ok('archer',60,0)&&!ok('archer',100,1));
+assert(ok('archer',.92,0)&&!ok('archer',.93,0)&&n('archer',0,0)>n('archer',0,1));
 assert(ok('courier',3,0)&&!ok('courier',3.05,0)&&!ok('courier',2.5,2));
 assert.equal(n('courier',2.3,1),30);
 assert(ok('mechanic',3,0)&&!ok('mechanic',2,0)&&!ok('mechanic',3,2)&&!ok('mechanic',3,1));
@@ -135,16 +139,16 @@ const comparison=[4,8,12,15].flatMap(v=>[false,true].map(b=>A.compare(v,b)));
 for(const x of comparison){
  const [paper,ground,miss,two,one]=x.burst;
  assert(paper.hp>two.hp&&two.hp>one.hp&&one.hp>miss.hp&&ground.hp>miss.hp);
- assert(paper.pct<75&&paper.pct>50&&two.pct<50&&paper.pct>paper.tankPct);
+ assert(paper.pct<75&&paper.pct>(x.v===4?50:30)&&two.pct<50&&paper.pct>paper.tankPct);
  assert(x.farm.main>x.farm.still&&x.farm.away<x.farm.sweep);
  assert(x.jungle.solo.threshold>x.jungle.guarded.threshold);
  assert(x.clash.front<x.clash.behind);
 }
 const example=comparison[0];
-assert.deepEqual(example.burst.map(x=>x.pct),[57.9,35.5,15,41.4,31.3]);
+assert.deepEqual(example.burst.map(x=>x.pct),[57.9,35.5,15,35.5,28.4]);
 assert.equal(example.roam.three,n('barista',5,0));assert.equal(example.jungle.wall,n('mechanic',3,0));
 assert.equal(example.jungle.guarded.left,n('courier',2.5,1));
-assert.equal(example.clash.front,n('guardian',0,0));assert.equal(example.farm.edge,n('archer',100,0));
+assert.equal(example.clash.front,n('guardian',0,0));assert.equal(example.farm.edge,n('archer',0,0));
 assert.equal(example.farm.n,n('stapler',3.2,0));
 const summary={roleStudies:10,mappedSkills:40,slots:40,heroes:10,roles:5,teams:32,synergies:solutions.size,variants:comparison.length,probes: Object.values(probes).reduce((s,x)=>s+x.tested,0),cases:Object.keys(cases).length,references:reading.flatMap(r=>r[1]).length};
 const output=JSON.stringify({summary,probes,comparison},null,2)+'\n',dest=new URL('checks.json',dir);

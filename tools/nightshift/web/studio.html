@@ -24,6 +24,8 @@
   <div id="special"></div>
   <p id="detail"></p>
   <div id="action-set" aria-label="动作与光照"></div>
+  <div id="beat" hidden><button id="slow" type="button" aria-pressed="false">半速</button><button id="foley" type="button" aria-pressed="false" aria-label="动作音效" title="开关动作音效">声音</button><span id="phase"></span></div>
+  <p id="timing" hidden></p>
   <p id="hint"></p>
   <div id="measure" hidden>
     <button type="button" id="run-test">测一下这台设备</button>
@@ -44,7 +46,8 @@
 </div>
 $PROFILE_SETTINGS
 <script src="index.js"></script>
-<script>window.officeConfig=$GODOT_CONFIG;window.officeHeroes=$HEROES;</script>
+<script>window.officeConfig=$GODOT_CONFIG;window.officeHeroes=$HEROES;window.officeChains=$CHAINS;</script>
+<script src="/combat-sound.js"></script>
 <script src="studio.js"></script>
 <script src="measure.js"></script>
 </body>

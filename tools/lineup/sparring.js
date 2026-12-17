@@ -104,90 +104,21 @@ export function spar(d,s,u,rig,reduced){
  }
  if(!reduced&&punch>.01)d.halo(u.x+.65*glance.x,1.26,u.z+.65*glance.z,1.4,1.3,c,.36*punch);
 }
-// The short films keep the same blocking and cue times as the original storyboards.
-// Choose the cast once per clip. Calls from the storyboard index it in shot order.
-const playbill={
- printer:['lecturer'],
- lecturer:['courier','stapler','mechanic'],
- stapler:['guardian','lecturer','courier'],
- archer:['custodian'],
- courier:['archer'],
- mechanic:['stapler'],
- barista:['stapler','guardian','lecturer','courier'],
- broadcaster:['archer','lecturer'],
- guardian:['archer','stapler'],
- custodian:['courier','mechanic','stapler']
-};
-export function castFilm(id,bad){
- const names=id==='courier'&&bad?['guardian','archer']:playbill[id];
- return Promise.all(names.map(colleague));
-}
-function stack(d,x,z,dead,hit,hp){
- const r=1-.92*dead;
- if(r<.1)return;
- d.shadow(x,z,1.56,1.09,.44);
+// The same training partner is used by the tactical room and the drills.
+export function pushPartner(d,s,u,rig,low){
+ if(rig){
+  rig.root.visible=u.hp>0||s.t-u.died<14;
+  if(rig.root.visible)spar(d,s,u,rig,low);
+  return;
+ }
+ const alive=u.hp?1:1-sat((s.t-u.died)/14);
+ if(alive<.05)return;
+ const hit=sat(1-(s.t-u.hit)/9);
+ d.shadow(u.x,u.z,1.56,1.09,.44);
  for(let i=0;i<6;i++){
   const dx=.073*sin(i*7)+hit*(i%2?.116:-.125);
-  d.box(x+dx,r*(.126+i*.189),z,1.13,.183*r,.83,i%2?0x8c5842:0xffdc89,i*.043);
-  d.glow(x+dx,r*(.139+i*.189),z+.407,.91,.074*r,.066,i%2?0xffbd76:white);
+  d.box(u.x+dx,alive*(.126+i*.189),u.z,1.13,.183*alive,.83,i%2?0x8c5842:0xffdc89,i*.043);
+  d.glow(u.x+dx,alive*(.139+i*.189),u.z+.407,.91,.074*alive,.066,i%2?0xffbd76:white);
  }
- d.box(x,r*.839,z,.19,.73*r,.958,0x775343);
- d.glow(x,r*1.38,z,1.27,.133,.154,0x12273b);
- d.glow(x-.57*(1-hp),r*1.43,z+.077,1.14*hp,.09,.114,gold);
-}
-const impulse=(t,q,w=.35)=>Math.max(0,1-Math.abs(t-q)/w);
-export function stageCompany(crew,d,id,t,bad,hidden){
- let slot=0;
- for(const rig of crew)rig.root.visible=false;
- d.dummy=(x,z,{ally=false,hp=1,hit=0,jump=0,dead=0,stun=0,run=0,size=1,focus=false}={})=>{
-  if(hidden)return;
-  if(id==='mechanic'&&x===-2.58){stack(d,x,z,dead,hit,hp);return}
-  const i=slot++,rig=crew[i];
-  if(!rig)throw Error('Missing scene actor '+id+' #'+i);
-  if(dead>=1)return;
-  rig.root.visible=true;
-  const facing=ally?-1:1,a=initial(),h=sat(hit),u=sat(run),c=ally?mint:pink;
-  const scale=(rig.id==='guardian'||rig.id==='custodian'?.64:.724)*size;
-  Object.assign(a,{x,z,y:.021+jump+.28*dead,size:scale*(1-.8*dead*dead),
-   yaw:facing*(2.064+.12*sin(1.15*t+i)+.15*u),down:.47*h+.44*stun+.48*dead,
-   roll:.155*h+.19*stun+.028*sin(4*t+i)+1.28*dead,lean:.187+.56*u-.66*h,
-   run:u,left:.62,right:.68,knee:.82*jump,twist:.12*sin(2*t+i)+.17*h,look:-.28*h-.31*stun});
-  let attack=0;
-  if(id==='broadcaster'&&ally){
-   attack=impulse(t,1.07)+(!bad?impulse(t,3.82):0);
-   if(t>=(bad?2.29:1.53)&&t<(bad?4.62:2.38)){a.down=.78;a.look=-.82;a.roll=.12}
-  }
-  if(id==='barista'&&i===0)attack=impulse(t,2.13)+impulse(t,2.66);
-  if(id==='guardian'&&i===1)attack=[.29,.66,1.06].reduce((n,q)=>n+impulse(t,q,.216),0);
-  if(id==='custodian'&&ally)a.yaw=-2.04-u*2.74;
-  if(id==='barista'&&i===1&&bad)a.yaw+=u*1.31;
-  if(id==='printer')a.yaw-=u*4.14;
-  if(rig.id==='guardian'){a.left=a.right=.82;a.pan=.11}
-  if(rig.id==='stapler'){a.left=.94;a.right=1.11-.26*attack;a.fire=attack;a.prop=.19*attack}
-  if(rig.id==='courier'){a.left=.72+.98*u;a.lean+=.22*u}
-  if(rig.id==='lecturer'){a.lift=.41+.22*h;a.pan=.12*sin(t*2)}
-  if(rig.id==='archer'){a.lift=.36+.37*attack;a.left=.91+.23*attack;a.rBend=.46*attack}
-  rig.pose(a,t+.227*i);
-  d.shadow(x,z,1.91*size,1.21*size,.49*(1-dead));
-  if(focus)d.halo(x,.97,z,3.13*size,2.61*size,c,.23*(1-dead));
-  if(hit>0){
-   d.halo(x,1.05,z+.29,2.21,2.29,0xffb46b,.61*h);
-   d.halo(x+.23,1.18,z+.36,1.41,.84,white,.76*h,1,-.26);
-  }
-  if(stun>.08)for(let n=0;n<3;n++){
-   const r=t*5+n*2*PI/3;
-   d.glow(x+.47*sin(r),2.35*size,z+.356*cos(r),.141,.141,.141,gold,r,stun,r);
-  }
-  if(dead>.43)return;
-  const health=sat(hp),y=(rig.id==='lecturer'?2.62:2.52)*size+jump;
-  const w=1.38*size;
-  d.glow(x,y,z,w+.151,.174,.16,0x112238);
-  d.glow(x-w*.5*(1-health),y+.044,z+.071,w*health,.11,.083,h>.5?white:c);
-
-  const sx=x-w*.5-.22;
-  if(ally){
-   d.glow(sx,y+.014,z,.198,.076,.084,c);
-   d.glow(sx,y+.014,z,.073,.209,.096,c);
-  }else d.glow(sx,y+.014,z,.139,.139,.102,c,0,1,.785);
- };
+ d.box(u.x,alive*.839,u.z,.19,.73*alive,.958,0x775343);
 }

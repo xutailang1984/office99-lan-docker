@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const source=globalThis.O99_SOUND;
-const events=(id,bad=false)=>source.events[+bad][id];
+const events=(id,bad=false)=>globalThis.O99?.cueTrack?.(id,bad)??source.events[+bad][id];
 // Reuse one decoded buffer across listening, demonstrations and interactive play.
 let shared;
 const buffers=Object.create(null);

@@ -20,24 +20,35 @@ const scenes={
   heroes:{items:heroes,initial:'lecturer',motion:'idle',angle:-.32,label:'联机争霸  /  英雄'},
   bosses:{items:bosses,initial:'auditor',motion:'windup',angle:-.26,label:'PVE  /  首领'},
   camp:{initial:'',motion:'cycle',angle:.41,label:'PVE  /  协作灯广场',name:'守夜营地',style:'倒计时 · 日夜交替',detail:'绕协作灯转一圈，看看夜色下的补给台和文件柜防线。',hint:'昼夜循环已加速，仅演示光照变化。'},
-  arena:{initial:'',motion:'cast',angle:0,label:'联机争霸  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处法阵和 6 道飞行特效。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
+  arena:{initial:'',motion:'cast',angle:0,label:'联机争霸  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处持续道具和 6 个飞行物。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
 };
-const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',q:'Q',w:'W',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
+const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',chain:'连招',q:'Q',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
 const quality=$('quality');
 const policy=window.office99Graphics;
 const query=new URLSearchParams(location.search);
 const start=Object.hasOwn(scenes,query.get('view'))?query.get('view'):'heroes';
-const state={view:'',selected:'',action:'',stamp:0,yaw:0,zoom:1,spinning:false,closeup:false};
+const state={view:'',selected:'',action:'',stamp:0,slow:false,yaw:0,zoom:1,spinning:false,closeup:false};
 let dirty=true,drag=null,ready=false;
 function push(){dirty=true}
 window.addEventListener('resize',push);
 function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
 function move(key) {
   if(!Object.hasOwn(actions[state.view],key))return;
+  if(state.view==='heroes'&&state.closeup&&key!=='idle')focusFace(false);
+  window.officeFoley.reset();
   state.action=key;state.stamp++;
   for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
   const h=heroes[state.selected],skill=state.view==='heroes'&&h?.skills[key];
-  $('hint').textContent=skill?skill.name+' · '+skill.hint+' 近景为动作预览。':scenes[state.view].hint||(state.view==='heroes'?'按 Q、W、E、R 可查看施法动作。':'首领动作循环展示，印记按展台等比缩小。');
+  const solo=state.view==='heroes'&&(key==='attack'||skill);
+  const a=key==='attack'?h?.basic:skill;
+  $('hint').textContent=skill?skill.hint:state.view==='heroes'?
+    key==='attack'?h.basic.gesture+' · 连续三次出手，看身体和道具的收势。':
+    key==='chain'?window.officeChains[state.selected].hint:'按 Q、E、R 试招，选「连招」查看技能配合。':
+    scenes[state.view].hint||'首领动作循环展示，印记按展台等比缩小。';
+  $('beat').hidden=$('timing').hidden=!solo&&key!=='chain';
+  $('phase').textContent='';
+  $('timing').textContent=solo?'出手 '+a.windup.toFixed(2)+' 秒　收势 '+a.recovery.toFixed(2)+' 秒':
+    key==='chain'?window.officeChains[state.selected].keys:'';
   push();
 }
 function render(scene,id) {
@@ -50,7 +61,7 @@ function render(scene,id) {
   $('counter').textContent=current.label+(num?'  '+String(num).padStart(2,'0')+' / '+Object.keys(table).length:'');
   $('name').textContent=item.name;
   $('special').textContent=(item.role?item.role+' · ':'')+item.style;
-  $('detail').textContent=item.detail||item.passive;
+  $('detail').textContent=item.detail||'被动 · '+item.passiveName+'　'+item.passive;
   $('actors').replaceChildren();
   document.querySelector('footer').hidden=!current.items;
   $('closeup').hidden=!current.items;
@@ -100,6 +111,13 @@ function reset(){focusFace(false)}
 $('closeup').onclick=()=>focusFace(!state.closeup);
 function scale(step){state.zoom=Math.max(.79,Math.min(1.44,state.zoom+step));push()}
 $('spin').onclick=()=>spin(!state.spinning);
+let audible=false;
+$('foley').onclick=()=>{
+  audible=!audible;
+  window.officeFoley.enable(audible);pressed($('foley'),audible);
+  if(audible)move(state.action);
+};
+$('slow').onclick=()=>{state.slow=!state.slow;pressed($('slow'),state.slow);push()};
 $('reset').onclick=reset;
 $('more').onclick=()=>scale(.12);
 $('less').onclick=()=>scale(-.12);
@@ -112,7 +130,7 @@ canvas.addEventListener('wheel',e=>{if(!e.ctrlKey){e.preventDefault();scale(-Mat
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target===quality)return;
   const key=e.key.toLowerCase();
-  if(['q','w','e','r'].includes(key)&&state.view==='heroes')move(key);
+  if(['q','e','r'].includes(key)&&state.view==='heroes')move(key);
   if(key==='arrowleft'||key==='arrowright'){
     const keys=Object.keys(scenes[state.view].items||{});
     if(keys.length)choose(state.view,keys[(keys.indexOf(state.selected)+(key==='arrowleft'?-1:1)+keys.length)%keys.length]);
@@ -129,9 +147,18 @@ if(query.get('closeup')==='1')focusFace(true);
 if(query.has('yaw')&&Number.isFinite(+query.get('yaw')))state.yaw=Number(query.get('yaw'))%(2*Math.PI);
 if(query.has('zoom')&&Number.isFinite(+query.get('zoom')))scale(Number(query.get('zoom'))-1);
 window.officeStudio={
-  poll(){if(!dirty)return '';dirty=false;return JSON.stringify({...state,width:innerWidth,height:innerHeight})},
+  sound(name,gain,pitch,stamp){
+    if(audible&&Number(stamp)===state.stamp)window.officeFoley.play(name,gain*.87,pitch,0,state.selected);
+  },
+  poll(){if(!dirty)return '';dirty=false;return JSON.stringify({...state,slow:state.slow&&!$('beat').hidden,width:innerWidth,height:innerHeight})},
   note(raw){
     const result=JSON.parse(raw);window.lastStudio=result;
+    if(result.beat&&state.selected===result.selected&&state.action===result.action){
+      const key=result.beat;
+      const name=key==='attack'?heroes[state.selected].basic.gesture:heroes[state.selected].skills[key].name;
+      $('phase').textContent=result.cue?name+' · '+result.cue:name;
+      $('phase').dataset.hit=String(['命中','治疗'].includes(result.cue));
+    }
     if(state.spinning&&!dirty)state.yaw=result.yaw;
     if(!ready){ready=true;$('splash').hidden=true}
     $('fps').textContent=result.fps>1?result.fps:'—';

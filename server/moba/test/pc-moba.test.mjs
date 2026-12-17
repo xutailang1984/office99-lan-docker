@@ -10,15 +10,22 @@ test('host checkpoints require every permanent objective and building even after
  for(const [id,key,value] of [['crab','species','paper'],['tower-1-1-0','tier',2],['core-0','team',1]]){const s=structuredClone(state);s.units.find(e=>e.id===id)[key]=value;assert.throws(()=>MobaWorld.validate(s),/永久实体/);}
  const damaged=structuredClone(state);damaged.units.find(e=>e.id==='crab').hp=0;damaged.units.find(e=>e.id==='tower-1-1-0').hp=0;assert(MobaWorld.validate(damaged));assert(new MobaWorld({state:damaged}).snapshot('pc-0'));
 });
-test('new match offers one skill point, all four keys require learning, and R unlocks at 4/8/12',()=>{
- const w=make(),h=w.heroes[0];assert.equal(skillPoints(h),1);for(const k of ['q','w','e','r'])assert.equal(command(w,h,{type:'cast',skill:k,x:h.x,z:h.z}).code,'LEVEL_REQUIRED');
+test('new match offers one skill point, three active keys require learning, and R unlocks at 4/8/12',()=>{
+ const w=make(),h=w.heroes[0];assert.equal(skillPoints(h),1);for(const k of ['q','e','r'])assert.equal(command(w,h,{type:'cast',skill:k,x:h.x,z:h.z}).code,'LEVEL_REQUIRED');
  assert(!canLearn(h,'r'));assert(command(w,h,{type:'learn',skill:'q'}).ok);assert.equal(skillPoints(h),0);assert.equal(command(w,h,{type:'learn',skill:'e'}).code,'NO_SKILL_POINT');
  h.level=4;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));h.level=8;assert(command(w,h,{type:'learn',skill:'r'}).ok);h.level=12;assert(command(w,h,{type:'learn',skill:'r'}).ok);assert(!canLearn(h,'r'));assert(MobaWorld.validate(w.serialize()));
 });
-for(const id of HERO_IDS)test(id+' W resolves its described effect and remains within legal checkpoint ranks',()=>{
- const w=make(),h=w.heroes.find(h=>h.heroId===id),enemy=w.heroes.find(a=>a.team!==h.team);Object.assign(h,{x:0,z:0,level:6,skillRanks:{q:1,w:1,e:1,r:1}});Object.assign(enemy,{x:2,z:0});
- const def=HEROES[id].skills.w,target=def.target==='ally'?h:enemy;h.hp-=200;
- assert(command(w,h,{type:'cast',skill:'w',x:2,z:0,target:target.id}).ok);const mana=h.mana;advance(w,.45);assert(h.cooldowns.w>w.time);assert(h.mana>=mana);assert(w.events.some(e=>e.source===h.id&&e.kind!=='cast'));assert(MobaWorld.validate(w.serialize()));
+for(const id of HERO_IDS)test(id+' has no retired fourth skill in commands, HUD or host transfers',()=>{
+ const w=make(),h=w.heroes.find(h=>h.heroId===id),mana=h.mana;
+ assert(HEROES[id].passive&&HEROES[id].passiveName);
+ assert.equal(command(w,h,{type:'learn',skill:'w'}).code,'INVALID_SKILL_RANK');
+ assert.equal(command(w,h,{type:'cast',skill:'w',x:h.x,z:h.z}).code,'INVALID_SKILL');
+ assert.equal(h.mana,mana);assert(!w.casts.length);
+ const self=w.playerState(h.id);assert.deepEqual(self.skills,{q:0,e:0,r:0});assert.deepEqual(self.learnable,['q','e']);
+ const bad=w.serialize();bad.heroes.find(e=>e.id===h.id).skillRanks.w=1;
+ assert.throws(()=>MobaWorld.validate(bad),/成长/);
+ const badCd=w.serialize();badCd.heroes.find(e=>e.id===h.id).cooldowns.w=1;
+ assert.throws(()=>MobaWorld.validate(badCd),/成长/);
 });
 test('six unique equipment slots, resale and seventh item rejection',()=>{const w=make(),h=w.heroes[0];h.gold=10000;for(const item of ['boots','stapler','battery','vest','flask','timer'])assert(command(w,h,{type:'buy',item}).ok);assert.equal(command(w,h,{type:'buy',item:'belt'}).code,'SLOTS_FULL');assert(command(w,h,{type:'sell',item:'battery'}).ok);assert(command(w,h,{type:'buy',item:'belt'}).ok);assert(MobaWorld.validate(w.serialize()));});
 test('all three lane towers, inhibitor and both nexus towers gate the core',()=>{

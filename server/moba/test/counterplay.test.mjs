@@ -8,7 +8,7 @@ function fixture(){
  const world=new MobaWorld({roster});
  world.nextWave=world.botAt=99999;
  for(const hero of world.heroes){
-  hero.level=6;hero.skillRanks={q:1,w:1,e:1,r:1};world.refreshStats(hero);hero.hp=hero.maxHp;hero.mana=hero.maxMana;
+  hero.level=6;hero.skillRanks={q:1,e:1,r:1};world.refreshStats(hero);hero.hp=hero.maxHp;hero.mana=hero.maxMana;
  }
  return {world,hero:id=>world.heroes.find(h=>h.heroId===id)};
 }
@@ -44,95 +44,102 @@ test('spaced controls keep full duration; weaker shields cannot prolong a strong
  world.time=until+.01;world.shield(hero('barista'),ally,100,3);assert.equal(ally.shield,100);
 });
 
-test('guardian shields two teammates fully, sharing the same budget across four',()=>{
- function shields(count){
-  const {world,hero}=fixture(),tank=position(hero('guardian'),0,0);
-  const friends=world.heroes.filter(e=>e.team===tank.team&&e!==tank).slice(0,count);
-  friends.forEach((h,i)=>position(h,1,i));cast(world,tank,'e',tank);advance(world,7);
-  return {own:tank.shield,friends:friends.map(h=>h.shield)};
- }
- const two=shields(2),four=shields(4);
- assert.equal(two.own,four.own);assert(two.own>0);
- assert(four.friends.every(x=>x===two.friends[0]/2));
+test('brace softens frontal hits on the guardian and nearby allies but leaves flanks open',()=>{
+ const {world,hero}=fixture(),tank=position(hero('guardian'),0,0),ally=position(hero('stapler'),-1,0);
+ const foe=position(hero('archer'),5,0);
+ cast(world,tank,'e',foe);advance(world,6);
+ const own=world.damage(foe,tank,30),guarded=world.damage(foe,ally,30);
+ position(foe,-5,0);
+ assert(Math.abs(own/world.damage(foe,tank,30)-.68)<1e-6);
+ assert(Math.abs(guarded/world.damage(foe,ally,30)-.84)<1e-6);
+ position(foe,5,0);position(ally,-5,0);
+ assert(Math.abs(guarded/world.damage(foe,ally,30)-.84)<1e-6);
+ advance(world,60);assert(!tank.combat.marks.guard);
 });
-
-test('tea serves the three lowest health ratios and reprioritizes the next round',()=>{
+test('tea relay checks missing health and range again between all three handoffs',()=>{
  const {world,hero}=fixture(),healer=position(hero('barista'),0,0);
  const allies=world.heroes.filter(h=>h.team===healer.team&&h!==healer);
- allies.forEach((h,i)=>{position(h,1,i);h.hp=h.maxHp*(.1+i*.11);});
- cast(world,healer,'r',healer);advance(world,9);
- const healed=()=>new Set(world.events.filter(e=>e.kind==='heal'&&e.amount>5).map(e=>e.target));
- assert.deepEqual(healed(),new Set(allies.slice(0,3).map(h=>h.id)));
- allies[0].hp=allies[0].maxHp;world.events=[];advance(world,17);
- assert.deepEqual(healed(),new Set(allies.slice(1).map(h=>h.id)));
+ allies.forEach((h,i)=>{position(h,1,i*1.5);h.hp=h.maxHp*(.1+i*.11)});
+ cast(world,healer,'r',allies[0]);advance(world,11);
+ const healed=()=>world.events.filter(e=>e.kind==='heal'&&e.amount>5).map(e=>e.target);
+ assert.deepEqual(healed(),[allies[0].id]);
+ allies[1].hp=allies[1].maxHp;advance(world,15);
+ assert.deepEqual(healed(),[allies[0].id,allies[2].id]);
+ position(allies[1],20,0);allies[1].hp=1;advance(world,14);
+ assert.deepEqual(healed(),[allies[0].id,allies[2].id,allies[3].id]);
+ advance(world,30);assert.equal(healed().length,3);
 });
-
-test('projection has a safer outer band, and a teammate can increase its damage by slowing first',()=>{
- function impact(offset,withPartner=false){
-  const {world,hero}=fixture(),mage=position(hero('lecturer'),0,1),support=position(hero('broadcaster'),0,0);
-  const target=position(hero('stapler'),3+offset,0);
-  if(withPartner)cast(world,support,'q',target);
-  advance(world,22);cast(world,mage,'r',{x:3,z:0});advance(world,15);
-  return {damage:mage.damage,slowed:target.slowUntil>world.time};
+test('projector advances five distinct fronts and stops on movement or silence',()=>{
+ for(const interrupt of ['move','silence',null]){
+  const {world,hero}=fixture(),mage=position(hero('lecturer'),0,0);
+  const target=position(hero('stapler'),4,0),distant=position(hero('guardian'),8,0);
+  cast(world,mage,'r',{x:8,z:0});advance(world,15);
+  assert(target.hp<target.maxHp);assert.equal(distant.hp,distant.maxHp);
+  advance(world,9);assert(target.rootUntil>world.time);
+  if(interrupt==='move')assert(world.input(mage,{type:'move',x:0,z:2}).ok);
+  if(interrupt==='silence')world.control(target,mage,'silence',1);
+  advance(world,30);
+  assert.equal(world.events.filter(e=>e.shape==='slice').length,interrupt?2:5);
+  assert.equal(distant.hp===distant.maxHp,!!interrupt);
+  assert(!mage.combat.marks.show&&!mage.combat.marks.screen);
  }
- const center=impact(0),edge=impact(3.5),outside=impact(5),assisted=impact(0,true);
- assert(center.damage>0&&edge.slowed);
- assert(Math.abs(edge.damage/center.damage-.65)<1e-6);
- assert(Math.abs(assisted.damage/center.damage-1.15)<1e-6);
- assert.equal(outside.damage,0);assert.equal(outside.slowed,false);
 });
-
 test('all ten hero choices describe their own play, their teammate and the counter',()=>{
  assert.deepEqual(Object.keys(TACTICS).sort(),[...HERO_IDS].sort());
  for(const tips of Object.values(TACTICS)){assert.equal(tips.length,3);assert(tips.every(s=>s.length>=8&&s.length<=27));}
 });
 
-test('board covers allies directly behind it against frontal basic attacks only',()=>{
- const {world,hero}=fixture(),board=position(hero('custodian'),0,0);
- const ally=position(hero('archer'),-2,0),attacker=position(hero('stapler'),6,0);
- const hit=(kind='attack')=>world.damage(attacker,ally,80,kind);
- const full=hit();
- cast(world,board,'e',attacker);advance(world,6);
- assert(Math.abs(hit()/full-.65)<1e-6);assert.equal(hit('spell'),full);
- position(attacker,-7,0);assert.equal(hit(),full);
- position(attacker,6,0);position(ally,-2,2);assert.equal(hit(),full);
- position(ally,-2,0);advance(world,91);assert.equal(hit(),full);
+test('a board stops one dash at the crossing and leaves walking and blink available',()=>{
+ for(const kind of ['walk','blink','dash']){
+  const {world,hero}=fixture(),cleaner=position(hero('custodian'),0,0),enemy=position(hero('courier'),4,0);
+  cast(world,cleaner,'e',enemy);advance(world,6);
+  const input=kind==='dash'?{type:'cast',skill:'q'}:kind==='blink'?{type:'summoner',skill:'d'}:{type:'move'};
+  assert(world.input(enemy,{...input,x:-2,z:0}).ok);
+  advance(world,20);
+  if(kind==='dash'){
+   assert.equal(enemy.x,1.5);assert(enemy.rootUntil>world.time);assert(!cleaner.combat.marks.board);
+  }else{assert(enemy.x<1.5);assert(cleaner.combat.marks.board)}
+  advance(world,35);assert(!cleaner.combat.marks.board);
+ }
 });
-
-test('broadcast rally clears existing slow, while a fresh hit or a slowing field can reapply it',()=>{
- const {world,hero}=fixture(),support=position(hero('broadcaster'),0,0);
- const friend=position(hero('archer'),0,1),far=position(hero('mechanic'),0,9);
- for(const h of [friend,far]){h.slow=.4;h.slowUntil=5;}
- cast(world,support,'e',friend);advance(world,6);
- assert.equal(friend.slowUntil,0);assert(friend.hasteUntil>world.time);
- assert.equal(far.slowUntil,5);
- world.zones.push({id:'tape-test',kind:'tape',team:1-friend.team,source:hero('stapler').id,x:friend.x,z:friend.z,radius:2,endAt:4,nextAt:0,damage:0,slow:.4});
- advance(world,1);assert(friend.slowUntil>world.time);
+test('radio cleanses twice, blocks incoming control briefly, then allows a new slow',()=>{
+ const {world,hero}=fixture(),speaker=position(hero('broadcaster'),0,1),friend=position(hero('archer'),3,0);
+ const foe=position(hero('printer'),4,0),actor=world.fighter(foe.id),target=actor.entity(friend.id);
+ friend.slowUntil=5;friend.slow=.3;friend.stunUntil=1;
+ cast(world,speaker,'r',friend);advance(world,8);
+ assert.equal(friend.slowUntil,0);assert.equal(friend.stunUntil,0);
+ assert.equal(actor.lock(target,'slow',1,.5),0);assert.equal(world.control(foe,friend,'root',1),0);
+ advance(world,20);assert(world.control(foe,friend,'root',1)>0);
+ advance(world,2);assert.equal(friend.rootUntil,0);assert(actor.lock(target,'slow',1,.5)>0);
+ assert(friend.slowUntil>world.time);
 });
-
-test('three stamp hits through a shield trigger shield break without converting the bonus into HP damage',()=>{
+test('a copied hero absorbs three timed transfers into shield before health',()=>{
  function run(shield){
-  const {world,hero}=fixture(),mage=position(hero('printer'),0,0),target=position(hero('archer'),3,0);
-  if(shield)world.shield(target,target,shield,8);
-  const start=target.hp;
-  cast(world,mage,'e',target);advance(world,10);
-  cast(world,mage,'q',target);advance(world,13);
-  assert.equal(mage.ink[target.id].count,2);
-  cast(world,mage,'r',target);advance(world,16);
-  assert.equal(mage.ink[target.id].count,0);
-  return {health:start-target.hp,shield:target.shield,damage:mage.damage};
+  const {world,hero}=fixture(),caster=position(hero('printer'),0,0),target=position(hero('archer'),3,0);
+  cast(world,caster,'q',target);advance(world,14);target.hp=target.maxHp;
+  position(target,7,0);target.shield=shield;target.shieldUntil=10;
+  cast(world,caster,'r',{x:3,z:0});advance(world,17);
+  const impacts=()=>world.events.filter(e=>e.shape==='carbon').length;assert.equal(impacts(),0);
+  advance(world,1);assert.equal(impacts(),1);advance(world,6);assert.equal(impacts(),2);
+  advance(world,6);assert.equal(impacts(),3);assert(!caster.combat.marks.copy);
+  return {health:target.maxHp-target.hp,shield:target.shield};
  }
  const bare=run(0),small=run(10),large=run(1800);
  assert(Math.abs(bare.health-small.health-10)<.001);
- assert.equal(large.health,0);assert(Math.abs(1800-large.shield-bare.damage-150)<.001);
+ assert.equal(large.health,0);assert(Math.abs((1800-large.shield)-bare.health)<1);
 });
-
+test('a forced landing on the release tick suppresses the later action, even if it was ready',()=>{
+ const {world,hero}=fixture(),tank=position(hero('guardian'),0,0),enemy=position(hero('lecturer'),3,1);
+ cast(world,tank,'r',{x:5,z:0});advance(world,12);cast(world,enemy,'q',tank);
+ advance(world,10);assert(enemy.motion?.forced);assert(!enemy.combat.marks.screen);
+ assert(!world.events.some(e=>e.source===enemy.id&&e.shape==='screen'));
+});
 test('bots roll away from a diver, peel for the shooter and rally a slowed ally',()=>{
  const {world,hero}=fixture(),archer=position(hero('archer'),0,0),diver=position(hero('courier'),3,0);
  world.bot(archer);advance(world,8);assert(archer.x<0);
  position(archer,0,0);const board=position(hero('custodian'),1,0);
- world.bot(board);assert.equal(board.action,'cast_q');advance(world,10);
- assert(diver.x>4);
+ world.bot(board);assert.equal(board.action,'cast_r');advance(world,30);
+ assert(Math.abs(diver.z)>2);
  const support=position(hero('broadcaster'),0,1);
  archer.slow=.4;archer.slowUntil=world.time+4;
  world.bot(support);advance(world,8);

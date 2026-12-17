@@ -90,7 +90,7 @@ try{
  assert(frame);await ready();await delay(2000);
  const a=await step('spawn');
  if(previous){
-   assert(h.build==='0.19.0'&&a.joined&&a.watch&&a.mix?.joined);
+   assert(h.build==='0.19.1'&&a.joined&&a.watch&&a.mix?.joined);
    await press('ArrowLeft',Math.PI*1000/1.8);await step('facing');
    await press('e');await delay(760);await step('saved');
    await frame.evaluate(()=>{void window.tidalTransport.leave()});

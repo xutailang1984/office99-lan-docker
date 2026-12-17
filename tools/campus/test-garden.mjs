@@ -12,7 +12,7 @@ await local(async p=>{
  await p.setViewportSize({width:960,height:600});
  // Live encounters in the top, centre and bottom lanes. The last fixtures
  // isolate centre crossings and the patrol radius without other targets.
- for(const [zone,start,lane,kind]of [[4,2080,0,'handoff'],[4,2130,0,'lane'],[1,130,1,'lane'],[5,316,2,'lane'],[0,60,0,'partner'],[0,60,0,'patrol']]){
+ for(const [zone,start,lane,kind]of [[4,2176,0,'handoff'],[4,2080,0,'lane'],[1,130,1,'lane'],[5,316,2,'lane'],[0,60,0,'partner'],[0,60,0,'patrol']]){
   await p.goto(uri(file)+'?hero=printer&zone='+zone);
   await p.waitForFunction(()=>window.office99?.sim.t>=1);
   await p.evaluate(useClock);
@@ -72,8 +72,7 @@ await local(async p=>{
   if(!baseline){
    assert.equal(row.gl,0);assert.equal(row.visible,168);
    assert.ok(row.peak<=9.01,'Excessive speed');
-   // The original window now contains one real change of target. Check
-   // the turn itself and also a whole second window on a stable target.
+   // Confirm a real target handoff and a full window tracking one opponent.
    if(kind==='handoff'){
     const targets=row.data.map(u=>u.target).filter(id=>id!=null);
     assert.equal(new Set(targets).size,2);

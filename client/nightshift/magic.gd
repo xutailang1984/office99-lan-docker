@@ -179,23 +179,8 @@ static func warm(camera:Camera3D) -> void:
 		if not is_instance_valid(patch):return
 	patch.queue_free()
 
-# Draw one footprint per selection. The enclosing game cursor still clamps,
-# turns and clears on the normal command path, including keyboard quick-cast.
-static func target(cursor:Node3D,hero:String,key:String,skill:Dictionary) -> void:
-	var reach:=float(skill.get("range",0.))
-	var size:=float(skill.get("radius",0.))
-	var mode:=str(skill.get("target","direction"))
-	if mode=="direction" and reach<=0.:
-		symbol(cursor,"guard",Color("ffdc80"))
-		return
-	# The spread and sweep widths are specified in the host resolver. Keep
-	# their footprint independent of the catalogue's coarser icon radii.
-	var preset:=hero+key
-	size=float({"staplerq":.85,"couriere":.65,"courierq":1.25,"guardianq":1.50,"archerw":.45}.get(preset,size))
-	var sector:=mode=="direction" and (hero=="custodian" and key in ["q","r"] or hero=="broadcaster" and key=="r")
-	var kind:=2 if sector else 1 if mode=="direction" else 0
-	var r:=reach if mode in ["ally","enemy"] or sector else maxf(.8,size)
-	var extent:=Vector2(maxf(.08,size),reach*.5) if kind==1 else Vector2.ONE*r
+# A feathered pool of light. No boundary stroke, clock face or direction rail.
+static func pool(root:Node3D,extent:Vector2,tint:Color,mode:=0,strength:=.5,held:=false) -> MeshInstance3D:
 	if not surface:
 		surface=PlaneMesh.new()
 		surface.size=Vector2(2.,2.)
@@ -203,23 +188,48 @@ static func target(cursor:Node3D,hero:String,key:String,skill:Dictionary) -> voi
 	item.name="Guide"
 	item.mesh=surface
 	item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	item.position=Vector3(0.,.264,-reach*.5 if kind==1 else 0.)
+	item.position.y=.062
 	item.scale=Vector3(extent.x,1.,extent.y)
-	var tint:=Color("6dffce") if mode=="ally" else Color("ff9970") if mode=="enemy" else Color("ffe681")
-	var id:="guide"+str(kind)+str(extent)+tint.to_html()
+	var id:="guide"+str(mode)+tint.to_html()+str(strength)+str(held)
 	if not inks.has(id):
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://nightshift/target.gdshader")
-		mat.set_shader_parameter("metres",extent)
-		mat.set_shader_parameter("kind",kind)
+		mat.set_shader_parameter("kind",mode)
 		mat.set_shader_parameter("tone",tint)
+		mat.set_shader_parameter("strength",strength)
+		mat.set_shader_parameter("held",held)
 		mat.render_priority=6
 		inks[id]=mat
 	item.material_override=inks[id]
-	cursor.add_child(item)
-	if preset=="archerw":
-		for sign_value in [-1.,1.]:
-			var extra:=item.duplicate() as MeshInstance3D
-			extra.rotation.y=sign_value*.2
-			extra.position=item.position.rotated(Vector3.UP,extra.rotation.y)
-			cursor.add_child(extra)
+	root.add_child(item)
+	return item
+
+static func target(cursor:Node3D,hero:String,key:String,skill:Dictionary) -> void:
+	var reach:=float(skill.get("range",0.))
+	var radius:=float(skill.get("radius",1.))
+	var shape:=str(skill.get("shape","point"))
+	var extent:=Vector2.ONE*maxf(1.31,radius)
+	var tint:=Color("08b577") if shape=="friend" else Color("ea632b") if shape=="pick" else Color("025cea")
+	var style:=0
+	match shape:
+		"screen","block":
+			extent=Vector2(radius*1.06,1.37 if shape=="screen" else .95)
+			style=1
+		"project":
+			extent=Vector2(radius,4.5)
+			style=1
+		"reel","brace":
+			extent=Vector2.ONE*maxf(radius,reach)
+			style=2
+		"place":style=1
+		"dir":
+			# Narrow throws light only their final landing. The three or four
+			# metre slams are broad enough to show the whole affected floor.
+			if reach<=radius*4.62:
+				extent=Vector2(radius,reach*.53)
+				style=1
+			else:extent=Vector2.ONE*maxf(radius,1.38)
+		"friend","pick":extent=Vector2.ONE*maxf(1.7,radius)
+	# The bright base paving still needs a readable centre under a finger.
+	var item:=pool(cursor,extent,tint,style,.77 if style==0 else .74,true)
+	item.set_meta("spell",hero+key)

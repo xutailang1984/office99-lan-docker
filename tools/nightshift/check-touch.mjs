@@ -53,7 +53,7 @@ const graphics=async(f,mode)=>{
 const moba=()=>page.evaluate(()=>{
   const s=mobaDiagnostics().state,v=mobaRenderDiagnostics;
   const h=s.entities.find(e=>e.id===s.selfId);
-  return {x:h.x,z:h.z,locked:v.cameraLocked,aim:v.aim,model:v.modelTier,cd:s.self.cooldowns.q-s.time,blocked:v.blocked};
+  return {x:h.x,z:h.z,locked:v.cameraLocked,aim:v.aim,guide:v.guide,model:v.modelTier,cd:s.self.cooldowns.q-s.time,blocked:v.blocked};
 });
 const diff=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 try{
@@ -94,10 +94,21 @@ try{
   await page.waitForFunction(()=>window.mobaRenderDiagnostics.aim==='q');
   await shot('aim',await moba());
   await tap('#skill-q');await page.waitForFunction(()=>!window.mobaRenderDiagnostics.aim);
-  await tap('#skill-q');await page.waitForFunction(()=>window.mobaRenderDiagnostics.aim==='q');
-  await page.touchscreen.tap(550,158);await shot('cast',await moba(),110);
+  const dock=await page.locator('#skill-q').boundingBox();
+  const finger=[dock.x+dock.width/2,dock.y+dock.height/2];
+  const drag=async()=>{
+    await touch('touchStart',finger);await touch('touchMove',[550,158]);
+    await page.waitForFunction(()=>mobaRenderDiagnostics.aim==='q'&&mobaRenderDiagnostics.guide);
+    assert((await moba()).cd<=0);
+  };
+  await drag();await shot('drag',await moba());
+  await touch('touchMove',finger);await touch('touchEnd');
+  await page.waitForFunction(()=>!mobaRenderDiagnostics.guide&&!mobaRenderDiagnostics.aim);
+  assert((await moba()).cd<=0,'Dropping back on the dock fired a skill');
+  await shot('drag-cancelled',await moba());
+  await drag();await touch('touchEnd');
   await page.waitForFunction(()=>{const s=mobaDiagnostics().state;return !mobaRenderDiagnostics.aim&&s.self.cooldowns.q>s.time});
-  report.cast=await moba();
+  report.cast=await moba();assert(!report.cast.guide);await shot('cast',report.cast,80);
   await page.setViewportSize({width:667,height:375});await shot('battle-compact');
   await page.setViewportSize({width:844,height:390});await tap('#menu-open');await shot('settings');
   await page.selectOption('#match-profile','studio');

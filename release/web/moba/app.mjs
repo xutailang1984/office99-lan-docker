@@ -1,15 +1,6 @@
-
-let touchSelection='';
-addEventListener('pointerdown',event=>{
-  const button=event.target.closest?.('.skill');
-  touchSelection=event.pointerType==='touch'&&button?.id==='skill-'+aiming?aiming:'';
-},true);
-function armSkill(k){
-  push({type:'aim',key:touchSelection===k?'':k});
-  touchSelection='';focusGame();
-}
-import {HEROES,HERO_IDS,ITEMS,RECOMMENDED,VERSION,LANES,ROLE_IDS,ROLE_HEROES,TACTICS,upgradePrice,RULES} from './sim/catalog.mjs';
-import {MAP} from './sim/map.mjs';
+import {HEROES,HERO_IDS,KEYS,ITEMS,RECOMMENDED,VERSION,LANES,ROLE_IDS,ROLE_HEROES,TACTICS,upgradePrice,RULES} from './sim/catalog.mjs';
+import {MAP,clearLine} from './sim/map.mjs';
+import {landingDistance} from './sim/network-combat.mjs';
 import {createInputRouter,guardRendererApi} from './input-router.mjs';
 import {parsePacket} from './sim/wire.mjs';
 const mapPings=[];
@@ -27,7 +18,8 @@ function toast(message){clearTimeout(toastTimer);$('toast').textContent=message;
 function send(m){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({...m,...(room&&m.epoch===undefined?{epoch:room.epoch}: {}),...(room&&m.roomId===undefined?{roomId:room.id}: {})}));}
 const seat=()=>room?.roster.find(s=>s.peerId===self?.peerId);
 const hosting=()=>!!room&&room.hostPeerId===self?.peerId;
-function transportReady(){return !runtimeFault&&connectionReady&&socket?.readyState===WebSocket.OPEN&&room?.status==='running'&&seat()?.connected&&seat()?.peerId===self?.peerId;}
+let leaving=null;
+function transportReady(){return !leaving&&!runtimeFault&&connectionReady&&socket?.readyState===WebSocket.OPEN&&room?.status==='running'&&seat()?.connected&&seat()?.peerId===self?.peerId;}
 function inputBlocked(){return [...document.querySelectorAll('dialog')].some(d=>d.open)||document.activeElement===$('chat-input')||!!room&&!transportReady();}
 function controlState(){return{blocked:inputBlocked(),castMode:$('cast-mode').value,volume:Number($('volume').value),edgePan:$('edge-pan').checked,cameraSpeed:Number($('camera-speed').value),edgeWidth:24,...inputs.snapshot()};}
 function block(){if(inputBlocked())inputs.unlock();push({type:'control',...controlState()});}
@@ -47,8 +39,34 @@ function retireRenderer(old){
  const release=async()=>{let error;try{await Promise.race([old.contentWindow?.disposeTidalGame?.(),new Promise(resolve=>setTimeout(resolve,2500))]);}catch(e){error=e.message;}const exit=old.contentWindow?.mobaEngineExit;const receipt={exited:exit?.code===0,code:exit?.code??null,error:error??null};(window.mobaExitDiagnostics??=[]).push(receipt);old.remove();veil.remove();if(!loadedURL)$('game').hidden=true;if(!receipt.exited)toast('画面退出未完成，请刷新后继续。');return receipt;};
  rendererRetirement=Promise.all([rendererRetirement,release()]);
 }
-function finishLocal(){runtimeFault=false;inputs.clear();hudHero='';mapPings.length=0;$('chat-lines').replaceChildren();$('chat-input').value='';unbindPointer();unbindPointer=()=>{};rendererToken++;worker?.terminate();worker=null;closePeers();const old=$('game-frame');if(old.hasAttribute('src')){const fresh=old.cloneNode(false);fresh.removeAttribute('src');fresh.hidden=true;old.id='retiring-frame-'+rendererToken;old.before(fresh);retireRenderer(old);}else old.hidden=true;loadedURL=false;frameReady=false;lastState=null;queue.length=0;eventId=0;seq=0;document.body.classList.remove('playing');$('game').hidden=!document.querySelector('[id^=retiring-frame-]');$('hud').hidden=true;for(const d of document.querySelectorAll('dialog'))d.close();}
-function leave(){send({type:'leave'});finishLocal();room=null;renderRoom();send({type:'list'});}
+// Unlock the shared mixer from the lobby gesture before the scene loads.
+function wakeFoley(){if(window.officeFoley&&window.officeFoley.inspect().state!=='running')window.officeFoley.enable(true)}
+for(const event of ['pointerdown','keydown'])addEventListener(event,wakeFoley,true);
+function finishLocal(){if(leaving){worker?.terminate();worker=null;leaving.finish(false)}window.officeFoley?.reset();runtimeFault=false;inputs.clear();hudHero=aiming='';skillPointer=null;$('hud').classList.remove('placing','dragging');mapPings.length=0;$('chat-lines').replaceChildren();$('chat-input').value='';unbindPointer();unbindPointer=()=>{};rendererToken++;worker?.terminate();worker=null;closePeers();const old=$('game-frame');if(old.hasAttribute('src')){const fresh=old.cloneNode(false);fresh.removeAttribute('src');fresh.hidden=true;old.id='retiring-frame-'+rendererToken;old.before(fresh);retireRenderer(old);}else old.hidden=true;loadedURL=false;frameReady=false;lastState=null;queue.length=0;eventId=0;seq=0;document.body.classList.remove('playing');$('game').hidden=!document.querySelector('[id^=retiring-frame-]');$('hud').hidden=true;for(const d of document.querySelectorAll('dialog'))d.close();}
+function leave(){
+ if(leaving)return leaving.done;
+ const oldWorker=worker,oldEpoch=epoch,id=room?.id,connection=socket;
+ const shouldDrain=oldWorker&&hosting()&&transportReady()&&room.roster.some(s=>s.connected&&!s.bot&&s.peerId!==self.peerId);
+ const exit=()=>{send({type:'leave'});finishLocal();room=null;renderRoom();send({type:'list'});};
+ if(!shouldDrain){exit();return Promise.resolve(true)}
+ let settle,timeout;
+ const done=new Promise(resolve=>{settle=resolve});
+ function finish(acked){
+  if(leaving?.done!==done)return;
+  clearTimeout(timeout);leaving=null;
+  if(oldWorker!==worker||oldEpoch!==epoch||id!==room?.id||socket!==connection||socket.readyState!==WebSocket.OPEN){
+   settle(false);return;
+  }
+  exit();
+  if(!acked)toast('交接未确认，队友将从最近的保存点继续。');
+  settle(true);
+ }
+ leaving={finish,done};
+ inputs.clear();block();
+ timeout=setTimeout(()=>finish(false),4500);
+ oldWorker.postMessage({type:'drain',epoch});
+ return done;
+}
 function renderRooms(rows){const box=$('room-list');box.replaceChildren();if(!rows.length){box.append(text('div','还没有房间，来创建第一场团建吧。','empty'));return;}for(const r of rows){const row=text('div','','room-row');row.append(text('strong',r.title),text('span',r.players+'/10','muted'),text('small',r.status==='waiting'?'等待中':r.status==='finished'?'已结束':'对战中','muted'),button('加入',()=>send({type:'join',roomId:r.id})));box.append(row);}}
 function renderRoom(){
  $('lobby').hidden=!!room;$('room').hidden=!room||room.status!=='waiting';$('chat').hidden=!room;
@@ -68,7 +86,7 @@ function renderRoom(){
   TACTICS[mine.heroId].forEach((tip,i)=>{
    const row=text('div','');row.append(text('b',['自己','配合','对手'][i]),document.createTextNode(tip));tips.append(row);
   });
-  detail.replaceChildren(text('strong',LANES[mine.heroId]),text('div',h.passive+' '+h.weakness),moves,tips);
+  detail.replaceChildren(text('strong',LANES[mine.heroId]),text('div','被动 · '+h.passiveName+'　'+h.passive+' '+h.weakness),moves,tips);
   detail.scrollTop=0;
  }
  $('ready').textContent=mine.ready?'取消准备':'准备';$('begin').hidden=!hosting();$('begin').disabled=room.roster.some(s=>!s.ready);$('ready-hint').textContent=hosting()?'所有同事准备后即可开始。':'准备好后，由房主开始。';
@@ -79,7 +97,7 @@ function onRoom(next,reason){
  const changedEpoch=next&&next.epoch!==epoch;
  if(!next){finishLocal();room=null;epoch=0;if(reason)toast(reason);renderRoom();send({type:'list'});return;}
  if(room?.id!==next.id){finishLocal();checkpointReceipt=0;}
- if(changedEpoch){worker?.terminate();worker=null;closePeers();queue.length=0;eventId=0;lastState=null;push({type:'transport_reset'});}
+ if(changedEpoch){worker?.terminate();worker=null;leaving?.finish(false);closePeers();queue.length=0;eventId=0;lastState=null;push({type:'transport_reset'});}
  room=next;epoch=room.epoch;renderRoom();if(room.status==='waiting'){if(loadedURL||$('result').open)finishLocal();renderRoom();return;}
  const activePeers=new Set(room.roster.filter(s=>s.connected&&s.peerId!==self.peerId&&(hosting()||s.peerId===room.hostPeerId)).map(s=>s.peerId));for(const[id,p]of peers)if(!activePeers.has(id)){p.pc.close();peers.delete(id);for(const key of chunks.keys())if(key.startsWith(id+':'))chunks.delete(key);}
  if(hosting()){for(const s of room.roster)if(s.connected&&s.peerId!==self.peerId)void ensurePeer(s.peerId,true).catch(()=>{});worker?.postMessage({type:'membership',epoch,roster:room.roster});}
@@ -117,32 +135,113 @@ function receive(from,raw){
 }
 function deliver(m){
  if(m.type==='state'){if(!hosting())runtimeFault=false;if(lastState&&m.tick<lastState.tick)return;lastState=m;seq=Math.max(seq,m.self?.lastSeq??0);push(m);scheduleHUD();}
- else if(m.type==='result'){if(!m.ok)toast(({COOLDOWN:'技能还在冷却',NO_MANA:'法力不足',LEVEL_REQUIRED:'先升级技能，大招'+RULES.ultimateEvery+'级可学',CASTING:'技能施放中',NO_SKILL_POINT:'暂无可用技能点',INVALID_SKILL_RANK:'还不能升级这招',WARD_COOLDOWN:'侦查灯还在冷却',SHOP_AT_BASE:'回到基地才能购买',NO_GOLD:'金币不足',INVALID_TARGET:'请选择范围内可见的目标',BLOCKED:'这里无法到达',CONTROLLED:'正在被控制',ROOTED:'定身中，暂时不能移动',SILENCED:'沉默中，仍可移动和普攻',SLOTS_FULL:'最多六件，同类不重复'})[m.code]??'这次操作暂时无法执行');}
+ else if(m.type==='result'){if(!m.ok)toast(({COOLDOWN:'技能还在冷却',NO_MANA:'法力不足',LEVEL_REQUIRED:'先升级技能，大招'+RULES.ultimateEvery+'级可学',CASTING:'正在出招',DESK_REQUIRED:'先用 Q 铺开工位，站在台内再连印',INVALID_POINT:'落点超距或被阻挡',NO_SKILL_POINT:'暂无可用技能点',INVALID_SKILL_RANK:'还不能升级这招',WARD_COOLDOWN:'侦查灯还在冷却',SHOP_AT_BASE:'回到基地才能购买',NO_GOLD:'金币不足',INVALID_TARGET:'请选择范围内可见的目标',BLOCKED:'这里无法到达',CONTROLLED:'正在被控制',ROOTED:'定身中，暂时不能移动',SILENCED:'沉默中，仍可移动和普攻',SLOTS_FULL:'最多六件，同类不重复'})[m.code]??'这次操作暂时无法执行');}
 }
 function command(m){if(!transportReady()||!frameReady)return;const cmd={...m,seq:++seq};inputTimes.set(cmd.seq,{at:performance.now(),type:m.type});while(inputTimes.size>128)inputTimes.delete(inputTimes.keys().next().value);if(hosting())worker?.postMessage({type:'command',epoch,peerId:self.peerId,command:cmd});else transmit(room.hostPeerId,JSON.stringify({type:'input',command:cmd}));}
 window.makeMobaTransport=(child,token)=>{const current=()=>String(rendererToken)===String(token)&&child===$('game-frame').contentWindow&&loadedURL;
 const api={
  ready:()=>!!room,
- beforePointer:callback=>{unbindPointer();const detachInput=inputs.attach(child),canvas=child.document.querySelector('canvas'),events=['mousedown','mouseup','mousemove','wheel'];let flushing=false;const flush=()=>{if(!current()||flushing)return;flushing=true;try{callback();}finally{flushing=false;}};for(const event of events)canvas?.addEventListener(event,flush,{capture:true,passive:true});unbindPointer=()=>{detachInput();for(const event of events)canvas?.removeEventListener(event,flush,true);};},
+ beforePointer:callback=>{unbindPointer();
+  child.addEventListener('pointerdown',wakeFoley,true);child.addEventListener('keydown',wakeFoley,true);
+  const detachInput=inputs.attach(child),canvas=child.document.querySelector('canvas'),events=['mousedown','mouseup','mousemove','wheel'];let flushing=false;const flush=()=>{if(!current()||flushing)return;flushing=true;try{callback();}finally{flushing=false;}};for(const event of events)canvas?.addEventListener(event,flush,{capture:true,passive:true});unbindPointer=()=>{detachInput();for(const event of events)canvas?.removeEventListener(event,flush,true);};},
  poll:()=>JSON.stringify(queue.splice(0)),
  inputState:()=>JSON.stringify(controlState()),
+ reach:(x,z,arrow)=>landingDistance(lastState,x,z,arrow),
+ openGround:(x,z)=>{
+  const h=lastState?.entities.find(h=>h.id===lastState.selfId);
+  return !!h&&clearLine(h,{x,z},.03);
+ },
+ material:(name,gain,pitch,pan,owner)=>!!window.officeFoley?.play(name,gain,pitch,pan,owner),
  localFeedback:raw=>{try{visualFeedbackSamples.push(JSON.parse(raw));if(visualFeedbackSamples.length>256)visualFeedbackSamples.shift();}catch{}},
  send:raw=>{try{command(JSON.parse(raw));}catch{}},
  feedback:seq=>{const sent=inputTimes.get(Number(seq));if(sent){feedbackSamples.push({type:sent.type,ms:performance.now()-sent.at,at:performance.now()});if(feedbackSamples.length>256)feedbackSamples.shift();inputTimes.delete(Number(seq));}},
  loaded:()=>{frameReady=true;$('hud').hidden=false;send({type:'loaded'});if(lastState)push(lastState);push({type:'map',map:MAP,heroes:HEROES});block();if(room?.status==='running')$('loading').hidden=true;else{$('loading-title').textContent='等待队友';$('loading-note').textContent='大家加载完成后，一起开始。';}},
  ui:action=>{if(action==='score_hold'){scoreHeld=true;renderScore($('score-preview-rows'));$('score-preview').hidden=false;return;}if(action==='score_hide'){scoreHeld=false;$('score-preview').hidden=true;return;}if(action==='menu')openDialog('menu');if(action==='shop')openDialog('shop');if(action==='score')openDialog('scoreboard');if(action==='chat'){inputs.unlock();$('chat-body').hidden=false;chatCollapsed=false;$('chat-input').focus();block();}},
- aim:key=>{aiming=String(key);document.getElementById('hud').classList.toggle('placing',!!aiming);updateSkills();},
+ aim:key=>{aiming=String(key);$('hud').classList.toggle('placing',!!aiming);updateSkills();},
  ping:(kind,x,z)=>send({type:'map_ping',kind:String(kind),x:Number(x),z:Number(z)}),
  diagnostic:raw=>{try{window.mobaRenderDiagnostics={...window.mobaRenderDiagnostics,...JSON.parse(raw)};}catch{}},
  loading:m=>{if(m.phase==='error'){$('loading-title').textContent='战场加载失败';$('loading-note').textContent='请返回大厅重试。';}}
 };return guardRendererApi(api,current);};
 function openDialog(id){inputs.unlock();for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();if(id==='shop')renderShop();if(id==='scoreboard')renderScore($('score-rows'));$(id).showModal();block();}
 function closeDialog(id){$(id).close();block();focusGame();}
-function updateSkills(){if(!lastState?.self)return;const mine=lastState.self,hero=HEROES[mine.heroId];for(const k of ['q','w','e','r']){const b=$('skill-'+k);if(!b)continue;const cd=Math.max(0,mine.cooldowns[k]-lastState.time);b.classList.toggle('aiming',aiming===k);b.querySelector('.cooldown').hidden=cd<=0&&mine.skills[k]>0;b.querySelector('.cooldown').textContent=mine.skills[k]===0?'未学':Math.ceil(cd);b.parentElement.querySelector('.learn').hidden=!mine.learnable?.includes(k);b.parentElement.querySelector('.rank').textContent='●'.repeat(mine.skills[k]);b.title=hero.skills[k].name+' · '+mine.skills[k]+'级\n'+hero.skills[k].hint+'\n冷却 '+(hero.skills[k].cooldown*(1-mine.stats.haste)).toFixed(1)+'秒 · 法力 '+hero.skills[k].mana+' · 射程 '+hero.skills[k].range+(hero.skills[k].radius?' · 范围 '+hero.skills[k].radius:'')+(mine.learnable?.includes(k)?'\n可升级：提升招式效果':'');b.classList.toggle('locked',mine.skills[k]===0);b.classList.toggle('unavailable',mine.skills[k]===0||mine.mana<hero.skills[k].mana||mine.silenced||mine.hp<=0);b.setAttribute('aria-label',k.toUpperCase()+' '+hero.skills[k].name+'：'+hero.skills[k].hint);}for(const k of ['d','f','ward']){const b=$('skill-'+k),cd=Math.max(0,(k==='ward'?mine.wardAt:mine.summoners?.[k])??0)-lastState.time;b.querySelector('.cooldown').hidden=cd<=0;b.querySelector('.cooldown').textContent=Math.ceil(Math.max(0,cd));} $('skill-f').querySelector('b').textContent=hero.roleId==='jungle'?'惩戒':'治疗';}
+// A tap arms the next battlefield tap. Drag from a skill to preview a single
+// landing point, release to cast or bring it back over the dock to cancel.
+let skillPointer=null;
+function wireSkill(b,key){
+ let suppressUntil=0;
+ function arm(){push({type:'aim',key:key===aiming?'':key});focusGame();}
+ b.onclick=e=>{if(e.detail===0||performance.now()>suppressUntil)arm()};
+ b.onpointerdown=e=>{
+  if(!['touch','pen'].includes(e.pointerType)||inputBlocked()||skillPointer)return;
+  e.preventDefault();
+  skillPointer={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,armed:key===aiming};
+  b.setPointerCapture(e.pointerId);
+ };
+ function point(e){
+  const r=$('game-frame').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const cancel=x<=0||y<=0||x>=1||y>=1||!!el?.closest('.skill-dock,.map-card,#chat,button,dialog');
+  return {x,y,cancel};
+ }
+ b.onpointermove=e=>{
+  const a=skillPointer;
+  if(a?.id!==e.pointerId)return;
+  if(!a.drag&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<12)return;
+  a.drag=true;
+  const spot=point(e);
+  $('hud').classList.toggle('dragging',!spot.cancel);
+  if(queue.at(-1)?.type==='aim_drag')queue.pop();
+  push(spot.cancel?{type:'aim',key:''}:{type:'aim_drag',key,...spot});
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+  const a=skillPointer;
+  if(a?.id!==e.pointerId)return;
+  skillPointer=null;
+  $('hud').classList.remove('dragging');suppressUntil=performance.now()+600;
+  if(e.type!=='pointerup'||inputBlocked()){push({type:'aim',key:''});return}
+  if(a.drag){
+   const spot=point(e);
+   // Keep the final sample even if two finger events share a render frame.
+   if(!spot.cancel)push({type:'aim_drag',key,...spot});
+   push({type:'aim_drop',key,...spot});
+  }else push({type:'aim',key:a.armed?'':key});
+  focusGame();
+ };
+}
+function updateSkills(){
+ if(!lastState?.self)return;
+ const mine=lastState.self,hero=HEROES[mine.heroId],status=mine.combat??{};
+ $('passive-label').textContent=status.label||hero.passiveName;
+ $('passive').title='被动 · '+hero.passiveName+'　'+hero.passive+(status.label?'\n'+status.label:'');
+ $('passive').classList.toggle('active',!!status.label);
+ for(const k of KEYS){
+  const b=$('skill-'+k);if(!b)continue;
+  const skill=hero.skills[k],rank=mine.skills[k],recast=status.recast?.[k];
+  const cd=recast?0:Math.max(0,mine.cooldowns[k]-lastState.time);
+  b.classList.toggle('aiming',aiming===k);
+  b.classList.toggle('recast',!!recast);
+  b.querySelector('b').textContent=recast||skill.name;
+  const timer=b.querySelector('.cooldown');
+  timer.hidden=cd<=0&&rank>0;
+  timer.textContent=!rank?'未学':cd>0&&cd<1?cd.toFixed(1):Math.ceil(cd);
+  b.parentElement.querySelector('.learn').hidden=!mine.learnable?.includes(k);
+  b.parentElement.querySelector('.rank').textContent='●'.repeat(rank);
+  b.title=skill.name+' · '+rank+'级\n'+skill.hint+'\n出手 '+skill.windup.toFixed(2)+' 秒 · 收势 '+skill.recovery.toFixed(2)+' 秒\n冷却 '+(skill.cooldown*(1-mine.stats.haste)).toFixed(1)+' 秒 · 法力 '+skill.mana+' · 射程 '+skill.range+(mine.learnable?.includes(k)?'\n可升级，提升招式效果':'');
+  b.classList.toggle('locked',!rank);
+  b.classList.toggle('unavailable',!rank||(!recast&&mine.mana<skill.mana)||mine.silenced||mine.hp<=0);
+  b.setAttribute('aria-label',k.toUpperCase()+' '+(recast||skill.name)+'　'+skill.hint);
+ }
+ for(const k of ['d','f','ward']){
+  const b=$('skill-'+k),cd=((k==='ward'?mine.wardAt:mine.summoners?.[k])??0)-lastState.time;
+  b.classList.toggle('aiming',aiming===k);
+  b.querySelector('.cooldown').hidden=cd<=0;b.querySelector('.cooldown').textContent=Math.ceil(Math.max(0,cd));
+ }
+ $('skill-f').querySelector('b').textContent=hero.roleId==='jungle'?'惩戒':'治疗';
+}
 let hudHero='';
 function renderHUD(){
  const s=lastState,m=s.self;if(!m)return;const h=HEROES[m.heroId];
- if(hudHero!==m.heroId){hudHero=m.heroId;$('self-icon').dataset.hero=m.heroId;$('self-name').textContent=h.name;const box=$('skill-buttons');box.dataset.presenting=m.heroId;box.replaceChildren();for(const k of ['q','w','e','r']){const b=button('',()=>{armSkill(k);},'skill');b.id='skill-'+k;b.title=h.skills[k].name+' · '+h.skills[k].hint;b.innerHTML=`<span class="key">${k.toUpperCase()}</span><span class="skill-symbol">${icon(h.skills[k].icon,h.color)}</span><b>${h.skills[k].name}</b><span class="cooldown" hidden></span>`;const cell=text('div','','skill-cell'),learn=button('+',()=>{command({type:'learn',skill:k});focusGame();},'learn');learn.title='升级 '+k.toUpperCase()+'（Ctrl+'+k.toUpperCase()+'）';learn.setAttribute('aria-label','升级 '+k.toUpperCase());cell.append(learn,b,text('small','','rank'));box.append(cell);}}
+ if(hudHero!==m.heroId){hudHero=m.heroId;$('self-icon').dataset.hero=m.heroId;$('self-name').textContent=h.name;const box=$('skill-buttons');box.dataset.presenting=$('passive').dataset.presenting=m.heroId;box.replaceChildren();for(const k of KEYS){const b=button('',null,'skill');wireSkill(b,k);b.id='skill-'+k;b.title=h.skills[k].name+' · '+h.skills[k].hint;b.innerHTML=`<span class="key">${k.toUpperCase()}</span><span class="skill-symbol">${icon(h.skills[k].icon,h.color)}</span><b>${h.skills[k].name}</b><span class="cooldown" hidden></span>`;const cell=text('div','','skill-cell'),learn=button('+',()=>{command({type:'learn',skill:k});focusGame();},'learn');learn.title='升级 '+k.toUpperCase()+'（Ctrl+'+k.toUpperCase()+'）';learn.setAttribute('aria-label','升级 '+k.toUpperCase());cell.append(learn,b,text('small','','rank'));box.append(cell);}}
  $('clock').textContent=String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0');const kills=[0,1].map(t=>s.score.filter(h=>h.team===t).reduce((sum,h)=>sum+h.kills,0));$('score').textContent=kills[0]+' : '+kills[1];
  $('net').textContent=hosting()?'本地主机':(peers.get(room.hostPeerId)?.mode==='direct'?'直连 ':'中转 ')+Math.round(rtt)+'ms';$('self-level').textContent='Lv.'+m.level+' · '+h.role+' · 补刀 '+(m.cs??0);$('economy-note').textContent=h.roleId==='support'?'协作收入 '+Math.floor(m.supportGold??0)+' 金':'末击得金币 · 附近共享经验';$('self-card').title='累计收入 '+Math.floor(m.totalGold??m.gold)+' 金 · 护甲 '+Math.round(m.stats.armor)+' · 魔抗 '+Math.round(m.stats.magicResist??0);
  $('hp-fill').style.width=(m.hp/m.maxHp*100)+'%';$('hp-label').textContent=Math.ceil(m.hp)+' / '+m.maxHp;$('mana-fill').style.width=(m.mana/m.maxMana*100)+'%';$('mana-label').textContent=Math.floor(m.mana)+' / '+m.maxMana;$('xp-fill').style.width=(m.level===RULES.maxLevel?100:m.xp/m.nextXp*100)+'%';$('gold').textContent=m.gold+' 金';updateSkills();
@@ -207,7 +306,7 @@ async function connect(){
    if(m.epoch!==epoch||!hosting())return;
    runtimeFault=false;worker?.terminate();worker=new Worker('/moba/host-worker.mjs',{type:'module'});
    const active=worker,activeEpoch=epoch;
-   worker.onmessage=({data:v})=>{if(worker!==active||epoch!==activeEpoch)return;if(v.type==='packet'){if(v.peerId===self.peerId)deliver(parsePacket(v.data));else transmit(v.peerId,v.data);if(v.frameId)active.postMessage({type:'frame_ack',epoch:activeEpoch,frameId:v.frameId});}else if(v.type==='fatal'){runtimeFault=true;toast(v.message);push({type:'control',blocked:true});}else send(v);};
+   worker.onmessage=({data:v})=>{if(worker!==active||epoch!==activeEpoch)return;if(v.type==='drained'){if(v.epoch===epoch&&v.revision===checkpointReceipt)leaving?.finish(true);return}if(v.type==='packet'){if(v.peerId===self.peerId)deliver(parsePacket(v.data));else transmit(v.peerId,v.data);if(v.frameId)active.postMessage({type:'frame_ack',epoch:activeEpoch,frameId:v.frameId});}else if(v.type==='fatal'){runtimeFault=true;toast(v.message);push({type:'control',blocked:true});}else send(v);};
    worker.onerror=()=>{if(worker!==active||epoch!==activeEpoch)return;runtimeFault=true;toast('对局主机出现异常，正在等待恢复。');push({type:'control',blocked:true});active.terminate();};
    worker.postMessage({...m,type:'init'});
   }
@@ -215,7 +314,7 @@ async function connect(){
   if(m.type==='map_ping'){mapPings.push({...m,until:performance.now()+3500});if(mapPings.length>8)mapPings.shift();push(m);toast(m.name+'：'+({go:'这里集合',danger:'小心，撤退',help:'需要支援'})[m.kind]);}
   if(m.type==='chat'){const line=text('div');line.append(text('b',m.name+'：'),document.createTextNode(m.text));$('chat-lines').append(line);while($('chat-lines').childNodes.length>80)$('chat-lines').firstChild.remove();$('chat-lines').scrollTop=$('chat-lines').scrollHeight;}
  };
- socket.onclose=()=>{if(socket!==activeSocket||pageClosing)return;connecting=false;connectionReady=false;inputs.clear();$('create').disabled=true;$('refresh').disabled=true;for(const b of $('room-list').querySelectorAll('button'))b.disabled=true;worker?.terminate();worker=null;closePeers();$('connection').textContent='连接已断开';push({type:'control',blocked:true});toast('连接中断，正在尝试回到本局。');scheduleReconnect();};
+ socket.onclose=()=>{if(socket!==activeSocket||pageClosing)return;connecting=false;connectionReady=false;inputs.clear();$('create').disabled=true;$('refresh').disabled=true;for(const b of $('room-list').querySelectorAll('button'))b.disabled=true;worker?.terminate();worker=null;leaving?.finish(false);closePeers();$('connection').textContent='连接已断开';push({type:'control',blocked:true});toast('连接中断，正在尝试回到本局。');scheduleReconnect();};
  socket.onerror=()=>{if(socket===activeSocket)$('connection').textContent='正在重新连接…';};
 }
 function scheduleReconnect(){clearTimeout(reconnectTimer);if(pageClosing)return;$('reconnect').hidden=false;$('reconnect').textContent='重连';if(reconnectAttempts>=6){toast('暂未连上，可点重连；原对局会尝试保留。');return;}const wait=Math.min(500*2**reconnectAttempts++,5000);reconnectTimer=setTimeout(()=>connect().catch(()=>{connecting=false;scheduleReconnect();}),wait);}
@@ -224,7 +323,7 @@ $('reconnect').onclick=()=>{reconnectAttempts=0;void connect().catch(()=>{connec
 $('create').onclick=()=>send({type:'create',title:'办公室团建'});$('refresh').onclick=()=>send({type:'list'});$('ready').onclick=()=>send({type:'ready'});$('begin').onclick=()=>send({type:'begin'});
 for(const b of document.querySelectorAll('[data-team]'))b.onclick=()=>{const team=Number(b.dataset.team),heroId=HERO_IDS.find(id=>!room.roster.some(s=>s.team===team&&HEROES[s.heroId].roleId===HEROES[id].roleId&&s.id!==seat()?.id));if(heroId)send({type:'select',team,heroId});else toast('这支队伍已满');};
 for(const id of ['leave','loading-back','exit-match','result-leave'])$(id).onclick=leave;
-$('back').onclick=async()=>{if(room)leave();await rendererRetirement;location.href='/';};$('rematch').onclick=()=>send({type:'rematch'});
+$('back').onclick=async()=>{if(room&&!await leave())return;await rendererRetirement;location.href='/';};$('rematch').onclick=()=>send({type:'rematch'});
 for(const id of ['menu','shop'])$(id+'-open').onclick=()=>openDialog(id);
 // Score button uses a shorter visible name; dialog remains a separate stable panel.
 $('score-open').onclick=()=>openDialog('scoreboard');
@@ -244,9 +343,9 @@ $('minimap').addEventListener('pointermove',e=>{if(mapDragging)push({type:'camer
 $('minimap').addEventListener('pointerup',()=>{endMapDrag();focusGame();});
 for(const event of ['pointercancel','lostpointercapture'])$('minimap').addEventListener(event,()=>endMapDrag('cancel'));
 $('minimap').addEventListener('contextmenu',e=>e.preventDefault());
-for(const k of ['d','f','ward'])$('skill-'+k).onclick=()=>{armSkill(k);};
+for(const k of ['d','f','ward'])wireSkill($('skill-'+k),k);
 window.addEventListener('keyup',e=>{if(e.key==='Tab'&&scoreHeld){scoreHeld=false;$('score-preview').hidden=true;focusGame();}});
-window.addEventListener('blur',()=>setTimeout(()=>{if(document.hasFocus())return;scoreHeld=false;$('score-preview').hidden=true;push({type:'focus_lost'});},0));
+window.addEventListener('blur',()=>setTimeout(()=>{if(document.hasFocus())return;skillPointer=null;$('hud').classList.remove('dragging');scoreHeld=false;$('score-preview').hidden=true;push({type:'focus_lost'});},0));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&loadedURL&&room?.status==='running')openDialog('menu');});
 window.addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&loadedURL&&room?.status==='running')openDialog('menu');},0));
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==='Escape'&&loadedURL&&!document.querySelector('dialog[open]')){e.preventDefault();openDialog('menu');}});

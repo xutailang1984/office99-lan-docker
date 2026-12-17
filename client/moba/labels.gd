@@ -18,8 +18,20 @@ func _process(delta: float) -> void:
 	numbers=numbers.filter(func(row):return float(row.life)>0)
 	queue_redraw()
 
-func floating(at: Vector3, value: String, healing := false) -> void:
-	if numbers.size()<40: numbers.append({"at":at,"value":value,"life":.8,"heal":healing})
+# A text cue owns its arc. Pick a side once so a moving nameplate cannot
+# make the number flicker back and forth between frames.
+func floating(at:Vector3,value:String,kind:String,primary:=true,heavy:=false) -> void:
+	if numbers.size()>=(32 if primary else 12) or camera.is_position_behind(at):return
+	var tint:=Color("91ffbd") if kind=="heal" else Color("ff9277") if kind=="incoming" else Color("ffcb52") if kind=="gold" else Color("c1edff") if kind=="magic" else Color("fff0ae")
+	if not primary:tint=Color("eff4ff") if kind!="heal" else tint
+	var px:=15 if not primary else 17 if kind=="gold" else 26 if heavy else 21
+	var w:=ceilf(font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
+	var p:=camera.unproject_position(at+Vector3.UP*1.95)
+	var sign_x:=-1. if kind in ["incoming","heal"] else 1.
+	if kind in ["magic","hit"] and nodes.has(self_id):
+		var mine:Node3D=nodes[self_id]
+		if p.x<camera.unproject_position(mine.position).x:sign_x=-1.
+	numbers.append({"at":at,"value":value,"color":tint,"life":.86,"sign":sign_x,"offset":Vector2.ZERO,"px":px,"width":w,"primary":primary})
 
 func _priority(id:String) -> int:
 	if id==self_id:return 0
@@ -59,16 +71,21 @@ func _caption(s:Dictionary) -> String:
 func _place(occupied:Array[Rect2],point:Vector2,width:float,hero:bool) -> Rect2:
 	var h:=21. if hero else 18.
 	var x:=roundf(clampf(point.x-width*.5,3.,maxf(3.,size.x-width-3.)))
-	for i in (3 if hero else 1):
-		var box:=Rect2(Vector2(x,point.y-h-2.-i*(h+6.)),Vector2(width,h))
-		if box.position.y<2.:break
-		var overlap:=false
+	# Reserve both the name AND the HP/shield strip. A raised plate can
+	# otherwise paint its health bar under the name of the next unit.
+	var top:=point.y-h-2.
+	for i in (5 if hero else 1):
+		var box:=Rect2(Vector2(x,top),Vector2(width,h))
+		if top<2. or point.y-top>125.:break
+		var footprint:=box.grow_individual(3.,2.,3.,10. if hero else 8.)
+		var next:=top
 		for r in occupied:
-			if r.intersects(box):
-				overlap=true
-				break
-		if overlap:continue
-		occupied.append(box.grow_individual(3.,2.,3.,10.))
+			if r.intersects(footprint):
+				next=minf(next,r.position.y-footprint.size.y+1.)
+		if top!=next:
+			top=next
+			continue
+		occupied.append(footprint)
 		return box
 	return Rect2()
 
@@ -85,7 +102,7 @@ func _voxel_labels() -> void:
 		var hero:=str(s.kind)=="hero"
 		var small:=str(s.kind)=="minion"
 		var building:=str(s.kind) in ["tower","core"]
-		var at:=node.position+Vector3.UP*(3.95 if hero else 4.4 if building else 1.63 if small else 2.1)
+		var at:=node.position+Vector3.UP*(4.46 if hero else 4.4 if building else 1.63 if small else 2.1)
 		if camera.is_position_behind(at):continue
 		var p:=camera.unproject_position(at).round()
 		if p.x<0 or p.y<0 or p.x>size.x or p.y>size.y:continue
@@ -109,7 +126,7 @@ func _voxel_labels() -> void:
 		var box:=_place(reserved,p,width,hero) if not title.is_empty() else Rect2()
 		var ratio:=clampf(float(s.get("shield",0))/maxf(float(s.maxHp),1.),0,1)
 		titles.append([p,box,width,hero,tint,title,px,side,fraction,ratio,danger])
-	_damage(true)
+	_damage(reserved)
 	titles.reverse()
 	for data in titles:
 		var p:Vector2=data[0]
@@ -122,8 +139,6 @@ func _voxel_labels() -> void:
 		var start:=p-Vector2(roundf(width*.5),0.)
 		if box.has_area():
 			start=Vector2(box.position.x,box.end.y+1)
-			if start.y<p.y-10:
-				draw_line(start+Vector2(width*.5,h),p,tint,.9)
 			draw_rect(box.grow(1.),OUTLINE)
 			draw_rect(box,Color("293451") if side!=0 else Color("253048"))
 			if hero:_marker(box.position+Vector2(9,10),side,tint)
@@ -138,7 +153,9 @@ func _voxel_labels() -> void:
 			for i in range(1,4):
 				draw_rect(Rect2(start+Vector2(roundf(width*i*.25),0),Vector2(1,3)),Color("081b388c"))
 		if float(data[9])>0.:draw_rect(Rect2(start+Vector2(0,h-2),Vector2(roundf(width*float(data[9])),2)),Color("efffff"))
-		if side==0:draw_rect(Rect2(start-Vector2(1,1),Vector2(width+2,h+2)),LOCAL,false,1.)
+		if side==0:
+			# A short gold tab at the local plate, never a full outline.
+			draw_rect(Rect2(start+Vector2(-3,-1),Vector2(4,h+2)),LOCAL)
 
 func _draw() -> void:
 	if camera==null: return
@@ -183,12 +200,69 @@ func _draw() -> void:
 			draw_string(font,p-Vector2(length*.5,5),title,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("b6beba") if bool(s.get("protected",false)) else Color("f0e5c5"))
 		elif bool(s.get("returning",false)):
 			draw_string(font,p-Vector2(14,5),"回营",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("d7c993"))
-	_damage(false)
+	_damage(used_names)
 
-func _damage(compact:bool) -> void:
+# Nameplates move while a number rises. Permit only outward displacement
+# on its chosen side, then an upward escape if boxed in near a screen edge.
+func _clear_plate(p:Vector2,half:float,height:float,side:float,occupied:Array[Rect2]) -> Vector2:
+	var start:=p.x
+	for i in 3:
+		var box:=Rect2(p-Vector2(half,height),Vector2(half*2.,height+5.))
+		var moved:=false
+		for r in occupied:
+			if not r.intersects(box):continue
+			var x:=r.end.x+half if side>0. else r.position.x-half
+			if x>half and x<size.x-half and absf(x-start)<44.:
+				p.x=x
+			elif r.position.y>height+6.:
+				p.y=r.position.y-6.
+			else:continue
+			moved=true
+			break
+		if not moved:break
+	return p
+
+func _damage(occupied:Array[Rect2]) -> void:
 	for row in numbers:
-		var p := camera.unproject_position(row.at+Vector3(0,2.5+(1-float(row.life))*.8,0))
-		var color := Color("9bebb2") if row.heal else Color("fff0ba")
-		color.a = minf(1,float(row.life)*2)
-		draw_string_outline(font,p,str(row.value),HORIZONTAL_ALIGNMENT_LEFT,-1,14 if compact else 17,2 if compact else 3,Color(.08,.14,.16,color.a))
-		draw_string(font,p,str(row.value),HORIZONTAL_ALIGNMENT_LEFT,-1,14 if compact else 17,color)
+		var f:=1.-float(row.life)/.86
+		var anchor:Vector3=row.at+Vector3.UP*1.95
+		if camera.is_position_behind(anchor):continue
+		var p:=camera.unproject_position(anchor)
+		if p.x< -60. or p.x>size.x+60.:continue
+		var w:=float(row.width)
+		var px:=int(row.px)
+		var offset:Vector2=row.offset
+		if offset==Vector2.ZERO:
+			var best:=1000
+			# Reserve room for the rise and scale accent. Preserve the first
+			# choice in a tie, then prefer the other shoulder over a tall stack.
+			for i in 6:
+				var side:=float(row.sign)*(1. if i%2==0 else -1.)
+				var o:=Vector2(side*(31.+w*.5+floori(i/4.)*16.),[5.,-21.,25.][floori(i/2.)])
+				var box:=Rect2(p+o-Vector2(w*.5+6.,px+23.),Vector2(w+12.,px+31.))
+				var cost:=0 if get_viewport_rect().encloses(box) else 100
+				for r in occupied:
+					if box.intersects(r):cost+=1
+				if cost<best:
+					offset=o
+					best=cost
+				if cost==0:break
+			row.offset=offset
+		var lift:=1.-pow(1.-f,2.)
+		p+=offset+Vector2(signf(offset.x)*13.*lift,-30.*lift)
+		var pop:=1.+.18*sin(PI*minf(1.,4.*f))
+		p.x=clampf(p.x,w*.6+5.,maxf(w*.6+5.,size.x-w*.6-5.))
+		if p.y<0. or p.y>size.y+px:continue
+		var cleared:=_clear_plate(p,w*pop*.5+5.,px*pop+3.,signf(offset.x),occupied)
+		if cleared!=p:
+			# Incorporate the correction so the next frame does not snap back.
+			row.offset=offset+(cleared-p)
+			p=cleared
+		occupied.append(Rect2(p-Vector2(w*.5+4.,px+3.),Vector2(w+8.,px+8.)))
+		var color:Color=row.color
+		color.a=minf(1.,float(row.life)*4.)*(1. if row.primary else .79)
+		var at:=Vector2(-roundf(w*.5),0.)
+		draw_set_transform(p.round(),0.,Vector2.ONE*pop)
+		draw_string_outline(font,at,row.value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4 if row.primary else 3,Color(.06,.09,.17,color.a))
+		draw_string(font,at,row.value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+	if not numbers.is_empty():draw_set_transform(Vector2.ZERO)

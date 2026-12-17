@@ -77,7 +77,7 @@ function save(id,tier,src,data,model,folder,index){
    d.starts();const p=storyboard(id,d,t,outcome,false);d.finish();
    if(!i){initialX=p.x;initialZ=p.z}
    p.x-=initialX;p.z-=initialZ;
-   model.pose(p,t);root.updateMatrixWorld(true);
+   model.pose(p,p.clock);root.updateMatrixWorld(true);
    box.expandByObject(root);
    {
     const meshSet={};

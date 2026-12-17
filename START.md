@@ -35,4 +35,4 @@ node tools/run-local.mjs
 3. 重新部署时指定原目录的绝对路径。Mac 和 Linux 给部署命令加 `--data-dir "/原路径/data"`，Windows 给 PowerShell 命令加 `-DataDir "D:\实际路径\data"`。Node 启动命令也接受 `--data-dir`。保留旧目录与备份到新服验收结束。
 4. Mac 独立启动包的存档单独保存在 `~/Library/Application Support/Office99-AfterHours`。同一用户继续使用启动包时保留该目录。它和通用部署包的数据目录相互独立。
 
-更多细节见 [容器部署说明](release/docs/DOCKER-DEPLOYMENT.md) 和 [本版验收记录](docs/ACCEPTANCE-0.19.1.md)。
+更多细节见 [容器部署说明](release/docs/DOCKER-DEPLOYMENT.md) 和 [本版验收记录](docs/ACCEPTANCE-0.20.0.md)。

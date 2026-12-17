@@ -76,73 +76,13 @@ void fragment(){
 		c*=.71+.29*(1.-smoothstep(5.18,5.935,banding));
 		c*=.66+.34*smoothstep(.32,1.38,d);
 	}
-	if(mode==3){
-		// Road seams are world-aligned. Curbs are local to each authoritative lane segment.
-		vec2 u=vec2(p.x-p.y,p.x+p.y)*.707107;
-		vec2 t=u/2.62;
-		t.x+=mod(floor(t.y),2.)*.5;
-		vec2 cell=abs(fract(t)-.5)*2.;
-		float e=max(cell.x,cell.y);
-		float paint=hash(floor(t));
-		c=mix(vec3(.337,.394,.489),vec3(.486,.555,.612),paint);
-		c*=1.-.22*band(e,1.,.016);
-		c*=1.+checkers(t*6.);
-		c+=.037*band(e,.951,.013);
-		float curbs=min(loc.x,extent.x-loc.x);
-		c=mix(c,vec3(.17,.23,.357),1.-smoothstep(.54,.59,curbs));
-		c=mix(c,vec3(.875,.627,.354),band(curbs,.43,.075)+band(curbs,.75,.026));
-		c+=.112*step(.67,fract(loc.y/3.14))*band(curbs,.182,.109);
-		if(!simple)c*=.857+a*.205;
-		float medallion=length(p);
-		float clock=band(medallion,5.04,.063)+band(medallion,5.44,.051);
-		float ticks=step(.81,fract(atan(p.y,p.x)*7.639))*band(medallion,4.68,.225);
-		c=mix(c,vec3(.756,.65,.461),clamp(clock+ticks,0.,1.)*.65);
-	}
-	if(mode==4){
-		vec2 tile=abs(fract(loc*vec2(.48,.25))-.5)*2.;
-		c=mix(vec3(.204,.373,.335),vec3(.277,.456,.387),hash(floor(loc*.43)));
-		c*=1.-.11*band(max(tile.x,tile.y),1.,.027);
-	}
-	if(mode==5){
-		vec2 tiles=vec2(p.x-p.y,p.x+p.y)*.707;
-		vec2 flow=(floor(tiles*3.)+.5)/3.;
-		float wave=sin(flow.y*.45+TIME*.62)*.25+sin(flow.x*2.1+TIME*.35)*.12;
-		float n=field(vec2(flow.x,flow.y*.313+TIME*.4)+wave);
-		float glint=1.-smoothstep(.023,.049,abs(n-.526));
-		c=mix(vec3(.036,.247,.459),vec3(.19,.776,.756),n);
-		c+=.091*glint+.027*(hash(floor(tiles*3.))-.5);
-		vec2 dash=floor(flow*vec2(.84,2.93));
-		c+=vec3(.22,.25,.21)*step(.932,hash(dash))*(.56+.44*sin(TIME*2.+dash.y));
-		glow+=vec3(.046,.169,.237)*(.84+glint*.58);
-	}
-	if(mode==6){
-		vec2 tile=abs(fract(loc*.54)-.5)*2.;
-		c=mix(vec3(.106,.294,.426),vec3(.247,.481,.577),a);
-		c*=1.-.14*band(max(tile.x,tile.y),1.,.022);
-	}
 	if(mode==7){
 		float d=max(abs(p.x),abs(p.y))-150.;
 		float w=field(p*.075+TIME*.028);
 		c=mix(vec3(.086,.128,.283),vec3(.144,.394,.555),w);
 		c*=1.-.22*smoothstep(4.,24.,d);
-		glow+=vec3(.096,.392,.56)*(band(d,3.,.086)+band(d,4.03,.025))*step(.14,fract((p.x+p.y)*.14));
 		vec2 stars=(fract(p*.42)-.5)*2.;
 		glow+=vec3(.37,.533,.958)*step(.86,hash(floor(p*.42)))*(1.-smoothstep(.05,.13,length(stars)));
-	}
-	if(mode==8){
-		vec2 u=loc-extent*.5;
-		float r=length(u);
-		if(r>16.45)discard;
-		vec2 cell=abs(fract(p/2.53)-.5)*2.;
-		float e=max(cell.x,cell.y);
-		float shade=hash(floor(p/2.53));
-		c=mix(vec3(.254,.342,.463),vec3(.372,.462,.553),shade);
-		c*=1.-.16*band(e,1.,.022);
-		c+=vec3(.025,.043,.138)*smoothstep(11.,13.,r);
-		float tick=step(.81,fract(atan(u.y,u.x+.001)*10.186))*band(r,14.27,.49);
-		c=mix(c,vec3(.784,.672,.473),clamp(band(r,15.01,.091)+band(r,15.73,.036)+tick,0.,1.)*.77);
-		c+=.07*band(r,10.1,.071);
-		glow+=vec3(.036,.174,.235)*band(r,13.32,.073);
 	}
 	if(mode==9){
 		float x=abs(UV.x-.5)*extent.x;

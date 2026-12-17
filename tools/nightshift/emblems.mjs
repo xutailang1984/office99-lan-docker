@@ -148,17 +148,17 @@ function tile(hero,key,draw){
 
 const art={
   stapler:[
-    ({poly,line,spark})=>{
-      poly([[3,13],[28,4],[18,27],[14,18]],2);poly([[4,13],[28,4],[12,17]],3);
-      line(14,18,24,8,2,1);line(9,21,4,26,2,4);spark(23,21,3,5);
+    ({poly,line,bar})=>{
+      poly([[4,14],[17,6],[28,12],[16,19]],2);line(7,14,18,8,2,3);
+      for(const x of [5,23])bar(x,16,4,9,1);bar(14,19,4,9,4);
     },
-    ({bar,stroke,arrow})=>{
-      for(let i=0;i<3;i++){bar(7+i*6,13,4,13,2);bar(7+i*6,13,4,3,3)}
-      stroke([[5,13],[11,7],[21,7],[25,11]],3,4);arrow(27,4,4,5);
+    ({bar,oval,line})=>{
+      oval(16,15,11,11,1);oval(16,14,9,9,2);oval(16,14,4,4,6);
+      for(let i=0;i<3;i++){bar(8+i*7,22,4,6,3);line(10+i*7,21,10+i*7,23,2,4)}
     },
-    ({oval,line,bar})=>{
-      oval(13,15,10,10,1);oval(13,14,9,9,2);oval(13,14,6,6,3);oval(13,14,4,4,6);
-      bar(12,22,16,5,2);line(17,26,20,23,2,5);line(24,26,27,23,2,5);
+    ({line,poly,stroke})=>{
+      poly([[13,8],[25,8],[29,18],[17,18]],2);line(15,10,24,10,2,3);
+      stroke([[6,12],[3,18],[7,23]],3,4);line(4,18,17,18,2,3);line(14,23,25,23,2,1);
     },
     ({stroke,bar,spark})=>{
       for(let i=0;i<3;i++)stroke([[4+i*7,9],[10+i*7,15],[4+i*7,21]],4,[1,2,3][i]);
@@ -232,9 +232,9 @@ const art={
     }
   ],
   archer:[
-    ({arrow,line,stroke})=>{
-      line(5,26,23,8,3,3);arrow(28,3,7,2);
-      stroke([[5,19],[5,26],[12,26]],3,4);line(5,13,14,4,2,1);
+    ({bar,poly,stroke})=>{
+      poly([[6,13],[26,13],[22,25],[10,25]],2);bar(6,12,21,4,3);
+      for(const x of [9,15])stroke([[x,20],[x+2,6],[x+6,6],[x+7,20]],2,4);
     },
     ({line,poly})=>{
       for(let i of [-1,0,1]){
@@ -311,12 +311,12 @@ const art={
   ],
   broadcaster:[
     ({sound,waves,bar})=>{sound(12,15);waves(20,15);bar(8,19,4,6,1)},
-    ({shield,sound,spark})=>{shield();sound(16,16);spark(23,8,4,4)},
     ({oval,bar,stroke})=>{
       for(const x of [8,24]){oval(x,16,3,3,4);bar(x-4,21,8,5,4)}
       oval(16,13,4,4,3);bar(11,19,11,8,2);
       stroke([[10,8],[16,4],[22,8]],3,5);
     },
+    ({shield,sound,spark})=>{shield();sound(16,16);spark(23,8,4,4)},
     ({sound,waves,line})=>{
       sound(13,15,2);waves(21,15,2);
       line(5,27,26,5,5,6);line(5,27,26,5,3,5);
@@ -355,7 +355,7 @@ function encode(){
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',header),
     chunk('IDAT',deflateSync(lines,{level:9})),chunk('IEND',Buffer.alloc(0))]);
 }
-const keys=Array.from('qwer');
+const keys=['q','passive','e','r'];
 const shared=['skill-d','skill-f','skill-ward','recall','shop-open'];
 for(const [id,assets] of Object.entries(art)){
   const kit=id==='common'?shared:keys;
@@ -374,13 +374,14 @@ export function emblemStyles(heroes){
   let studio=base,match=base;
   for(const [id,hero] of Object.entries(heroes)){
     const vars=keys.map(k=>{
-      assert(hero.skills[k]);
+      assert(k==='passive'?hero.passiveName:hero.skills[k]);
       return '--move-'+k+':'+pos(id+'-'+k);
     }).join(';');
     studio+='body[data-presenting="'+id+'"]{'+vars+'}\n';
-    match+='#skill-buttons[data-presenting="'+id+'"]{'+vars+'}\n';
+    match+='#skill-buttons[data-presenting="'+id+'"],#passive[data-presenting="'+id+'"]{'+vars+'}\n';
   }
   for(const k of keys){
+    if(k==='passive')continue;
     studio+='#action-set [data-move="'+k+'"]{--tile:var(--move-'+k+')}\n';
     match+='#skill-'+k+'{--tile:var(--move-'+k+')}\n';
   }

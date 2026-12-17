@@ -69,7 +69,7 @@ const qa=tiers.map(tag=>{
   assert.equal(value.tier,tag);assert.equal(value.pressure_steps,5);
   assert.equal(value.heroes.overview,current.grid.overview);
   assert.equal(value.heroes.portrait,current.grid.portrait);
-  assert.equal(value.hero_casts,40);assert.equal(value.aim_previews,40);
+  assert.equal(value.hero_casts,30);assert.equal(value.aim_previews,30);assert.equal(value.basic_tracks,30);
   return value;
 });
 const q=(values,p)=>[...values].sort((a,b)=>a-b)[Math.ceil(values.length*p)-1];
@@ -145,7 +145,7 @@ const galleries=['candidate','offline-final'].map(tag=>{
   const j=metric(tag+'-gallery');samePck(j.pck);
   assert(j.passed&&!j.errors.length&&j.selfTest.ms>=12000);
   if(tag.startsWith('offline'))assert.deepEqual(j.externalRequests,[]);
-  if(tag==='candidate')assert.equal(j.emblems.length,40);
+  if(tag==='candidate')assert.equal(j.emblems.length,30);
   return {mode:tag,emblems:j.emblems?.length,checks:j.checks.map(row=>row.name),selfTest:j.selfTest,externalRequests:j.externalRequests,errors:j.errors};
 });
 const coop=metric('cooperative');samePck(coop.pck);

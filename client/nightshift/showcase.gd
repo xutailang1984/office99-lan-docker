@@ -11,22 +11,11 @@ const Strike=preload("res://survival/enemy_strike.gd")
 const BOSSES=["boss_crab","auditor","overload","boss_shredder","boss_printer","boss_coffee_boiler","boss_stamp_press"]
 const MOVES=["slam","stamp_marks","overload_ring","shredder_fan","printer_wave","coffee_wave","stamp_press"]
 const ZONES=[
-	{"id":"class","kind":"projection","x":2.42,"z":-1.28,"team":0,"radius":4.5},
-	{"id":"tea","kind":"tea","x":-5.2,"z":3.95,"team":0,"radius":5.},
-	{"id":"sign","kind":"wet_floor","x":6.12,"z":-5.25,"team":1,"radius":3.},
-	{"id":"line","kind":"tape","x":-1.52,"z":-5.22,"team":1,"radius":2.5}]
-const SOLO_AREAS={"lecturerr":"projection","baristar":"tea","custodianw":"wet_floor","staplere":"tape"}
-const SOLO_SIGNS={
-	"lecturerq":"light","lecturerw":"guard","lecturere":"frame",
-	"printerw":"light","printere":"bind","printerr":"stamp_drop",
-	"mechanicq":"wrench","mechanicw":"guard","mechanice":"haste","mechanicr":"overload",
-	"custodianq":"clean","custodiane":"guard","custodianr":"clean",
-	"broadcasterw":"guard","broadcastere":"rally","broadcasterr":"sound",
-	"guardianq":"haste","guardianw":"wrench","guardiane":"guard","guardianr":"slam",
-	"archere":"haste","baristaq":"restore","baristae":"guard",
-	"courierq":"haste","courierw":"haste","courierr":"rush","staplerw":"overload","staplerr":"overload"}
-const SOLO_FLIGHTS={"archerq":"arrow","archerw":"arrow","archerr":"great_arrow","staplerq":"staple",
-	"printerq":"stamp","couriere":"hook","baristaw":"coffee_bolt","broadcasterq":"sound"}
+	{"id":"class","kind":"screen","x":3.71,"z":-2.28,"team":0,"radius":4.,"dir":{"x":.64,"z":-.768}},
+	{"id":"stage","kind":"desk","x":-5.2,"z":3.95,"team":0,"radius":2.5},
+	{"id":"sign","kind":"board","x":6.12,"z":-5.25,"team":1,"radius":2.5,"dir":{"x":-.6,"z":.8}},
+	{"id":"clamp","kind":"pin","x":-1.52,"z":-5.22,"team":1,"radius":1.6,"high":true}]
+var rehearsals:Dictionary
 var heroes:Dictionary
 var bridge
 var model
@@ -50,8 +39,15 @@ var t:=0.
 var refresh:=0.
 var last_cycle:=-1
 var last_beat:=-1
+var playback:=1.
+var beat:=""
+var cue:=""
+var target_count:=0
+var audio_tick:=-1.
 
 func _ready() -> void:
+	rehearsals=JSON.parse_string(FileAccess.get_file_as_string("res://moba/rehearsal.json"))
+	FX.warm()
 	heroes=JSON.parse_string(FileAccess.get_file_as_string("res://moba/data.json")).heroes
 	if OS.has_feature("web"):
 		bridge=JavaScriptBridge.get_interface("officeStudio")
@@ -107,6 +103,9 @@ func accept(data:Dictionary) -> void:
 		t=0.
 		last_cycle=-1
 		last_beat=-1
+		beat=""
+		cue=""
+		target_count=0
 		if is_instance_valid(effect):effect.free()
 		effect=null
 		if stage=="arena":arena._sync_zones(ZONES if action=="cast" else [])
@@ -114,6 +113,7 @@ func accept(data:Dictionary) -> void:
 	screen=Vector2(float(data.get("width",0.)),float(data.get("height",0.)))
 	yaw=float(data.get("yaw",-.32))
 	spinning=bool(data.get("spinning",false))
+	playback=.5 if stage=="heroes" and data.get("slow",false) else 1.
 	closeup=bool(data.get("closeup",false)) and stage in ["heroes","staff","bosses"]
 	zoom=clampf(float(data.get("zoom",1.)),.79,1.44)
 
@@ -123,13 +123,13 @@ func _process(delta:float) -> void:
 		if packet!="":
 			var data=JSON.parse_string(packet)
 			if data is Dictionary:accept(data)
-	t+=delta
+	t+=delta*playback
 	if spinning:yaw+=delta*.475
 	var size:=get_viewport().get_visible_rect().size
 	match stage:
 		"heroes","staff","bosses":
 			model.set_camera(yaw,zoom,size.x<size.y,closeup,screen)
-			if stage=="heroes":_hero(delta)
+			if stage=="heroes":_hero(delta*playback)
 			elif stage=="staff":_staff(delta)
 			else:_boss(delta)
 		"camp":
@@ -139,13 +139,13 @@ func _process(delta:float) -> void:
 			cam.look_at(Vector3(0.,6.51,0.))
 		"arena":_crowd(delta)
 	refresh+=delta
-	if refresh>=.25 and bridge!=null:
+	if refresh>=(.06 if stage=="heroes" and not beat.is_empty() else .25) and bridge!=null:
 		refresh=0.
 		bridge.note(JSON.stringify({"view":stage,"selected":selected,"action":action,
 			"fps":Engine.get_frames_per_second(),"draw":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			"faces":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"yaw":yaw,"zoom":zoom,"closeup":closeup,
 			"flights":arena.projectile_nodes.size() if arena else 0,"cast":actors.size(),"minions":runners.size(),"zones":arena.zone_nodes.size() if arena else 0,
-			"time":t,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
+			"time":t,"rate":playback,"beat":beat,"cue":cue,"targets":target_count,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
 
 func _staff(delta:float) -> void:
 	var h=model.subject
@@ -158,55 +158,161 @@ func _staff(delta:float) -> void:
 	h.apply_state({"grounded":true,"hp":hp,"maxHp":100})
 	h.animate(delta,Vector3(0.,0.,-4.8) if action=="run" else Vector3.ZERO)
 
+func _stage_point(p:Dictionary) -> Vector3:
+	# The recorded floor is compacted around the subject. Prop height and
+	# action times remain unscaled, even when the user turns the camera.
+	return Vector3(float(p.z)*.425,0.,-float(p.x)*.425+1.13)
+
+func _actor_frame(clip:Dictionary,tick:float,h,delta:float) -> Dictionary:
+	var i:=clampi(floori(tick),0,clip.motion.size()-1)
+	var a:Array=clip.motion[i]
+	var b:Array=clip.motion[mini(i+1,clip.motion.size()-1)]
+	var here:=_stage_point({"x":a[0],"z":a[1]})
+	var next:=_stage_point({"x":b[0],"z":b[1]})
+	h.position=here.lerp(next,tick-i)
+	h.rotation.y=lerp_angle(h.rotation.y,-float(a[2]),1.-exp(-delta*27.))
+	var pose:Dictionary={"stance":a[3],"attackStacks":a[4],"guarding":a[3]=="guard" or a[3]=="board"}
+	var act:Dictionary={}
+	for key in clip.actions:
+		if float(key.t)>tick:break
+		act=key
+	if not act.is_empty():
+		var k:=str(act.key)
+		pose.merge({"action":"attack" if k=="attack" else "cast_"+k,"combo":act.combo,"actionAt":float(act.t)/30.,
+			"castWindup":float(act.wind)/30.,"recovery":float(act.recovery)/30.,"actionSeq":last_cycle*10000+int(act.t)})
+	h.apply_state(pose,tick/30.)
+	h.animate(delta,(next-here)*30.)
+	return act
+
+func _exhibit(code:String,key:String,at:Vector3,to:Vector3,dir:Vector3,f:float,move:="",scale:=.52) -> void:
+	if f<0. or f>=1.:return
+	var root:Node3D=effect.get_node_or_null(code)
+	if not root:
+		root=Node3D.new()
+		root.name=code
+		effect.add_child(root)
+		if not FX.mount(root,key,Night.lite):
+			root.free()
+			push_error("Missing clip "+key)
+			return
+	root.show()
+	root.position=at.lerp(to,FX.travel(move,f)) if move!="" else at
+	root.rotation.y=FX.yaw(dir)
+	root.scale=Vector3.ONE*scale
+	if key.begins_with("shot_") or move in ["pass","cup","arrow","rebound","parcel","snap","syllables","paper"]:
+		root.position.y=1.22*(1.-scale)
+	FX.sample(root,f)
+
+func _training_partner(actor:Dictionary,clip:Dictionary,tick:float) -> void:
+	var code:="Partner"+str(int(actor.id))
+	var helper:=effect.get_node_or_null(code) as Node3D
+	var friend:bool=actor.ally
+	if helper==null:
+		helper=Node3D.new()
+		helper.name=code
+		effect.add_child(helper)
+		Arena.Style.unit(helper,{"kind":"minion","team":0 if friend else 1,"siege":actor.camp,
+			"ranged":friend},Arena.MapView.BLUE if friend else Arena.MapView.RED)
+	var sample:Array=actor.path[0]
+	for row in actor.path:
+		if float(row[0])>tick:break
+		sample=row
+	var q:=_stage_point({"x":sample[1],"z":sample[2]})
+	var hero:Vector3=model.subject.position
+	var d:=hero.direction_to(q)
+	var hurt:=0.
+	var heal:=0.
+	for hit in clip.hits:
+		if hit.id!=actor.id:continue
+		var age:=(tick-float(hit.t))/30.
+		if age<0. or age>.4:continue
+		if hit.heal:heal=maxf(heal,sin(age*PI/.4))
+		else:hurt=maxf(hurt,sin(age*PI/.4)*exp(-age*3.45))
+	var close:=q.distance_to(hero)<.8
+	helper.visible=(int(sample[3])>=0 or hurt>.04) and (not close or hurt>0.)
+	if not helper.visible:return
+	var body:Node3D=helper.get_meta("marcher")
+	helper.position=q+d*hurt*.27
+	helper.rotation.y=atan2(d.x,d.z)
+	helper.scale=Vector3.ONE*(.85 if close else 1.08)
+	body.position.y=.12*hurt+.27*heal+.028*sin(t*3.6+float(actor.id))
+	body.rotation.x=-.52*hurt
+	body.rotation.z=.06*sin(t*4.3+float(actor.id))+.21*sin(t*21.)*float(int(sample[3])>0)
+	body.scale=Vector3(1.+.2*hurt,1.-.38*hurt+.23*heal,1.+.18*hurt)
+
 func _hero(delta:float) -> void:
 	var h=model.subject
-	var phase:=fmod(t,2.32)
-	var skill:Dictionary=heroes[selected].skills.get(action,{})
-	var windup:=float(skill.get("windup",.16))
-	var casting:=not skill.is_empty() and phase<=windup+.54
-	h.apply_state({"action":"cast_"+action if casting else ("attack" if action=="attack" else "idle"),
-		"actionAt":t-(fmod(t,.84) if action=="attack" else phase),"castWindup":windup},t)
-	h.animate(delta,Vector3(6.4,0.,0.) if action=="run" else Vector3.ZERO)
-	if skill.is_empty():return
-	var time:=phase-windup
-	var key:=selected+action
-	var circle:String=SOLO_AREAS.get(key,"")
-	var shape:String=SOLO_SIGNS.get(key,"")
-	var flight:String=SOLO_FLIGHTS.get(key,"")
-	var tint:=Color(str(heroes[selected].color)).lightened(.18)
-	var duration:=1.55 if circle!="" else .57
-	if time>=0 and time<duration:
-		if not is_instance_valid(effect):
-			effect=Node3D.new()
-			model.ring.add_child(effect)
-			effect.position.y=-.105
-			# Solo effects are miniatures. Full-size zones use match units in _arena.
-			if circle!="":FX.zone(effect,circle,1.80,Color("9bd4bf"))
-			elif shape=="slam" and Night.active:Magic.disc(effect,shape,1.74,tint)
-			elif shape=="rush" and Night.active:Magic.symbol(effect,"overload",Color("eb7652"))
-			elif flight!="":
-				var flock:=Node3D.new()
-				flock.name="Flock"
-				effect.add_child(flock)
-				for i in (3 if key=="archerw" else 1):
-					var mark:=Node3D.new()
-					flock.add_child(mark)
-					if key=="archerw":mark.rotation.y=(i-1)*.56
-					FX.projectile(mark,flight,.53 if i==0 else .41,Color("62c1e2"))
-					mark.scale=Vector3.ONE*.56
-			elif shape!="":FX.ability(effect,shape,1.72,tint)
-			if Night.active and not effect.has_node("Spark"):
-				Magic.sparks(effect,Vector3(0.,1.,-.12),Color("8affc0") if shape=="restore" else tint,13,1.53)
-		var elapsed:=clampf(time/duration,0.,1.)
-		if flight!="":
-			var flock:Node3D=effect.get_node("Flock")
-			for track in flock.get_children():
-				track.position=Vector3(.44,1.47+sin(PI*elapsed)*.19,-.63)+track.basis.z.normalized()*(-elapsed*1.32)
-				track.scale=Vector3.ONE*.65*maxf(.002,1.-smoothstep(.75,.99,elapsed))
-		if Night.active:Magic.advance(effect,elapsed)
-	elif is_instance_valid(effect):
-		effect.free()
-		effect=null
+	if closeup or not rehearsals[selected].has(action):
+		if is_instance_valid(effect):effect.hide()
+		h.position=Vector3.ZERO
+		h.rotation.y=0.
+		h.apply_state({},t)
+		h.animate(delta,Vector3(6.4,0.,0.) if action=="run" else Vector3.ZERO)
+		beat=""
+		cue=""
+		target_count=0
+		return
+	# Keep both partners on the floor above the thumbnail shelf. Perspective
+	# foreshortening used to push the biggest stamp through the bottom edge.
+	var portrait:=screen.x>0. and screen.y>screen.x
+	var margin:=1.19 if screen.y>0. and screen.y<=540. and not portrait else 1.
+	var scene_size:=6.12 if action=="chain" or action=="r" else 5.48
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.size=scene_size*margin*maxf(1.,.94/maxf(.36,screen.aspect()) if portrait else 1.)/zoom
+	var center:=Vector3(.38 if portrait else -.49,1.47 if portrait else .98,0.)
+	cam.position=center+Vector3(.0,4.82,11.)
+	cam.look_at(center,Vector3.UP)
+	model.ring.rotation.y=PI+1.33+yaw*.87
+	var clip:Dictionary=rehearsals[selected][action]
+	var cycle:=floori(t*30./float(clip.motion.size()))
+	var tick:=fmod(t*30.,float(clip.motion.size()))
+	if cycle!=last_cycle or not is_instance_valid(effect):
+		last_cycle=cycle
+		audio_tick=-1.
+		if is_instance_valid(effect):effect.free()
+		effect=Node3D.new()
+		model.ring.add_child(effect)
+	if bridge!=null:
+		for sound in clip.sounds:
+			if float(sound[0])>audio_tick and float(sound[0])<=tick and tick-float(sound[0])<6.:
+				bridge.sound(str(sound[1]),float(sound[2]),float(sound[3])*(.937 if playback<1. else 1.),last_stamp)
+		audio_tick=tick
+	effect.show()
+	for item in effect.get_children():item.hide()
+	var act:=_actor_frame(clip,tick,h,delta)
+	target_count=clip.targets.size()
+	for actor in clip.targets:_training_partner(actor,clip,tick)
+	beat=str(act.get("key",""))
+	cue="蓄势" if tick<float(act.t)+float(act.wind) else "收势" if tick<float(act.t)+float(act.wind)+float(act.recovery) else ""
+	for hit in clip.hits:
+		if hit.id!=0. and tick>=float(hit.t) and tick<float(hit.t)+6.:
+			cue="治疗" if hit.heal else "命中"
+	if selected=="lecturer" and beat=="r" and tick>=float(act.t)+float(act.wind) and tick<=float(act.t)+52. and cue=="收势":cue="放映"
+	if not act.is_empty() and tick<float(act.t)+float(act.wind):
+		var f:=(tick-float(act.t))/maxf(1.,float(act.wind))
+		var d:=FX.point(act.dir).rotated(Vector3.UP,PI*.5)
+		var pos:Vector3=_stage_point(act.to) if selected=="printer" and act.key=="r" or selected=="lecturer" and act.key=="q" else h.position
+		_exhibit("Wind"+str(int(act.t)),"wind_"+selected+"_"+str(act.key),pos,pos,d,f,"",.59)
+	var zones:Dictionary=clip.marks[0]
+	for row in clip.marks:
+		if float(row.t)>tick:break
+		zones=row
+	for i in zones.items.size():
+		var zone:Dictionary=zones.items[i]
+		var dir:=FX.point(zone.dir) if zone.get("dir") is Dictionary else Vector3.RIGHT
+		var pos:=_stage_point(zone.at)
+		_exhibit("Prop"+str(i)+str(zone.kind),"zone_"+str(zone.kind),pos,pos,dir.rotated(Vector3.UP,PI*.5),fmod(tick/45.,1.),"",.46)
+	for i in clip.fx.size():
+		var event:Dictionary=clip.fx[i]
+		var f:=(tick-float(event.t))/maxf(1.,float(event.duration)*30.)
+		if f<.0 or f>=1.:continue
+		var pos:=_stage_point(event.at)
+		var dest:=_stage_point(event.to) if event.get("to") is Dictionary else pos
+		var dir:=FX.point(event.dir).rotated(Vector3.UP,PI*.5) if event.get("dir") is Dictionary else pos.direction_to(dest)
+		var key:=FX.key_for(event)
+		var move:=str(event.shape) if event.shape in FX.MOVER else ""
+		var size:=.79 if move!="" and not move in ["carbon","binder"] else .47 if key in ["crush","split","sweep","returnMop","push"] else .58
+		_exhibit("Beat"+str(i),key,pos,dest,dir,f,move,size)
 
 func _boss(delta:float) -> void:
 	var h=model.subject
@@ -275,10 +381,10 @@ func _crowd(delta:float) -> void:
 		n.position=Vector3(along*2.25+side*rad,0.,along*2.25-side*rad)
 		n.rotation.y=atan2(n.position.x,n.position.z)
 		var age:=fmod(t+.18*i,2.9)
-		var key:String=["q","w","e","r"][floori((t+.18*i)/2.9)%4]
-		var casting:=action=="cast" and age<.88
+		var key:String=["q","e","r"][floori((t+.18*i)/2.9)%3]
+		var casting:=action=="cast" and age<2.64
 		h.apply_state({"action":"cast_"+key if casting else "idle","actionAt":t-age,
-			"castWindup":float(heroes[h.hero].skills[key].windup)},t)
+			"castWindup":float(heroes[h.hero].skills[key].windup),"recovery":float(heroes[h.hero].skills[key].recovery)},t)
 		h.animate(delta,Vector3(0,0,0 if casting else 4.3))
 	for i in runners.size():
 		var bot:Node3D=runners[i]
@@ -296,16 +402,27 @@ func _crowd(delta:float) -> void:
 			var direction:=a.direction_to(b)
 			rows.append({"id":"stage"+str(k),"x":p.x,"z":p.z,"dx":direction.x,"dz":direction.z,"team":k%2,"kind":["staple","stamp","arrow","light_bolt","sound","coffee_bolt"][k],"width":.41})
 		arena._sync_projectiles(rows)
-		for row in rows:arena.projectile_nodes[row.id].position=Vector3(row.x,1.15,row.z)
+		arena.elapsed=t
+		arena._advance_visuals(delta)
 	elif not arena.projectile_nodes.is_empty():arena._sync_projectiles([])
-	if action=="cast" and Night.active:
-		var beat:=floori(t*2.)
-		if beat!=last_beat:
-			last_beat=beat
-			if is_instance_valid(effect):effect.free()
+	if action=="cast":
+		if not is_instance_valid(effect):
 			effect=Node3D.new()
 			arena.add_child(effect)
-			effect.position=actors[beat%10].position
-			Magic.sparks(effect,Vector3.UP*1.1,Color("ffc352"),14,1.88)
-			Magic.disc(effect,"stamp_drop" if beat%2 else "light",2.1,Color("ff8966") if beat%2 else Color("94fdec"),beat%2==1)
-		Magic.advance(effect,fmod(t*2.,1.))
+		for layer in effect.get_children():layer.hide()
+		for i in 10:
+			var age:=fmod(t+.18*i,2.9)
+			var key:String=["q","e","r"][floori((t+.18*i)/2.9)%3]
+			var id:String=Arena.HERO_ORDER[i]
+			var clip:Dictionary=rehearsals[id][key]
+			var pos:Vector3=actors[i].position
+			var dir:Vector3=pos.direction_to(Vector3.ZERO)
+			var rotation:=FX.yaw(dir)
+			for j in clip.fx.size():
+				var event:Dictionary=clip.fx[j]
+				var f:=(age-float(event.t)/30.)/float(event.duration)
+				if f<.0 or f>=1.:continue
+				var origin:=pos+FX.point(event.at).rotated(Vector3.UP,rotation)
+				var end:=pos+FX.point(event.to).rotated(Vector3.UP,rotation) if event.get("to") is Dictionary else origin
+				var move:=str(event.shape) if event.shape in FX.MOVER else ""
+				_exhibit(id+key+str(j),FX.key_for(event),origin,end,dir,f,move,1.)

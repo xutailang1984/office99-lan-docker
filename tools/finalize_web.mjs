@@ -34,7 +34,7 @@ const mobaHtml=html.replace('正在准备办公守夜','正在准备办公室争
 await writeFile(path.join(output,'moba-play.html'),mobaHtml);
 await copyReadable(path.join(root,'client','moba-web'),path.join(output,'moba'),{recursive:true});
 await mkdir(path.join(output,'moba','sim'),{recursive:true});
-for(const name of ['catalog.mjs','lanes.mjs','map.mjs','world.mjs','wire.mjs'])await copyReadable(path.join(root,'server','moba',name),path.join(output,'moba','sim',name));
+for(const name of ['catalog.mjs','kits.mjs','combat.mjs','network-combat.mjs','lanes.mjs','map.mjs','world.mjs','wire.mjs'])await copyReadable(path.join(root,'server','moba',name),path.join(output,'moba','sim',name));
 await mkdir(path.join(output,'platform','sim'),{recursive:true});
 await copyReadable(path.join(root,'client','platform'),path.join(output,'platform'),{recursive:true});
 await writeFile(path.join(output,'platform','index.html'),retired);

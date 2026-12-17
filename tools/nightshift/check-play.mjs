@@ -140,8 +140,8 @@ async function observeStage(stage,page){
         assert.equal(emblems.hero,'lecturer');
         assert(await page.locator('#self-icon').evaluate(el=>getComputedStyle(el).backgroundImage.includes('/portraits/lecturer.webp')));
         assert.deepEqual(emblems.sheet,[128,384]);
-        assert.equal(emblems.samples.length,9);
-        assert.equal(new Set(emblems.samples.map(s=>s.position)).size,9);
+        assert.equal(emblems.samples.length,8);
+        assert.equal(new Set(emblems.samples.map(s=>s.position)).size,8);
         assert(emblems.samples.every(s=>s.visible&&s.pixel));
         fs.writeFileSync(path.join(metric,mode+'-emblems.json'),JSON.stringify(emblems,null,2));
       }
@@ -150,7 +150,7 @@ async function observeStage(stage,page){
       const cast=async()=>{
         const log=await page.evaluate(()=>{
           const s=window.mobaDiagnostics().state;
-          return {time:s.time,hero:s.self.heroId,rank:s.self.skills.q,remaining:s.self.cooldowns.q-s.time,aim:window.mobaRenderDiagnostics.aim,mana:s.self.mana};
+          return {time:s.time,hero:s.self.heroId,rank:s.self.skills.q,remaining:s.self.cooldowns.q-s.time,aim:window.mobaRenderDiagnostics.aim,guide:window.mobaRenderDiagnostics.guide,mana:s.self.mana};
         });
         assert.equal(log.hero,'lecturer');
         return log;
@@ -160,11 +160,19 @@ async function observeStage(stage,page){
       await page.waitForFunction(()=>window.mobaDiagnostics()?.state.self.skills.q>0);
       await page.locator('#skill-q').click();
       await page.waitForFunction(()=>window.mobaRenderDiagnostics?.aim==='q');
-      const frame=page.locator('#game-frame'),position={x:812,y:389};
+      const frame=page.locator('#game-frame'),position={x:617,y:355};
       await frame.hover({position});
-      await delay(240);
+      assert.equal((await cast()).guide,false,'A click should arm without painting a guide');
+      assert.deepEqual(await page.locator('#skill-buttons .skill-cell button[id]').evaluateAll(bs=>bs.map(b=>b.id)),['skill-q','skill-e','skill-r']);
+      await page.keyboard.down('q');
+      await page.waitForFunction(()=>mobaRenderDiagnostics.aim==='q'&&mobaRenderDiagnostics.guide);
+      const holding=await cast();
       await shot(page,'actual-aim');
+      await page.keyboard.up('q');
+      await page.waitForFunction(()=>!mobaRenderDiagnostics.guide&&mobaRenderDiagnostics.aim==='q');
       const aiming=await cast();
+      await shot(page,'actual-released');
+      assert(aiming.remaining<=0);
       await frame.click({position});
       await page.waitForFunction(()=>{
         const s=window.mobaDiagnostics()?.state;
@@ -177,7 +185,11 @@ async function observeStage(stage,page){
       assert.equal(aiming.rank,1);
       assert.equal(aiming.aim,'q');
       assert(effect.remaining>0 && effect.aim!=='q');
-      const feedback={before,aiming,effect};
+      assert(!effect.guide);
+      await page.waitForFunction(()=>window.officeFoley?.inspect().played>=2);
+      const audio=await page.evaluate(()=>officeFoley.inspect());
+      assert(audio.fx>30&&audio.state==='running'&&!audio.err);
+      const feedback={before,holding,aiming,effect,audio};
       fs.writeFileSync(path.join(metric,mode+'-effect.json'),JSON.stringify(feedback,null,2));
       console.log('SPELL_CAST_OK',JSON.stringify(feedback));
     }

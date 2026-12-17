@@ -6,18 +6,23 @@ AQUA='2bccc9'; CORAL='f97853'; CARMINE='ab2f4a'; AZURE='3563ad'; LIME='9ed75d'
 SKY='89c9ed'; STONE='53698e'; TURF='278776'; JADE2='31b68e'
 group('arcade')
 joint('Rail',(0,0,0))
-# One symmetrical length of the mechanical mail chute.
-box((0,.89,0),(11.997,1.78,.996),INDIGO,PAINT,.168)
-box((0,1.51,0),(12,.178,1.),BRASS,METAL)
-box((0,1.78,0),(11.966,.28,1.),STONE,PAINT,.1)
-box((0,1.933,0),(10.63,.031,.31),AQUA,GLOW)
+# A planted parapet. The collision edge stays continuous, but its crown
+# alternates recessed mailboxes and leafy pots with no illuminated stripe.
+box((0,.84,0),(11.997,1.68,.996),INDIGO,PAINT,.13)
+box((0,1.52,0),(11.89,.41,1.),TEAL,PAINT,.1)
+box((0,1.76,0),(2.04,.39,.97),STEEL,PAINT,.09)
+box((0,1.965,0),(1.37,.052,.465),BRASS,METAL)
+box((0,2.026,0),(.754,.079,.238),INK,PAINT)
 for sign in SIDES:
-    for x in (1.,2.,3.,4.):
-        box((x*sign,1.972,0),(.457,.058,.353),HONEY,GLOW,0,rot('Y',sign*.45))
-    box((5.64*sign,1.198,0),(.7,1.544,1.02),TEAL,PAINT,.108)
-    box((5.619*sign,1.987,0),(.517,.04,.733),GOLD,METAL)
-    box((0,.914,.493*sign),(9.18,.55,.024),TEAL,PAINT)
-    box((0,1.096,.511*sign),(7.37,.061,.024),AQUA,GLOW)
+    box((5.57*sign,1.137,0),(.76,1.429,1.02),STONE,PAINT,.105)
+    box((5.58*sign,1.902,0),(.413,.114,.51),BRASS,METAL)
+    box((3.154*sign,1.872,0),(3.4,.405,.98),JADE,PAINT,.074)
+    box((3.12*sign,2.04,0),(3.11,.251,.862),'175957',PAINT)
+    for xi,dx,h,z,col in [(2.11,.963,.29,.11,'409f76'),(2.81,.78,.49,-.084,'27765f'),(3.43,1.05,.295,.12,'54ac65'),(4.12,.966,.36,-.075,'358e79')]:
+        box((xi*sign,2.105+h*.5,z*sign),(dx,h,.664),col,CLOTH)
+    box((2.57*sign,2.61,-.014),(.34,.157,.34),'87bf6e',CLOTH)
+    box((3.66*sign,2.459,.119),(.256,.19,.264),'e2b65c',PAINT)
+    box((4.81*sign,1.14,.494*sign),(.55,.48,.035),BRASS,METAL)
 # Letterbox and winged "99" table clock, both facing up for the battle camera.
 joint('Timebird',(0,0,6.2))
 lathe((0,0,0),[(-2.2,.25),(-1.,2.74),(-.73,3.01),(-.52,2.997),(-.49,2.6)],[INDIGO,AZURE,BRASS,GOLD,TEAL],METAL,16)

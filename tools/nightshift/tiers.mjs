@@ -1,3 +1,4 @@
+import {bakeMotifs} from '../moba/motifs.mjs';
 /** Per-tier immutable model packs. Keep the host client directory untouched. */
 import path from 'node:path';
 import {readFile,writeFile,copyFile,mkdtemp,rm,cp,readdir,stat,mkdir,access} from 'node:fs/promises';
@@ -30,6 +31,9 @@ const excluded={
 };
 export async function buildTiers(web,{study,logDir,watch}={}){
   // Without a companion Blender build, the editor only has the native Watch mesh.
+  const clips=bakeMotifs(),compact=bakeMotifs(true);
+  assert(clips.bytes.equals(await readFile(path.join(project,'moba/motifs.bin'))),'Run node tools/moba/sync-data.mjs to export spell clips');
+  assert.deepEqual(Object.keys(compact.clips),Object.keys(clips.clips));
   const profiles=watch?values:['studio'];
   const scratch=await mkdtemp(path.join(root,'.runtime/nightshift-export-'));
   const catalog={},tiers={},names=(await readdir(path.join(project,'nightshift/assets'))).filter(f=>f.endsWith('.glb')).sort();
@@ -49,6 +53,7 @@ export async function buildTiers(web,{study,logDir,watch}={}){
     const preset=path.join(isolated,'export_presets.cfg'),source=await readFile(preset,'utf8');
     assert.equal(source.split('exclude_filter=""').length,2,'Unexpected export exclusions');
     for(const tier of profiles){
+      await writeFile(path.join(isolated,'moba/motifs.bin'),(tier==='studio'?clips:compact).bytes);
       const spec=specs[tier],dir=path.join(cache,tier),file=path.join(dir,'.source.json');
       const info=tiers[tier]={head:spec.head,overview:spec.overview,label:spec.label,scale:spec.scale,msaa:spec.msaa};
       console.log('TIER',new Date().toISOString(),tier,spec.head);
@@ -132,10 +137,13 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       catalog[tier]={};
       for(const [mode,omit] of Object.entries(excluded)){
         const file=mode+(tier==='studio'?'':'-'+tier)+'.pck';
-        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb']:[]).join(',');
+        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb','moba/rehearsal.json']:mode==='pve'?['moba/motifs.bin','moba/terrace.png','moba/rehearsal.json']:[]).join(',');
         await writeFile(preset,source.replace('exclude_filter=""','exclude_filter="'+filter+'"'));
         const target=path.join(web,file);
         const manifest=run(godot,['--headless','--path',isolated,'--export-pack','Web',target]);
+        assert.equal(manifest.includes('res://moba/rehearsal.json'),mode==='index','gallery '+mode);
+        assert.equal(manifest.includes('res://moba/motifs.bin'),mode!=='pve','clip pack '+mode);
+        assert.equal(manifest.includes('res://moba/terrace.png.import'),mode!=='pve','terrain '+mode);
         const included=names.filter(n=>manifest.includes('res://nightshift/assets/'+n+'.import'));
         assert.equal(manifest.includes('res://watch/watch.glb.import'),mode!=='moba');
         assert.deepEqual(included,names.filter(n=>!omit.includes(path.parse(n).name)),tier+' '+mode);

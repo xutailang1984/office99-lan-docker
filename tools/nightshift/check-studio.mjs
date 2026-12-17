@@ -109,12 +109,37 @@ try {
   await page.waitForFunction(()=>window.lastStudio.effects===true);
   await shot('cast');
   if(process.argv.includes('--all-skills')){
-    const glyphs=report.emblems=[];
+    assert.equal(await page.evaluate(()=>officeFoley.inspect().played),0);
+    await page.click('#foley');
+    await page.waitForFunction(()=>officeFoley.inspect().played>=3);
+    report.audio=await page.evaluate(()=>officeFoley.inspect());
+    assert(report.audio.fx>30&&report.audio.state==='running'&&!report.audio.err);
+    await page.click('#foley');
+    await page.waitForFunction(()=>!officeFoley.inspect().on&&!officeFoley.inspect().voices);
+    const glyphs=report.emblems=[],passives=report.passives=[],combos=report.combos=[];
+    assert.equal(await page.locator('[data-move=w]').count(),0);
     const roster=await page.locator('[data-actor]').evaluateAll(list=>list.map(el=>el.dataset.actor));
     assert.equal(roster.length,10);
     for(const id of roster){
       await page.click('[data-actor="'+id+'"]');
-      for(const k of 'qwer'){
+      const badge=await page.evaluate(()=>{
+        const h=officeHeroes[document.body.dataset.presenting],p=document.getElementById('detail');
+        return {name:h.passiveName,match:p.textContent.includes(h.passiveName),pos:getComputedStyle(p,'::before').backgroundPosition};
+      });
+      assert(badge.match);passives.push(badge);
+      for(const k of ['attack','chain']){
+        await page.click('[data-move="'+k+'"]');
+        await page.waitForFunction(({id,k})=>lastStudio?.selected===id&&lastStudio?.action===k&&lastStudio?.effects&&!lastStudio.closeup,{id,k});
+        const timing=await page.locator('#timing').textContent();
+        await page.waitForFunction(()=>lastStudio.targets>0&&lastStudio.beat);
+        if(id==='stapler'&&k==='attack'){
+          await page.click('#slow');await page.waitForFunction(()=>lastStudio.rate===.5&&lastStudio.cue==='命中');
+          await page.click('#slow');await page.waitForFunction(()=>lastStudio.rate===1);
+        }
+        assert(timing.includes(k==='chain'?'→':'出手'),id+' '+timing);
+        if(k==='chain')combos.push({id,timing});
+      }
+      for(const k of 'qer'){
         const selector='[data-move="'+k+'"]';
         await page.click(selector);
         await page.waitForFunction(({id,k})=>{
@@ -134,9 +159,11 @@ try {
         if(k==='r'&&['printer','guardian','barista','broadcaster'].includes(id))await shot('move-'+id);
       }
       assert.equal(errors.length,0,errors.slice(0,3).join(' '));
-      console.log('SKILLS',glyphs.length,'/ 40',id);
+      console.log('SKILLS',glyphs.length,'/ 30',id);
     }
-    assert.equal(new Set(glyphs.map(t=>t.pos)).size,40);
+    assert.equal(new Set(glyphs.map(t=>t.pos)).size,30);
+    assert.equal(new Set(passives.map(t=>t.pos)).size,10);
+    assert.equal(combos.length,10);
   }
   await page.click('[data-actor=guardian]');await page.click('[data-move=run]');
   await check('Hero movement',{selected:'guardian',action:'run'});

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {MobaWorld} from '../world.mjs';
 import {HERO_IDS} from '../catalog.mjs';
 
-const make=()=>{const w=new MobaWorld({roster:Array.from({length:10},(_,i)=>({id:'latency-'+i,heroId:HERO_IDS[i],team:i<5?0:1,connected:true}))});for(const h of w.heroes){h.level=6;h.skillRanks={q:1,w:1,e:1,r:1};}Object.assign(w.heroes[0],{x:0,z:0});Object.assign(w.heroes[5],{x:2,z:0});return w;};
+const make=()=>{const w=new MobaWorld({roster:Array.from({length:10},(_,i)=>({id:'latency-'+i,heroId:HERO_IDS[i],team:i<5?0:1,connected:true}))});for(const h of w.heroes){h.level=6;h.skillRanks={q:1,e:1,r:1};}Object.assign(w.heroes[0],{x:0,z:0});Object.assign(w.heroes[5],{x:2,z:0});return w;};
 const command=(w,h,m)=>w.command(h.id,{seq:h.lastSeq+1,...m});
 const advance=(w,s)=>{for(let i=0;i<Math.ceil(s*30);i++)w.step(1/30);};
 
@@ -20,18 +20,18 @@ test('duplicate attack clicks preserve the same windup and produce exactly one r
 });
 test('movement and attack-move cancel only an unreleased attack without losing a full cycle or a passive',()=>{
  for(const type of ['move','attack_move']){
-  const w=make(),h=w.heroes[0],target=w.heroes[5];h.empowered=10;
+  const w=make(),h=w.heroes[0],target=w.heroes[5];h.hot=90;
   command(w,h,{type:'attack',target:target.id});w.step();
   assert(command(w,h,{type,x:-2,z:0}).ok);assert(!w.casts.some(c=>c.source===h.id));
-  assert(h.attackAt<=w.time);assert.equal(h.attackCount,0);assert.equal(h.empowered,10);
-  command(w,h,{type:'attack',target:target.id});advance(w,.2);
-  assert.equal(h.attackCount,1);assert.equal(h.empowered,0);
+  assert(h.attackAt<=w.time);assert.equal(h.combat.combo,0);assert.equal(h.hot,90);
+  command(w,h,{type:'attack',target:target.id});advance(w,.24);
+  assert.equal(h.combat.combo,1);assert.equal(h.hot,0);
   assert.equal(w.events.filter(e=>e.kind==='projectile_spawn'&&e.source===h.id).length,1);
  }
 });
 test('moving after projectile release preserves both the projectile and attack cooldown',()=>{
  const w=make(),h=w.heroes[0],target=w.heroes[5];target.x=7;
- command(w,h,{type:'attack',target:target.id});advance(w,.2);
+ command(w,h,{type:'attack',target:target.id});advance(w,.24);
  const projectile=w.projectiles.find(p=>p.source===h.id),attackAt=h.attackAt;assert(projectile);
  command(w,h,{type:'move',x:-2,z:0});assert.equal(h.attackAt,attackAt);assert(w.projectiles.includes(projectile));
 });
@@ -44,18 +44,18 @@ test('a paid short cast keeps only the last movement or attack intent and revali
  const mana=h.mana,otherCooldown=h.cooldowns.e;
  assert.equal(command(w,h,{type:'cast',skill:'e',x:0,z:0}).code,'CASTING');
  assert.equal(h.mana,mana);assert.equal(h.cooldowns.e,otherCooldown);assert.equal(w.casts.filter(c=>c.source===h.id).length,1);
- advance(w,.2);assert(w.events.some(e=>e.kind==='projectile_spawn'&&e.source===h.id));
+ advance(w,.3);assert(w.events.some(e=>e.kind==='ability'&&e.shape==='fold'&&e.source===h.id));
  assert.equal(h.queuedOrder,null);assert.equal(h.order.target,target.id);
 });
 test('last movement intent is routed only after the spell releases, including replaced movement',()=>{
  const w=make(),h=w.heroes[0];command(w,h,{type:'cast',skill:'q',x:10,z:0});
  command(w,h,{type:'move',x:2,z:0});command(w,h,{type:'move',x:-2,z:0});
- assert.equal(h.x,0);advance(w,.2);assert(h.x<0);assert.equal(h.queuedOrder,null);
+ assert.equal(h.x,0);advance(w,.3);assert(h.x<0);assert.equal(h.queuedOrder,null);
 });
 test('stop cancels a cast immediately and removes deferred movement without secretly replaying it',()=>{
  const w=make(),h=w.heroes[0];command(w,h,{type:'cast',skill:'q',x:10,z:0});command(w,h,{type:'move',x:-2,z:0});
  command(w,h,{type:'stop'});assert.equal(h.action,'idle');assert.equal(h.queuedOrder,null);
- advance(w,.6);assert.equal(h.x,0);assert(!w.events.some(e=>e.kind==='projectile_spawn'&&e.source===h.id));
+ advance(w,.6);assert.equal(h.x,0);assert(!w.events.some(e=>e.kind==='ability'&&e.shape==='fold'&&e.source===h.id));assert(!h.combat.marks.desk);
 });
 test('control, death and membership reset clear deferred player input',()=>{
  for(const scenario of ['stun','root','silence','death','reset']){
@@ -70,7 +70,7 @@ test('control, death and membership reset clear deferred player input',()=>{
 test('deferred attacks cannot attack a target that disappeared during cast',()=>{
  const w=make(),h=w.heroes[0],target=w.heroes[5];
  command(w,h,{type:'cast',skill:'q',x:10,z:0});command(w,h,{type:'attack',target:target.id});target.hp=0;target.respawnAt=100;
- advance(w,.2);assert.equal(h.queuedOrder,null);assert.equal(h.order,null);
+ advance(w,.3);assert.equal(h.queuedOrder,null);assert.equal(h.order,null);
 });
 test('projectile births are timestamped and remain visible in events even after a short projectile dies',()=>{
  const w=make(),h=w.heroes[0],target=w.heroes[5];

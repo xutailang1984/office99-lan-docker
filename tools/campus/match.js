@@ -7,6 +7,7 @@ import {Campus,castWithBoon,init,flip,solid,unitHero,unitStats,other,hpStage,tea
 import {lanes,lengths,bases,jumps,sites,lineAt,open,safe,hiding,door} from './plan.js';
 import {limit,trace,route} from './navigation.js';
 import {towerSlow} from '../../server/moba/lanes.mjs';
+import {initialCombat} from '../../server/moba/combat.mjs';
 import * as team from './shared-actions.js';
 const {min,max,round,floor,abs}=Math;
 const roleLanes=[1,2,-1,2,0];
@@ -376,6 +377,15 @@ export class League extends Campus{
    if(cover?.marks.guard&&u.art==='guardian'&&hero){
     const d=towards(u,source);if(d.x*cover.marks.guard.d.x+d.z*cover.marks.guard.d.z>=.5)raw*=.68;
    }
+   const tank=this.roles.guardian,brace=tank?.marks.guard;
+   if(hero&&brace&&brace.end>t&&tank.p!==u&&tank.p.hp&&tank.p.side===u.side&&
+      dist(tank.p,u)<=3.6&&this.free(tank.p,u,.1)){
+    const facing=towards(tank.p,source);
+    if(facing.x*brace.d.x+facing.z*brace.d.z>=.5){
+     this.fx('shield',.36,{a:pos(u),d:brace.d});
+     raw*=.84;
+    }
+   }
    if(u===this.p)this.recall=0;
    if(source.side!=='neutral'&&source.kind!=='prop')u.threat=source;
   }
@@ -528,7 +538,7 @@ class Driver extends Drill{
   this.waitFor=new Map();this.blockedAt=0;this.bypass=null;
  }
  clear(){
-  this.timer=[];this.marks={};this.active=this.recent=null;this.held=false;this.gauge=this.meter=0;
+  this.timer=[];this.combat=initialCombat();this.active=this.recent=null;this.held=false;
   this.aura=[];this.selected=null;this.preferred=null;this.ready.fill(0);
  }
  get live(){
@@ -613,7 +623,7 @@ class Driver extends Drill{
      break;
     case 'archer':
      if(n<8&&!this.marks.pin&&cast(1,v))return;
-     if(this.marks.pin&&this.marks.heel&&cast(3))return;
+     if(duel&&(n>7||this.marks.pin)&&cast(3,v))return;
      if(this.marks.pin&&n<7&&duel&&cast(2,shift(p,d,-.5,p.side==='ally'?4:-4)))return;
      break;
     case 'courier':
@@ -880,7 +890,7 @@ class Driver extends Drill{
   const saved=this.everyone;
   this.everyone=[];
   super.cleanup();this.everyone=saved;
-  this.persistent();
+  this.persistent();this.pulse();
   const due=this.timer.filter(q=>q.n<=t);this.timer=this.timer.filter(q=>q.n>t);
   for(const r of due)if(!r.actor||r.actor.hp>0)r.fn();
   this.mana=min(this.self.mana,this.mana+(6.65+(p.blueUntil>t?this.self.mana*.022:0))/HZ);

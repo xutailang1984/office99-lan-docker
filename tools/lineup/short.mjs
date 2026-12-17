@@ -101,9 +101,9 @@ try{
   };
   const comments={
    printer:'副本被压中，原身再震一下',
-   lecturer:'幕布连放三排光，命中时短暂闪白',
+   lecturer:'幕布连续放映五次，命中时短暂闪白',
    stapler:'纸张沿工位方向飞出，穿过前排',
-   archer:'夹子沿三条边依次回弹',
+   archer:'重箭命中后继续弹跳两次',
    courier:'回执留在原地，包裹在对手身边拆开',
    mechanic:'排气撞墙，机械卡扣随之震动',
    barista:'三杯接力，落杯时亮起暖光',

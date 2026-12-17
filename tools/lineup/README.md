@@ -26,7 +26,7 @@ node tools/lineup/standalone.mjs
 
 | 文件 | 用途 |
 | --- | --- |
-| docs/lineup/heroes.js、decisions.js、matchups.js、sources.js | 十位角色、四个技能槽、动作选择与参考依据。 |
+| docs/lineup/heroes.js、decisions.js、matchups.js、sources.js | 十位角色、三个主动与一个被动、动作选择与参考依据。 |
 | docs/lineup/tests.js、balance.js、pace.js | 单招条件、等级装备对照、分路和天台标准场推演。 |
 | practice.js、inputs.mjs、duel.mjs | 固定 30 Hz 战斗，十关输入、边界与压力检查。训练使用四级无装备。 |
 | stage.js、story.js、signature.js、paint.js、aura.js | 分镜、道具和特效。时间点可拖动。动画导出只保留表演者本身。 |

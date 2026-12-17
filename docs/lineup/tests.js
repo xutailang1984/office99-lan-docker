@@ -23,48 +23,42 @@ const trials={
    const copy=d<=6.5&&barrier!==2,area=d<=2.2;
    const amount=magic(copy?545+1.8*P.power:area?260+.9*P.power:0);
    return shot(copy,copy?'副本有效':area?'只中地面':'两处都空',round(amount),'法术伤害',
-    copy?(area?'本人和副本重叠，只按副本的高值结算一次。':'人出了章面，仍由副本传伤。'):area?'纸已作废，人还在章面内，保留普通地面伤害。':'超过 6.5 格或连续隔墙满 0.20 秒就断。再离开章面即可躲掉。',!copy&&!area,[['纸有效',copy],['人在章内',area],['传伤一次',copy]]);
+    copy?(area?'本人和副本重叠，只算三次追印总伤害，不再加地面伤害。':'人出了章面，仍由副本传伤。'):area?'纸已作废，人还在章面内，保留普通地面伤害。':'超过 6.5 格或连续隔墙满 0.20 秒就断。再离开章面即可躲掉。',!copy&&!area,[['纸有效',copy],['人在章内',area],['三次追印',copy]]);
   }
  },
  lecturer:{
   title:'应该横走，还是顺着亮带走？',
-  given:'刚被架幕打到。经过 0.50 秒，第一排在纵深 1 落下，目标仍在幕线深度 0 上。横移速度按弩手被减速 25% 后的 4.95 格每秒计算。',
+  given:'刚被架幕打到。经过 0.50 秒，第一排在纵深 0.5 落下，目标仍在幕线深度 0 上。横移速度按弩手被减速 25% 后的 4.95 格每秒计算。',
   inputs:[slider('起步离中线',0,4,.05,.7,'格'),choice('动作',['沿短边跑','停住','开播前打断'])],
   solve(offset,move){
    const x=offset+(move===0?2.475:0),hit=x<=4&&move!==2;
    const base=110+21+.5*L.power;
-   const raw=base+(hit?128+.45*L.power+48+.3*L.power:0);
+   const raw=base+(hit?91+.34*L.power+48+.3*L.power:0);
    return shot(hit,hit?'第二次曝光，定身 0.7 秒':move===2?'后续被打断':'从短边离开',round(magic(raw)),'法术伤害',
      '第一排亮起时，离中线 '+f(x)+' 格。幕布半宽 4 格。'+(hit?'架幕已算第一次，再吃一排就会定住。':'这次只算架幕。'),!hit,[['架幕命中',true],['第一排命中',hit],['定身',hit]]);
   }
  },
  stapler:{
   title:'撤台早半秒，少打几张纸？',
-  given:'在工位内满三齿开大，按 30 帧计算，第一发前摇 0.16 秒。前后各一名同属性英雄，命中后排只计算纸槽溅射。',
+  given:'在工位内满三齿开大，按 30 帧计算，第一发前摇 4 帧。前后各一名同属性英雄，命中后排只计算纸槽溅射。',
   inputs:[slider('连印维持',0,3.2,.1,3.2,'秒'),choice('后排位置',['同一槽内','已经横移'])],
   solve(seconds,outside){
    const frames=Math.ceil(30*S.interval/(1+.07*3+.3)),finish=Math.round(seconds*30);
-   let n=0;for(let at=5;at<=finish;at+=frames)n++;
+   let n=0;for(let at=4;at<=finish;at+=frames)n++;
    const front=round(physical(n*(S.attack+12+3+.1*S.attack))),back=outside?0:round(physical(n*S.attack*.46));
    return shot(back>0,'纸槽溅射 '+back+' 点',n,'次普攻',
     '主目标共受 '+front+' 点物理伤害。每发间隔 '+f(frames/30)+' 秒，主动撤台立即停印。'+(outside?'另一人已离开纸槽，没有溅射。':'后排吃 46% 攻击，不再叠加满齿溅射。'),!back,[['至少一发',n>0],['有溅射',back>0],['维持到结束',seconds===3.2]]);
   }
  },
  archer:{
-  title:'踩边和站在里面有什么区别？',
-  given:'三角顶点为夹子 (0,0)、本人 (6,0)、脚印 (0,4)。目标从 (1.5,1.5) 直走到 (0,0)，在三次弹击期间停在选定位置。只看边宽。',
-  inputs:[slider('走向夹角',0,100,1,80,'%'),choice('夹子',['还在','首弹前拆掉'])],
-  solve(percent,removed){
-   const x=1.5*(1-percent/100),z=x;
-   const dist=(x1,z1,x2,z2)=>{
-    const dx=x2-x1,dz=z2-z1;
-    const t=Math.max(0,Math.min(1,((x-x1)*dx+(z-z1)*dz)/(dx*dx+dz*dz)));
-    return Math.hypot(x-(x1+t*dx),z-(z1+t*dz));
-   };
-   const edges=[[0,0,6,0],[6,0,0,4],[0,4,0,0]].map(p=>!removed&&dist(...p)<=.60000001);
-   const n=Math.min(2,edges.filter(Boolean).length);
-   return shot(n>0,removed?'拆夹中断':n?'命中 '+n+' 条边':'空心区域安全',round(physical((125+.7*A.attack)*[0,1,1.5][n])),'物理伤害',
-    '目标坐标 ('+f(x)+', '+f(z)+')。中心离边不超过 0.6 格才命中，第二次半伤。'+(n===0?'站在里面不一定会被打到。':''),!n,edges.map((v,i)=>[['第一边','第二边','第三边'][i],v]));
+  title:'横移多少能躲开第一箭？',
+  given:'箭经过时，敌人已横移到选定位置。两侧均无遮挡，所有敌人都能承受整套伤害。只计算这次大招的总伤害。',
+  inputs:[slider('偏离箭头中心',0,2,.01,.71,'格'),choice('附近英雄',['沿途两人可接弹','没有其他敌人'])],
+  solve(offset,isolated){
+   const hit=offset<=.925;
+   const total=hit?145+.76*A.attack+2*(125+.70*A.attack)*(isolated?.42:.75):0;
+   return shot(hit,hit?isolated?'回弹追击原目标':'三人各中一弹':'首发落空',round(physical(total)),'物理伤害',
+    hit?'首发命中并短晕，每隔 0.3 秒弹一次。'+(isolated?'周围没有新敌人，两发都以衰减伤害追击原目标。':'每次寻找 5.6 格内最近的未命中英雄。'):'横移超过 0.925 格即可躲开，箭穿过小兵，落空就没有后续弹射。',!hit,[['首发命中',hit],['转向新目标',hit&&!isolated],['三响打完',hit]]);
   }
  },
  courier:{
@@ -102,8 +96,8 @@ const trials={
  },
  broadcaster:{
   title:'早解半拍会发生什么？',
-  given:'队友在第 1 秒被定身至第 2 秒。扩音给下一次直接法术命中，原始伤害为 500。二技能无预防期。',
-  inputs:[slider('净化生效时刻',.4,2.5,.05,1.2,'秒'),choice('扩音触发',['首次直接命中','只有持续跳伤','距离超过 15'])],
+  given:'队友在第 1 秒被定身至第 2 秒。扩音给下一次普攻命中英雄，原始伤害为 500。二技能无预防期。',
+  inputs:[slider('净化生效时刻',.4,2.5,.05,1.2,'秒'),choice('扩音触发',['普攻命中英雄','只有持续跳伤','距离超过 15'])],
   solve(t,type){
    const active=t>=1&&t<2,echo=type===0?Math.min(115+.25*unit('broadcaster').power,500*.28):0;
    return shot(active,active?'扣子打开':t<1?'过早，只加速':'定身已结束',active?+(2-t).toFixed(2):0,'秒控制被解除',

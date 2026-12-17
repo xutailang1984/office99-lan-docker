@@ -1,7 +1,7 @@
 {
   "arcade": {
     "meshes": 4,
-    "triangles": 10020,
+    "triangles": 10140,
     "anchors": [
       "Rail",
       "Timebird",
@@ -11,9 +11,9 @@
     "voxel": {
       "Rail": {
         "pitch": 0.142,
-        "cells": 8908,
-        "exposed": 4220,
-        "quads": 157,
+        "cells": 9328,
+        "exposed": 4386,
+        "quads": 217,
         "layers": 1
       },
       "Timebird": {

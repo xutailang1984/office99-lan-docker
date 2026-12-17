@@ -139,8 +139,18 @@ func run() -> void:
 		check(h.j.size()==Hero.Bind.PARTS[id].size(),id+" missing pivot")
 		check(h.forearms.size()==2 and h.shins.size()==2,id+" limb count")
 		check(h.prop.get_parent()==h.forearms[1],id+" grip does not follow wrist")
+		check(moba.heroes[id].skills.keys().size()==3 and moba.heroes[id].passiveName!="",id+" spell budget")
 		var n:=0
-		for key in ["q","w","e","r"]:
+		var gestures:Dictionary={}
+		for combo in [1,2,3]:
+			h.apply_state({"action":"attack","combo":combo,"actionSeq":combo,"actionAt":0.,"castWindup":moba.heroes[id].basic.wind},0.)
+			var strike:Dictionary=h._sample("attack",float(moba.heroes[id].basic.wind))
+			var wind:Dictionary=h._sample("attack",float(moba.heroes[id].basic.wind)*.63)
+			var recover:Dictionary=h._sample("attack",float(moba.heroes[id].basic.wind)+float(moba.heroes[id].basic.recovery)*.44)
+			check(not strike.is_empty() and wind!=strike and recover!=strike,id+" basic phases "+str(combo))
+			gestures[JSON.stringify(strike)]=true
+		check(gestures.size()>1,id+" different swings")
+		for key in ["q","e","r"]:
 			var windup:=float(moba.heroes[id].skills[key].windup)
 			for f in range(28):
 				h.apply_state({"action":"cast_"+key,"castWindup":windup,"actionAt":n*1.55},n*1.55+f*.047)
@@ -164,7 +174,7 @@ func run() -> void:
 		low.setup(id,0,Color(str(moba.heroes[id].color)))
 		check(low.j.keys()==h.j.keys(),id+" arena and podium joints")
 		check(low.forearms.size()==2 and low.shins.size()==2,id+" arena joint count")
-		for key in ["q","w","e","r"]:
+		for key in ["q","e","r"]:
 			low.apply_state({"action":"cast_"+key,"castWindup":.21,"actionAt":1.},1.19)
 			low.animate(.017,Vector3.FORWARD)
 			check(low.head.transform.is_finite() and low.prop.get_parent()==low.forearms[1],id+" arena "+key)
@@ -179,7 +189,8 @@ func run() -> void:
 		low.free()
 	check(compact>0 and compact*3<detailed,"arena geometry budget")
 	report.heroes={"portrait":detailed,"overview":compact}
-	report.hero_casts=moba.heroes.size()*4
+	report.hero_casts=moba.heroes.size()*3
+	report.basic_tracks=moba.heroes.size()*3
 	for mode in Magic.MODES:
 		for side in [true,false]:
 			var fx:=Node3D.new()
@@ -322,11 +333,27 @@ func inspect_objects(parent:Node3D) -> void:
 			var projectile:=Node3D.new()
 			parent.add_child(projectile)
 			check(View.projectile(projectile,key,.48,edge),key+" missing spell")
-			check(projectile.has_node("Rope")==(key=="hook"),key+" wrong tether")
-			check(projectile.has_node("NS_sign__"+str(Magic.FLIGHTS[key])),key+" missing body")
+			check(not projectile.has_node("Rope"),key+" unwanted tether")
+			if View.FALLBACK.has(key):check(projectile.has_meta("motif"),key+" missing garden shot")
+			else:check(projectile.has_node("NS_sign__"+str(Magic.FLIGHTS[key])),key+" missing body")
 			visit(projectile,key)
 			projectile.free()
 	report.spell_checks=Magic.FLIGHTS.size()*2
+	View.warm()
+	for key in View.frames:
+		var layer:=Node3D.new()
+		parent.add_child(layer)
+		check(View.mount(layer,key),key+" mount")
+		var active:=0
+		for i in 10:
+			View.sample(layer,i*.1)
+			for m in layer.get_meta("groups"):
+				if not m or m.visible_instance_count==0:continue
+				active+=m.visible_instance_count
+				check(m.get_instance_transform(0).is_finite(),key+" invalid effect matrix")
+		check(active>0,key+" empty effect")
+		layer.free()
+	report.batches=View.frames.size()
 
 func check_badges() -> void:
 	var labels=preload("res://moba/labels.gd").new()
@@ -346,8 +373,16 @@ func check_badges() -> void:
 	check(labels._place(reserve,Vector2(1430,300),120.,true).end.x<=1440.,"Right label boundary")
 	check(labels._place(reserve,Vector2(3,300),110.,true).position.x>=0.,"Left label boundary")
 	check(labels._caption({"kind":"hero","name":"Long name","level":2,"heroId":"lecturer","bot":true})=="2 · 讲师","Hero caption")
+	var plates:Array[Rect2]=[Rect2(615,390,80,32)]
+	var p1:Vector2=labels._clear_plate(p,16.,22.,-1.,plates)
+	var p2:Vector2=labels._clear_plate(Vector2(692,420),16.,22.,1.,plates)
+	check(p1.x<=599. and p1.y==420.,"Incoming cue clears the left of a plate")
+	check(p2.x>=711. and p2.y==420.,"Outgoing cue clears the right of a plate")
+	check(labels._clear_plate(p2,16.,22.,1.,plates)==p2,"Cues stay at rest once clear")
+	plates[0]=Rect2(1345,390,90,32)
+	check(labels._clear_plate(Vector2(1415,420),16.,22.,1.,plates).y<385.,"Right edge escape")
 	labels.free()
-	report.badges=8
+	report.badges=12
 
 func inspect_gallery(parent:Node3D) -> void:
 	var screen=Gallery.new()
@@ -355,16 +390,18 @@ func inspect_gallery(parent:Node3D) -> void:
 	screen.set_process(false)
 	var n:=0
 	for id in screen.heroes:
-		for action in ["run","q","w","e","r"]:
+		for action in ["run","attack","q","e","r","chain"]:
 			var key:String=id+action
 			if action!="run":
-				check(Gallery.SOLO_AREAS.has(key) or Gallery.SOLO_SIGNS.has(key) or Gallery.SOLO_FLIGHTS.has(key),"Missing solo "+key)
+				check(screen.rehearsals[id].has(action),"Missing "+key)
 			screen.accept({"view":"heroes","selected":id,"action":action,"stamp":n})
 			var appeared:=false
-			for i in 35:
+			for i in (132 if action=="chain" else 76):
 				screen._process(.051)
-				if is_instance_valid(screen.effect):appeared=true
-			if action!="run":check(appeared,"Preview "+key)
+				if is_instance_valid(screen.effect):
+					for m in screen.effect.get_children():
+						if m.visible and m.name.begins_with("Beat") and m.get_child_count()>0:appeared=true
+			check(appeared==(action!="run"),"Preview "+key)
 			n+=1
 			await process_frame
 	screen.accept({"view":"heroes","selected":"lecturer","closeup":true,"stamp":-8})
@@ -415,43 +452,36 @@ func inspect_gallery(parent:Node3D) -> void:
 
 func check_guides(scene) -> void:
 	scene.self_id="model"
-	scene.entities={"model":{"x":.0,"z":.0,"kind":"hero","hp":800.}}
+	scene.entities={"model":{"x":.0,"z":.0,"kind":"hero","hp":800.},"chosen":{"x":1.1,"z":.0,"kind":"hero","hp":420.}}
 	scene.mouse_world=Vector3(30.,0.,-40.)
 	scene.blocked_input=false
+	scene.selected="chosen"
 	var total:=0
 	for hero in scene.config.heroes:
 		scene.snapshot={"self":{"heroId":hero}}
-		for key in ["q","w","e","r"]:
+		for key in ["q","e","r"]:
 			var def:Dictionary=scene._skill_data(key)
 			var reach:=float(def.range)
-			var mode:=str(def.target)
 			var code:String=hero+key
-			scene._set_aim(key)
+			scene._set_aim(key,true)
 			scene._update_aim()
 			var cursor:Node3D=scene.aim_cursor
-			check(cursor.visible and cursor.get_child_count()>0,"Guide "+code)
-			var focus:=reach if mode=="point" else .0
-			check(is_equal_approx(cursor.position.length(),focus),code+" focus range")
-			if code=="custodiane":
-				check(cursor.get_child(0).mesh==Night.meshes["sigil__guard"],code+" panel")
-			else:
-				var radius:float=def.get("radius",0.)
-				var first:MeshInstance3D=cursor.get_child(0)
-				var kind:int=first.material_override.get_shader_parameter("kind")
-				check(cursor.get_child_count()==(3 if code=="archerw" else 1),code+" guide count")
-				if code in ["custodianq","custodianr","broadcasterr"]:
-					check(kind==2 and is_equal_approx(first.scale.x,reach),code+" cone span")
-				elif mode=="direction":
-					var expected:float={"staplerq":.85,"couriere":.65,"archerw":.45,"courierq":1.25,"guardianq":1.5}.get(code,maxf(.08,radius))
-					check(kind==1 and is_equal_approx(first.scale.z*2.,reach) and is_equal_approx(first.scale.x,expected),code+" line")
-					if code=="archerw":
-						check(is_equal_approx(cursor.get_child(1).rotation.y,-.2) and is_equal_approx(cursor.get_child(2).rotation.y,.2),"Spread angle")
-				else:
-					var expected:=reach if mode in ["ally","enemy"] else maxf(radius,.8)
-					check(kind==0 and is_equal_approx(first.scale.x,expected),code+" circle")
-			total+=1
-			scene._set_aim("")
+			check(cursor.visible and cursor.get_child_count()==1,code+" single guide")
+			var first:MeshInstance3D=cursor.get_child(0)
+			check(first.mesh is PlaneMesh and first.scale.x>0 and first.scale.z>0,code+" feathered pool")
+			var kind:int=first.material_override.get_shader_parameter("kind")
+			check(int(kind) in [0,1,2],code+" invalid aim shader")
+			if str(def.target) in ["ally","enemy"]:
+				check(is_equal_approx(cursor.position.x,1.1),code+" selected target")
+			elif str(def.shape) in ["dash","place","pin","screen","block"]:
+				check(is_equal_approx(cursor.position.length(),reach),code+" landing")
+			elif str(def.shape)=="dir" and reach>float(def.width)*2.31:
+				check(first.scale.z<reach*.4 and cursor.position.length()>reach*.65,code+" no rail")
+			scene._set_aim(key,false)
 			scene._update_aim()
-			await process_frame
+			check(not cursor.visible,code+" no idle drawing")
+			scene._set_aim("")
 			check(not cursor.visible and cursor.get_child_count()==0,code+" stale guide")
+			total+=1
+			await process_frame
 	report.aim_previews=total

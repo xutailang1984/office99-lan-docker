@@ -3,10 +3,10 @@ import {Rooftop} from './field.js';
 import {Drill,drills,ticks,HZ} from './practice.js';
 import {actor} from './rig.js';
 import {painter} from './paint.js';
-import {storyboard,cuts,length} from './story.js';
+import {storyboard,cuts,length,cueTrack} from './story.js';
 import {study} from './portrait.js';
 import {gallery} from './gallery.js';
-import {castFilm,stageCompany} from './sparring.js';
+import {colleagues} from './sparring.js';
 import {garden,lightGarden} from './garden.js';
 class Theatre {
  constructor(canvas,hooks={}){
@@ -46,11 +46,11 @@ class Theatre {
  async choose(id,bad=false,play=true,time=0){
   const serial=++this.gen;
   this.paused=true;this.plan();this.loaded=false;
-  const [main,cast]=await Promise.all([actor(id,this.reduced),castFilm(id,bad)]);
-  if(serial!==this.gen){for(const r of cast)r.free();return false}
-  for(const r of this.cast||[])r.free();
+  const [main,cast]=await Promise.all([actor(id,this.reduced),colleagues(id)]);
+  if(serial!==this.gen){for(const r of cast)r?.free();return false}
+  for(const r of this.cast||[])r?.free();
   this.cast=cast;
-  for(const r of cast)this.scene.add(r.root);
+  for(const r of cast)if(r)this.scene.add(r.root);
   if(this.main)this.scene.remove(this.main.root);
   this.main=main;this.scene.add(main.root);
   this.renderer.shadowMap.enabled=!this.reduced;this.id=id;this.bad=bad;this.time=time;this.paused=!play;
@@ -85,15 +85,15 @@ class Theatre {
     }
    }
   }
-  stageCompany(this.cast,d,this.id,t,this.bad,close);
+  d.company=this.cast;
   const p=storyboard(this.id,d,t,this.bad,close);
   this.garden.group.visible=!close;this.gallery.stage.visible=close;
   if(close){d.starts();this.gallery.position(this.id,p,d,t)}
   d.finish();
   if(close)p.yaw+=this.spin??-.43;
-  this.main.pose(p,t);
+  this.main.pose(p,p.clock);
   const cam=this.camera,focus=close?{x:p.x,y:p.y+1.53,z:p.z}:{x:0,y:.962,z:0};
-  const w=close?Math.max(5.6,this.aspect*4.44):Math.max(14.75,this.aspect*(top?10.1:8.43));
+  const w=close?Math.max(5.6,this.aspect*4.44):Math.max(16.85,this.aspect*(top?11.24:9.32));
   cam.left=-w/2;cam.right=w/2;cam.top=w/2/this.aspect;cam.bottom=-cam.top;
   cam.position.set(focus.x,focus.y+(close?7.02:top?23:12.31),focus.z+(close?19:top?8:16.4));
   cam.lookAt(focus.x,focus.y,focus.z);
@@ -105,4 +105,4 @@ class Theatre {
   return {id:this.id,bad:this.bad,ready:this.loaded,seconds:this.time,paused:this.paused,view:this.mode,tier:this.main?.light?"light":"studio",geometries:m.memory.geometries,triangles:m.render.triangles,calls:m.render.calls};
  }
 }
-globalThis.O99={Theatre,cuts,length,Rooftop,Drill,drills,ticks,HZ,study};
+globalThis.O99={Theatre,cuts,length,cueTrack,Rooftop,Drill,drills,ticks,HZ,study};

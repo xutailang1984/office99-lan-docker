@@ -39,3 +39,18 @@ body.playing #chat{bottom:196px}
 .shop-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;min-width:54px;height:36px;padding:0 6px;background:transparent;color:var(--muted)}.shop-tabs button.active{border-color:var(--gold);color:var(--gold)}
 #shop .dialog-body{height:430px}.item{min-height:174px;align-content:start}.item .item-actions{align-self:end}.item small{min-height:54px}.item .item-price{height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #reconnect{position:fixed;z-index:35;right:24px;top:82px;border-color:var(--gold)}
+
+#passive{display:flex;align-items:center;gap:4px;margin:4px 0 1px;color:#d1eee9;font-size:11px;line-height:1.2}
+#passive i{width:19px;height:19px;flex-shrink:0;background:var(--emblems) var(--move-passive) / var(--tiles) no-repeat;image-rendering:pixelated}
+#passive.active{color:#ffdf9c;font-variant-numeric:tabular-nums}
+#passive-label{overflow-wrap:anywhere}
+#hud .rank{display:flex;justify-content:space-around;letter-spacing:0;font-size:6px;line-height:10px;bottom:-11px}
+#hud .skill.recast:not(.aiming){border-color:#ffdb84;background:linear-gradient(#644522,#1d293d)}
+#hud .skill.recast b{color:#ffdc8b}
+#hud .skill{touch-action:none}
+@media(pointer:coarse){
+ #hud #passive{font-size:10px;line-height:12px;margin-bottom:0}
+ #hud #passive i{width:15px;height:15px}
+ #hud .rank{font-size:5px}
+ #hud.placing.dragging::after{content:"松手施放 · 拖回技能栏取消"}
+}

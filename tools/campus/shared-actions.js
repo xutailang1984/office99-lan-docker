@@ -23,7 +23,10 @@ export function advanceMotion(w,u){
   }
  }
  actor.moveUnit(u,next,!r.forced);
- r.along?.(u,here,r);
+ if(r.effect){
+  const caster=w.positionBots.get(r.owner)||w;
+  caster.t=w.t;caster.advanceSlide(u,here,r,k>=1);
+ }else r.along?.(u,here,r);
  if(u.motion===r&&k>=1){u.motion=null;r.final?.(u,r.crashed)}
  if(u.lastPush&&!u.motion){
   const n=dist(u.lastPush.a,u);
@@ -46,9 +49,9 @@ export function walk(w,c,u,d,speed){
   else speed*=1.6;
  }
  if(cleaner.p.side===u.side&&(c!==cleaner||u.side==='bot')&&cleaner.onDry(u))speed*=1.15;
- const call=speaker.marks.call;
- if(speaker.p.side===u.side&&(c!==speaker||u.side==='bot')&&call&&call.target.hp&&dist(u,call.target)<=8&&
-    w.visible(u,call.target)&&dot(d,towards(u,call.target))>.5)speed*=1.12;
+ const call=w.everyone[speaker.marks.call?.target];
+ if(speaker.p.side===u.side&&(c!==speaker||u.side==='bot')&&call&&call.hp&&dist(u,call)<=8&&
+    w.visible(u,call)&&dot(d,towards(u,call))>.5)speed*=1.12;
  return Drill.prototype.walk.call(c,u,d,speed);
 }
 // Only the issuing broadcaster can remove a radio link by running out of range.

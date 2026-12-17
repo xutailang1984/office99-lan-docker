@@ -65,11 +65,11 @@ function readout(){
  const header=`<div class="eyebrow">${r.place}　/　${h.role}</div><div class="identity"><h1>${h.name}</h1><span class="difficulty" title="操作难度"><i>${'◆'.repeat(h.difficulty)}${'◇'.repeat(3-h.difficulty)}</i> ${difficulties[h.difficulty]}</span></div>`;
  $('#readout').innerHTML=header+strip+(s?`<div class="move">
    <h2 class="move-title">${names[selected]} · ${s.name}</h2><p class="intro">${s.summary}</p>
-   <div class="chips"><span>${s.gesture}</span>${selected?`<span>冷却 ${s.cd} 秒</span><span>法力 ${s.cost}</span><span>前摇 ${s.wind} 秒</span>`:''}</div>
+   <div class="chips"><span>${s.gesture}</span>${selected?`<span>冷却 ${s.cd} 秒</span><span>法力 ${s.cost}</span><span>前摇 ${s.wind.toFixed(2)} 秒</span><span>收势 ${s.recovery.toFixed(2)} 秒</span>`:''}</div>
    ${note('对手能看到',s.tell)}${note('怎么破解',s.counter)}
    ${match(id,selected)}
    <details class="fold"><summary>判定、动作与音效</summary>
-     ${note('范围',s.reach)}${note('判定',s.rule)}<p class="fine">n 是本技能等级减一。距离沿用 Office99 世界单位。</p>
+     ${note('范围',s.reach)}${note('判定',s.rule)}<p class="fine">距离按场内格数计算。出手后可在短暂锁定结束时走位或衔接下一招。</p>
      ${note('动作',s.art)}${note('拟音',s.sound)}
    </details></div>`:
    `<div class="summary"><h2>${h.motto}</h2>
@@ -121,14 +121,14 @@ function compareNums(){
   farm:['站稳三秒，和边打边换位有多大差距？',
     [['满齿连印 · 最近一人',f.n+' 发 · '+f.main+' 点'],['同槽后排一人',f.back+' 点'],['撤台清齿后 · 持续走位',f.nAway+' 发 · '+f.away+' 点'],
      ['游侠 · 拉满一次',f.rn+' 发 · '+f.still+' 点'],['拉满两次',f.mobile+' 点'],['再命中一次侧跳扫带',f.sweep+' 点']],
-    '同样给 3.2 秒普攻，进场时普攻就绪。弩手首行从满齿连印生效起算，第三行假设每次攻击间都走远而无法保齿。游侠先有夹子，侧跳放在普攻间隔中，夹子一直可见。这里不计落夹和弹边，移动途中丢失目标会少打。'],
+    '同样给 3.2 秒普攻，进场时普攻就绪。弩手首行从满齿连印生效起算，第三行假设每次攻击间都走远而无法保齿。游侠先有夹子，侧跳放在普攻间隔中，夹子一直可见。这里不计落夹和远弹，移动途中丢失目标会少打。'],
   jungle:['同一个坑口，何时有把握上？',
     [['外勤 · 孤立收割线',j.solo.threshold+'%'],['外勤 · 有同伴保护',j.guarded.threshold+'%'],
      ['检修 · 两格排气',j.wall+' 点 · 可撞墙'],['检修 · 空罐排气',j.open+' 点 · 短推']],
     '收割线指一技能、一次普攻、包裹和大招全中时，能击败的最高起始血量比例，向下取到 0.1%。外勤只攻击一次，不算野怪。检修两行仅算大招，撞墙增加控制，开阔处也有伤害。存满三格才能打满两格再借墙撤。'],
   roam:['保住队友还能做的下一件事',
     [['茶水 · 单杯回复',h.one+' 点'],['茶水 · 三人都接到',h.three+' 点'],['广播 · 及时净化', '只解现有控制'],['广播 · 一次扩音',h.echo+' 点']],
-    '茶水三人均有足够缺血，不计喝茶被动。广播增幅一次原始 500 点的直接命中，这里只列追加法伤。把定身解除，让射手重新走位的价值要看局势，不能折算成固定伤害。'],
+    '茶水三人均有足够缺血，不计喝茶被动。广播增幅一次原始 500 点的普攻命中英雄，这里只列追加法伤。把定身解除，让射手重新走位的价值要看局势，不能折算成固定伤害。'],
   clash:['同一个入口，谁该先接触敌人？',
     [['铁卫 · 正面承伤',c.front+' 点'],['铁卫 · 背面承伤',c.behind+' 点'],['铁卫 · 三档回顶',c.repair+' 点回复'],['队长 · 截首个突进','0.65 秒定身'],['队长 · 分流两侧','最多各推 3 格']],
     '对铁卫各打一次原始 720 点物伤，正面用二技能、背面绕过装甲。回血一项独立预存三档。铁卫与队长生命分别是 '+c.guardHP+'、'+c.cleanHP+'，队长能阻止一次突进，不能限制走路。']
@@ -139,7 +139,7 @@ function compareNums(){
  <div><b>购买</b><div class="plain-tabs">${['裸装','各自前三件'].map((n,i)=>`<button data-buy="${i}" aria-pressed="${withItems===!!i}">${n}</button>`).join('')}</div></div></div>
  <div class="outcomes">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>
  <p>${why}</p>
- <p class="fine">只切换这一栏。技能等级 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 忽略自然回复、护盾、反击和其他干扰。</p>
+ <p class="fine">只切换这一栏。为单独比较属性和装备，技能固定为 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 忽略自然回复、护盾、反击和其他干扰。</p>
  </section>`;
 }
 
@@ -157,7 +157,7 @@ function details(){
  const skills=h.skills.map((s,i)=>`<details class="fold big">
    <summary aria-label="${names[i]} · ${s.name}"><b>${O99_GLYPHS.glyph(id,i)}</b><strong>${s.name}</strong><span>${s.summary}</span></summary>
    <div class="fullmove">
-    <div>${note('操作',s.gesture)}${note('范围',s.reach)}${i?note('消耗',`${s.cost} 法力，冷却 ${s.cd} 秒，前摇 ${s.wind} 秒。`):''}${note('判定',s.rule)}</div>
+    <div>${note('操作',s.gesture)}${note('范围',s.reach)}${i?note('消耗',`${s.cost} 法力，冷却 ${s.cd} 秒，前摇 ${s.wind.toFixed(2)} 秒</span><span>收势 ${s.recovery.toFixed(2)} 秒。`):''}${note('判定',s.rule)}</div>
     <div>${note('前兆',s.tell)}${note('反制',s.counter)}${note('动作',s.art)}${note('拟音',s.sound)}${match(id,i)}</div>
    </div><button class="textlink" data-jump="${i}">看这一拍 ↗</button>
   </details>`).join('');

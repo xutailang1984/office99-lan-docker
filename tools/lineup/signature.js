@@ -1,6 +1,6 @@
 // Shared visual language for the slowed showreel and the live practice stage.
 // Color accents are never the sole indication of a hit or an escape corridor.
-import {clamp as k,mix as m,ink,navy,white,mint,gold,ice,pink} from './paint.js';
+import {clamp as k,mix as m,ink,navy,white,mint,gold,ice,pink} from './palette.mjs';
 const {sin,cos,PI}=Math;
 export function motifs(d,cheap=false){
  const {halo:H,floor:F,box:B,glow:G}=d;
@@ -163,25 +163,35 @@ export function motifs(d,cheap=false){
   if(!cheap&&gauge>0)H(x-.177,h+.47,z,1.84,1.73,0xffb969,.38+.075*sin(t*7));
  }
 
- // A folding cinema screen with weighted feet and a frame cassette.
+ // A pop-up filmstrip. Chunky projector feet carry three staggered,
+ // slightly inclined tiles so the overhead camera sees the exposed faces.
  function scroll(x,z,dx,dz,width,h,c,strength=.95){
   if(strength<.02||width<.1||h<.1)return;
-  const r=Math.atan2(dz,dx)-PI/2,add=place(x,0,z,r,1,strength);
-  const len=width*.5;
-  for(const dir of [-1,1]){
-   add(0,.14,len*dir,.51,.28,.52,ink);
-   add(0,.314,len*dir,.374,.18,.386,gold);
-   add(0,h*.52,len*dir,.196,h,.216,0x524074);
-   add(0,h,len*dir,.321,.483,.315,0x352655);
-   add(0,h+.24,len*dir,.196,.109,.188,gold);
+  const r=Math.atan2(dz,dx)-PI/2,span=width/8;
+  const root=place(x,0,z,r,1,Math.min(1,strength*1.12));
+  for(const side of [-1,1]){
+   const end=3.67*span*side;
+   root(0,.187,end,.94,.374,.63*span,ink);
+   root(0,.437,end,.777,.179,.695*span,gold);
+   root(-.08,.56*h,end,.31,h*.82,.39*span,0x7359a9);
+   root(-.14,h,end,.617,.425,.544*span,0x3d3765);
+   root(.16,h,end,.12,.28,.352*span,ice,true);
   }
-  const cloth=place(x,0,z,r,1,.37*strength);
-  cloth(0,h*.55,0,.082,.78*h,width,0x947aea);
-  const cap=place(x,0,z,r,1,.84*strength);
-  cap(0,h-.04,0,.225,.217,width,0x483965);
-  cap(0,h+.036,0,.133,.105,.82*width,0x9573d9);
-  for(const s of [-1,1])cap(0,h-.04,.21*s*width,.246,.17,width*.11,0xffba62);
-  H(x,h*.57,z,.59*width,h*1.55,c,.39*strength);
+  for(const i of [-1,0,1]){
+   const cap=i===0,y=(cap?1.23:1.02)*h,z0=2.19*span*i;
+   const add=place(x,0,z,r,1,strength*(cap?.88:.7));
+   const sheet=place(x,0,z,r,1,strength*(cap?.63:.47));
+   const p=cap?-.26:.06;
+   // The film is translucent. Gaps between cells expose the floor.
+   sheet(p,y*.555,z0,.22,y*.914,2.014*span,cap?0xb29aff:0x9382ee,true,.405);
+   add(p-.34*y,.994*y,z0,.51,.246,1.994*span,0x544787);
+   add(p-.34*y,y+.067,z0,.426,.203,1.43*span,cap?gold:0xb6afff);
+   add(p+.08,y*.56,z0,.36,.41,.58*span,cap?white:ice,true,.405);
+   if(!cheap)for(const j of [-1,1])
+    add(p-.26*y,.984*y,z0+j*.78*span,.418,.269,.187*span,white,true);
+   F(x-sin(r)*z0,.058,z+cos(r)*z0,2.89,2.56*span,c,.37*strength,0,r);
+  }
+  H(x,h*.64,z,.66*width,h*1.57,c,.37*strength);
  }
  function slice(x,z,vx,vz,size,c,strength,t=0){
   if(strength<=.008)return;

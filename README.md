@@ -1,18 +1,20 @@
 # 办公室的 99 夜 · Office99
 
-**v0.19.1** 的大厅同时提供办公守夜、天台花园和办公室争霸。游戏主机只需部署一次，其他玩家从同一可信局域网用浏览器加入。建议使用开启硬件加速、支持 WebGL 2 的 Chrome。
+**v0.20.0** 的大厅同时提供办公守夜、天台花园和办公室争霸。游戏主机只需部署一次，其他玩家从同一可信局域网用浏览器加入。建议使用开启硬件加速、支持 WebGL 2 的 Chrome。
 
 | 想玩什么 | 从哪里进入 | 参与方式 |
 | --- | --- | --- |
-| 办公守夜 · PVE 0.19.1 | 登录 → 新建冒险 → 单人或多人 | 第一人称搜集、撤回据点和夜间合作防守，支持继续冒险 |
+| 办公守夜 · PVE 0.20.0 | 登录 → 新建冒险 → 单人或多人 | 第一人称搜集、撤回据点和夜间合作防守，支持继续冒险 |
 | 天台花园 | 首页点「练习花园」或「5V5 人机」 | 免登录。练习可自由试招，人机局由一名玩家与九名电脑英雄组成 |
-| 办公室争霸 · MOBA 0.5.1 | 登录 → 进入对战 → 创建或加入房间 | 真人联机，空位由机器人补齐。独立的联机地图和规则 |
-| 角色展示厅 | 大厅右上角，无需登录 | 英雄与守夜队员可转身、拉近观察，另有首领和场景 |
+| 办公室争霸 · MOBA 0.6.0 | 登录 → 进入对战 → 创建或加入房间 | 真人联机，空位由机器人补齐。保留独立联机地图、视野和装备 |
+| 角色展示厅 | 大厅右上角，无需登录 | 看三拍普攻、Q / E / R 和连招，支持半速。也能查看守夜队员、首领和场景 |
+
+三个对战入口共用十位英雄的一个被动和三个主动技能。初次尝试可先看[84 秒实机演示](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/Office99-combat.mp4)，再按[五路对照与出招时间表](docs/MOBA-COMBAT.md)在练习花园试招。
 
 ## 选一个入口
 
-- **Apple 芯片 Mac**　下载 [Mac 启动包](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/office99-v0.19.1-mac-arm64.zip)，解压后双击「开始办公守夜.command」。组队时由一人打开「局域网组队.command」。
-- **Windows、Mac 或 Linux**　下载[通用部署包](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/office99-v0.19.1.zip)，按下方步骤启动。
+- **Apple 芯片 Mac**　下载 [Mac 启动包](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/office99-v0.20.0-mac-arm64.zip)，解压后双击「开始办公守夜.command」。组队时由一人打开「局域网组队.command」。
+- **Windows、Mac 或 Linux**　下载[通用部署包](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/office99-v0.20.0.zip)，按下方步骤启动。
 - **只看角色**　下载[离线展示厅](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/Office99-studio.html)，用浏览器打开。可切换十位争霸英雄、四名守夜队员和七种首领造型。
 - **练习与人机**　下载[单文件花园](https://github.com/xutailang1984/office99-lan-docker/releases/latest/download/Office99-campus.html)，可离线游玩。联机对战请使用完整大厅。
 - **源码与编辑工具**　[下载仓库](https://github.com/xutailang1984/office99-lan-docker/archive/refs/heads/main.zip)，内含可直接部署的 `release/` 和美术源文件。
@@ -38,6 +40,6 @@ node tools/run-local.mjs
 
 ## 继续开发
 
-[部署交接](AI_DEPLOY.md) · [Mac 开发指南](docs/MAC-HANDOFF.md) · [守夜](docs/watch/README.md) · [花园](docs/campus/README.md) · [规则与画面验收](docs/TESTING-AND-ACCEPTANCE.md) · [本版验收记录](docs/ACCEPTANCE-0.19.1.md) · [素材授权](NOTICE.md)
+[部署交接](AI_DEPLOY.md) · [Mac 开发指南](docs/MAC-HANDOFF.md) · [守夜](docs/watch/README.md) · [花园](docs/campus/README.md) · [规则与画面验收](docs/TESTING-AND-ACCEPTANCE.md) · [本版验收记录](docs/ACCEPTANCE-0.20.0.md) · [素材授权](NOTICE.md)
 
 代码与可编辑资源在 `client/`、`server/`、`art/`、`tools/`。服务器和网页的冻结副本在 `release/`，其中包含共享世界规则。开发候选使用单独的端口和存档目录。

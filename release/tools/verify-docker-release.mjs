@@ -17,6 +17,9 @@ const requiredFiles = [
   'server/platform/service.mjs', 'server/survival/member-progress.mjs',
   'web/index.html', 'web/play.html', 'web/index.js', 'web/index.wasm',
   'server/platform/asset-delivery.mjs', 'web/moba-play.html', 'web/moba/app.mjs', 'web/moba/sim/world.mjs',
+  'web/combat-sound.js', 'web/moba/host-worker.mjs',
+  ...['kits', 'combat', 'network-combat'].flatMap(name =>
+    ['web/moba/sim/', 'server/moba/'].map(prefix => prefix + name + '.mjs')),
   'web/quality.js', 'web/touch.js', 'web/candidate.json', 'web/campus.html', 'web/studio.html',
   'web/watch/bank.json', 'web/watch/desk.bin', 'web/watch/music/day.mp3', 'web/watch/music/return.mp3',
   'web/watch/music/night.mp3', 'web/watch/music/rush.mp3',
@@ -105,6 +108,13 @@ for (const [relative, fingerprint] of entries) {
 }
 const serverPackage = JSON.parse(await readFile(location('server/package.json'), 'utf8'));
 need(serverPackage.version === manifest.version, 'Server and release versions differ');
+const compose = await readFile(location('compose.yaml'), 'utf8');
+need(compose.split(/\r?\n/).some(line => line.trim() === 'image: office99-lan:v' + manifest.version),
+  'Compose image and release versions differ');
+const catalog = await readFile(location('server/moba/catalog.mjs'), 'utf8');
+need(/^moba-\d+\.\d+\.\d+$/.test(manifest.mobaVersion) &&
+  catalog.match(/export const VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] === manifest.mobaVersion,
+  'MOBA and release versions differ');
 const proof = JSON.parse(await readFile(location('web/candidate.json'), 'utf8'));
 for (const [name, digest] of Object.entries(proof.files)) {
   need(manifest.files['web/' + name]?.sha256 === digest, 'Web candidate differs from release: ' + name);

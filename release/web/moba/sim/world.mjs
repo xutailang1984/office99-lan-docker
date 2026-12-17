@@ -1,3 +1,6 @@
+import {KEYS,slotFor} from './kits.mjs';
+import {NetworkCombat,validateCombat,advanceMotion,reportMotion,movementBonus,hudState,visibleState,zoneState} from './network-combat.mjs';
+import {initialCombat,windSound,mobileCast,strip,pos,shift,ticks} from './combat.mjs';
 import {VERSION,RULES,HEROES,HERO_IDS,ITEMS,RECOMMENDED,stats,skillRank,upgradePrice,skillPoints,canLearn,rankLimit,xpForNext,damageTypeFor,MINION_REWARDS,SUPPORT_INCOME} from './catalog.mjs';
 import {defend,drift,formation,helpSeconds,priority,towerScale,towerSlow} from './lanes.mjs';
 import {MAP,distance,clamp,pathPoint,blocked,clearLine,findPath,nearestOpen} from './map.mjs';
@@ -36,14 +39,14 @@ const supportRole=h=>HEROES[h?.heroId]?.roleId==='support';
 const controlLimit=1.8, controlRecovery=.75, controlLinkGap=.35;
 export class MobaWorld{
  constructor({roster=[],state=null}={}){
-  this.visionCache=new Map();this.time=0;this.tick=0;this.serial=0;this.phase='running';this.winner=null;this.events=[];this.eventSeq=0;this.wave=0;this.nextWave=RULES.firstWave;this.heroes=[];this.units=[];this.projectiles=[];this.zones=[];this.casts=[];this.botAt=0;this.metrics={kills:0,waves:0,maxUnits:0};
-  if(state){MobaWorld.validate(state);for(const key of ['time','tick','serial','phase','winner','eventSeq','wave','nextWave','heroes','units','projectiles','zones','casts','botAt','metrics'])this[key]=copy(state[key]);return;}
+  this.fighters=new Map();this.visionCache=new Map();this.time=0;this.tick=0;this.serial=0;this.phase='running';this.winner=null;this.events=[];this.eventSeq=0;this.wave=0;this.nextWave=RULES.firstWave;this.heroes=[];this.units=[];this.projectiles=[];this.casts=[];this.botAt=0;this.metrics={kills:0,waves:0,maxUnits:0};
+  if(state){MobaWorld.validate(state);for(const key of ['time','tick','serial','phase','winner','eventSeq','wave','nextWave','heroes','units','projectiles','casts','botAt','metrics'])this[key]=copy(state[key]);return;}
   if(roster.length!==10||new Set(roster.map(r=>r.id)).size!==10)throw Error('对局需要十个独立席位');
   if(roster.some(r=>!HERO_IDS.includes(r.heroId)))throw Error('英雄无效');
   for(let team=0;team<2;team++){const members=roster.filter(r=>r.team===team);if(members.length!==5||new Set(members.map(r=>HEROES[r.heroId]?.roleId)).size!==5||members.some(r=>!HEROES[r.heroId]))throw Error('每队需要五种不同定位');}
   this.heroes=roster.map((r,index)=>{
    const s=stats({heroId:r.heroId,level:1,items:[]}),spawn=MAP.spawn[r.team],offset=index%5;
-   return{id:r.id,name:String(r.name??HEROES[r.heroId].name).slice(0,24),kind:'hero',heroId:r.heroId,team:r.team,bot:!!r.bot,connected:!!r.connected,level:1,xp:0,gold:RULES.startingGold,items:[],itemRanks:{},x:spawn.x+(r.team?1:-1)*(offset%3-1)*1.3,z:spawn.z+(offset<3?1:-1)*1.2,hp:s.hp,maxHp:s.hp,mana:s.mana,maxMana:s.mana,radius:.65,angle:0,cooldowns:{q:0,w:0,e:0,r:0},skillRanks:{q:0,w:0,e:0,r:0},summoners:{d:0,f:0},wardAt:0,shield:0,shieldUntil:0,slowUntil:0,slow:0,stunUntil:0,rootUntil:0,controlDeadline:0,controlGuardUntil:0,silenceUntil:0,guardUntil:0,hasteUntil:0,supportedBy:{},revealUntil:0,buffUntil:0,attackAt:0,attackCount:0,lastAttackTarget:null,exitBoost:true,empowered:0,ultUntil:0,lastHurt:-10,lastFight:-10,passiveAt:0,ink:{},respawnAt:0,recallAt:0,path:[],order:null,queuedOrder:null,lastSeq:-1,kills:0,deaths:0,assists:0,damage:0,healing:0,lastHit:0,action:'idle',actionAt:0,actionSeq:0,contributors:{}};
+   return{id:r.id,name:String(r.name??HEROES[r.heroId].name).slice(0,24),kind:'hero',heroId:r.heroId,team:r.team,bot:!!r.bot,connected:!!r.connected,level:1,xp:0,gold:RULES.startingGold,items:[],itemRanks:{},x:spawn.x+(r.team?1:-1)*(offset%3-1)*1.3,z:spawn.z+(offset<3?1:-1)*1.2,hp:s.hp,maxHp:s.hp,mana:s.mana,maxMana:s.mana,radius:.65,angle:0,cooldowns:{q:0,e:0,r:0},skillRanks:{q:0,e:0,r:0},combat:initialCombat(),summoners:{d:0,f:0},wardAt:0,shield:0,shieldUntil:0,slowUntil:0,slow:0,stunUntil:0,rootUntil:0,controlDeadline:0,controlGuardUntil:0,silenceUntil:0,guardUntil:0,hasteUntil:0,supportedBy:{},revealUntil:0,buffUntil:0,attackAt:0,exitBoost:true,lastHurt:-10,lastFight:-10,respawnAt:0,recallAt:0,path:[],order:null,queuedOrder:null,lastSeq:-1,kills:0,deaths:0,assists:0,damage:0,healing:0,lastHit:0,action:'idle',actionAt:0,actionSeq:0,contributors:{}};
   });
   for(const h of this.heroes)Object.assign(h,{cs:0,totalGold:RULES.startingGold,supportGold:0,supportCredit:SUPPORT_INCOME.capacity,supportCreditAt:0,supportProcAt:-10,recentDamage:[],recentControls:[],deathRecap:null,pendingCast:null});
   for(let team=0;team<2;team++){
@@ -60,7 +63,7 @@ export class MobaWorld{
   let nodes=0;const visit=(v,depth=0)=>{if(++nodes>70000||depth>12)throw Error('对局快照结构过大');if(typeof v==='number'&&!finite(v))throw Error('对局快照数值无效');if(v&&typeof v==='object')for(const key of Object.keys(v)){if(['__proto__','constructor','prototype'].includes(key))throw Error('对局快照字段无效');visit(v[key],depth+1);}};visit(s);
   for(const k of ['serial','eventSeq','wave'])if(!Number.isSafeInteger(s[k])||s[k]<0)throw Error('对局序号无效');
   if(!finite(s.nextWave)||!finite(s.botAt)||!s.metrics||!finite(s.metrics.kills))throw Error('对局时钟无效');
-  for(const [k,max]of [['heroes',10],['units',260],['projectiles',256],['zones',64],['casts',64]])if(!Array.isArray(s[k])||s[k].length>max)throw Error('对局快照超出容量');
+  for(const [k,max]of [['heroes',10],['units',260],['projectiles',256],['casts',64]])if(!Array.isArray(s[k])||s[k].length>max)throw Error('对局快照超出容量');
   if(s.heroes.length!==10||new Set(s.heroes.map(h=>h.id)).size!==10)throw Error('对局席位无效');
   if(s.heroes.some(h=>!HERO_IDS.includes(h.heroId)||!Array.isArray(h.items)||h.items.some(id=>!Object.hasOwn(ITEMS,id))))throw Error('英雄或装备无效');
   for(let team=0;team<2;team++)if(new Set(s.heroes.filter(h=>h.team===team).map(h=>HEROES[h.heroId]?.roleId)).size!==5)throw Error('对局阵容无效');
@@ -80,8 +83,8 @@ export class MobaWorld{
       u.ramp!=null&&(!Number.isInteger(u.ramp)||u.ramp<0||u.ramp>5)||
       u.towerSlowUntil!=null&&(!finite(u.towerSlowUntil)||!finite(u.towerSlow)||u.towerSlow<0||u.towerSlow>1))throw Error('兵线目标状态无效');
   }
-  for(const h of s.heroes){if(h.kind!=='hero'||!HEROES[h.heroId]||!Array.isArray(h.items)||h.items.length>RULES.itemSlots||h.items.some(i=>!ITEMS[i])||new Set(h.items).size!==h.items.length||!finite(h.gold)||h.gold<0||!Number.isInteger(h.level)||h.level<1||h.level>RULES.maxLevel||!Array.isArray(h.path)||h.path.length>256||h.path.some(p=>!point(p))||!Number.isSafeInteger(h.lastSeq)||h.lastSeq< -1)throw Error('英雄数据无效');for(const key of ['mana','maxMana','respawnAt','recallAt','stunUntil','rootUntil','controlDeadline','controlGuardUntil','silenceUntil','guardUntil','attackAt','xp'])if(!finite(h[key])||h[key]<0)throw Error('英雄状态无效');for(const key of ['q','w','e','r'])if(!finite(h.cooldowns?.[key])||h.cooldowns[key]<0)throw Error('技能冷却无效');}
-  for(const h of s.heroes){if(!h.skillRanks||Object.keys(h.skillRanks).length!==4||['q','w','e','r'].some(k=>!Number.isInteger(h.skillRanks[k])||h.skillRanks[k]<0||h.skillRanks[k]>rankLimit(h.level,k))||Object.values(h.skillRanks).reduce((a,b)=>a+b,0)>h.level||!h.summoners||['d','f'].some(k=>!finite(h.summoners[k])||h.summoners[k]<0)||!finite(h.wardAt)||h.wardAt<0)throw Error('英雄成长数据无效');}
+  for(const h of s.heroes){if(h.kind!=='hero'||!HEROES[h.heroId]||!Array.isArray(h.items)||h.items.length>RULES.itemSlots||h.items.some(i=>!ITEMS[i])||new Set(h.items).size!==h.items.length||!finite(h.gold)||h.gold<0||!Number.isInteger(h.level)||h.level<1||h.level>RULES.maxLevel||!Array.isArray(h.path)||h.path.length>256||h.path.some(p=>!point(p))||!Number.isSafeInteger(h.lastSeq)||h.lastSeq< -1)throw Error('英雄数据无效');for(const key of ['mana','maxMana','respawnAt','recallAt','stunUntil','rootUntil','controlDeadline','controlGuardUntil','silenceUntil','guardUntil','attackAt','xp'])if(!finite(h[key])||h[key]<0)throw Error('英雄状态无效');for(const key of KEYS)if(!finite(h.cooldowns?.[key])||h.cooldowns[key]<0)throw Error('技能冷却无效');}
+  for(const h of s.heroes){if(!h.skillRanks||Object.keys(h.skillRanks).length!==KEYS.length||Object.keys(h.cooldowns).length!==KEYS.length||KEYS.some(k=>!Number.isInteger(h.skillRanks[k])||h.skillRanks[k]<0||h.skillRanks[k]>rankLimit(h.level,k))||Object.values(h.skillRanks).reduce((a,b)=>a+b,0)>h.level||!h.summoners||['d','f'].some(k=>!finite(h.summoners[k])||h.summoners[k]<0)||!finite(h.wardAt)||h.wardAt<0)throw Error('英雄成长数据无效');}
   for(const h of s.heroes)if(h.itemRanks&&Object.entries(h.itemRanks).some(([id,rank])=>!h.items.includes(id)||![0,1].includes(rank)))throw Error('装备强化数据无效');
   for(const h of s.heroes){
    if(h.pushThrough!=null&&(!Number.isSafeInteger(h.pushThrough)||h.pushThrough<0||h.pushThrough>s.wave+2))throw Error('强化波次无效');
@@ -95,17 +98,23 @@ export class MobaWorld{
    const validControl=e=>e&&finite(e.at)&&e.at>=0&&e.at<=s.time&&finite(e.duration)&&e.duration>=0&&e.duration<=10&&validText(e.source,64)&&validText(e.name,48)&&['root','stun','silence','pull','knockback'].includes(e.type);
    if(h.recentDamage.some(e=>!validDamage(e)))throw Error('伤害记录无效');
    if(h.recentControls.some(e=>!validControl(e)))throw Error('控制记录无效');
-   const p=h.pendingCast;if(p!=null&&(!['q','w','e','r'].includes(p.skill)||typeof p.target!=='string'||p.target.length>64||!finite(p.expiresAt)||p.expiresAt<0))throw Error('追踪施法无效');
+   const p=h.pendingCast;if(p!=null&&(!KEYS.includes(p.skill)||typeof p.target!=='string'||p.target.length>64||!finite(p.expiresAt)||p.expiresAt<0))throw Error('追踪施法无效');
    const recap=h.deathRecap;if(recap!=null&&(!finite(recap.at)||recap.at<0||recap.at>s.time||!Array.isArray(recap.damage)||recap.damage.length>24||recap.damage.some(e=>!validDamage(e))||!Array.isArray(recap.controls)||recap.controls.length>16||recap.controls.some(e=>!validControl(e))||!finite(recap.total)||recap.total<0||recap.total>480000||!recap.killer||!validText(recap.killer.id,64)||!validText(recap.killer.name,48)||!validText(recap.killer.kind,16)||(recap.killer.heroId!==null&&!HERO_IDS.includes(recap.killer.heroId))))throw Error('死亡摘要无效');
   }
   for(const h of s.heroes){
    const q=h.queuedOrder;if(q!=null&&(!q||typeof q!=='object'||Array.isArray(q)||!['move','attack_move','attack'].includes(q.type)||Object.keys(q).some(k=>!['type','x','z','target'].includes(k))||(q.type==='attack'?(Object.keys(q).length!==2||typeof q.target!=='string'||q.target.length>64):(Object.keys(q).length!==3||!point(q)))))throw Error('待执行指令无效');
   }
   for(const p of s.projectiles)if(!finite(p.speed)||p.speed<=0||p.speed>200||(p.bornAt!==undefined&&(!finite(p.bornAt)||p.bornAt<0||p.bornAt>s.time)))throw Error('飞行物时序无效');
+  validateCombat(s);
   if(s.phase==='finished'&&(s.winner===null||!s.units.some(e=>e.kind==='core'&&e.team===1-s.winner&&e.hp===0))||s.phase==='running'&&s.winner!==null)throw Error('终局状态无效');
   return true;
  }
- serialize(){const s={schema:'office99-moba-1',version:VERSION};for(const key of ['time','tick','serial','phase','winner','eventSeq','wave','nextWave','heroes','units','projectiles','zones','casts','botAt','metrics'])s[key]=copy(this[key]);return s;}
+ serialize(){const s={schema:'office99-moba-1',version:VERSION};for(const key of ['time','tick','serial','phase','winner','eventSeq','wave','nextWave','heroes','units','projectiles','casts','botAt','metrics'])s[key]=copy(this[key]);return s;}
+ fighter(id){
+  if(this.fighters.has(id))return this.fighters.get(id);
+  const h=this.heroes.find(e=>e.id===id);if(!h)return null;
+  const actor=new NetworkCombat(this,h);this.fighters.set(id,actor);return actor;
+ }
  entity(id){return this.heroes.find(h=>h.id===id)??this.units.find(e=>e.id===id);}
  all(){return[...this.heroes,...this.units];}
  active(e){return alive(e)&&(!(e.kind==='monster')||this.time>=e.spawnAt);}
@@ -117,7 +126,7 @@ export class MobaWorld{
   const brush=this.brush(e);return this.all().some(a=>a.team===team&&this.active(a)&&distance(a,e)<(a.kind==='hero'?RULES.vision:a.kind==='tower'?22:a.kind==='ward'?20:14)&&(brush<0||(e.revealUntil??0)>this.time||this.brush(a)===brush||distance(a,e)<RULES.brushVision)&&clearLine(a,e,.1));
  }
  emit(kind,data={}){const source=this.entity(data.source),target=this.entity(data.target),p=data.at??source??target;const teams=[0,1].filter(t=>source?.team===t||target?.team===t||p&&this.visible(t,p));this.events.push({id:++this.eventSeq,time:this.time,kind,...copy(data),teams});if(this.events.length>160)this.events.shift();}
- action(h,name){h.action=name;h.actionAt=this.time;h.actionSeq++;}
+ action(h,name){h.action=name;h.actionAt=this.time;h.actionSeq=(h.actionSeq||0)+1;}
  command(id,m){
   const h=this.heroes.find(p=>p.id===id);if(!h||!m||!Number.isSafeInteger(m.seq)||m.seq<=h.lastSeq)return{ok:false,code:'STALE_INPUT'};
   h.lastSeq=m.seq;return this.input(h,m);
@@ -130,21 +139,25 @@ export class MobaWorld{
   if(m.type==='sell')return this.sell(h,m.item);
   if(!alive(h))return{ok:false,code:'RESPAWNING'};
   // Stop/hold edit player intent even while stunned; step still blocks actions until recovery.
-  if(m.type==='stop'){this.cancelCast(h);h.order=null;h.path=[];h.recallAt=0;return{ok:true};}
+  if(m.type==='stop'){h.combat.marks.belt=null;this.cancelCast(h);h.order=null;h.path=[];h.recallAt=0;return{ok:true};}
   if(m.type==='hold'){this.resetInput(h);h.order={type:'hold'};return{ok:true};}
-  if(h.stunUntil>this.time)return{ok:false,code:'CONTROLLED'};
+  if(h.stunUntil>this.time||h.motion?.forced)return{ok:false,code:'CONTROLLED'};
+  if(h.motion&&m.type!=='cast'&&m.type!=='move'&&m.type!=='attack_move'&&m.type!=='attack')return{ok:false,code:'CASTING'};
   if(m.type==='summoner')return this.summoner(h,m);
   if(m.type==='ward')return this.placeWard(h,m);
   if(m.type==='move'||m.type==='attack_move'){
    if(h.rootUntil>this.time)return{ok:false,code:'ROOTED'};
    if(!point(m))return{ok:false,code:'INVALID_POINT'};const route=this.route(h,m);if(!route.length)return{ok:false,code:'BLOCKED'};
-   if(h.castUntil>this.time){h.queuedOrder={type:m.type,x:m.x,z:m.z};return{ok:true,queued:true};}
+   if(h.combat.marks.show||h.combat.marks.belt){
+    h.combat.marks.belt=null;this.cancelCast(h);
+   }
+   if(h.castUntil>this.time||h.motion){h.bufferedCast=null;h.queuedOrder={type:m.type,x:m.x,z:m.z};return{ok:true,queued:true};}
    this.cancelCast(h);h.recallAt=0;h.path=route;h.order={type:m.type,x:m.x,z:m.z};return{ok:true};
   }
-  if(m.type==='recall'){h.order=null;h.path=[];this.cancelCast(h);h.recallAt=this.time+RULES.recallSeconds;this.action(h,'recall');return{ok:true};}
+  if(m.type==='recall'){this.resetInput(h);h.recallAt=this.time+RULES.recallSeconds;this.action(h,'recall');return{ok:true};}
   if(m.type==='attack'){
    const target=this.entity(m.target);if(!this.active(target)||!this.enemy(h,target)||!this.visible(h.team,target))return{ok:false,code:'INVALID_TARGET'};
-   if(h.castUntil>this.time){h.queuedOrder={type:'attack',target:target.id};return{ok:true,queued:true};}
+   if(h.castUntil>this.time||h.motion){h.bufferedCast=null;h.queuedOrder={type:'attack',target:target.id};return{ok:true,queued:true};}
    if(h.order?.type==='attack'&&h.order.target===target.id)return{ok:true};
    this.cancelCast(h);h.recallAt=0;h.order={type:'attack',target:target.id};h.path=[];return{ok:true};
   }
@@ -155,16 +168,29 @@ export class MobaWorld{
   // Cancelling a pending targeted cast must also cancel its approach movement.
   // Ordinary move paths are independent and remain intact.
   if(h.pendingCast)h.path=[];
+  if(h.combat.marks.show){
+   h.combat.marks.show=h.combat.marks.screen=null;this.action(h,'idle');
+  }
+  h.bufferedCast=null;
   const cancelled=this.casts.filter(c=>c.source===h.id&&(!skillsOnly||!c.auto));
   if(cancelled.length||h.castUntil>this.time)this.action(h,'idle');
   // Only an attack still in windup refunds its cycle; launched projectiles remain authoritative.
-  if(cancelled.some(c=>c.auto))h.attackAt=Math.min(h.attackAt,this.time);
+  const before=cancelled.find(c=>c.auto);
+  if(before){h.attackAt=Math.min(h.attackAt,this.time);h.combat.combo=before.comboBefore}
   this.casts=this.casts.filter(c=>c.source!==h.id||skillsOnly&&c.auto);h.castUntil=0;h.queuedOrder=null;h.pendingCast=null;
  }
- resetInput(h){this.cancelCast(h);h.order=null;h.path=[];h.recallAt=0;}
+ resetInput(h){this.cancelCast(h);h.combat.marks.belt=null;h.order=null;h.path=[];h.recallAt=0;}
+ plainOrder(m){
+  if(m.type==='attack')return {type:'attack',target:m.target};
+  if(['move','attack_move'].includes(m.type))return {type:m.type,x:m.x,z:m.z};
+  return null;
+ }
  finishCast(h,c){
   h.castUntil=0;const order=h.queuedOrder??c.resumeOrder;h.queuedOrder=null;
-  if(order&&alive(h)&&h.stunUntil<=this.time)this.input(h,order);
+  if(order&&alive(h)&&h.stunUntil<=this.time&&!h.combat.marks.show&&!h.combat.marks.belt){
+   if(h.motion)h.queuedOrder=this.plainOrder(order);
+   else {const pending=h.bufferedCast;this.input(h,order);h.bufferedCast=pending}
+  }
  }
  upgrade(h,id){
   if(!Object.hasOwn(ITEMS,id)||!h.items.includes(id))return{ok:false,code:'INVALID_ITEM'};
@@ -212,36 +238,63 @@ export class MobaWorld{
   h.wardAt=this.time+90;this.visionCache.clear();this.emit('ward',{source:h.id,at:{x:m.x,z:m.z}});return{ok:true};
  }
  cast(h,key,m){
-  if(!['q','w','e','r'].includes(key))return{ok:false,code:'INVALID_SKILL'};
-  const def=HEROES[h.heroId].skills[key];if(h.silenceUntil>this.time)return{ok:false,code:'SILENCED'};if(h.rootUntil>this.time&&((h.heroId==='archer'&&key==='e')||(h.heroId==='courier'&&['q','r'].includes(key))||(h.heroId==='guardian'&&key==='q')))return{ok:false,code:'ROOTED'};if(!def)return{ok:false,code:'INVALID_SKILL'};
+  if(!KEYS.includes(key))return{ok:false,code:'INVALID_SKILL'};
+  const fighter=this.fighter(h.id),slot=slotFor(key),def=HEROES[h.heroId].skills[key],rec=fighter.reCast(slot);
+  if(h.silenceUntil>this.time)return{ok:false,code:'SILENCED'};
+  if(h.rootUntil>this.time&&mobileCast(h.heroId,slot))return{ok:false,code:'ROOTED'};
   const rank=skillRank(h,key);if(!rank)return{ok:false,code:'LEVEL_REQUIRED'};
-  if(h.cooldowns[key]>this.time)return{ok:false,code:'COOLDOWN'};
-  if(h.mana<def.mana)return{ok:false,code:'NO_MANA'};
-  if(h.castUntil>this.time)return{ok:false,code:'CASTING'};
-  const target=this.entity(m.target);
+  if(!rec&&h.cooldowns[key]>this.time)return{ok:false,code:'COOLDOWN'};
+  if(!rec&&h.mana<def.mana)return{ok:false,code:'NO_MANA'};
+  const ready=Math.max(h.castUntil||0,h.combat.lockUntil/RULES.hz,
+   h.motion?(h.motion.start+h.motion.steps)/RULES.hz:0);
+  if(ready>this.time+1e-7||fighter.marks.show){
+   if(!h.bot&&h.connected&&!fighter.marks.show&&ready-this.time<=5/RULES.hz+1e-7&&
+      !h.motion?.forced&&h.action!=='cast_'+key&&(m.target==null||typeof m.target==='string'&&m.target.length<=64)){
+    h.queuedOrder=null;h.bufferedCast={skill:key,...point(m)?{x:m.x,z:m.z}:{},...typeof m.target==='string'&&m.target.length<=64?{target:m.target}:{},expiresAt:this.time+.30};
+    return{ok:true,queued:true};
+   }
+   return{ok:false,code:'CASTING'};
+  }
+  if(rec==='停印'||rec==='收柜'){
+   fighter.marks[rec==='停印'?'belt':'guard']=null;
+   this.action(h,'idle');return{ok:true};
+  }
+  const targeted=['enemy','ally'].includes(def.target);
+  let target=this.entity(m.target);
   if(target&&this.enemy(h,target)&&!this.visible(h.team,target))return{ok:false,code:'INVALID_TARGET'};
-  const aim=['enemy','ally'].includes(def.target)&&target?{x:target.x,z:target.z}:point(m)?{x:m.x,z:m.z}:target?{x:target.x,z:target.z}:{x:h.x,z:h.z};
-  if(def.target==='enemy'&&(!this.active(target)||target.kind!=='hero'||!this.enemy(h,target)||!this.visible(h.team,target)))return{ok:false,code:'INVALID_TARGET'};
-  if(def.target==='ally'&&target&&(!this.active(target)||target.team!==h.team||target.kind!=='hero'))return{ok:false,code:'INVALID_TARGET'};
-  if(['enemy','ally'].includes(def.target)&&target&&(distance(h,target)>def.range||!clearLine(h,target,.1))){
+  if(def.target==='ally'&&!target&&m.target)return{ok:false,code:'INVALID_TARGET'};
+  if(def.target==='ally'&&!target)target=h;
+  if(def.target==='enemy'&&(!this.active(target)||!this.enemy(h,target)||
+    !(target.kind==='hero'||key==='e'&&['minion','monster'].includes(target.kind))))return{ok:false,code:'INVALID_TARGET'};
+  if(def.target==='ally'&&(!this.active(target)||target.team!==h.team||target.kind!=='hero'||
+      h.heroId==='broadcaster'&&key==='r'&&h===target))return{ok:false,code:'INVALID_TARGET'};
+  if(targeted&&(distance(h,target)>def.range||!clearLine(h,target,.1))){
    if(h.rootUntil>this.time)return{ok:false,code:'ROOTED'};
    const route=this.route(h,target);if(!route.length)return{ok:false,code:'BLOCKED'};
    this.resetInput(h);h.pendingCast={skill:key,target:target.id,expiresAt:this.time+12};h.path=route;
    return{ok:true,approaching:true};
   }
+  const aim=targeted?pos(target):point(m)?pos(m):target?pos(target):null;
+  const act=fighter.intent(slot,aim,targeted?fighter.entity(target.id):null);
+  if(act.reason)return{ok:false,code:act.reason==='先在工位内站稳'?'DESK_REQUIRED':'BLOCKED'};
   const resumeOrder=copy(h.order);
-  h.recallAt=0;this.cancelCast(h);h.mana-=def.mana;h.cooldowns[key]=this.time+def.cooldown*(1-stats(h).haste);h.revealUntil=this.time+2;
-  const windup=def.windup??.16;
-  h.exitBoost=false;h.castWindup=windup;h.castUntil=this.time+windup;h.path=[];h.order=null;const d=vector(h,aim);h.angle=Math.atan2(-d.x,-d.z);this.action(h,'cast_'+key);
-  const cast={source:h.id,hero:h.heroId,key,rank,resumeOrder,target:target?.id??null,origin:{x:h.x,z:h.z},aim,at:this.time+windup};this.casts.push(cast);
-  this.emit('cast',{source:h.id,hero:h.heroId,skill:key,at:{x:h.x,z:h.z},to:aim,windup,radius:def.radius,targetMode:def.target});return{ok:true};
+  h.recallAt=0;this.cancelCast(h);
+  if(!rec){h.mana-=def.mana;h.cooldowns[key]=this.time+def.cooldown*(1-stats(h).haste)}
+  fighter.prepare(act,def);
+  const windup=(act.until-act.start)/RULES.hz;
+  h.exitBoost=false;h.revealUntil=this.time+2;h.castWindup=windup;h.recovery=act.recovery/RULES.hz;
+  h.castUntil=this.time+windup;h.path=[];h.order=null;h.angle=Math.atan2(-act.d.x,-act.d.z);this.action(h,'cast_'+key);
+  const {target:selected,...action}=act;
+  this.casts.push({source:h.id,hero:h.heroId,key,rank,resumeOrder,target:selected?.id??null,origin:pos(h),aim:act.b,action,at:h.castUntil});
+  this.emit('cast',{source:h.id,hero:h.heroId,skill:key,at:pos(h),origin:act.a,to:act.b,dir:act.d,windup,foley:windSound(h.heroId,slot,rec),radius:def.radius,targetMode:def.target});
+  return{ok:true};
  }
- projectile(h,aim,{damage,speed=28,width=.6,pierce=false,kind='bolt',target=null,slow=0,stun=0,pull=false}={}){
+ projectile(h,aim,{damage,speed=28,width=.6,pierce=false,kind='bolt',target=null,slow=0,stun=0,pull=false,shot=null}={}){
   const d=vector(h,aim),range=distance(h,aim);if(range<.01)return;
-  const p={id:'p'+(++this.serial),source:h.id,team:h.team,x:h.x,z:h.z,dx:d.x,dz:d.z,remaining:range+1,speed,width,damage,pierce,kind,target,slow,stun,pull,hit:[],bornAt:this.time,endAt:this.time+3};
+  const p={id:'p'+(++this.serial),source:h.id,team:h.team,x:h.x,z:h.z,dx:d.x,dz:d.z,remaining:range+(shot?2.5:1),speed,width,damage,pierce,kind,target,slow,stun,pull,...shot?{shot}:{},hit:[],bornAt:this.time,endAt:this.time+3};
   this.projectiles.push(p);
   // Birth survives even when a nearby hit destroys the projectile between two snapshots.
-  this.emit('projectile_spawn',{source:h.id,target,projectileId:p.id,projectileKind:kind,team:h.team,at:{x:p.x,z:p.z},to:{x:aim.x,z:aim.z},dx:p.dx,dz:p.dz,speed,width,bornAt:p.bornAt,range:range+1});
+  this.emit('projectile_spawn',{source:h.id,target,projectileId:p.id,projectileKind:kind,team:h.team,at:{x:p.x,z:p.z},to:{x:aim.x,z:aim.z},dx:p.dx,dz:p.dz,speed,width,bornAt:p.bornAt,range:p.remaining});
  }
  endProjectile(p,from){this.emit('projectile_end',{source:p.source,projectileId:p.id,projectileKind:p.kind,from,at:{x:p.x,z:p.z}});}
  dash(h,aim,length,damage=0,stun=0){
@@ -254,92 +307,19 @@ export class MobaWorld{
   this.emit('dash',{source:h.id,at:from,to:{x:h.x,z:h.z},hero:h.heroId});
  }
  resolveCast(c){
-  const h=this.entity(c.source);if(!alive(h)||h.stunUntil>this.time)return;
-  if(h.silenceUntil>this.time)return;
-  if(h.rootUntil>this.time&&((h.heroId==='archer'&&c.key==='e')||(h.heroId==='courier'&&['q','r'].includes(c.key))||(h.heroId==='guardian'&&c.key==='q')))return;
-  const s=stats(h),scale=c.rank-1,origin={x:h.x,z:h.z},dir=vector(origin,c.aim),def=HEROES[h.heroId].skills[c.key];
-  const aim={x:origin.x+dir.x*Math.min(distance(origin,c.aim),def.range),z:origin.z+dir.z*Math.min(distance(origin,c.aim),def.range)};
-  const hit=(e,n,kind='spell')=>{this.damage(h,e,n,kind);this.inkHit(h,e);};
-  const enemies=(p,r)=>this.all().filter(e=>this.canControl(e)&&this.enemy(h,e)&&distance(p,e)<=r&&clearLine(p,e,.1));
-  const zone=(kind,p,r,seconds,damage=0,slow=0)=>this.zones.push({id:'z'+(++this.serial),kind,source:h.id,team:h.team,...p,radius:r,endAt:this.time+seconds,nextAt:this.time,damage,slow});
-  const effect=(shape,p=origin,radius=def.radius)=>this.emit('ability',{source:h.id,hero:h.heroId,skill:c.key,shape,at:p,to:def.range===0?c.aim:aim,radius});
-  if(c.key==='w'){
-   switch(h.heroId){
-    case 'stapler': h.empowered=this.time+5;h.attackAt=this.time;effect('overload');break;
-    case 'archer': for(const a of [-.20,0,.20]){const x=dir.x*Math.cos(a)-dir.z*Math.sin(a),z=dir.x*Math.sin(a)+dir.z*Math.cos(a);this.projectile(h,{x:h.x+x*12,z:h.z+z*12},{damage:55+scale*18+s.attack*.25,kind:'arrow',width:.45,speed:30,slow:.3});}break;
-    case 'courier': h.hasteUntil=this.time+3;this.shield(h,h,70+scale*25,2);effect('haste');break;
-    case 'mechanic': this.shield(h,h,120+scale*35,3);h.empowered=this.time+5;effect('guard');break;
-    case 'printer': for(const e of enemies(origin,3.8)){hit(e,70+scale*20+s.power*.3,'ink_wave');e.slow=.35;e.slowUntil=this.time+1.5;}effect('light',origin,3.8);break;
-    case 'lecturer': case 'broadcaster': {const chosen=this.entity(c.target),ally=alive(chosen)&&chosen.team===h.team&&distance(h,chosen)<=10?chosen:h;this.shield(h,ally,100+scale*25+s.power*.35,2.5);effect('guard',{x:ally.x,z:ally.z},1.3);break;}
-    case 'guardian': for(const e of enemies(origin,3.8)){hit(e,65+scale*20,'slam');e.slow=.3;e.slowUntil=this.time+1.5;}effect('wrench',origin,3.8);break;
-    case 'custodian': zone('wet_floor',aim,3,4,0,.4);effect('tape',aim,3);break;
-    case 'barista': this.projectile(h,{x:h.x+dir.x*12,z:h.z+dir.z*12},{damage:65+scale*18+s.power*.35,kind:'coffee_bolt',speed:27,width:.65,slow:.35});break;
-   }
-   this.finishCast(h,c);return;
+  const h=this.entity(c.source);
+  if(!alive(h))return;
+  if(h.stunUntil>this.time||h.silenceUntil>this.time||c.action.moves&&h.rootUntil>this.time){
+   this.cancelCast(h);return;
   }
-  if(h.heroId==='stapler'){
-   if(c.key==='q')this.projectile(h,{x:h.x+dir.x*15,z:h.z+dir.z*15},{damage:95+scale*24+s.attack*.45,pierce:true,kind:'staple',width:.85});
-   if(c.key==='e'){zone('tape',aim,2.5,3,0,.4);effect('tape',aim,2.5);}
-   if(c.key==='r'){h.ultUntil=this.time+6;this.emit('overdrive',{source:h.id,at:origin,duration:6});}
-  }else if(h.heroId==='archer'){
-   if(c.key==='q')this.projectile(h,{x:h.x+dir.x*15,z:h.z+dir.z*15},{damage:85+scale*22+s.attack*.4,pierce:true,kind:'arrow',width:.6,speed:30});
-   if(c.key==='e')this.dash(h,aim,4.5);
-   if(c.key==='r')this.projectile(h,{x:h.x+dir.x*19,z:h.z+dir.z*19},{damage:200+scale*60+s.attack*.8,pierce:true,kind:'great_arrow',width:1,speed:30});
-   h.empowered=this.time+5;
-  }else if(h.heroId==='courier'){
-   if(c.key==='q')this.dash(h,aim,7,85+scale*22+s.attack*.5);
-   if(c.key==='e')this.projectile(h,{x:h.x+dir.x*12,z:h.z+dir.z*12},{damage:60+scale*16,kind:'hook',width:.65,speed:24,pull:true,slow:.35});
-   if(c.key==='r'){const target=this.entity(c.target);if(this.active(target)&&distance(h,target)<=10&&this.visible(h.team,target)&&clearLine(h,target,.1)){this.dash(h,target,Math.max(0,distance(h,target)-1.5));if(distance(h,target)<3){this.damage(h,target,150+scale*60+Math.min(220,(target.maxHp-target.hp)*.25),'execute');this.emit('execute',{source:h.id,target:target.id,at:{x:target.x,z:target.z}});}}}
-  }else if(h.heroId==='mechanic'){
-   if(c.key==='q'){for(const e of enemies(origin,3.2))hit(e,80+scale*22+s.attack*.55,'sweep');effect('wrench',origin,3.2);}
-   if(c.key==='e'){h.hasteUntil=this.time+3;effect('haste');}
-   if(c.key==='r'){h.ultUntil=this.time+6;effect('overload');}
-   h.empowered=this.time+5;
-  }else if(h.heroId==='printer'){
-   if(c.key==='q')this.projectile(h,{x:h.x+dir.x*13,z:h.z+dir.z*13},{damage:125+scale*30+s.power*.7,kind:'stamp',width:.65,speed:25});
-   const target=this.entity(c.target);
-   if(['e','r'].includes(c.key)&&this.active(target)&&distance(h,target)<=def.range&&this.visible(h.team,target)&&clearLine(h,target,.1)){
-    hit(target,c.key==='e'?55+scale*15+s.power*.2:250+scale*75+s.power*1.15,c.key==='e'?'bind':'stamp_drop');
-    if(c.key==='e')this.control(h,target,'root',1.25);
-    effect(c.key==='e'?'bind':'stamp_drop',{x:target.x,z:target.z},1);
-   }
-  }else if(h.heroId==='lecturer'){
-   if(c.key==='q'){for(const e of enemies(aim,2.7)){hit(e,85+scale*22+s.power*.4,'light');e.slow=.35;e.slowUntil=this.time+2;}effect('light',aim,2.7);}
-   if(c.key==='e'){for(const e of enemies(aim,2.5)){hit(e,45+scale*15+s.power*.2,'frame');this.control(h,e,'root',1.4);}effect('frame',aim,2.5);}
-   if(c.key==='r'){zone('projection',aim,4.5,5,85+scale*25+s.power*.35,.3);effect('projection',aim,4.5);}
-  }else if(h.heroId==='guardian'){
-   if(c.key==='q')this.dash(h,aim,7,90+scale*24,.65);
-   if(c.key==='e'){
-    const allies=this.heroes.filter(a=>a!==h&&a.team===h.team&&alive(a)&&distance(h,a)<=4.5);
-    const shared=(100+scale*25)*2/Math.max(2,allies.length);
-    this.shield(h,h,180+scale*40,3);
-    for(const ally of allies)this.shield(h,ally,shared,3);
-   }
-   if(c.key==='r'){for(const e of enemies(origin,5)){this.damage(h,e,150+scale*65,'slam');const duration=this.control(h,e,'stun',.9);if(duration>0)e.airborneUntil=this.time+Math.min(.65,duration);}this.emit('slam',{source:h.id,at:origin,radius:5});}
-  }else if(h.heroId==='custodian'){
-   if(c.key==='e'){h.guardUntil=this.time+3;effect('guard');}
-   else{const radius=c.key==='r'?7:4;for(const e of enemies(origin,radius)){const v=vector(h,e);if(v.x*dir.x+v.z*dir.z<.5)continue;hit(e,c.key==='r'?130+scale*50:65+scale*20,'clean');this.pushAway(h,e,c.key==='r'?3:2);if(c.key==='r')this.control(h,e,'stun',.75);}effect('clean',origin,radius);}
-  }else if(h.heroId==='barista'){
-   if(c.key==='q'){let a=this.entity(c.target);if(!alive(a)||a.team!==h.team||a.kind!=='hero'||distance(h,a)>10||!clearLine(h,a,.1))a=h;this.heal(h,a,120+scale*30+s.power*.6);}
-   if(c.key==='e'){
-    const allies=this.heroes.filter(a=>alive(a)&&a.team===h.team&&distance(h,a)<=5);
-    const shared=(100+scale*25+s.power*.3)*3/Math.max(3,allies.length);
-    for(const ally of allies)this.shield(h,ally,shared,3);
-    this.emit('rally',{source:h.id,at:origin,radius:5});
-   }
-   if(c.key==='r'){this.zones.push({id:'z'+(++this.serial),kind:'tea',source:h.id,team:h.team,...aim,radius:5,endAt:this.time+5,nextAt:this.time,heal:70+scale*25+s.power*.25});this.emit('tea',{source:h.id,at:aim,radius:5});}
-  }else if(h.heroId==='broadcaster'){
-   if(c.key==='q')this.projectile(h,{x:h.x+dir.x*13,z:h.z+dir.z*13},{damage:70+scale*20+s.power*.4,kind:'sound',width:.8,speed:22,slow:.4});
-   if(c.key==='e'){for(const a of this.heroes)if(alive(a)&&a.team===h.team&&distance(h,a)<=5){a.hasteUntil=this.time+3;a.slowUntil=0;a.slow=0;this.support(h,a);}effect('rally',origin,5);}
-   if(c.key==='r'){for(const e of enemies(origin,8)){const v=vector(h,e);if(v.x*dir.x+v.z*dir.z>=.5){hit(e,90+scale*35+s.power*.35,'sound');this.control(h,e,'silence',1.5);}}effect('sound',origin,8);}
-  }
+  this.fighter(h.id).resolve(c);
   this.finishCast(h,c);
  }
  control(source,target,type,seconds){
-  if(!this.canControl(target))return 0;
+  if(!this.canControl(target)||target.cleanUntil>Math.round(this.time*RULES.hz))return 0;
   let until=this.time+seconds;
   if(target.kind==='hero'&&(type==='root'||type==='stun')){
-   const previousEnd=Math.max(target.rootUntil,target.stunUntil);
+   const previousEnd=Math.max(target.rootUntil,target.stunUntil,target.forcedUntil||0);
    if(target.controlGuardUntil>this.time && this.time>=target.controlDeadline)return 0;
    if(!target.controlDeadline || this.time>=previousEnd+controlLinkGap)
     target.controlDeadline=this.time+controlLimit;
@@ -348,7 +328,13 @@ export class MobaWorld{
    if(until<=this.time)return 0;
   }
   const key=type+'Until';target[key]=Math.max(target[key]??0,until);target.recallAt=0;
-  if(target.kind==='hero'){this.recordControl(source,target,type,until-this.time);target.contributors[source.id]=this.time;target.queuedOrder=null;if(type==='stun'||type==='silence')this.cancelCast(target,type==='silence');}
+  if(target.kind==='hero'){
+   if(type==='stun'||type==='silence')target.combat.marks.belt=null;
+   if(type==='root'||type==='stun'){
+    if(target.motion&&!target.motion.forced)target.motion=null;
+    if(type==='root'&&this.casts.some(c=>c.source===target.id&&c.action?.moves))this.cancelCast(target);
+   }
+   this.recordControl(source,target,type,until-this.time);target.contributors[source.id]=this.time;target.queuedOrder=null;if(type==='stun'||type==='silence')this.cancelCast(target,type==='silence');}
   return until-this.time;
  }
  support(source,target){if(source.id===target.id)return;target.supportedBy??={};target.supportedBy[source.id]=this.time;}
@@ -361,29 +347,25 @@ export class MobaWorld{
   target.shield=amount;target.shieldSource=source.id;
   this.support(source,target);this.emit('shield',{source:source.id,target:target.id,amount});
  }
- heal(source,target,amount){amount*=(source.heroId==='barista'&&target.hp<target.maxHp*.5?1.15:1)*(1+stats(source).healing)*(source.buffUntil>this.time?1.15:1);const actual=Math.min(amount,target.maxHp-target.hp);target.hp+=actual;source.healing+=actual;if(actual>0){this.support(source,target);if(target.lastFight>this.time-6)this.grantSupport(source,target,'combat');}this.emit('heal',{source:source.id,target:target.id,amount:Math.round(actual)});}
- inkHit(source,target){
-  if(source.heroId!=='printer'||target.kind!=='hero'||!this.canControl(target))return;
-  const ink=source.ink[target.id]??{count:0,until:0};
-  ink.count=ink.until>this.time?ink.count+1:1;ink.until=this.time+8;
-  if(ink.count>=3){
-   ink.count=0;
-   // Strip shield first; unused shield damage never spills into health.
-   if(target.shieldUntil>this.time)target.shield=Math.max(0,target.shield-(90+source.level*10));
-   this.damage(source,target,65+source.level*8,'ink_pop');
+ heal(source,target,amount){amount*=(1+stats(source).healing)*(source.buffUntil>this.time?1.15:1);const actual=Math.min(amount,target.maxHp-target.hp);target.hp+=actual;source.healing+=actual;if(actual>0){this.support(source,target);if(target.lastFight>this.time-6)this.grantSupport(source,target,'combat');}this.emit('heal',{source:source.id,target:target.id,amount:Math.round(actual)});}
+ guardDamage(source,target,raw,type){
+  if(target.kind!=='hero')return raw;
+  if(target.heroId==='guardian'&&source.kind==='hero'){
+   const a=this.fighter(target.id),def=stats(target);
+   a.meter+=raw*100/(100+(type==='magic'?def.magicResist:def.armor));
+   while(a.meter>=target.maxHp*.08){a.gauge=Math.min(3,a.gauge+1);a.meter-=target.maxHp*.08}
+   a.stockTime=a.t+ticks(9);
   }
-  source.ink[target.id]=ink;
- }
- coveredByBoard(target,source){
-  if(target.kind!=='hero'||source.kind!=='hero')return false;
-  return this.heroes.some(guard=>{
-   if(guard.heroId!=='custodian'||guard.team!==target.team||guard===target||!alive(guard)||guard.guardUntil<=this.time)return false;
-   const dx=target.x-guard.x,dz=target.z-guard.z,fx=-Math.sin(guard.angle),fz=-Math.cos(guard.angle);
-   const behind=-(dx*fx+dz*fz);
-   if(behind<=0||behind>3.5||Math.abs(dx*fz-dz*fx)>1.4)return false;
-   const direction=vector(guard,source);
-   return direction.x*fx+direction.z*fz>.25&&clearLine(guard,target,.1);
-  });
+  for(const h of this.heroes){
+   const g=h.combat.marks.guard;
+   if(source.kind!=='hero'||!g||h.team!==target.team||!alive(h)||g.end<=Math.round(this.time*RULES.hz)||distance(h,target)>3.6)continue;
+   const d=vector(h,source);
+   if(d.x*g.d.x+d.z*g.d.z<.5||!clearLine(h,target,.1))continue;
+   if(h!==target)this.support(h,target);
+   this.emit('shield',{source:h.id,target:target.id,amount:Math.round(raw*(h===target?.32:.16)),at:pos(target)});
+   return raw*(h===target?.68:.84);
+  }
+  return raw;
  }
  sourceInfo(source){return{id:source.id,name:source.name??HEROES[source.heroId]?.name??({tower:'防御塔',minion:'小兵',monster:'野怪',core:'基地'})[source.kind]??'敌人',heroId:source.heroId??null,kind:source.kind};}
  recordControl(source,target,type,duration){
@@ -403,15 +385,13 @@ export class MobaWorld{
   h.supportCredit=Math.max(0,h.supportCredit-amount);if(reason==='combat')h.supportProcAt=this.time;
   h.supportGold+=amount;this.reward(h,amount,0);this.emit('income',{source:h.id,reason:'support',amount,partner:partner.id});return amount;
  }
- damage(source,target,raw,kind='attack'){
+ damage(source,target,raw,kind='attack',damageType=null){
   if(!this.active(target)||!source||!this.enemy(source,target)||this.phase!=='running')return 0;
   if(target.kind==='monster'&&target.returning)return 0;
   if(['tower','core','inhibitor'].includes(target.kind)&&!this.attackableStructure(target))return 0;
   if(target.kind==='hero'&&distance(target,MAP.spawn[target.team])<5)return 0;
   if(HEROES[source.heroId]?.roleId==='jungle'&&target.kind==='monster'&&kind!=='smite')raw*=1.3;
-  if(source.heroId==='lecturer'&&kind!=='attack'&&(target.rootUntil>this.time||target.stunUntil>this.time||target.slowUntil>this.time))raw*=1.15;
-  if(target.heroId==='custodian'){if(this.heroes.some(a=>a.id!==target.id&&a.team===target.team&&alive(a)&&distance(a,target)<6))raw*=.9;if(target.guardUntil>this.time){const d=vector(target,source);if(d.x*-Math.sin(target.angle)+d.z*-Math.cos(target.angle)>.25)raw*=.45;}}
-  if(kind==='attack'&&this.coveredByBoard(target,source))raw*=.65;
+  if(kind!=='smite')raw=this.guardDamage(source,target,raw,damageType||damageTypeFor(source.heroId,kind));
   if(['tower','core','inhibitor'].includes(target.kind)){
    if(kind!=='attack'&&kind!=='tower')return 0;
    const escorted=this.units.some(u=>u.kind==='minion'&&u.team===source.team&&alive(u)&&distance(u,target)<13);
@@ -435,7 +415,7 @@ export class MobaWorld{
     raw*=1-(this.time<240?.25+.0375*allies:.10+.015*allies);
    }
   }
-  const type=damageTypeFor(source.heroId,kind),defense=type==='true'?0:target.kind==='hero'?stats(target)[type==='magic'?'magicResist':'armor']:target.kind==='tower'?30:8;
+  const type=damageType||damageTypeFor(source.heroId,kind),defense=type==='true'?0:target.kind==='hero'?stats(target)[type==='magic'?'magicResist':'armor']:target.kind==='tower'?30:8;
   let amount=raw*100/(100+defense);
   if(target.kind==='hero'&&target.shieldUntil>this.time){const absorbed=Math.min(target.shield,amount);target.shield-=absorbed;amount-=absorbed;if(absorbed>0&&source.kind==='hero')this.grantSupport(this.entity(target.shieldSource),target,'combat');}
   amount=Math.min(target.hp,amount);target.hp-=amount;
@@ -451,18 +431,19 @@ export class MobaWorld{
    if(source.kind==='hero'){target.lastFight=this.time;const partner=this.heroes.filter(h=>h!==source&&h.team===source.team&&!supportRole(h)&&alive(h)&&distance(h,target)<16&&distance(h,source)<16&&this.visible(h.team,target)).sort((a,b)=>distance(a,target)-distance(b,target))[0];if(partner)this.grantSupport(source,partner,'combat');}
   }
   if(amount>0&&target.kind==='hero'&&source.kind==='hero'&&alive(source))this.protectAlly(target,source,kind==='attack');
-  if(target.kind==='hero'&&target.heroId==='guardian'&&target.passiveAt<=this.time&&alive(target)){target.passiveAt=this.time+8;this.shield(target,target,70+target.level*10,2.5);}
   this.emit('hit',{source:source.id,target:target.id,amount:Math.round(amount),style:kind,damageType:type,hero:source.heroId??'',at:{x:target.x,z:target.z}});
   if(target.hp<=0)this.kill(source,target);
   return amount;
  }
  reward(h,gold,xp){h.gold+=gold;h.totalGold+=Math.max(0,gold);h.xp+=xp;while(h.level<RULES.maxLevel&&h.xp>=xpForNext(h.level)){h.xp-=xpForNext(h.level);h.level++;const s=stats(h);h.maxHp=s.hp;h.maxMana=s.mana;if(alive(h))h.hp=Math.min(h.hp+70,h.maxHp);h.mana=Math.min(h.mana+22,h.maxMana);this.emit('level',{source:h.id,level:h.level});}}
  kill(source,target){
-  if(target.deathSettled)return;target.deathSettled=true;target.hp=0;target.path=[];target.focus=null;
+  if(target.deathSettled)return;target.deathSettled=true;target.hp=0;target.path=[];target.focus=null;target.motion=null;
   if(target.kind==='hero'){
    const damage=target.recentDamage.filter(e=>e.at>=this.time-8),controls=target.recentControls.filter(e=>e.at>=this.time-8);
    target.deathRecap={at:this.time,killer:this.sourceInfo(source),damage:copy(damage),controls:copy(controls),total:Math.round(damage.reduce((n,e)=>n+e.amount,0))};
    target.deaths++;target.respawnAt=this.time+8+target.level*1.5+Math.min(15,this.time/90);target.shield=0;target.order=null;this.cancelCast(target);this.metrics.kills++;
+   target.combat=initialCombat();this.fighters.delete(target.id);
+   for(const k of ['forcedUntil','cleanUntil','liftUntil','hot','coffee','coffeeEnd','enhanced','expose','freeze','signed','cool'])target[k]=0;
    if(source.kind==='hero'){source.kills++;this.reward(source,180,130);}
    for(const h of this.heroes)if(h.id!==source.id&&h.team===source.team&&alive(h)&&(this.time-(target.contributors?.[h.id]??-99)<8||distance(h,target)<10&&supportRole(h))){h.assists++;this.reward(h,70,90);this.grantSupport(h,source,'combat');}
   }else if(target.kind==='minion'){
@@ -495,20 +476,22 @@ export class MobaWorld{
     u.towerSlow=slow;u.towerSlowUntil=this.time+3;
    }
   }
-  else if(target.kind==='core'){this.phase='finished';this.winner=source.team;this.projectiles=[];this.casts=[];this.zones=[];this.emit('victory',{team:this.winner,at:{x:target.x,z:target.z}});}
+  else if(target.kind==='core'){this.phase='finished';this.winner=source.team;this.projectiles=[];this.casts=[];this.emit('victory',{team:this.winner,at:{x:target.x,z:target.z}});}
   this.emit('death',{source:source.id,target:target.id,kindOf:target.kind,at:{x:target.x,z:target.z}});
  }
  route(h,to){return findPath(h,to,h.radius??.65,this.units.filter(u=>['tower','core','inhibitor'].includes(u.kind)&&alive(u)));}
  structureBlocked(h,p){return this.units.some(u=>['tower','core','inhibitor'].includes(u.kind)&&alive(u)&&distance(u,p)<u.radius+h.radius&&distance(u,p)<distance(u,h)-.01);}
  move(h,dt,speed){
-  if(h.rootUntil>this.time)return;
+  if(h.rootUntil>this.time||h.motion)return;
+  const before=h.heroId||h.signed?pos(h):null;
   if(h.kind!=='hero')speed*=slowFactor(h,this.time);
   if(!h.path?.length)return;let remaining=speed*dt;
   while(remaining>0&&h.path.length){const next=h.path[0],d=distance(h,next);if(d<.12){h.path.shift();continue;}const amount=Math.min(remaining,d),v=vector(h,next),p={x:h.x+v.x*amount,z:h.z+v.z*amount};
    if(blocked(p.x,p.z,h.radius)){h.path=[];break;}
    if(this.structureBlocked(h,p)){const side=[{x:h.x-v.z*amount,z:h.z+v.x*amount},{x:h.x+v.z*amount,z:h.z-v.x*amount}].find(q=>!blocked(q.x,q.z,h.radius)&&!this.structureBlocked(h,q));if(side){h.x=side.x;h.z=side.z;}break;}
-   h.x=p.x;h.z=p.z;h.angle=Math.atan2(-v.x,-v.z);remaining-=amount;if(d<=amount+.01)h.path.shift();
+   h.x=p.x;h.z=p.z;if(!h.combat?.marks.guard)h.angle=Math.atan2(-v.x,-v.z);remaining-=amount;if(d<=amount+.01)h.path.shift();
   }
+  if(before)reportMotion(this,h,before);
  }
  approachCast(h,dt,speed){
   const pending=h.pendingCast;if(!pending)return false;
@@ -524,7 +507,7 @@ export class MobaWorld{
   const units=this.all().filter(e=>this.active(e)&&['hero','minion','monster'].includes(e.kind)&&!(e.separationUntil>this.time)),cell=4,buckets=new Map();
   for(let i=0;i<units.length;i++){const e=units[i],key=Math.floor(e.x/cell)+','+Math.floor(e.z/cell);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(i);}
   const pushes=units.map(()=>({x:0,z:0})),counts=new Uint8Array(units.length);let checks=0;
-  const weight=e=>e.stunUntil>this.time||e.rootUntil>this.time||e.castUntil>this.time||e.recallAt>this.time||e.order?.type==='hold'||e.kind==='hero'&&distance(e,MAP.spawn[e.team])<5?0:e.kind==='hero'?.3:1;
+  const weight=e=>e.motion||e.combat?.marks.belt||e.combat?.marks.show||e.stunUntil>this.time||e.rootUntil>this.time||e.castUntil>this.time||e.recallAt>this.time||e.order?.type==='hold'||e.kind==='hero'&&distance(e,MAP.spawn[e.team])<5?0:e.kind==='hero'?.3:1;
   for(let i=0;i<units.length;i++){
    const a=units[i],bx=Math.floor(a.x/cell),bz=Math.floor(a.z/cell);
    for(let x=bx-1;x<=bx+1;x++)for(let z=bz-1;z<=bz+1;z++)for(const j of buckets.get(x+','+z)??[]){
@@ -546,27 +529,32 @@ export class MobaWorld{
  }
  attack(h,target){
   if(h.attackAt>this.time||!this.active(target)||!clearLine(h,target,.1))return;
-  const s=h.kind==='hero'?stats(h):null,interval=s?s.interval*(h.ultUntil>this.time&&['stapler','mechanic'].includes(h.heroId)?.62:1):h.kind==='tower'?1.15:['crab','archive'].includes(h.species)?1.5:1.1;
-  if(h.kind==='hero')h.exitBoost=false;
-  h.attackAt=this.time+interval;h.revealUntil=this.time+2;const d=vector(h,target);h.angle=Math.atan2(-d.x,-d.z);h.action='attack';h.actionAt=this.time;h.actionSeq=(h.actionSeq??0)+1;if(h.kind==='tower'&&(h.focus!==target.id||target.kind!=='hero'))h.ramp=0;
-  let damage=s?s.attack:h.kind==='tower'?150*towerScale(h.ramp??0):h.kind==='minion'?h.super?95:(h.siege?48:h.ranged?24:18)*(h.strength??1):h.species==='archive'?105:h.species==='crab'?95:35;
-  if(h.kind==='tower'){h.ramp=target.kind==='hero'&&h.focus===target.id?Math.min(5,(h.ramp??0)+1):0;h.focus=target.id;}
-  this.casts.push({source:h.id,target:target.id,auto:true,damage,at:this.time+(h.kind==='tower'?.18:.16)});
-  this.emit('attack',{source:h.id,target:target.id,at:{x:h.x,z:h.z},to:{x:target.x,z:target.z},weapon:h.heroId?HEROES[h.heroId].weapon:h.kind});
- }
- resolveAuto(c){const h=this.entity(c.source),target=this.entity(c.target);if(!this.active(h)||!this.active(target)||(h.stunUntil??0)>this.time)return;const range=h.kind==='hero'?stats(h).range+(h.heroId==='stapler'&&h.ultUntil>this.time?2:0):h.kind==='tower'||h.kind==='minion'?laneRange(h):h.species==='archive'?12:3.2;
-  if(h.kind==='tower'&&h.focus!==target.id)return;
-  if(distance(h,target)>range+target.radius+1||!clearLine(h,target,.1))return;
-  let damage=c.damage;
-  if(h.kind==='hero'){
-   if(h.heroId==='stapler'){h.attackCount=h.lastAttackTarget===target.id?h.attackCount+1:1;h.lastAttackTarget=target.id;if(h.attackCount%3===0)damage+=25+h.level*3;if(h.empowered>this.time){damage+=55+h.level*5;h.empowered=0;}}
-   if(h.heroId==='archer'&&h.empowered>this.time){damage+=55+h.level*5;h.empowered=0;}
-   if(h.heroId==='courier'&&this.time-h.lastFight>4)damage+=45+h.level*4;
-   if(h.buffUntil>this.time)damage*=1.15;
+  const fighter=h.kind==='hero'?this.fighter(h.id):null,def=fighter?.getCast(0),comboBefore=h.combat?.combo;
+  if(fighter&&(fighter.combat.lockUntil>fighter.t||fighter.marks.guard||fighter.marks.show||h.motion||h.castUntil>this.time))return;
+  const interval=def?def.cd:h.kind==='tower'?1.15:['crab','archive'].includes(h.species)?1.5:1.1;
+  if(fighter){
+   h.exitBoost=false;h.castWindup=def.wind;h.recovery=def.recovery;
+   fighter.prepare({slot:0},def);
   }
-  const recover=h.heroId==='mechanic'&&h.empowered>this.time;if(recover)h.empowered=0;
-  if(range<4){const actual=this.damage(h,target,damage);if(recover&&actual>0&&alive(h))this.heal(h,h,55+h.level*7);}
-  else this.projectile(h,target,{damage,speed:h.kind==='tower'?25:38,width:.3,kind:h.kind==='tower'?'tower':({stapler:'staple',archer:'arrow',printer:'stamp_bolt',lecturer:'light_bolt',barista:'coffee_bolt',broadcaster:'sound'})[h.heroId]??'bullet',target:target.id});
+  h.attackAt=this.time+interval;h.revealUntil=this.time+2;
+  const d=fighter?.marks.belt?.d||vector(h,target);h.angle=Math.atan2(-d.x,-d.z);this.action(h,'attack');
+  if(h.kind==='tower'&&(h.focus!==target.id||target.kind!=='hero'))h.ramp=0;
+  const damage=fighter?stats(h).attack:h.kind==='tower'?150*towerScale(h.ramp??0):h.kind==='minion'?h.super?95:(h.siege?48:h.ranged?24:18)*(h.strength??1):h.species==='archive'?105:h.species==='crab'?95:35;
+  if(h.kind==='tower'){h.ramp=target.kind==='hero'&&h.focus===target.id?Math.min(5,(h.ramp??0)+1):0;h.focus=target.id;}
+  const windup=def?.wind??(h.kind==='tower'?.18:.16);
+  this.casts.push({source:h.id,target:target.id,auto:true,damage,comboBefore,at:this.time+windup});
+  this.emit('attack',{source:h.id,target:target.id,at:pos(h),to:pos(target),windup,foley:fighter?windSound(h.heroId,0):undefined,weapon:h.heroId?HEROES[h.heroId].weapon:h.kind});
+ }
+ resolveAuto(c){
+  const h=this.entity(c.source),target=this.entity(c.target);
+  if(!this.active(h)||!this.active(target)||(h.stunUntil??0)>this.time)return;
+  const actor=h.kind==='hero'?this.fighter(h.id):null,belt=actor?.marks.belt;
+  const range=actor?(belt?12:stats(h).range):h.kind==='tower'||h.kind==='minion'?laneRange(h):h.species==='archive'?12:3.2;
+  if(h.kind==='tower'&&h.focus!==target.id)return;
+  if(distance(h,target)>range+target.radius+1||!clearLine(h,target,.1)||belt&&!strip(h,belt.d,target,12,3))return;
+  if(actor){actor.attack(actor.p,actor.entity(target.id));return}
+  if(range<4)this.damage(h,target,c.damage);
+  else this.projectile(h,target,{damage:c.damage,speed:h.kind==='tower'?25:38,width:.3,kind:h.kind==='tower'?'tower':'bullet',target:target.id});
  }
  spawnWave(){
   this.wave++;this.metrics.waves++;this.nextWave+=RULES.waveSeconds;
@@ -603,17 +591,17 @@ export class MobaWorld{
    if(!close||h.cooldowns.e>this.time)return null;
    const away=vector(close,h);
    const end={x:h.x+away.x*4.5,z:h.z+away.z*4.5};
-   return clearLine(h,end,h.radius)?cast('e',end):null;
+   return clearLine(h,end,h.radius)&&!this.towerRisk(h,end)?cast('e',end):null;
   }
   if(h.heroId!=='custodian'&&h.heroId!=='broadcaster')return null;
   const friends=this.heroes.filter(a=>a!==h&&a.team===h.team&&alive(a)&&distance(a,h)<=10);
   if(h.heroId==='broadcaster'){
-   const slowed=friends.some(a=>distance(a,h)<=5&&a.slowUntil>this.time);
+   const slowed=friends.find(a=>[a.slowUntil,a.stunUntil,a.rootUntil,a.silenceUntil].some(t=>t>this.time));
    const retreat=friends.some(a=>distance(a,h)<=5&&a.hp<a.maxHp*.55&&threats.some(e=>distance(a,e)<8));
    const pursuit=friends.some(a=>distance(a,h)<=5)&&threats.some(e=>e.hp<e.maxHp*.45&&distance(h,e)>6);
-   if(h.cooldowns.e<=this.time&&(slowed||retreat||pursuit))return cast('e',h);
+   if(h.cooldowns.e<=this.time&&(slowed||retreat||pursuit))return cast('e',slowed||friends[0]);
    const caster=threats.find(e=>e.castUntil>this.time&&distance(e,h)<=8);
-   if(caster&&skillRank(h,'r')&&h.cooldowns.r<=this.time)return cast('r',caster);
+   if(caster&&friends.length&&skillRank(h,'r')&&h.cooldowns.r<=this.time)return cast('r',friends[0]);
    return null;
   }
   const carry=friends.find(a=>HEROES[a.heroId].roleId==='marksman')??friends.find(a=>HEROES[a.heroId].roleId==='mage');
@@ -622,8 +610,10 @@ export class MobaWorld{
   if(!diver)return null;
   const front=vector(carry,diver),push=vector(h,diver),range=distance(h,diver);
   if(front.x*push.x+front.z*push.z>.4){
-   if(range<=4&&h.cooldowns.q<=this.time)return cast('q',diver);
+   if((diver.motion||this.casts.some(c=>c.source===diver.id&&c.action?.moves))&&
+      h.cooldowns.e<=this.time&&range>1.5)return cast('e',diver);
    if(range<=7&&distance(carry,diver)<5&&skillRank(h,'r')&&h.cooldowns.r<=this.time)return cast('r',diver);
+   if(range<=6&&h.cooldowns.q<=this.time)return cast('q',diver);
   }
   const spot={x:carry.x+front.x*1.6,z:carry.z+front.z*1.6};
   if(distance(h,spot)>1.25&&clearLine(h,spot,h.radius))return {type:'move',...spot};
@@ -728,8 +718,9 @@ export class MobaWorld{
   return null;
  }
  bot(h){
-  while(skillPoints(h)>0){const key=(canLearn(h,'r')?['r']:['q','e','w'].some(k=>skillRank(h,k)===0)?['q','e','w'].filter(k=>skillRank(h,k)===0):['q','e','w']).find(k=>canLearn(h,k));if(!key)break;h.skillRanks[key]++;}
-  if(!alive(h))return;
+  while(skillPoints(h)>0){const key=(canLearn(h,'r')?['r']:['q','e'].some(k=>skillRank(h,k)===0)?['q','e'].filter(k=>skillRank(h,k)===0):['q','e']).find(k=>canLearn(h,k));if(!key)break;h.skillRanks[key]++;}
+  if(!alive(h)||h.motion||h.stunUntil>this.time)return;
+  const fighter=this.fighter(h.id);
   const command=m=>this.command(h.id,{seq:h.lastSeq+1,...m});
   const inBase=distance(h,MAP.spawn[h.team])<7,items=this.botItems(h);
   if(inBase){for(const item of items)if(!h.items.includes(item)&&h.items.length<RULES.itemSlots&&h.gold>=ITEMS[item].price)this.buy(h,item);for(const item of h.items)if(h.gold>=upgradePrice(item)&&h.itemRanks?.[item]!==1)this.upgrade(h,item);if(h.hp<h.maxHp*.85||h.mana<h.maxMana*.7)return;}
@@ -742,26 +733,18 @@ export class MobaWorld{
    if(alive(tower)&&distance(h,tower)<18&&h.order?.type==='move'&&h.path.length)return;
   }
   if((h.hp<h.maxHp*.3&&nearEnemies.some(e=>distance(h,e)<8))||danger){
+   if(fighter.marks.ticket&&fighter.reCast(1)&&command({type:'cast',skill:'q'}).ok)return;
    const away=danger?vector(danger,h):vector(nearEnemies[0],h),retreat=nearestOpen({x:h.x+away.x*10,z:h.z+away.z*10},h.radius);
    if(retreat){if(h.hp<h.maxHp*.35&&h.summoners.d<=this.time&&command({type:'summoner',skill:'d',...retreat}).ok)return;if(command({type:'move',...retreat}).ok)return;}
   }
   if(!inBase&&h.lastFight<this.time-6&&!nearEnemies.length&&(h.mana<h.maxMana*.18||h.gold>=1000&&(items.some(i=>!h.items.includes(i)&&h.items.length<RULES.itemSlots&&h.gold>=ITEMS[i].price)||h.items.some(i=>h.itemRanks[i]!==1&&h.gold>=upgradePrice(i))))){if(!h.recallAt)command({type:'recall'});return;}
   if(h.hp<h.maxHp*.24){if(distance(h,MAP.spawn[h.team])<7)return;if(h.lastHurt<this.time-3){if(!h.recallAt)command({type:'recall'});return;}command({type:'move',...MAP.spawn[h.team]});return;}
-  if(h.recallAt||h.castUntil>this.time||h.pendingCast)return;
+  if(h.recallAt||h.castUntil>this.time||h.pendingCast||fighter.marks.show||fighter.marks.belt||this.casts.some(c=>c.source===h.id&&c.auto))return;
   if(h.wardAt<=this.time&&this.time>=60&&!inBase&&!nearEnemies.length&&h.lastFight<this.time-3&&!this.units.some(u=>u.kind==='monster'&&this.active(u)&&distance(h,u)<10&&this.visible(h.team,u))){const spot=MAP.brush.filter(p=>distance(h,p)<11&&!this.units.some(w=>w.kind==='ward'&&w.team===h.team&&alive(w)&&distance(w,p)<14)).sort((a,b)=>distance(h,a)-distance(h,b))[0];if(spot&&command({type:'ward',x:spot.x,z:spot.z}).ok)return;}
   const targets=this.all().filter(e=>this.active(e)&&!e.returning&&this.enemy(h,e)&&this.visible(h.team,e)&&distance(h,e)<17&&this.attackableStructure(e));
   targets.sort((a,b)=>(a.kind==='hero'? -4:0)+distance(h,a)-((b.kind==='hero'? -4:0)+distance(h,b)));
   const counter=this.botCounterMove(h,targets);
   if(counter&&command(counter).ok)return;
-  // Targeted shields need a friendly recipient. Only protect recent damage,
-  // and leave a stronger active shield intact. No detours to unseen fights.
-  const kit=HEROES[h.heroId].skills;
-  if(kit.w.target==='ally'&&skillRank(h,'w')&&h.cooldowns.w<=this.time){
-   const protect=this.heroes.filter(a=>a.team===h.team&&alive(a)&&a.hp<a.maxHp*.78&&
-    a.lastHurt>this.time-2&&!(a.shield>0&&a.shieldUntil>this.time)&&distance(a,h)<=kit.w.range&&clearLine(h,a,.1))
-    .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-   if(protect&&command({type:'cast',skill:'w',target:protect.id,x:protect.x,z:protect.z}).ok)return;
-  }
   const role=HEROES[h.heroId].roleId,creeps=targets.filter(e=>e.kind==='minion'),lastHit=this.botLastHit(h,creeps.filter(e=>!this.towerRisk(h,e))),partner=this.heroes.filter(a=>a!==h&&a.team===h.team&&alive(a)&&!supportRole(a)&&distance(a,h)<16).sort((a,b)=>(HEROES[a.heroId].roleId==='marksman'?-20:0)+distance(h,a)-((HEROES[b.heroId].roleId==='marksman'?-20:0)+distance(h,b)))[0];
   // An injured teammate can drop below the rally threshold while the fight
   // is still in progress. Assist a visible, engaged boss, without starting
@@ -784,18 +767,70 @@ export class MobaWorld{
    if(!target&&safe.length&&!supportRole(h)&&nearEnemies.every(e=>this.towerRisk(h,e)||distance(h,e)>stats(h).range+3))target=safe[0];
    if(!target&&safe.length){if(h.order?.type==='attack')command({type:'stop'});const front=safe[0];if(front&&distance(h,front)>stats(h).range+1){const back=vector(front,MAP.spawn[h.team]);command({type:'move',x:front.x+back.x*(ranged?stats(h).range:3),z:front.z+back.z*(ranged?stats(h).range:3)});}return;}
   }
-  if(h.heroId==='barista'){
-   const ally=this.heroes.filter(a=>a.team===h.team&&alive(a)&&distance(h,a)<10&&a.hp<a.maxHp*.75).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
-   if(ally&&h.cooldowns.q<=this.time&&command({type:'cast',skill:'q',target:ally.id,x:ally.x,z:ally.z}).ok)return;
-   if(ally&&skillRank(h,'r')&&h.cooldowns.r<=this.time&&command({type:'cast',skill:'r',x:ally.x,z:ally.z}).ok)return;
+  const cast=(key,to)=>{
+   const slot=slotFor(key);
+   if(!skillRank(h,key)||!to||h.cooldowns[key]>this.time&&!fighter.reCast(slot))return false;
+   return command({type:'cast',skill:key,x:to.x,z:to.z,target:to.id}).ok;
+  };
+  if(supportRole(h)){
+   const nearby=this.heroes.filter(a=>a.team===h.team&&alive(a)&&distance(h,a)<=10&&clearLine(h,a,.1));
+   const hurt=nearby.filter(a=>a.hp<a.maxHp*.78).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp);
+   if(h.heroId==='barista'){
+    if(hurt.length>=2&&cast('r',hurt[0])||hurt.length&&cast('q',hurt[0]))return;
+    if(partner&&distance(h,partner)<=9&&(partner.lastFight>this.time-3||building)&&cast('e',partner))return;
+   }else{
+    const cc=nearby.find(a=>[a.stunUntil,a.rootUntil,a.silenceUntil,a.slowUntil].some(end=>end>this.time));
+    if(cc&&cast('e',cc))return;
+    if(partner&&distance(h,partner)<=10&&(nearEnemies.length&&partner.lastFight>this.time-3||help&&partner.hp<partner.maxHp*.8&&!fighter.marks.link)&&cast('r',partner))return;
+   }
   }
   if(target){
-   if(h.heroId==='mechanic'&&h.empowered>this.time&&distance(h,target)<4){if(h.order?.target!==target.id)command({type:'attack',target:target.id});return;}
-   if(target.kind==='hero'||target.kind==='monster'){
-    const d=distance(h,target);for(const key of (h.heroId==='printer'?['e','q','w','r']:h.heroId==='mechanic'?['e','r','q','w']:['r','q','w','e'])){const def=HEROES[h.heroId].skills[key];if(!skillRank(h,key)||h.cooldowns[key]>this.time||h.mana<def.mana||def.target==='ally'||def.target==='enemy'&&target.kind!=='hero')continue;
-     if(h.heroId==='archer'&&key==='e'||h.heroId==='broadcaster'&&key==='e')continue;
-     if(h.heroId==='broadcaster'&&key==='r'&&targets.filter(e=>e.kind==='hero'&&distance(h,e)<=8).length<2)continue;
-     if((def.range>0&&d<=def.range)||def.target==='self'&&d<(def.radius||8)||h.heroId==='custodian'&&key==='e'&&d<10)if(command({type:'cast',skill:key,target:target.id,x:target.x,z:target.z}).ok)return;
+   const d=distance(h,target),duel=target.kind==='hero',m=fighter.marks;
+   if(target!==lastHit&&(duel||target.kind==='monster'||target.kind==='minion')){
+    const approach=vector(h,target),side=h.team===0?1:-1;
+    switch(h.heroId){
+     case 'stapler':
+      if(!m.desk&&d<10&&cast('q',h))return;
+      if(fighter.atDesk()&&d<=12&&fighter.gauge>0&&cast('r',target))return;
+      if(duel&&d<4&&cast('e',MAP.spawn[h.team]))return;
+      break;
+     case 'archer':
+      if(duel&&d<17&&(d>8||target.hp<target.maxHp*.65)&&cast('r',target))return;
+      if(d<8&&cast('q',target))return;
+      if(duel&&m.pin&&d<7){
+       const to={x:h.x-side*approach.z*4.2,z:h.z+side*approach.x*4.2};
+       if(!this.towerRisk(h,to)&&cast('e',to))return;
+      }break;
+     case 'printer':
+      if(m.copy&&duel&&d<4&&cast('e',target))return;
+      if(m.copy&&distance(h,m.copy.a)<=12&&cast('r',m.copy.a))return;
+      if(d<11&&cast('q',target))return;
+      if(d<4&&cast('e',target))return;
+      break;
+     case 'lecturer':
+      if(d<10&&!m.screen&&cast('q',target))return;
+      if(m.screen&&duel&&d<11&&cast('r',target))return;
+      if(d<4&&cast('e',target))return;
+      break;
+     case 'courier':
+      if(duel&&d<=5&&(target.signed>fighter.t||target.hp<target.maxHp*.45)&&cast('r',target))return;
+      if(d<3.4&&cast('e',target))return;
+      if(duel&&!m.ticket&&d>3.5&&d<=7&&!this.towerRisk(h,shift(h,approach,6.5))&&cast('q',target))return;
+      break;
+     case 'mechanic':
+      if(d<5.5&&fighter.gauge>=2&&cast('r',target))return;
+      if(d<=3.8&&cast('q',target))return;
+      if(duel&&d>3.8&&d<=6&&!this.towerRisk(h,shift(h,approach,5))&&cast('e',target))return;
+      break;
+     case 'guardian':
+      if(duel&&d<5&&cast('r',target))return;
+      if(duel&&d>2&&d<=6&&!this.towerRisk(h,shift(h,approach,5.8))&&cast('q',target))return;
+      if(duel&&!m.guard&&d<6&&h.hp<h.maxHp*.6&&cast('e',target))return;
+      break;
+     case 'custodian':
+      if(duel&&d<8&&cast('r',target)||d<6&&cast('q',target))return;
+      break;
+     case 'broadcaster':if((duel||target===help)&&d<11&&cast('q',target))return;break;
     }
    }
    if(h.order?.target!==target.id)command({type:'attack',target:target.id});return;
@@ -911,7 +946,15 @@ export class MobaWorld{
   if(this.phase!=='running')return;dt=clamp(dt,0,.1);this.time+=dt;this.tick++;
   for(const u of this.units)if(u.kind==='inhibitor'&&!alive(u)&&u.respawnAt<=this.time){u.hp=u.maxHp;u.deathSettled=false;this.emit('inhibitor_restored',{team:u.team,lane:u.lane,at:{x:u.x,z:u.z}});}
   if(this.time>=this.nextWave)this.spawnWave();
-  const ready=this.casts.filter(c=>c.at<=this.time);this.casts=this.casts.filter(c=>c.at>this.time);for(const c of ready)c.auto?this.resolveAuto(c):this.resolveCast(c);
+  // Resolve only casts that survived earlier releases on this tick.
+  for(const e of this.all())if(e.motion)advanceMotion(this,e);
+  for(const h of this.heroes)this.fighter(h.id).step();
+  for(const c of this.casts.filter(c=>c.at<=this.time+1e-7)){
+   // An earlier release (or a forced move) may have cancelled this windup.
+   const index=this.casts.indexOf(c);if(index<0)continue;
+   this.casts.splice(index,1);
+   if(c.auto)this.resolveAuto(c);else this.resolveCast(c);
+  }
   for(const h of this.heroes){
    // Catch-up is bounded by time and level, never by an opponent's hidden state.
    const s=stats(h),catchup=this.time>150&&h.level<Math.min(12,Math.floor(this.time/70)+2);
@@ -920,14 +963,28 @@ export class MobaWorld{
    if(!alive(h)){if(h.respawnAt<=this.time){Object.assign(h,{...MAP.spawn[h.team],hp:h.maxHp,mana:h.maxMana,order:null,path:[],recallAt:0,stunUntil:0,rootUntil:0,controlDeadline:0,controlGuardUntil:0,silenceUntil:0,guardUntil:0,hasteUntil:0,empowered:0,ultUntil:0,slowUntil:0,shield:0,supportedBy:{},contributors:{},pendingCast:null,recentDamage:[],recentControls:[],deathSettled:false,separationUntil:this.time+.25});this.emit('respawn',{source:h.id});}continue;}
    const atBase=distance(h,MAP.spawn[h.team])<7;h.hp=Math.min(h.maxHp,h.hp+dt*(atBase?h.maxHp*.18:s.regen));h.mana=Math.min(h.maxMana,h.mana+dt*(atBase?h.maxMana*.22:4));
    if(h.recallAt){if(h.recallAt<=this.time){Object.assign(h,MAP.spawn[h.team]);h.recallAt=0;h.separationUntil=this.time+.25;this.emit('recall',{source:h.id});}continue;}
-   if(h.stunUntil>this.time||h.castUntil>this.time)continue;
+   if(h.stunUntil>this.time||h.castUntil>this.time||h.motion)continue;
+   const actor=this.fighter(h.id);
+   if(h.bufferedCast&&actor.combat.lockUntil<=actor.t){
+    const pending=h.bufferedCast;h.bufferedCast=null;
+    if(pending.expiresAt>=this.time&&this.cast(h,pending.skill,pending).ok)continue;
+   }
+   if(h.queuedOrder){
+    const order=h.queuedOrder;h.queuedOrder=null;this.input(h,order);
+   }
+   if(actor.marks.show)continue;
+   if(actor.marks.belt){
+    const first=actor.leading(h,actor.marks.belt.d);
+    if(first)this.attack(h,first.raw);
+    continue;
+   }
    if(h.exitBoost&&(this.time>=RULES.exitUntil||exitLane(h)))h.exitBoost=false;
-   const speed=heroSpeed(h,s,this.time);
+   const speed=heroSpeed(h,s,this.time)*movementBonus(this,h);
    if(this.approachCast(h,dt,speed))continue;
    let target=h.order?.type==='attack'?this.entity(h.order.target):null;
    if(['attack_move','hold'].includes(h.order?.type))target=this.all().filter(e=>this.active(e)&&this.enemy(h,e)&&e.team!==2&&distance(h,e)<s.range+1&&this.visible(h.team,e)&&this.attackableStructure(e)).sort((a,b)=>distance(h.order.type==='attack_move'?h.order:h,a)-distance(h.order.type==='attack_move'?h.order:h,b))[0];
    if(target&&(!this.active(target)||!this.visible(h.team,target))){h.order=null;h.path=[];target=null;}
-   if(target){const range=s.range+(h.heroId==='stapler'&&h.ultUntil>this.time?2:0)+target.radius;if(distance(h,target)<=range&&clearLine(h,target,.1)){h.path=[];this.attack(h,target);continue;}if(h.order?.type!=='hold'&&(!h.path.length||this.tick%15===0))h.path=this.route(h,target);}
+   if(target){const range=s.range+target.radius;if(distance(h,target)<=range&&clearLine(h,target,.1)){h.path=[];this.attack(h,target);continue;}if(h.order?.type!=='hold'&&(!h.path.length||this.tick%15===0))h.path=this.route(h,target);}
    if(h.rootUntil>this.time||h.order?.type==='hold')continue;this.move(h,dt,speed);
   }
   for(const u of this.units){
@@ -935,7 +992,7 @@ export class MobaWorld{
    if(u.kind==='ward'){if(u.endAt<=this.time)u.hp=0;continue;}
    if(u.kind==='core')continue;
    if(u.kind==='monster'&&!alive(u)&&u.respawnAt<=this.time){u.hp=u.maxHp;Object.assign(u,u.home);u.contributors={};u.deathSettled=false;}
-   if(!this.active(u)||u.stunUntil>this.time)continue;
+   if(!this.active(u)||u.motion||u.stunUntil>this.time)continue;
    const range=u.species==='archive'?12:u.species==='crab'?3.7:2.4;
    if(u.kind==='monster'){
     const prior=this.entity(u.focus);
@@ -977,45 +1034,34 @@ export class MobaWorld{
    for(const {target,impact} of hits){
     if(!p.target&&['tower','core','inhibitor'].includes(target.kind))continue;
     // Freeze impact before damage, knockback or hook changes target coordinates.
-    p.hit.push(target.id);this.damage(source,target,p.damage,p.target?'attack':p.kind);
+    p.hit.push(target.id);
+    if(p.shot){
+     const actor=this.fighter(source.id);
+     actor.land(actor.p,actor.entity(target.id),p.shot);
+    }else this.damage(source,target,p.damage,p.target?'attack':p.kind);
     if(p.slow&&this.canControl(target)){target.slow=p.slow;target.slowUntil=this.time+1.5;}
     if(p.stun)this.control(source,target,'stun',p.stun);
     if(p.pull&&this.canControl(target)){this.recordControl(source,target,'pull',.25);const d=vector(target,source),length=Math.min(3,distance(source,target)-2);for(let i=0;i<length/.25;i++){const q={x:target.x+d.x*.25,z:target.z+d.z*.25};if(blocked(q.x,q.z,target.radius)||this.structureBlocked(target,q))break;Object.assign(target,q);}target.separationUntil=this.time+.25;this.emit('hook',{source:source.id,target:target.id,at:{x:source.x,z:source.z},to:{x:target.x,z:target.z}});}
-    if(!p.target)this.inkHit(source,target);
     if(!p.pierce){Object.assign(p,impact);p.dead=true;break;}
    }
    if(wallHit||p.remaining<=0||p.endAt<=this.time)p.dead=true;
    if(p.dead)this.endProjectile(p,from);
   }
   this.projectiles=this.projectiles.filter(p=>!p.dead).slice(-256);
-  for(const z of this.zones){
-   if(z.nextAt>this.time||z.endAt<=this.time)continue;
-   z.nextAt=this.time+.5;const source=this.entity(z.source);if(!source)continue;
-   if(z.kind==='tea'){
-    const wounded=this.heroes.filter(a=>alive(a)&&a.team===z.team&&a.hp<a.maxHp&&distance(z,a)<=z.radius&&clearLine(z,a,.1));
-    wounded.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp || distance(z,a)-distance(z,b) || a.id.localeCompare(b.id));
-    for(const a of wounded.slice(0,3))this.heal(source,a,z.heal*.5);
-    continue;
-   }
-   for(const e of this.all()){
-    if(!this.canControl(e)||e.team===z.team)continue;
-    const offset=distance(z,e);
-    if(offset>z.radius||!clearLine(z,e,.1))continue;
-    const outer=z.kind==='projection'&&offset>z.radius*.6;
-    if(z.damage>0)this.damage(source,e,z.damage*.5*(outer ? .65 : 1),z.kind);
-    if(z.slow){e.slow=z.slow;e.slowUntil=this.time+.65;}
-   }
-  }
-  this.zones=this.zones.filter(z=>z.endAt>this.time);this.units=this.units.filter(u=>!['minion','ward'].includes(u.kind)||alive(u));
+  this.units=this.units.filter(u=>!['minion','ward'].includes(u.kind)||alive(u));
   this.separateUnits(dt);
   this.metrics.maxUnits=Math.max(this.metrics.maxUnits,this.units.length+10);
   if(this.time>=this.botAt){this.botAt=this.time+.25;for(const h of this.heroes)if(h.bot||!h.connected)this.bot(h);}
  }
- playerState(selfId){const self=this.heroes.find(h=>h.id===selfId);return self?{id:self.id,heroId:self.heroId,hp:self.hp,maxHp:self.maxHp,mana:self.mana,maxMana:self.maxMana,gold:Math.floor(self.gold),level:self.level,xp:self.xp,nextXp:xpForNext(self.level),items:[...self.items],itemRanks:{...self.itemRanks},cooldowns:{...self.cooldowns},skills:Object.fromEntries(['q','w','e','r'].map(k=>[k,skillRank(self,k)])),skillPoints:skillPoints(self),learnable:['q','w','e','r'].filter(k=>canLearn(self,k)),summoners:{...self.summoners},wardAt:self.wardAt,respawnAt:self.respawnAt,recallAt:self.recallAt,silenced:self.silenceUntil>this.time,rooted:self.rootUntil>this.time,lastSeq:self.lastSeq,stats:stats(self),cs:self.cs,totalGold:Math.floor(self.totalGold),supportGold:self.supportGold,supportIncome:supportRole(self)?{gold:self.supportGold,available:Math.floor(self.supportCredit),capacity:SUPPORT_INCOME.capacity,perMinute:SUPPORT_INCOME.perMinute}:null,deathRecap:copy(self.deathRecap),pendingCast:self.pendingCast?{skill:self.pendingCast.skill,target:self.pendingCast.target}:null}:null;}
+ playerState(selfId){const self=this.heroes.find(h=>h.id===selfId);return self?{id:self.id,heroId:self.heroId,hp:self.hp,maxHp:self.maxHp,mana:self.mana,maxMana:self.maxMana,gold:Math.floor(self.gold),level:self.level,xp:self.xp,nextXp:xpForNext(self.level),items:[...self.items],itemRanks:{...self.itemRanks},cooldowns:{...self.cooldowns},skills:Object.fromEntries(KEYS.map(k=>[k,skillRank(self,k)])),skillPoints:skillPoints(self),learnable:KEYS.filter(k=>canLearn(self,k)),summoners:{...self.summoners},wardAt:self.wardAt,respawnAt:self.respawnAt,recallAt:self.recallAt,silenced:self.silenceUntil>this.time,rooted:self.rootUntil>this.time,lastSeq:self.lastSeq,stats:stats(self),combat:hudState(this,self),cs:self.cs,totalGold:Math.floor(self.totalGold),supportGold:self.supportGold,supportIncome:supportRole(self)?{gold:self.supportGold,available:Math.floor(self.supportCredit),capacity:SUPPORT_INCOME.capacity,perMinute:SUPPORT_INCOME.perMinute}:null,deathRecap:copy(self.deathRecap),pendingCast:self.pendingCast?{skill:self.pendingCast.skill,target:self.pendingCast.target}:null}:null;}
  scoreState(h,team){return{id:h.id,name:h.name,team:h.team,heroId:h.heroId,kills:h.kills,deaths:h.deaths,assists:h.assists,level:h.level,connected:h.connected,bot:h.bot,cs:h.cs,...(h.team===team||this.phase==='finished'?{totalGold:Math.floor(h.totalGold),supportGold:h.supportGold,items:[...h.items],itemRanks:{...h.itemRanks}}:{}),...(this.phase==='finished'?{damage:Math.round(h.damage),healing:Math.round(h.healing),towers:h.towers??0}:{})};}
  snapshots(seats){const teams=new Map();return seats.map(seat=>{let base=teams.get(seat.team);if(!base){base=this.snapshot(seat.team,seat.id);teams.set(seat.team,base);}return{seat,state:{...base,selfId:seat.id,self:this.playerState(seat.id)}};});}
  motion(e){
-  if(!e.path?.length||e.stunUntil>this.time||e.rootUntil>this.time||e.castUntil>this.time||e.hp<=0)return{x:0,z:0};
+  if(e.motion){
+   const r=e.motion,speed=RULES.hz/r.steps;
+   return {x:(r.b.x-r.a.x)*speed,z:(r.b.z-r.a.z)*speed};
+  }
+  if(e.combat?.marks.belt||e.combat?.marks.show||!e.path?.length||e.stunUntil>this.time||e.rootUntil>this.time||e.castUntil>this.time||e.hp<=0)return{x:0,z:0};
   const d=vector(e,e.path[0]),speed=e.kind==='hero'?heroSpeed(e,stats(e),this.time):e.kind==='minion'?laneSpeed(e)*slowFactor(e,this.time):4.3;
   const amount=Math.min(speed,distance(e,e.path[0])*20);return{x:d.x*amount,z:d.z*amount};
  }
@@ -1033,8 +1079,8 @@ export class MobaWorld{
  snapshot(team,selfId){
   const visible=this.all().filter(e=>this.visible(team,e)&&(!(e.kind==='monster')||this.time>=e.spawnAt));
   const ids=new Set(visible.map(e=>e.id));
-  const entities=visible.map(e=>({id:e.id,kind:e.kind,team:e.team,heroId:e.heroId,species:e.species,lane:e.lane,tier:e.tier,role:e.role,ranged:e.ranged,siege:e.siege,super:e.super,escort:e.escort||undefined,...(e.kind==='tower'&&e.focus&&ids.has(e.focus)?{tracking:e.focus}:{}),name:e.name,x:e.x,z:e.z,vx:this.motion(e).x,vz:this.motion(e).z,lift:e.airborneUntil>this.time?Math.sin(clamp((.65-e.airborneUntil+this.time)/.65,0,1)*Math.PI)*1.5:0,angle:e.angle??0,hp:e.hp,maxHp:e.maxHp,radius:e.radius,shield:e.shield??0,action:e.action??'idle',actionAt:e.actionAt??0,actionSeq:e.actionSeq??0,castWindup:e.castWindup??.16,recalling:!!(e.recallAt>this.time),attackStacks:e.heroId==='stapler'?e.attackCount%3:0,inkStacks:Math.max(0,...this.heroes.filter(h=>h.heroId==='printer').map(h=>h.ink?.[e.id]?.until>this.time?h.ink[e.id].count:0)),returning:!!e.returning,level:e.level,respawnAt:e.team===team?e.respawnAt:undefined,connected:e.kind==='hero'?e.connected:undefined,bot:e.bot,buff:!!(e.buffUntil>this.time),empowered:!!(e.empowered>this.time),ult:!!(e.ultUntil>this.time),steady:!!(e.controlGuardUntil>this.time&&e.controlDeadline<=this.time),stunned:!!(e.stunUntil>this.time),rooted:!!(e.rootUntil>this.time),silenced:!!(e.silenceUntil>this.time),guarding:!!(e.guardUntil>this.time),hasted:!!(e.hasteUntil>this.time),protected:['tower','core','inhibitor'].includes(e.kind)&&!this.attackableStructure(e)}));
+  const entities=visible.map(e=>({id:e.id,kind:e.kind,team:e.team,heroId:e.heroId,species:e.species,lane:e.lane,tier:e.tier,role:e.role,ranged:e.ranged,siege:e.siege,super:e.super,escort:e.escort||undefined,...(e.kind==='tower'&&e.focus&&ids.has(e.focus)?{tracking:e.focus}:{}),name:e.name,x:e.x,z:e.z,vx:this.motion(e).x,vz:this.motion(e).z,angle:e.angle??0,hp:e.hp,maxHp:e.maxHp,radius:e.radius,shield:e.shield??0,action:e.action??'idle',actionAt:e.actionAt??0,actionSeq:e.actionSeq??0,castWindup:e.castWindup??.16,recalling:!!(e.recallAt>this.time),returning:!!e.returning,level:e.level,respawnAt:e.team===team?e.respawnAt:undefined,connected:e.kind==='hero'?e.connected:undefined,bot:e.bot,buff:!!(e.buffUntil>this.time),stunned:!!(e.stunUntil>this.time),rooted:!!(e.rootUntil>this.time),silenced:!!(e.silenceUntil>this.time),...e.kind==='hero'?visibleState(this,e,ids):{},hasted:!!(e.hasteUntil>this.time),protected:['tower','core','inhibitor'].includes(e.kind)&&!this.attackableStructure(e)}));
   const events=this.events.filter(e=>e.teams.includes(team)&&e.time>this.time-1.5).map(e=>{const r={...e};delete r.teams;if(r.source&&!ids.has(r.source))delete r.source;if(r.target&&!ids.has(r.target))delete r.target;return r;});
-  return{type:'state',version:VERSION,phase:this.phase,winner:this.winner,time:this.time,tick:this.tick,team,selfId,vision:this.vision(team),objective:{alive:this.entity('crab').hp>0&&this.time>=this.entity('crab').spawnAt,nextAt:this.time<this.entity('crab').spawnAt?this.entity('crab').spawnAt:this.entity('crab').respawnAt},objectives:['crab','epic-archive'].map(id=>{const e=this.entity(id);return{id,name:id==='crab'?'巨蟹':'巨像',alive:alive(e)&&this.time>=e.spawnAt,nextAt:this.time<e.spawnAt?e.spawnAt:e.respawnAt};}),entities,projectiles:this.projectiles.filter(p=>this.visible(team,p)).map(p=>({id:p.id,source:p.source,x:p.x,z:p.z,dx:p.dx,dz:p.dz,kind:p.kind,team:p.team,width:p.width,speed:p.speed,bornAt:p.bornAt??this.time,remaining:p.remaining})),zones:this.zones.filter(z=>this.visible(team,z)).map(z=>({id:z.id,kind:z.kind,x:z.x,z:z.z,team:z.team,radius:z.radius,endAt:z.endAt})),events,score:this.heroes.map(h=>this.scoreState(h,team)),self:this.playerState(selfId)};
+  return{type:'state',version:VERSION,phase:this.phase,winner:this.winner,time:this.time,tick:this.tick,team,selfId,vision:this.vision(team),objective:{alive:this.entity('crab').hp>0&&this.time>=this.entity('crab').spawnAt,nextAt:this.time<this.entity('crab').spawnAt?this.entity('crab').spawnAt:this.entity('crab').respawnAt},objectives:['crab','epic-archive'].map(id=>{const e=this.entity(id);return{id,name:id==='crab'?'巨蟹':'巨像',alive:alive(e)&&this.time>=e.spawnAt,nextAt:this.time<e.spawnAt?e.spawnAt:e.respawnAt};}),entities,projectiles:this.projectiles.filter(p=>this.visible(team,p)).map(p=>({id:p.id,source:p.source,x:p.x,z:p.z,dx:p.dx,dz:p.dz,kind:p.kind,team:p.team,width:p.width,speed:p.speed,bornAt:p.bornAt??this.time,remaining:p.remaining})),zones:zoneState(this,team,ids),events,score:this.heroes.map(h=>this.scoreState(h,team)),self:this.playerState(selfId)};
  }
 }
