@@ -1,6 +1,6 @@
 # 办公守夜 · 第一人称合作生存
 
-守夜已集成到 0.19.0 大厅。这里介绍另附的 Mac 启动包。Apple 芯片的 Mac 解压启动包，双击「开始办公守夜.command」本机游玩，或在可信网络里打开「局域网组队.command」。一个组队大厅也能开单人冒险。首次使用创建独立试玩账号，在普通 HTTP 环境里请用试玩专用密码。操作和存档位置详见[试玩说明](../../tools/watch/play-guide.txt)。
+守夜已集成到 0.19.1 大厅。这里介绍另附的 Mac 启动包。Apple 芯片的 Mac 解压启动包，双击「开始办公守夜.command」本机游玩，或在可信网络里打开「局域网组队.command」。一个组队大厅也能开单人冒险。首次使用创建独立试玩账号，在普通 HTTP 环境里请用试玩专用密码。操作和存档位置详见[试玩说明](../../tools/watch/play-guide.txt)。
 
 ## 并行试玩
 
@@ -12,7 +12,7 @@
 
 - **单人冒险**　新建冒险后选择单人模式。准备期先看办公室和工具，白天穿过南门，沿花圃步道找物资。按提示持续交互，背包真正增加后才出现入包回执。撤回时看顶部的南门方向和距离。回到办公室关门，在菜单保存进度。
 - **多人冒险**　房主新建多人冒险。队友用浏览器访问房主终端里的同一个地址，在房间列表加入并准备。深夜的地灯、攻击前动作和方位声可帮助识别危险。倒地后遵循原有救援和次日恢复规则。
-- **自由试用**　可先跳过入职任务，在任务菜单到拆解、巡逻、水岸和展架。通过设置分别调节音乐和音效。回到大厅可选自动、精细、均衡、流畅或原版，再进场生效。
+- **自由试用**　可先跳过入职任务，在任务菜单到拆解、巡逻、水岸和展架。通过设置分别调节音乐和音效。回到大厅可选自动、精细、均衡或流畅，再进场生效。
 - **停止**　先保存并回到大厅，再在启动窗口按回车或 Ctrl+C。试玩账号和进度存放在 `~/Library/Application Support/Office99-AfterHours`。两个入口共用该目录。只需运行一个，拷贝启动包不会带走个人数据。
 
 ## 制作和适配
@@ -28,6 +28,8 @@
 
 ## 从源码构建
 
+制作 Mac 压缩包需要官方独立的 Apple 芯片 Node.js 22，不能依赖 Homebrew 动态库。可设置 `WATCH_NODE` 指向官方包中 `bin/node` 的绝对路径，保留同目录上级的 LICENSE。打包时会检查签名、动态链接和实际启动。
+
 制作环境为原生 arm64 Node.js 22、Blender 5.2.1、Godot 4.7.2。浏览器部分沿用项目随附的同版本 Godot 引擎。按 [Mac 交接](../MAC-HANDOFF.md) 准备依赖和 MOBA 数据。Mac 启动包使用当前已签名的 arm64 Node 和随附的 LICENSE。运行命令时位于仓库根目录。
 
 ```sh
@@ -38,7 +40,7 @@ node tools/watch/build.mjs
 
 脚本在新的 `.runtime/watch-数字` 目录中生成三个档位的 Blender 源文件及 GLB、分模式网页包和启动包。可用 `--web-only` 跳过 Mac 启动包。`WATCH_ROOT` 可以显式指定仓库下尚不存在的 `.runtime/watch-小写标识`。构建只将新模型放进隔离的 Godot 工程，不修改编辑器的 GLB、旧候选、`release/` 或正式数据。`art/watch/sound/` 已保存核验过的音库，普通构建无需重做音乐。
 
-`tools/watch/finish.mjs` 只在本候选的 PVE 入口开启 `--nightshift --watch`。原版保留原音画。网页的 Web Audio 混音绑定到浏览器 PVE 页，直接打开 Godot 编辑器不会加载网页混音。正式交付请把服务端和浏览器世界一起构建，勿只替换单个 PCK。Godot 重新导出的二进制场景字节可能变化，请以该次构建的 `candidate.json` 和 `SHA256SUMS` 为准。
+`tools/watch/finish.mjs` 在全部 PVE 入口开启 `--nightshift --watch`。网页的 Web Audio 混音绑定到浏览器 PVE 页，直接打开 Godot 编辑器不会加载网页混音。正式交付请把服务端和浏览器世界一起构建，勿只替换单个 PCK。Godot 重新导出的二进制场景字节可能变化，请以该次构建的 `candidate.json` 和 `SHA256SUMS` 为准。
 
 ## 复核
 
@@ -66,7 +68,7 @@ node tools/watch/portable-check.mjs "$game" twilight tools/nightshift/check-coop
 node tools/watch/portable-check.mjs "$game" defend tools/nightshift/check-coop.mjs --first-night --watch-mix --watch-movie --watch-stand
 ```
 
-跨版本测试 `legacy` 要求 `OFFICE99_PREVIOUS_RELEASE` 指向仓库内 `.runtime` 下已验证的 0.18.0 旧版 release 目录，且 ws 版本相同。不要用当前 release 代替旧版。先在临时目录从原版大厅新建冒险、关南门、退出，等原服务停止后再用新启动包选「继续」。核对同一世界、门状态与结算后的背包、装备、天数和余额。只会读写本测试的临时账号。
+跨版本测试 `legacy` 要求 `OFFICE99_PREVIOUS_RELEASE` 指向仓库内 `.runtime` 下上一次部署时私下备份的 release 目录，且 ws 版本相同。在隔离目录核验清单。先在临时目录从该包新建冒险、关南门、退出，等原服务停止后再用新启动包选「继续」。核对同一世界、门状态与结算后的背包、装备、天数和余额。只会读写本测试的临时账号。
 
 `wave` 专门复现首批纸片带来的卡顿。它在两个测试网页里把准备、白天和返程分别缩短到 12、14、15 秒，采集未缩短的夜袭前 22 秒。查看 `evidence/wave/summary.json` 中的帧间隔、着色器编译、程序链接与长任务。相同测试须使用不同的标签，以便保留前后样本。正常对局和下方的跨夜实录都用原始时钟。
 
@@ -80,7 +82,7 @@ node tools/watch/portable-check.mjs "$game" defend tools/nightshift/check-coop.m
 
 ### 视角与表面专项验证
 
-使用安装好 Godot 的 Mac，设置 `GODOT` 为 Godot 程序的绝对路径。在仓库根目录执行下列命令。每次用独立副本，原版通道可去掉最后的 `--nightshift --watch` 对照。图形测试需要能创建窗口的环境。
+使用安装好 Godot 的 Mac，设置 `GODOT` 为 Godot 程序的绝对路径。在仓库根目录执行下列命令。每次用独立副本，并确认守夜队员、服装与当前展示厅一致。图形测试需要能创建窗口的环境。
 
 ```bash
 set -eu

@@ -94,7 +94,7 @@ func _cube(at: Vector3, size: Vector3, color: Color, rotation := Vector3.ZERO) -
 
 func _geometry(parent: Node3D, cubes: Array, override_material: Material = null) -> MeshInstance3D:
 	# Keep gameplay pivots and private weak points, skip the superseded boxes.
-	if not _costume.is_empty() and override_material==null and Night.meshes.has(_costume+"__"+str(parent.name)):
+	if not _costume.is_empty() and override_material==null and (kind=="fisherman" or Night.meshes.has(_costume+"__"+str(parent.name))):
 		return null
 	# Geometry is immutable for a rig kind/palette/joint. Share GPU buffers;
 	# hit-flash materials remain per actor so one hit never flashes the whole pack.
@@ -340,7 +340,7 @@ func _equip(id: String) -> void:
 		muzzle.free()
 		muzzle=rod.get_node("Muzzle")
 	elif id.begins_with("rod"):
-		OfficeTools.build_legacy_rod(weapon_root,id,0.84)
+		OfficeTools.build_long_rod(weapon_root,id,0.84)
 	else:
 		var model := Node3D.new()
 		model.name = "OfficeTool"

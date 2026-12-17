@@ -3,68 +3,68 @@
 .studio-link{padding:10px 13px;background:#75f5d7;color:#10254a}
 .studio-link:hover{background:#bcfff2}
 .night-chooser select:focus-visible{outline:2px solid #ffcc6f}
-html:not([data-look=classic]){--gold:#ffcf72;--text:#ecf5ff;--line:#526e9659;--cream:#fffaff;--muted:#bfcee7;--surface:#182b4e;--radius:15px}
-html:not([data-look=classic]) body:not(.playing){background:radial-gradient(ellipse at 23% 60%,#21446a,#0e1933 80%);color:#ecf6ff}
-html:not([data-look=classic]) .ambient{background:radial-gradient(circle at 18% 8%,#28c4ef13,transparent 36%),linear-gradient(120deg,transparent 36%,#805cff0c)}
-html:not([data-look=classic]) .office-preview{border-radius:19px;border:1px solid #8cb7ff57;box-shadow:0 12px 38px #07172c54}
-html:not([data-look=classic]) :is(.surface,.panel){background:linear-gradient(122deg,#1e3456,#142741);border-color:#5978a452}
-html:not([data-look=classic]) .auth-card{border-top:3px solid var(--gold)}
-html:not([data-look=classic]) .training-card{background:linear-gradient(126deg,#153d52,#163045);border-color:#63edc655}
-html:not([data-look=classic]) #moba-entry{background:linear-gradient(126deg,#372d62,#1d3153);border-color:#b5a5ff69}
-html:not([data-look=classic]) :is(.quiet,.auth-body input){background:#102342;border-color:#57789f85}
-html:not([data-look=classic]) .quiet:hover{background:#28456d}
-html:not([data-look=classic]) .form-note{color:var(--gold)}
-html:not([data-look=classic]) #heroes .hero-choice{display:grid;grid-template-columns:42% 58%;grid-template-rows:1fr 1fr;gap:0;position:relative;text-align:left;border:1px solid #b6ceff33;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--coat) 29%,#0e263c),#192947);border-radius:12px;padding:0}
-html:not([data-look=classic]) #heroes .hero-choice.selected{box-shadow:inset 0 0 0 2px #ffcc75;border-color:#ffda85;background:linear-gradient(145deg,#645335,#333750)}
-html:not([data-look=classic]) #heroes .hero-choice:hover{border-color:#86f7da}
-html:not([data-look=classic]) #heroes .hero-choice::before{content:"";width:100%;height:100%;grid-row:1/3;grid-column:1;background:var(--portrait) center 65% / 112% auto no-repeat}
-html:not([data-look=classic]) #heroes .hero-choice :is(b,small){grid-column:2;margin-left:7%;max-width:92%;color:#f2f6ff;text-overflow:ellipsis;overflow:hidden}
-html:not([data-look=classic]) #heroes .hero-choice b{grid-row:1;align-self:end;margin-bottom:2px}
-html:not([data-look=classic]) #heroes .hero-choice small{grid-row:2;align-self:start;margin-top:3px;color:#c0d3e8}
-html:not([data-look=classic]) :is(#heroes .hero-choice,#self-icon)>svg{display:none}
-html:not([data-look=classic]) #self-icon{display:block;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:var(--portrait) center 3px / 103% auto no-repeat,linear-gradient(140deg,var(--coat),#203047);border:1px solid #afcafe73}
-html:not([data-look=classic]) .skill-dock .skill{border-color:#98c9e865;background:linear-gradient(160deg,#1b3455ef,#101c36ef)}
-html:not([data-look=classic]) .skill-dock .skill.aiming{border-color:#8bfbff;box-shadow:0 0 9px #44cbcdcc}
-html:not([data-look=classic]) .skill.locked b{opacity:.91}
-html:not([data-look=classic]) .skill.locked .cooldown{inset:3px 2px auto auto;background:#304868;color:#c1d4ec;font-size:9px;height:14px;border-radius:5px;padding:1px 2px}
-html:not([data-look=classic]) .skill .key{color:#101c33;background:#ffde90;top:2px;left:2px;font-weight:850;line-height:13px;font-size:10px}
-html:not([data-look=classic]) :is(.match-top,#self-card,#objective-card,.map-card){background:#101e38e8;border:1px solid #94b3d842;border-radius:12px}
+html:root{--gold:#ffcf72;--text:#ecf5ff;--line:#526e9659;--cream:#fffaff;--muted:#bfcee7;--surface:#182b4e;--radius:15px}
+html:root body:not(.playing){background:radial-gradient(ellipse at 23% 60%,#21446a,#0e1933 80%);color:#ecf6ff}
+html:root .ambient{background:radial-gradient(circle at 18% 8%,#28c4ef13,transparent 36%),linear-gradient(120deg,transparent 36%,#805cff0c)}
+html:root .office-preview{border-radius:19px;border:1px solid #8cb7ff57;box-shadow:0 12px 38px #07172c54}
+html:root :is(.surface,.panel){background:linear-gradient(122deg,#1e3456,#142741);border-color:#5978a452}
+html:root .auth-card{border-top:3px solid var(--gold)}
+html:root .training-card{background:linear-gradient(126deg,#153d52,#163045);border-color:#63edc655}
+html:root #moba-entry{background:linear-gradient(126deg,#372d62,#1d3153);border-color:#b5a5ff69}
+html:root :is(.quiet,.auth-body input){background:#102342;border-color:#57789f85}
+html:root .quiet:hover{background:#28456d}
+html:root .form-note{color:var(--gold)}
+html:root #heroes .hero-choice{display:grid;grid-template-columns:42% 58%;grid-template-rows:1fr 1fr;gap:0;position:relative;text-align:left;border:1px solid #b6ceff33;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--coat) 29%,#0e263c),#192947);border-radius:12px;padding:0}
+html:root #heroes .hero-choice.selected{box-shadow:inset 0 0 0 2px #ffcc75;border-color:#ffda85;background:linear-gradient(145deg,#645335,#333750)}
+html:root #heroes .hero-choice:hover{border-color:#86f7da}
+html:root #heroes .hero-choice::before{content:"";width:100%;height:100%;grid-row:1/3;grid-column:1;background:var(--portrait) center 65% / 112% auto no-repeat}
+html:root #heroes .hero-choice :is(b,small){grid-column:2;margin-left:7%;max-width:92%;color:#f2f6ff;text-overflow:ellipsis;overflow:hidden}
+html:root #heroes .hero-choice b{grid-row:1;align-self:end;margin-bottom:2px}
+html:root #heroes .hero-choice small{grid-row:2;align-self:start;margin-top:3px;color:#c0d3e8}
+html:root .seat .mini[data-portrait]{display:block;flex:none;border-radius:6px;background:var(--portrait) center / cover no-repeat;border:1px solid var(--coat)}
+html:root #self-icon{display:block;width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:var(--portrait) center 3px / 103% auto no-repeat,linear-gradient(140deg,var(--coat),#203047);border:1px solid #afcafe73}
+html:root .skill-dock .skill{border-color:#98c9e865;background:linear-gradient(160deg,#1b3455ef,#101c36ef)}
+html:root .skill-dock .skill.aiming{border-color:#8bfbff;box-shadow:0 0 9px #44cbcdcc}
+html:root .skill.locked b{opacity:.91}
+html:root .skill.locked .cooldown{inset:3px 2px auto auto;background:#304868;color:#c1d4ec;font-size:9px;height:14px;border-radius:5px;padding:1px 2px}
+html:root .skill .key{color:#101c33;background:#ffde90;top:2px;left:2px;font-weight:850;line-height:13px;font-size:10px}
+html:root :is(.match-top,#self-card,#objective-card,.map-card){background:#101e38e8;border:1px solid #94b3d842;border-radius:12px}
 @media(max-width:1050px){.top-right{gap:8px}.night-chooser{font-size:0;gap:0}.night-chooser select,.studio-link{font-size:12px}.build-badge{display:none}}
 @media(max-width:820px){#account-name{max-width:65px}.night-chooser select,.studio-link{padding:7px;font-size:11px}.app-header{gap:7px}}
 @media(max-width:640px){.night-chooser{grid-row:3;grid-column:1}.studio-link{grid-row:3;grid-column:2;text-align:center}.app-header{padding-block:9px}}
 /* Keep both rows and the ready action visible on a laptop. */
 @media(min-width:820px) and (max-height:1020px){
-  html:not([data-look=classic]) #room{padding-block:14px}
-  html:not([data-look=classic]) #room .heading{margin-bottom:13px}
-  html:not([data-look=classic]) #room .heading h1{font-size:22px;margin:2px 0 4px}
-  html:not([data-look=classic]) #room .heading .eyebrow{margin:0}
-  html:not([data-look=classic]) #room .teams{margin-bottom:12px}
-  html:not([data-look=classic]) #room .panel-head{height:49px}
-  html:not([data-look=classic]) #room .roster{height:auto}
-  html:not([data-look=classic]) #room .seat{height:clamp(30px,4.2vh,40px)}
-  html:not([data-look=classic]) #room .hero-panel{height:auto;min-height:0;grid-template-rows:49px auto auto}
-  html:not([data-look=classic]) #heroes{padding:7px 16px 0;height:auto}
-  html:not([data-look=classic]) #heroes .hero-role h3{margin-bottom:4px}
-  html:not([data-look=classic]) #heroes .hero-choice{height:clamp(67px,9.4vh,92px)}
-  html:not([data-look=classic]) #room .hero-detail{max-height:110px}
-  html:not([data-look=classic]) #room .room-actions{margin-top:9px;bottom:0;padding:6px 14px;background:#102344fa}
+  html:root #room{padding-block:14px}
+  html:root #room .heading{margin-bottom:13px}
+  html:root #room .heading h1{font-size:22px;margin:2px 0 4px}
+  html:root #room .heading .eyebrow{margin:0}
+  html:root #room .teams{margin-bottom:12px}
+  html:root #room .panel-head{height:49px}
+  html:root #room .roster{height:auto}
+  html:root #room .seat{height:clamp(30px,4.2vh,40px)}
+  html:root #room .hero-panel{height:auto;min-height:0;grid-template-rows:49px auto auto}
+  html:root #heroes{padding:7px 16px 0;height:auto}
+  html:root #heroes .hero-role h3{margin-bottom:4px}
+  html:root #heroes .hero-choice{height:clamp(67px,9.4vh,92px)}
+  html:root #room .hero-detail{max-height:110px}
+  html:root #room .room-actions{margin-top:9px;bottom:0;padding:6px 14px;background:#102344fa}
 }
 
 /* Preserve button geometry and real hit targets. Keep rank, learn, aim,
  * silence and cooldown under the existing game's authoritative state. */
-html:not([data-look=classic]) .skill-dock .skill{isolation:isolate;justify-content:space-between;padding:14px 1px 4px;box-shadow:0 1px 2px #0715288c}
-html:not([data-look=classic]) .skill-dock .skill:not(.unavailable):hover{border-color:#f6d596}
-html:not([data-look=classic]) .skill-dock .skill.aiming{border-color:#85fff1;background:linear-gradient(#19536b,#122b48);box-shadow:0 0 0 1px #8dffea,0 0 10px #40e6eb95}
-html:not([data-look=classic]) .skill-dock .skill-symbol{display:block;font-size:0;width:32px;height:32px;margin:auto;background:var(--emblems) var(--tile) / var(--tiles) no-repeat;image-rendering:pixelated;pointer-events:none}
-html:not([data-look=classic]) .skill-dock .skill-symbol svg{display:none}
-html:not([data-look=classic]) .skill-dock .skill .key{color:#ffdc83;font-size:11px;padding:0 3px;line-height:13px;background:none}
-html:not([data-look=classic]) .skill-dock .skill b{color:#f6f9ff;font-size:10px;line-height:14px}
-html:not([data-look=classic]) .skill-dock .skill .cooldown:not([hidden]){font-variant-numeric:tabular-nums}
-html:not([data-look=classic]) .skill-dock .skill.locked .cooldown:not([hidden]){height:12px;line-height:12px;top:2px;background:#374663;color:#dbeafe;font-size:9px}
-html:not([data-look=classic]) .skill-dock .skill.locked .skill-symbol{opacity:.82}
-html:not([data-look=classic]) .skill-dock .skill:not(.locked) .cooldown:not([hidden]){background:#06142cd4;inset:12px 3px 17px;color:#ffeaab;border-radius:7px;font-weight:900;text-shadow:0 1px 2px #001}
-html:not([data-look=classic]) .skill-dock .skill-cell .learn{background:linear-gradient(#ffe098,#f7b749);border-radius:7px;border:1px solid #ffeab0;font-weight:850;line-height:15px}
-html:not([data-look=classic]) .skill-dock .skill-cell .learn:hover{background:#ffecb5}
+html:root .skill-dock .skill{isolation:isolate;justify-content:space-between;padding:14px 1px 4px;box-shadow:0 1px 2px #0715288c}
+html:root .skill-dock .skill:not(.unavailable):hover{border-color:#f6d596}
+html:root .skill-dock .skill.aiming{border-color:#85fff1;background:linear-gradient(#19536b,#122b48);box-shadow:0 0 0 1px #8dffea,0 0 10px #40e6eb95}
+html:root .skill-dock .skill-symbol{display:block;font-size:0;width:32px;height:32px;margin:auto;background:var(--emblems) var(--tile) / var(--tiles) no-repeat;image-rendering:pixelated;pointer-events:none}
+html:root .skill-dock .skill-symbol svg{display:none}
+html:root .skill-dock .skill .key{color:#ffdc83;font-size:11px;padding:0 3px;line-height:13px;background:none}
+html:root .skill-dock .skill b{color:#f6f9ff;font-size:10px;line-height:14px}
+html:root .skill-dock .skill .cooldown:not([hidden]){font-variant-numeric:tabular-nums}
+html:root .skill-dock .skill.locked .cooldown:not([hidden]){height:12px;line-height:12px;top:2px;background:#374663;color:#dbeafe;font-size:9px}
+html:root .skill-dock .skill.locked .skill-symbol{opacity:.82}
+html:root .skill-dock .skill:not(.locked) .cooldown:not([hidden]){background:#06142cd4;inset:12px 3px 17px;color:#ffeaab;border-radius:7px;font-weight:900;text-shadow:0 1px 2px #001}
+html:root .skill-dock .skill-cell .learn{background:linear-gradient(#ffe098,#f7b749);border-radius:7px;border:1px solid #ffeab0;font-weight:850;line-height:15px}
+html:root .skill-dock .skill-cell .learn:hover{background:#ffecb5}
 .quality-note{font-size:12px;color:#97dfda;margin:6px 0 10px}
 #night-profile,#moba-profile{max-width:149px}
 #match-profile{max-width:65%}

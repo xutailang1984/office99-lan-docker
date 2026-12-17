@@ -1,6 +1,6 @@
 extends SceneTree
 const Gallery=preload("res://nightshift/plinth.gd")
-const Arena=preload("res://moba/game.gd")
+# Hero thumbnails come directly from the playable garden. Only render bosses here.
 func _initialize() -> void:
 	work.call_deferred()
 func work() -> void:
@@ -15,7 +15,7 @@ func work() -> void:
 	stage.transparent_bg=true
 	stage.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	root.add_child(stage)
-	for id in Arena.HERO_ORDER+["boss_crab","auditor","overload","boss_shredder","boss_printer","boss_coffee_boiler","boss_stamp_press"]:
+	for id in ["boss_crab","auditor","overload","boss_shredder","boss_printer","boss_coffee_boiler","boss_stamp_press"]:
 		var obj:=Gallery.new()
 		stage.add_child(obj)
 		obj.setup(id,d.heroes,true)

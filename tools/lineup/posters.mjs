@@ -22,18 +22,7 @@ try{
  for(const f of ['heroes.js','assets/models.js','assets/mobile.js','assets/stage.js'])await page.addScriptTag({path:path.join(dir,f)});
  await page.evaluate(()=>{window.shot=new O99.Theatre(document.querySelector('canvas'))});
  for(const [i,id] of ids.entries()){
-  photos[id]=await page.evaluate(async id=>{
-   shot.mode='close';
-   await shot.choose(id,false,false,.18);
-   const turn=({printer:-.36,barista:.42,archer:-.34,guardian:.43,custodian:-.41,broadcaster:.33,courier:.37,mechanic:-.32})[id]??.37;
-   O99.study(shot,{kind:'portrait',turn,look:.071,zoom:1.17});
-   const crop=document.createElement('canvas');crop.width=crop.height=240;
-   const ctx=crop.getContext('2d');ctx.imageSmoothingQuality='high';
-   const w=shot.canvas.width,v=shot.canvas.height;
-   ctx.drawImage(shot.canvas,(w-v)*.5,0,v,v,0,0,240,240);
-   shot.mode='play';shot.spin=undefined;
-   return crop.toDataURL('image/webp',.92);
-  },id);
+  photos[id]='data:image/webp;base64,'+fs.readFileSync(path.resolve(dir,'../../tools/nightshift/web/portraits',id+'.webp')).toString('base64');
   assert(photos[id].length>2500);
   posters[id]=await page.evaluate(async id=>{
    const out=[];

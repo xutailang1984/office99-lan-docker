@@ -15,7 +15,7 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:18992/');
 assert(origin.protocol==='http:' && origin.hostname==='127.0.0.1' && origin.port && !origin.username && !origin.password);
 const standalone=process.argv.includes('--offline');
 const target=standalone?pathToFileURL(process.env.OFFICE99_OFFLINE||path.join(repo,'.runtime/Office99 离线展示厅.html')).href:origin.origin+'/studio.html';
-const version=standalone?JSON.parse(await fs.readFile(path.join(repo,'.runtime/nightshift-web/candidate.json'),'utf8')):await (await fetch(origin.origin+'/candidate.json')).json();
+const version=standalone?JSON.parse(await fs.readFile(path.join(process.env.WATCH_ROOT||path.join(repo,'release'),'web/candidate.json'),'utf8')):await (await fetch(origin.origin+'/candidate.json')).json();
 assert(version.profiles.includes('studio') && version.sha256.length===64);
 await fs.mkdir(out,{recursive:true});
 await fs.mkdir(metric,{recursive:true});
@@ -73,7 +73,7 @@ async function sample(quality,slow=1){
   },{quality,length:Number(process.env.ART_TIME||12000)});
   profile.cpuThrottle=slow;
   profile.webPack=version.sha256;
-  assert(profile.engine.length>3 && profile.engine.every(a=>a.cast===10 && a.minions===24 && a.zones===4 && a.flights===6 && Math.abs(a.renderScale-version.tiers[a.modelTier].scale)<.02 && a.modelTier===(quality==='classic'?'studio':quality)));
+  assert(profile.engine.length>3 && profile.engine.every(a=>a.cast===10 && a.minions===24 && a.zones===4 && a.flights===6 && Math.abs(a.renderScale-version.tiers[a.modelTier].scale)<.02 && a.modelTier===quality));
   await fs.writeFile(path.join(metric,channel+'-arena-'+quality+(slow===1?'':'-cpu'+slow)+'.json'),JSON.stringify(profile));
   console.log('Frame sample',quality,slow,profile.times.length,'frames',profile.engine.map(e=>e.fps).join('/'));
 }
@@ -140,6 +140,11 @@ try {
   }
   await page.click('[data-actor=guardian]');await page.click('[data-move=run]');
   await check('Hero movement',{selected:'guardian',action:'run'});
+  await tab('staff');
+  await check('Watch uniform',{view:'staff',selected:'stapler',survival:true});
+  await page.click('[data-move=repair]');
+  await check('Watch wear',{view:'staff',action:'repair'});
+  await shot('staff');
   await tab('bosses');
   await check('Boss windup',{view:'bosses',selected:'auditor',action:'windup'});
   await page.waitForFunction(()=>window.lastStudio.effects===true && window.lastStudio.time>1.42);
@@ -178,9 +183,9 @@ try {
     await check('Measurement and camera cancellation',{view:'arena',action:'cast',zoom:1});
   }
   if(full)await sample('studio');
-  for(const quality of ['balanced','light','classic','studio']){
+  for(const quality of ['balanced','light','studio']){
     await Promise.all([page.waitForEvent('domcontentloaded'),page.selectOption('#quality',quality)]);
-    await check('Switch to '+quality,{loaded:quality!=='classic',modelTier:quality==='classic'?'studio':quality,lite:quality==='light',view:'arena',cast:10,minions:24,zones:4});
+    await check('Switch to '+quality,{loaded:true,modelTier:quality,lite:quality==='light',view:'arena',cast:10,minions:24,zones:4});
     if(quality!=='studio'){
       await page.waitForFunction(()=>window.lastStudio.time>1.65);
       if(full)await sample(quality);

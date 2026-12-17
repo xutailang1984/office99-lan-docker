@@ -8,12 +8,20 @@ import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
 import {HEROES,ITEMS,VERSION,RULES} from '../../server/moba/catalog.mjs';
 import {MAP} from '../../server/moba/map.mjs';
+import {checkArt} from './check-art.mjs';
 import {buildTiers} from './tiers.mjs';
 import {emblemStyles} from './emblems.mjs';
 const root=path.resolve(import.meta.dirname,'../..');
-const watch=process.env.WATCH_ROOT && path.resolve(process.env.WATCH_ROOT);
+const editor=process.env.OFFICE99_EDITOR_EXPORT && path.resolve(process.env.OFFICE99_EDITOR_EXPORT);
+if(editor)assert(editor.startsWith(path.join(root,'.runtime')+path.sep));
+const watch=!editor&&process.env.WATCH_ROOT && path.resolve(process.env.WATCH_ROOT);
+if(!watch&&!editor){
+  const full=spawnSync(process.execPath,['tools/watch/build.mjs','--web-only'],{cwd:root,stdio:'inherit'});
+  if(full.error)throw full.error;
+  process.exit(full.status??1);
+}
 if(watch)assert(/^watch-[a-z0-9-]+$/.test(path.relative(path.join(root,'.runtime'),watch)));
-const web=watch?path.join(watch,'web'):path.join(root,'.runtime/nightshift-web');
+const web=editor||path.join(watch,'web');
 const base=path.join(root,'release/web');
 const project=path.join(root,'client');
 const godot=process.env.GODOT || (process.platform==='darwin'?'/Applications/Godot.app/Contents/MacOS/Godot':'godot');
@@ -31,15 +39,14 @@ assert.deepEqual(JSON.parse(await readFile(path.join(project,'moba/data.json')))
 const read=name=>readFile(path.join(web,name),'utf8');
 const write=(name,data)=>writeFile(path.join(web,name),data);
 await mkdir(web,{recursive:true});
-try{
+if(!editor)try{
   await access(path.join(web,'index.html'));
   assert.equal((await read('.owner')).trim(),'office99-nightshift');
 }catch(e){if(e.code!=='ENOENT'||!e.path.endsWith('/index.html'))throw e;}
 await write('.owner','office99-nightshift\n');
-console.log('1/4',engineVersion,'Importing meshes and scripts');
-if(!watch)run(godot,['--headless','--path',project,'--import'],true);
+console.log('1/4',engineVersion,'Checking source art',checkArt());
 console.log('2/4 Exporting Web pack');
-const work=process.env.OFFICE99_TIER_EVIDENCE;
+const work=editor?null:process.env.OFFICE99_TIER_EVIDENCE;
 const options={watch};
 if(work){
   assert(path.isAbsolute(work)&&work.startsWith(path.join(root,'.runtime')+path.sep));
@@ -58,12 +65,13 @@ const clientInfo=Object.fromEntries(Object.entries(tiers).map(([k,v])=>[k,{
 }]));
 const settings='<script>window.office99Tiers='+JSON.stringify(clientInfo)+'</script><script src="/quality.js"></script>';
 console.log('3/4 Copying verified runtime and finalizing both game modes');
-for(const file of ['index.wasm','index.js','index.png','index.audio.position.worklet.js','index.audio.worklet.js']){
+if(!editor)for(const file of ['index.wasm','index.js','index.audio.position.worklet.js','index.audio.worklet.js']){
   await copyFile(path.join(base,file),path.join(web,file));
   assert.equal(await digest(path.join(base,file)),await digest(path.join(web,file)));
 }
-const original=await readFile(path.join(base,'play.html'),'utf8');
-const config=JSON.parse(original.match(/^const config=(\{[^\n]+\});/m)[1]);
+await copyFile(path.join(project,'nightshift/boot.png'),path.join(web,'index.png'));
+const original=editor?await read('index.html'):await readFile(path.join(base,'play.html'),'utf8');
+const config=JSON.parse(original.match(editor?/const GODOT_CONFIG = (\{[^\n]+\});/:/^const config=(\{[^\n]+\});/m)[1]);
 config.fileSizes['index.pck']=(await stat(path.join(web,'index.pck'))).size;
 await write('index.html','const GODOT_CONFIG = '+JSON.stringify(config)+';\n');
 console.log(run(process.execPath,['tools/finalize_web.mjs',web]));
@@ -117,7 +125,7 @@ await write('moba/index.html',mobaLobby.replace('</head>','<link rel="stylesheet
   .replace('</body>',mobaScript+'</body>'));
 const mobaApp=await read('moba/app.mjs');
 assert(mobaApp.includes('function loadGame(){if(loadedURL)return;'));
-assert(mobaApp.includes("$('self-icon').innerHTML="));
+assert(mobaApp.includes("$('self-icon').dataset.hero=m.heroId"));
 assert(mobaApp.includes("const box=$('skill-buttons');box.replaceChildren()"));
 const touchAiming=`
 let touchSelection='';
@@ -135,17 +143,16 @@ await write('moba/app.mjs',touchAiming+mobaApp
   .replaceAll("push({type:'aim',key:k});focusGame();","armSkill(k);")
   .replace('function loadGame(){if(loadedURL)return;', "function loadGame(){if(loadedURL)return;if(matchMedia('(pointer:coarse)').matches&&!chatCollapsed)$('chat-toggle').click();")
   .replace("aim:key=>{aiming=String(key);","aim:key=>{aiming=String(key);document.getElementById('hud').classList.toggle('placing',!!aiming);")
-  .replace("$('self-icon').innerHTML=","$('self-icon').dataset.hero=m.heroId;$('self-icon').innerHTML=")
   .replace("const box=$('skill-buttons');box.replaceChildren()","const box=$('skill-buttons');box.dataset.presenting=m.heroId;box.replaceChildren()"));
 let css=await readFile(path.join(import.meta.dirname,'nightshift.css'),'utf8');
 for(const [id,h] of Object.entries(HEROES)){
   await access(path.join(web,'portraits',id+'.webp'));
-  css+='[data-hero="'+id+'"]{--coat:'+h.color+';--portrait:url("/portraits/'+id+'.webp")}\n';
+  css+='[data-hero="'+id+'"],[data-portrait="'+id+'"]{--coat:'+h.color+';--portrait:url("/portraits/'+id+'.webp")}\n';
 }
 await write('nightshift.css',css+'\n'+glyphs.match);
 assert((await read('index.html')).includes('office99Graphics.bind'));
 const files={};
-if(watch){
+{
   const {finish}=await import('../watch/finish.mjs');
   await finish(web,watch);
   const {linkCampus}=await import('../watch/lobby.mjs');
@@ -156,7 +163,7 @@ if(watch){
     if((await stat(path.join(web,key))).isFile())files[key]=await digest(path.join(web,key));
   }
 }
-for(const file of ['index.wasm','index.js','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','studio.js','measure.js','studio.css','studio.html','cover.webp',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
+for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','studio.js','measure.js','studio.css','studio.html',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
   files[file]=await digest(path.join(web,file));
 }
 // A rules-only change must invalidate a previous candidate even when
@@ -169,6 +176,7 @@ for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){
   files[pack.file]=pack.sha256;
   bytes[pack.file]=pack.bytes;
 }
-const proof={engineVersion,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto','studio','balanced','light','classic']};
+const proof={engineVersion,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto',...Object.keys(catalog)]};
 await write('candidate.json',JSON.stringify(proof,null,2)+'\n');
+if(!editor)console.log('ART_OK',checkArt(web));
 console.log('NIGHTSHIFT_BUILT',proof.engineVersion,proof.sha256,proof.bytes);

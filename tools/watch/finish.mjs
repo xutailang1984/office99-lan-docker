@@ -37,10 +37,7 @@ export async function finish(web,home){
  const audio=await readFile(path.join(import.meta.dirname,'mix.js'),'utf8');
  const start=source.indexOf('const sharedAudio='),end=source.indexOf('let engineExited=');
  assert(start>0&&end>start);
- const classic=source.slice(start,end);
- assert(classic.includes('window.preloadTidalAudio')&&classic.includes('window.shutdownTidalAudio'));
- const enabled='if(config.args.includes("--nightshift")){\nconfig.args.push("--watch");\nwindow.islandAudioFallback=true;\n'+audio+
-    '\n}else{\n'+classic.replace("config.args=['--audio-driver','Dummy',...(config.args||[])];",'')+'\n}';
+ const enabled='config.args.push("--watch");\nwindow.islandAudioFallback=true;\n{\n'+audio+'\n}';
  source=source.slice(0,start)+"config.args=['--audio-driver','Dummy',...(config.args||[])];\n"+source.slice(end);
  source=source.replace(marker,()=>marker+'\n'+enabled);
  await writeFile(game,source);
@@ -53,5 +50,4 @@ export async function finish(web,home){
     .replace('独立试玩存档 · 首次试玩请创建账号。','账号与进度保存在当前主机，首次进入请创建账号。');
  assert(template.includes('第一人称合作生存'));
  await writeFile(index,template);
- await copyFile(path.join(import.meta.dirname,'../../art/watch/cover.webp'),path.join(web,'cover.webp'));
 }

@@ -116,38 +116,9 @@ func bar(at: Vector2, width: float, value: float, color: Color, height := 5.0) -
 	draw_rect(Rect2(at,Vector2(width*clampf(value,0,1),height)),color)
 
 func icon(kind: String, at: Vector2, color: Color, scale_value := 1.0) -> void:
-	if ItemIcons.TOOL_ICONS.has(kind):
-		var extent := Vector2.ONE * 38.0 * scale_value
-		draw_texture_rect(ItemIcons.TOOL_ICONS[kind],Rect2(at-extent/2,extent),false,ItemIcons.TOOL_COLORS[kind])
-		return
+	if ItemIcons.equipment(self,kind,at,48.*scale_value):return
 	var pts: PackedVector2Array
 	match kind:
-		"rod_net":
-			draw_rect(Rect2(at+Vector2(-10,-13)*scale_value,Vector2(22,18)*scale_value),color,false,2*scale_value)
-			for x in [-5,0,5]: draw_line(at+Vector2(x,-11)*scale_value,at+Vector2(x,3)*scale_value,color,scale_value,true)
-			for y in [-6,0]: draw_line(at+Vector2(-8,y)*scale_value,at+Vector2(10,y)*scale_value,color,scale_value,true)
-			draw_line(at+Vector2(-11,15)*scale_value,at+Vector2(0,4)*scale_value,color,3*scale_value,true)
-			return
-		"weapon":
-			pts = PackedVector2Array([Vector2(-15,0),Vector2(-9,-5),Vector2(8,-5),Vector2(8,-8),Vector2(10,-8),Vector2(10,-4),Vector2(19,-4),Vector2(19,-1),Vector2(6,-1),Vector2(3,5),Vector2(-1,5),Vector2(-2,0),Vector2(-7,0),Vector2(-9,6),Vector2(-13,6),Vector2(-13,0)])
-		"rod":
-			draw_line(at+Vector2(-11,10)*scale_value,at+Vector2(11,-13)*scale_value,color,3*scale_value,true)
-			draw_arc(at+Vector2(8,-3)*scale_value,9*scale_value,-1.2,1.8,15,color,1.2*scale_value,true)
-			draw_circle(at+Vector2(-5,5)*scale_value,3*scale_value,color)
-			return
-		"melee":
-			pts = PackedVector2Array([Vector2(-9,12),Vector2(-12,9),Vector2(0,-3),Vector2(-3,-6),Vector2(1,-8),Vector2(4,-5),Vector2(13,-14),Vector2(10,0),Vector2(0,8),Vector2(-3,5)])
-		"coffee_flask":
-			draw_rect(Rect2(at+Vector2(-9,-12)*scale_value,Vector2(18,26)*scale_value),color)
-			draw_rect(Rect2(at+Vector2(-11,-17)*scale_value,Vector2(22,4)*scale_value),color)
-			return
-		"decoy_alarm":
-			draw_arc(at,12*scale_value,0,TAU,20,color,3*scale_value,true)
-			draw_line(at,at+Vector2(0,-8)*scale_value,color,2*scale_value,true)
-			draw_line(at,at+Vector2(6,3)*scale_value,color,2*scale_value,true)
-			return
-		"flash_note":
-			pts=PackedVector2Array([Vector2(1,-17),Vector2(6,-5),Vector2(17,0),Vector2(5,5),Vector2(0,17),Vector2(-5,5),Vector2(-17,0),Vector2(-5,-5)])
 		"health":
 			pts = PackedVector2Array([Vector2(-4,-13),Vector2(4,-13),Vector2(4,-4),Vector2(13,-4),Vector2(13,4),Vector2(4,4),Vector2(4,13),Vector2(-4,13),Vector2(-4,4),Vector2(-13,4),Vector2(-13,-4),Vector2(-4,-4)])
 		_:
@@ -409,7 +380,7 @@ func _weapon(p: Dictionary) -> void:
 		var reason: String = game._quick_use_reason()
 		text(fitted(reason if not reason.is_empty() else "左键使用",100,12),Vector2(1148,679),12,MUTED if not reason.is_empty() else GOLD)
 	else:
-		icon(slot,Vector2(1033,677),WHITE,0.6)
+		icon(game.current_weapon,Vector2(1033,677),WHITE,0.6)
 		text("海边撒网" if game.current_weapon=="rod_net" else "海域自由抛竿" if slot=="rod" else "左键挥刀",Vector2(1062,680),14,WHITE)
 
 func _text_in_rect(value: String, rect: Rect2, font_size: int, tint: Color) -> void:
@@ -419,24 +390,20 @@ func _text_in_rect(value: String, rect: Rect2, font_size: int, tint: Color) -> v
 func hotbar_cell(index: int) -> Rect2:
 	return Rect2(1002+index*66,564,62,42)
 
-func hotbar_icon_offset(kind: String) -> Vector2:
-	# Center the source ink bounds, not its historical arbitrary draw origin.
-	return {"weapon":Vector2(2,-1),"rod":Vector2(3,-1.5),"melee":Vector2(0.5,-1),"bandage":Vector2.ZERO}.get(kind,Vector2.ZERO)
-
 func _hotbar(slot: String) -> void:
 	var values := ["weapon","rod","melee","quick"]
 	for i in range(4):
 		var active: bool = values[i]==slot
-		var empty: bool = game._equipped(values[i]).is_empty()
+		var equipped: Dictionary = game._equipped(values[i])
+		var empty:=equipped.is_empty()
 		var rect := hotbar_cell(i)
 		var tint := GOLD if active else MUTED
 		card(rect,GOLD if active else Color(0,0,0,0),0.96 if active else 0.88)
 		_text_in_rect(str(i+1),Rect2(rect.position+Vector2(5,3),Vector2(14,13)),10,tint)
 		if empty: _text_in_rect("空",rect,12,MUTED)
 		else:
-			var kind: String = str(game._equipped("quick").get("definitionId","")) if i==3 else values[i]
-			if i==1 and str(game._equipped("rod").get("definitionId",""))=="rod_net": kind="rod_net"
-			icon(kind,rect.get_center()-hotbar_icon_offset(kind)*0.59,tint,0.59)
+			var kind:=str(equipped.get("definitionId",""))
+			icon(kind,rect.get_center()+Vector2(4,0),tint,.76)
 	# This compact lane shows either the active module or the key guide.
 	if slot=="weapon" and Time.get_ticks_msec()<game.gear_feedback_until:
 		text(game.gear_feedback_text,Vector2(1014,619),12,GOLD)
@@ -495,7 +462,7 @@ func _fishing_card(fishing: Dictionary) -> void:
 	var style := FishingPresentation.mode(fishing)
 	var stage := str(fishing.get("state",""))
 	card(Rect2(1002,392,260,160),tint,0.92)
-	icon("rod_net" if style=="net" else "rod",Vector2(1028,416),tint,0.50)
+	icon(str(game._equipped("rod").get("definitionId","rod_basic")),Vector2(1028,416),tint,0.50)
 	text(FishingPresentation.title(fishing),Vector2(1050,420),14,tint)
 	text("右键收回",Vector2(1192,418),10,MUTED)
 	text(fitted(FishingPresentation.cue_hint(fishing),236,13),Vector2(1014,451),13,WHITE)

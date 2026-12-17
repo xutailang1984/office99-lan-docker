@@ -3,10 +3,11 @@
  * Root and child pages exchange only quality preferences on the same origin. */
 (() => {
   'use strict';
-  const order=['studio','balanced','light'];
-  const valid=v=>v==='auto'||v==='classic'||order.includes(v);
   const config=window.office99Tiers;
-  const label=k=>k==='auto'?'自动':k==='classic'?'原版':config[k].label;
+  const order=['studio','balanced','light'].filter(id=>config[id]);
+  const menu=['auto',...order];
+  const valid=v=>menu.includes(v);
+  const label=k=>k==='auto'?'自动':config[k].label;
   const forMenu=k=>order.includes(k)?label(k)+' · '+config[k].head+' mm':label(k);
   const key='office99.art';
   const memory=new Map();
@@ -27,8 +28,10 @@
   let scope=defaultMode;
   const first=host()?.preference()??get(key);
   let choice=valid(first)?first:'auto';
+  if(first!=null&&!valid(first))set(key,choice);
   const hintId=mode=>'office99.graphics.v2.'+mode;
   function deviceTier(){
+    if(order.length===1)return order[0];
     const small=matchMedia('(pointer:coarse)').matches||navigator.userAgentData?.mobile===true;
     const low=navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4||navigator.connection?.saveData===true;
     if(low)return 'light';
@@ -68,7 +71,6 @@
       el.dataset.next=next;
     }
     for(const n of document.querySelectorAll('[data-graphics-state]'))n.textContent=describe();
-    document.querySelector('.office-preview')?.setAttribute('src',s.active==='classic'?'/platform/office-lobby-background.png':'/cover.webp');
     window.dispatchEvent(new CustomEvent('office99:quality',{detail:s}));
   }
   function accept(v){
@@ -89,7 +91,7 @@
   function bind(select,mode=scope,change){
     if(!select)return;
     selectors.set(select,mode);
-    select.replaceChildren(...['auto',...order,'classic'].map(k=>new Option(forMenu(k),k)));
+    select.replaceChildren(...menu.map(k=>new Option(forMenu(k),k)));
     paint();
     select.onchange=()=>{
       const v=select.value;
@@ -101,17 +103,15 @@
     if(!['pve','moba','index'].includes(mode))throw Error('Unknown graphics context');
     if(valid(requested))choice=requested;
     scope=mode;active=resolve(mode);staged=active;
-    const tier=config[active==='classic'?'studio':active];
+    const tier=config[active];
     const pack=tier.packs[scope];
     if(!pack)throw Error('Missing '+mode+' model pack');
     engine.mainPack=pack.file;
     engine.fileSizes={[pack.file]:pack.bytes,'index.wasm':engine.fileSizes['index.wasm']};
     engine.args=engine.args||[];
-    if(active!=='classic'){
-      if(!engine.args.includes('--'))engine.args.push('--');
-      engine.args.push('--nightshift','--adaptive');
-      scale=tier.scale;msaa=tier.msaa===2?1:0;
-    }
+    if(!engine.args.includes('--'))engine.args.push('--');
+    engine.args.push('--nightshift','--adaptive');
+    scale=tier.scale;msaa=tier.msaa===2?1:0;
     paint();
     return pack;
   }
@@ -152,7 +152,7 @@
     good=relief===0&&fast>0?good+1:0;
     if(slow>=3){
       slow=0;fast=0;good=0;
-      if(relief>=1&&i<2)suggest(order[i+1]);
+      if(relief>=1&&i+1<order.length)suggest(order[i+1]);
       if(relief<2){reason='持续帧耗时偏高';return relief+1}
     }
     if(fast>=12&&relief>0){
@@ -169,7 +169,7 @@
     relief=n;scale=s;msaa=m;changes++;paint();
   }
   window.office99Graphics=Object.freeze({configure,preference:()=>choice,choose,accept,bind,start,sample,
-    applied,state,describe,note,resolve,forMenu,reset});
+    applied,state,describe,note,resolve,forMenu,menuKeys:()=>menu.join(','),reset});
   document.addEventListener('visibilitychange',reset);
   window.addEventListener('resize',reset);
   window.addEventListener('storage',e=>{

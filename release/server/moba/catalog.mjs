@@ -1,4 +1,4 @@
-export const VERSION='moba-0.5.0';
+export const VERSION='moba-0.5.1';
 export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:18,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
 const skill=(name,hint,cooldown,mana,range,radius=0,target='direction',icon='bolt',windup=.16)=>({name,hint,cooldown,mana,range,radius,target,icon,windup});
 export const HEROES={

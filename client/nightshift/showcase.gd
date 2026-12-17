@@ -40,6 +40,7 @@ var runners:Array=[]
 var stage:=""
 var selected:=""
 var action:=""
+var screen:=Vector2.ZERO
 var yaw:=-.32
 var zoom:=1.
 var closeup:=false
@@ -62,16 +63,18 @@ func _ready() -> void:
 
 func accept(data:Dictionary) -> void:
 	var mode:=str(data.get("view","heroes"))
-	if mode not in ["heroes","bosses","camp","arena"]:return
+	if mode not in ["heroes","staff","bosses","camp","arena"]:return
 	var id:=str(data.get("selected",""))
 	if mode=="heroes" and not heroes.has(id):id="lecturer"
 	if mode=="bosses" and id not in BOSSES:id="auditor"
+	if mode=="staff" and id not in Night.Watch.STAFF:id=Night.Watch.STAFF[0]
 	if mode in ["camp","arena"]:id=""
 	var changed:=mode!=stage or id!=selected
 	if changed:
 		actors.clear()
 		runners.clear()
 		if is_instance_valid(group):group.free()
+		Night.present_survival(mode in ["staff","bosses","camp"])
 		model=null
 		world=null
 		arena=null
@@ -83,10 +86,10 @@ func accept(data:Dictionary) -> void:
 		if Night.active:Night.quality(get_viewport())
 		else:get_viewport().msaa_3d=Viewport.MSAA_2X if mode in ["heroes","bosses"] else Viewport.MSAA_DISABLED
 		match stage:
-			"heroes","bosses":
+			"heroes","staff","bosses":
 				model=Podium.new()
 				group.add_child(model)
-				model.setup(id,heroes)
+				model.setup(id,heroes,false,mode=="staff")
 				cam=model.cam
 			"camp":
 				world=World.new()
@@ -108,9 +111,10 @@ func accept(data:Dictionary) -> void:
 		effect=null
 		if stage=="arena":arena._sync_zones(ZONES if action=="cast" else [])
 		if stage=="camp" and action!="cycle":world.set_clock(.415 if action=="day" else .9)
+	screen=Vector2(float(data.get("width",0.)),float(data.get("height",0.)))
 	yaw=float(data.get("yaw",-.32))
 	spinning=bool(data.get("spinning",false))
-	closeup=bool(data.get("closeup",false)) and stage in ["heroes","bosses"]
+	closeup=bool(data.get("closeup",false)) and stage in ["heroes","staff","bosses"]
 	zoom=clampf(float(data.get("zoom",1.)),.79,1.44)
 
 func _process(delta:float) -> void:
@@ -123,9 +127,10 @@ func _process(delta:float) -> void:
 	if spinning:yaw+=delta*.475
 	var size:=get_viewport().get_visible_rect().size
 	match stage:
-		"heroes","bosses":
-			model.set_camera(yaw,zoom,size.x<size.y,closeup)
+		"heroes","staff","bosses":
+			model.set_camera(yaw,zoom,size.x<size.y,closeup,screen)
 			if stage=="heroes":_hero(delta)
+			elif stage=="staff":_staff(delta)
 			else:_boss(delta)
 		"camp":
 			if action=="cycle":world.set_clock(.645-.274*cos(t*.46))
@@ -140,7 +145,18 @@ func _process(delta:float) -> void:
 			"fps":Engine.get_frames_per_second(),"draw":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			"faces":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"yaw":yaw,"zoom":zoom,"closeup":closeup,
 			"flights":arena.projectile_nodes.size() if arena else 0,"cast":actors.size(),"minions":runners.size(),"zones":arena.zone_nodes.size() if arena else 0,
-			"time":t,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
+			"time":t,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
+
+func _staff(delta:float) -> void:
+	var h=model.subject
+	var phase:=fmod(t,3.8)
+	var damaged:=action=="repair" and phase>.6 and phase<2.9
+	var hp:=16 if damaged and phase<1.84 else 53 if damaged else 100
+	if damaged and last_beat!=floori(t/3.8):
+		last_beat=floori(t/3.8)
+		h.play_action("hit")
+	h.apply_state({"grounded":true,"hp":hp,"maxHp":100})
+	h.animate(delta,Vector3(0.,0.,-4.8) if action=="run" else Vector3.ZERO)
 
 func _hero(delta:float) -> void:
 	var h=model.subject
@@ -149,7 +165,7 @@ func _hero(delta:float) -> void:
 	var windup:=float(skill.get("windup",.16))
 	var casting:=not skill.is_empty() and phase<=windup+.54
 	h.apply_state({"action":"cast_"+action if casting else ("attack" if action=="attack" else "idle"),
-		"actionAt":t-phase,"castWindup":windup},t)
+		"actionAt":t-(fmod(t,.84) if action=="attack" else phase),"castWindup":windup},t)
 	h.animate(delta,Vector3(6.4,0.,0.) if action=="run" else Vector3.ZERO)
 	if skill.is_empty():return
 	var time:=phase-windup

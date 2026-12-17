@@ -38,13 +38,13 @@ const sample=async(page,name)=>{
  stats.webPack=proof?.sha256;
  if(quality){
    assert.equal(stats.profile,quality);
-   const id=quality==='classic'?'studio':quality;
+   const id=quality;
    const game=proof.catalog[id][name];
    assert.deepEqual(stats.downloads.map(d=>d.file),[game.file],'A match should load exactly its own model pack');
    assert.equal(stats.downloads[0].bytes,game.bytes);
    stats.packHash=game.sha256;
    const last=stats.engine.at(-1);
-   assert.equal(last.look,quality!=='classic');
+   assert.equal(last.look,true);
    assert.equal(last.lite,quality==='light');
    assert.equal(last.msaa,quality==='studio'?1:0);
    assert(Math.abs(last.renderScale-proof.tiers[id].scale)<.005);
@@ -75,22 +75,52 @@ async function observeStage(stage,page){
     await page.locator('[data-hero="lecturer"].selected').waitFor();
     await delay(300);
     await shot(page,'roster');
-    if(quality&&quality!=='classic'){
+    if(quality){
       const room=await page.evaluate(()=>{
         const rows=[...document.querySelectorAll('#heroes .hero-choice')].map(el=>el.getBoundingClientRect());
         const dock=document.querySelector('.room-actions').getBoundingClientRect();
-        return {heroes:rows.length,gap:dock.top-Math.max(...rows.map(r=>r.bottom)),bottom:dock.bottom};
+        const image=(el,pseudo)=>getComputedStyle(el,pseudo).backgroundImage.includes('/portraits/'+(el.dataset.hero||el.dataset.portrait)+'.webp');
+        const roster=[...document.querySelectorAll('#heroes .hero-choice')];
+        const seats=[...document.querySelectorAll('.seat .mini[data-portrait]')];
+        return {portraits:roster.every(el=>image(el,'::before'))&&seats.length>0&&seats.every(el=>image(el)),heroes:rows.length,gap:dock.top-Math.max(...rows.map(r=>r.bottom)),bottom:dock.bottom};
       });
       console.log('Roster',room);
+      assert(room.portraits,'Hero cards or seats use the wrong portraits');
       assert(room.heroes===10&&room.gap>=0,'The ready action covers a hero');
     }
   }else if(stage==='moba'||stage==='pve'){
     await delay(stage==='moba'?2300:1200);
     await shot(page,stage);
     await sample(page,stage);
+    if(stage==='pve'&&quality){
+      const frame=page.frames().find(f=>new URL(f.url()).pathname==='/play.html');
+      const current=()=>frame.evaluate(()=>JSON.parse(document.body.dataset.gameState||'{}').overlay);
+      const audit=()=>frame.evaluate(()=>JSON.parse(document.body.dataset.uiAudit));
+      const overlay=key=>frame.waitForFunction(k=>JSON.parse(document.body.dataset.gameState||'{}').overlay===k,key,{timeout:5500});
+      const click=async(control,viewport)=>{
+        const rect=await (await frame.frameElement()).boundingBox();
+        await page.mouse.click(rect.x+(control.x+control.w/2)*rect.width/viewport.w,rect.y+(control.y+control.h/2)*rect.height/viewport.h);
+      };
+      assert.equal(await frame.evaluate(()=>window.office99Graphics.menuKeys()),'auto,studio,balanced,light');
+      assert(await frame.evaluate(()=>JSON.parse(document.body.dataset.gameState).watch));
+      await page.keyboard.press('Tab');await overlay('inventory');await delay(440);
+      await shot(page,'inventory');
+      await page.keyboard.press('Escape');await delay(360);
+      if(!['pause','mission','settings'].includes(await current()))await page.keyboard.press('Escape');
+      await frame.waitForFunction(()=>JSON.parse(document.body.dataset.uiAudit||'{}').tabs?.some(tab=>tab.text==='设置'),null,{timeout:5500});
+      await delay(370);
+      const pause=await audit(),settings=pause.tabs.find(t=>t.text==='设置');
+      assert(settings,JSON.stringify(pause.tabs));
+      await click(settings,pause.viewport);await overlay('settings');await delay(340);
+      const menu=await audit(),qualityButton=menu.buttons.find(b=>b.text.includes('mm'));
+      assert(qualityButton,JSON.stringify(menu.buttons.map(b=>b.text)));
+      await click(qualityButton,menu.viewport);
+      await delay(380);await shot(page,'settings');
+      console.log('SETTINGS_OK',qualityButton.text);
+    }
     if(stage==='moba'){
       await shot(page,'moba-hud');
-      if(quality&&quality!=='classic'){
+      if(quality){
         const emblems=await page.evaluate(async()=>{
           const buttons=[...document.querySelectorAll('.skill-dock .skill')];
           const samples=buttons.map(b=>{
@@ -108,6 +138,7 @@ async function observeStage(stage,page){
         });
         console.log('HUD',JSON.stringify(emblems));
         assert.equal(emblems.hero,'lecturer');
+        assert(await page.locator('#self-icon').evaluate(el=>getComputedStyle(el).backgroundImage.includes('/portraits/lecturer.webp')));
         assert.deepEqual(emblems.sheet,[128,384]);
         assert.equal(emblems.samples.length,9);
         assert.equal(new Set(emblems.samples.map(s=>s.position)).size,9);

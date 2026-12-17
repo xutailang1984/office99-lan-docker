@@ -19,8 +19,10 @@ for tier in ('studio','balanced','light'):
 for name in ('day','return','night','rush'):
     for ext in ('.flac','.mid'):
         add(work/'master'/(name+ext),'Music/'+name+ext)
-for item in ('build.py','paths.py','tailors.json','cover.webp','CC0-sources.txt'):
+for item in ('build.py','paths.py','fieldkit.py','cover.webp','CC0-sources.txt'):
     add(lib/item, 'Source/art/watch/'+item)
+for item in ('art/campus/hero-inputs.zip','art/nightshift/profiles.json'):
+    add(root/item,'Source/'+item)
 add(root/'tools/lineup/gridwork.py','Source/tools/lineup/gridwork.py')
 add(ev/'models.json','Blender/models.json')
 for name in ('score','foley','foley-pins'):

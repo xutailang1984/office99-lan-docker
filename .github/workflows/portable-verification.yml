@@ -40,6 +40,8 @@ jobs:
           test "$(node -p 'process.arch')" = "${{ matrix.arch }}"
           mkdir -p release/docker-data
           node release/tools/verify-docker-release.mjs release
+          node tools/nightshift/check-art.mjs release/web
+          node --test tools/nightshift/check-policy.mjs tools/check-redirects.mjs
           npm --prefix server ci --omit=optional
       - name: Launch, create rooms and restart locally
         run: node tools/test-local-deploy.mjs
@@ -106,7 +108,7 @@ jobs:
           export OFFICE99_DATA_DIR="$RUNNER_TEMP/office99-data"
           npm --prefix server ci --omit=optional
           bash ./deploy.sh --port "$OFFICE99_PORT" --data-dir "$OFFICE99_DATA_DIR"
-          test "$(docker image inspect office99-lan:v0.19.0 --format '{{.Architecture}}')" = "${{ matrix.arch }}"
+          test "$(docker image inspect office99-lan:v0.19.1 --format '{{.Architecture}}')" = "${{ matrix.arch }}"
           node tools/smoke-portable.mjs "http://127.0.0.1:$OFFICE99_PORT" --isolated
       - name: Stop test service
         if: always()

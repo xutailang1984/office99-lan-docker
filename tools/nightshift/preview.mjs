@@ -11,16 +11,15 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 const repo=fileURLToPath(new URL('../../',import.meta.url));
-const fine=process.argv.includes('--fine');
-const web=path.join(repo,fine?'.runtime/nightshift-web-125':'release/web');
+const studio=process.argv.includes('--studio')||process.argv.includes('--fine');
+const web=path.join(repo,'release/web');
 const check=process.argv.includes('--check');
 const autoOpen=!check&&!process.argv.includes('--no-open');
 const loopback='127.0.0.1';
 const phone=process.argv.includes('--phone');
-assert(!(phone&&fine),'手机预览需要分档模型。');
 const localOnly=check||process.argv.includes('--loopback');
 const binding=phone&&!localOnly?privateHost():loopback;
-const userData=path.join(repo,phone?(localOnly?'.runtime/nightshift-user-phone-test':'.runtime/nightshift-user-lan'):fine?'.runtime/nightshift-user-125':'.runtime/nightshift-user');
+const userData=path.join(repo,phone?(localOnly?'.runtime/nightshift-user-phone-test':'.runtime/nightshift-user-lan'):'.runtime/nightshift-user');
 const stamp=path.join(userData,'instance.json');
 const readJson=async file=>JSON.parse(await readFile(file,'utf8'));
 const runtime=createRequire(path.join(repo,'server/package.json'));
@@ -40,10 +39,8 @@ async function prepare(){
   try{await stat(path.join(web,'candidate.json'))}
   catch(e){
     if(e.code!=='ENOENT')throw e;
-    if(fine)throw new Error('本机未保留 12.5 毫米对照包。请使用默认试玩入口。');
     throw new Error('缺少 release/web，请重新解压完整发布包。');
   }
-  if(fine)assert.equal((await readFile(path.join(web,'.owner'),'utf8')).trim(),'office99-nightshift');
   const proof=await readJson(path.join(web,'candidate.json'));
   assert.equal(hash(await readFile(path.join(web,'index.pck'))),proof.sha256,'试玩资源校验失败，请重新构建。');
   for(const [file,sha] of Object.entries(proof.files||{})){
@@ -76,7 +73,7 @@ async function show(url){
   }
   console.log('角色展示厅    '+url+'/studio.html\n双模式大厅    '+url+'/');
   if(autoOpen&&process.platform==='darwin'){
-    const child=spawn('/usr/bin/open',[phone?qrPath:url+(fine?'/studio.html':'/')],{stdio:'ignore'});
+    const child=spawn('/usr/bin/open',[phone?qrPath:url+(studio?'/studio.html':'/')],{stdio:'ignore'});
     child.on('error',()=>console.log('请点击上方展示厅地址。'));
     child.unref();
   }
@@ -125,8 +122,8 @@ async function preview(){
   });
   try{
     await persist(0);
-    serveVerifiedAsset=fine?undefined:await previewDelivery(web,proof);
-    try{server=await openServer(check?0:(phone?18995:fine?18994:18992))}
+    serveVerifiedAsset=await previewDelivery(web,proof);
+    try{server=await openServer(check?0:(phone?18995:18992))}
     catch(e){if(check||e.code!=='EADDRINUSE')throw e;server=await openServer(0)}
     const origin='http://'+server.host+':'+server.port;
     const health=await fetchJson(origin,'/health');
@@ -138,7 +135,7 @@ async function preview(){
       const listed=Object.keys(proof.files).filter(p=>p.endsWith('.pck'));
       const packs=listed.length?listed:['index.pck','pve.pck','moba.pck'];
       if(phone)assert(phonePage(origin).includes(origin+'/studio.html'));
-      for(const route of ['/',...(fine?[]:['/campus.html']),'/studio.html','/play.html','/moba-play.html','/index.wasm',...packs.map(p=>'/'+p)]){
+      for(const route of ['/','/campus.html','/studio.html','/play.html','/moba-play.html','/index.wasm',...packs.map(p=>'/'+p)]){
         const entry=await fetch(origin+route,{method:'HEAD',headers:{'Accept-Encoding':'identity'},redirect:'error'});
         assert(entry.ok,route);
         if(proof.bytes[route.slice(1)])assert.equal(+entry.headers.get('Content-Length'),proof.bytes[route.slice(1)]);
@@ -146,7 +143,7 @@ async function preview(){
       console.log('PREVIEW_OK',JSON.stringify({origin,data,pid:process.pid,hash:proof.sha256}));
       return;
     }
-    console.log('\n办公室的 99 夜  ·  '+(phone?'手机局域网试玩':'本机独立试玩')+'  ·  '+(fine?'12.5 毫米对照':'自动分档 16 / 24 / 32 毫米')+'\n');
+    console.log('\n办公室的 99 夜  ·  '+(phone?'手机局域网试玩':'本机独立试玩')+'  ·  '+'自动分档 16 / 24 / 32 毫米'+'\n');
     await show(origin);
     console.log('\n展示厅和花园无需登录。守夜和联机对战使用独立账号，存档保存在本机。');
     console.log('请保持当前窗口打开。按回车或 Ctrl+C 保存并停止。\n');

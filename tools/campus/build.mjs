@@ -27,7 +27,7 @@ export async function compile(file,includeSound=true,film=false){
 }
 export const root=path.resolve('docs/campus');
 if(import.meta.filename===path.resolve(process.argv[1])){
- const script='globalThis.O99_FACES='+read(work+'/faces.json')+';'+await compile('app.js'),html=read(home+'/app.html').replace('/*STYLES*/',()=>read(home+'/style.css')).replace('/*LICENSE*/',()=>read('docs/lineup/assets/THREE-LICENSE.txt')).replace('/*BUNDLE*/',()=>script.replace(/<\/script/gi,'<\\/script'));
+ const script='globalThis.O99_FACES='+read(work+'/faces.json')+';'+await compile('app.js'),html=read(home+'/app.html').replace('href="data:,"','href="data:image/svg+xml;base64,'+fs.readFileSync('tools/icon.svg').toString('base64')+'"').replace('/*STYLES*/',()=>read(home+'/style.css')).replace('/*LICENSE*/',()=>read('docs/lineup/assets/THREE-LICENSE.txt')).replace('/*BUNDLE*/',()=>script.replace(/<\/script/gi,'<\\/script'));
  fs.mkdirSync(base+'/deliverables',{recursive:true});
  fs.writeFileSync(base+'/deliverables/Office99-campus.html',html);
  if(!process.env.CAMPUS_DIR){fs.mkdirSync(root,{recursive:true});fs.writeFileSync(root+'/index.html',html)}

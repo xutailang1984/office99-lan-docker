@@ -2,8 +2,11 @@ config_version=5
 
 [application]
 config/name="办公室的99夜"
-config/version="0.19.0"
+config/version="0.19.1"
 run/main_scene="res://boot.tscn"
+boot_splash/image="res://nightshift/boot.png"
+boot_splash/fullsize=false
+boot_splash/bg_color=Color(0.043, 0.09, 0.17, 1)
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

@@ -2,20 +2,25 @@ extends Control
 
 var kind := "scrap"
 var tint := Color("a5c6bd")
-const OfficeTheme = preload("res://survival/office_theme.gd")
 const DARK := Color("284858")
 const GOLD := Color("e7b84e")
 const PALE := Color("fff0d3")
 const RED := Color("e56950")
 const BLUE := Color("4db5bc")
-const TOOL_ICONS := {
-	"bandage": preload("res://survival/icons/bandage.png"),
-	"repair_kit": preload("res://survival/icons/repair_kit.png"),
-	"coffee_flask": preload("res://survival/icons/coffee_flask.png"),
-	"flash_note": preload("res://survival/icons/flash_note.png"),
-	"decoy_alarm": preload("res://survival/icons/decoy_alarm.png")
-}
-const TOOL_COLORS := {"bandage":Color("ffbba5"),"repair_kit":Color("92d7ec"),"coffee_flask":Color("eab577"),"flash_note":Color("efeaa1"),"decoy_alarm":Color("bdb8f3")}
+# The atlas is rendered from the same 23 models equipped in the field.
+const EQUIPMENT := preload("res://survival/icons/inventory.png")
+const SLOT_IDS := ["carbine","shotgun","rifle","pistol","smg","lmg","doublebarrel","dmr","rod_basic","rod_pro","rod_light","rod_heavy","rod_magnet","rod_net","knife","bandage","repair_kit","coffee_flask","flash_note","decoy_alarm","folding_cover","tape_trap","scan_note"]
+const TILE := 128
+const COLUMNS := 5
+
+static func equipment(canvas: CanvasItem, id: String, center: Vector2, extent: float) -> bool:
+	var slot:=SLOT_IDS.find(id)
+	if slot<0:return false
+	var cell:=Vector2(slot%COLUMNS,floori(float(slot)/COLUMNS))
+	var src:=Rect2(cell*TILE,Vector2.ONE*TILE)
+	var dst:=Rect2(center-Vector2.ONE*extent*.5,Vector2.ONE*extent)
+	canvas.draw_texture_rect_region(EQUIPMENT,dst,src,Color(1.16,1.16,1.16))
+	return true
 
 func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -39,23 +44,8 @@ func _draw() -> void:
 	var factor:=minf(size.x,size.y)/48.0
 	draw_set_transform(size/2,0,Vector2.ONE*factor)
 	var id:=str({"weapon":"carbine","melee":"knife","rod":"rod_basic","ammo":"ammo_light","consumable":"bandage","catch":"catch_silver","silverfish":"catch_silver","crab":"catch_crab","eel":"catch_eel","storage":"crate","team":"player","turret":"staple_tower","boss_trophy":"trophy"}.get(kind,kind))
-	if TOOL_ICONS.has(id):
-		draw_texture_rect(TOOL_ICONS[id],Rect2(-23,-23,46,46),false,TOOL_COLORS[id])
-		return
+	if equipment(self,id,Vector2.ZERO,48.):return
 	match id:
-		"folding_cover":
-			_block(-20,-18,40,36,BLUE)
-			_block(-2,-18,4,36,DARK)
-			_block(-14,-12,10,4,PALE)
-			_block(4,-12,10,4,PALE)
-		"tape_trap":
-			draw_arc(Vector2.ZERO,17,0,TAU,20,GOLD,8,true)
-			_block(0,9,23,8,GOLD)
-		"scan_note":
-			_block(-17,-20,34,40,Color("a782c2"))
-			for side in [-1,1]:
-				_block(side*11-2,-12,4,24,PALE)
-				_block(-12,side*11-2,24,4,PALE)
 		"spring_parts":
 			draw_polyline(PackedVector2Array([Vector2(-15,17),Vector2(12,13),Vector2(-12,6),Vector2(12,0),Vector2(-12,-7),Vector2(12,-13),Vector2(-10,-19)]),PALE,5,true)
 			_block(-19,15,12,6,BLUE)
@@ -99,87 +89,6 @@ func _draw() -> void:
 			_block(-19,-2,9,14,PALE)
 			_block(-12,15,24,8,DARK)
 			for x in [-8,0,8]: _block(x,-7,2,8,GOLD)
-		"carbine":
-			_block(-20,7,40,6,DARK)
-			_block(-20,-4,9,16,RED)
-			_poly([[-20,-8],[15,-13],[21,-8],[21,4],[15,4],[13,-3],[-20,-1]],RED)
-			_block(-12,-7,20,3,PALE)
-			_block(11,6,9,3,PALE)
-			_block(-15,0,4,4,GOLD)
-		"shotgun":
-			_block(-18,-8,30,16,BLUE)
-			_block(11,-12,10,24,BLUE)
-			_block(18,-7,4,14,DARK)
-			_block(-13,8,7,12,BLUE)
-			_block(-11,-15,17,9,PALE)
-			_clip(Vector2(-2,0),0.57,DARK)
-		"rifle":
-			_poly([[-22,-4],[11,-4],[22,0],[11,4],[-22,4]],GOLD)
-			_block(-22,-6,7,12,DARK)
-			_poly([[12,-3],[22,0],[12,3]],PALE)
-			_block(-7,-13,17,6,DARK)
-			_block(-3,-7,3,4,BLUE)
-			_block(-13,-3,12,2,BLUE)
-		"pistol":
-			_poly([[-19,-11],[17,-11],[20,-6],[20,1],[-2,1],[-6,18],[-17,18],[-12,-1],[-19,-1]],OfficeTheme.EQUIPMENT_COLORS[id])
-			_block(-15,-8,27,3,PALE)
-			_block(14,-8,7,6,DARK)
-			draw_rect(Rect2(-4,1,12,7),DARK,false,2)
-		"smg":
-			_block(-19,-9,30,13,OfficeTheme.EQUIPMENT_COLORS[id])
-			_block(11,-6,11,7,DARK)
-			_poly([[-5,4],[3,4],[5,20],[-2,20]],PALE)
-			_block(-16,3,6,12,DARK)
-			_block(-10,-15,14,4,GOLD)
-			for x in [-6,0,6]: _block(x,-6,2,7,DARK)
-		"lmg":
-			_block(-22,-9,28,15,OfficeTheme.EQUIPMENT_COLORS[id])
-			_block(6,-6,17,8,DARK)
-			_block(-13,6,19,14,DARK)
-			_block(-10,9,13,7,PALE)
-			draw_polyline(PackedVector2Array([Vector2(-12,-10),Vector2(-9,-17),Vector2(2,-17),Vector2(5,-10)]),PALE,3,true)
-			draw_line(Vector2(15,2),Vector2(10,15),DARK,3,true)
-		"rod_light":
-			draw_line(Vector2(-17,19),Vector2(7,-17),PALE,2.5,true)
-			draw_line(Vector2(7,-17),Vector2(17,4),PALE,1,true)
-			draw_arc(Vector2(14,4),3,0,PI,10,BLUE,2,true)
-			_block(-19,12,6,10,BLUE)
-			draw_circle(Vector2(-9,8),3,GOLD)
-		"rod_heavy":
-			draw_line(Vector2(-15,18),Vector2(9,-20),GOLD,5,true)
-			draw_line(Vector2(9,-20),Vector2(19,9),PALE,2,true)
-			draw_arc(Vector2(15,9),4,0,PI,12,RED,3,true)
-			_block(-20,10,9,12,DARK)
-			draw_circle(Vector2(-4,7),7,PALE)
-			draw_circle(Vector2(-4,7),3,DARK)
-		"rod_magnet":
-			draw_line(Vector2(-18,19),Vector2(5,-20),BLUE,3,true)
-			draw_line(Vector2(5,-20),Vector2(14,0),PALE,1.5,true)
-			draw_polyline(PackedVector2Array([Vector2(7,2),Vector2(7,14),Vector2(21,14),Vector2(21,2)]),RED,5,true)
-			_block(4,0,6,5,PALE)
-			_block(18,0,6,5,PALE)
-			_block(-20,12,6,10,DARK)
-			draw_circle(Vector2(-10,6),4,GOLD)
-		"doublebarrel":
-			var tint: Color = OfficeTheme.EQUIPMENT_COLORS[id]
-			_block(-20,0,12,10,tint)
-			_block(-10,-9,31,5,PALE)
-			_block(-10,-1,31,5,PALE)
-			_block(-13,-6,10,14,tint)
-			_block(-9,7,5,12,DARK)
-			_clip(Vector2(-1,1),.42,GOLD)
-		"dmr":
-			_block(-20,-6,29,12,OfficeTheme.EQUIPMENT_COLORS[id])
-			_block(9,-3,15,5,DARK)
-			_block(-13,5,6,12,DARK)
-			_block(-4,6,7,12,BLUE)
-			draw_rect(Rect2(-5,-14,16,6),DARK,false,2)
-			_block(-18,-3,4,6,BLUE)
-		"rod_net":
-			draw_line(Vector2(-15,21),Vector2(0,0),DARK,5,true)
-			draw_rect(Rect2(-14,-21,33,24),OfficeTheme.EQUIPMENT_COLORS[id],false,3)
-			for x in [-8,-1,6,13]: draw_line(Vector2(x,-19),Vector2(x,1),PALE,1,true)
-			for y in [-14,-7,0]: draw_line(Vector2(-12,y),Vector2(17,y),PALE,1,true)
 		"field_core":
 			for angle in range(0,360,60):
 				var point := Vector2.from_angle(deg_to_rad(float(angle)))*16
@@ -218,18 +127,6 @@ func _draw() -> void:
 			draw_rect(Rect2(-19,-15,38,32),BLUE,false,5)
 			_block(-10,-9,20,20,DARK)
 			_poly([[0,-6],[-6,3],[0,10],[6,3]],PALE)
-		"rod_basic","rod_pro":
-			draw_line(Vector2(-16,17),Vector2(12,-19),OfficeTheme.EQUIPMENT_COLORS[id],3,true)
-			draw_line(Vector2(12,-19),Vector2(16,8),PALE,1,true)
-			draw_arc(Vector2(12,8),4,0,PI,12,GOLD,2,true)
-			_block(-17,9,7,11,Color("b98157"))
-			draw_circle(Vector2(-8,7),5,GOLD if id=="rod_pro" else PALE)
-			draw_circle(Vector2(-8,7),2,DARK)
-		"knife":
-			_poly([[-17,15],[-10,21],[6,0],[-1,-6]],GOLD)
-			_poly([[-1,-6],[6,0],[19,-17],[16,-23],[11,-21]],PALE)
-			draw_line(Vector2(-10,11),Vector2(0,-2),DARK,4)
-			for i in range(3): draw_line(Vector2(4+i*4,-11-i*4),Vector2(9+i*4,-7-i*4),DARK,1)
 		"ammo_light":
 			for i in range(4):
 				var y:=-14+i*8
@@ -245,32 +142,6 @@ func _draw() -> void:
 				_block(x,-15,6,29,BLUE)
 				_block(x,-20,6,7,GOLD)
 				_poly([[x,14],[x+3,20],[x+6,14]],DARK)
-		"bandage","repair_kit":
-			_block(-16,-12,32,27,PALE)
-			draw_rect(Rect2(-7,-18,14,7),PALE,false,3)
-			_block(-3,-6,6,18,RED)
-			_block(-9,0,18,6,RED)
-			if id=="repair_kit":
-				draw_line(Vector2(7,18),Vector2(20,4),DARK,5,true)
-				_block(13,1,10,7,GOLD)
-		"coffee_flask":
-			_block(-12,-17,24,38,BLUE)
-			_block(-14,-22,28,7,DARK)
-			_block(-10,-11,20,6,PALE)
-			_poly([[-2,-2],[6,-2],[1,5],[7,5],[-5,17],[-1,8],[-7,8]],GOLD)
-		"flash_note":
-			_block(-14,-19,29,36,PALE)
-			_poly([[0,-14],[7,-4],[17,0],[7,5],[2,17],[-4,6],[-17,2],[-6,-4]],GOLD)
-			_block(-16,16,33,5,RED)
-		"decoy_alarm":
-			_block(-16,-13,32,31,GOLD)
-			draw_circle(Vector2(0,2),12,PALE)
-			draw_line(Vector2(0,2),Vector2(0,-7),DARK,3,true)
-			draw_line(Vector2(0,2),Vector2(7,6),DARK,3,true)
-			_block(-18,-20,11,6,RED)
-			_block(7,-20,11,6,RED)
-			_block(-12,18,5,5,DARK)
-			_block(7,18,5,5,DARK)
 		"catch_shore","catch_silver":
 			_poly([[-12,0],[-21,-10],[-21,10]],BLUE)
 			_poly([[-14,-5],[-3,-12],[12,-9],[21,0],[12,9],[-3,12],[-14,5]],tint)

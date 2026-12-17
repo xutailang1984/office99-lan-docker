@@ -4,6 +4,7 @@ import {mkdir,realpath,readFile,writeFile,copyFile,readdir,lstat} from 'node:fs/
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {checkArt} from './nightshift/check-art.mjs';
 import {VERSION} from '../server/moba/catalog.mjs';
 
 const root=path.resolve(import.meta.dirname,'..');
@@ -14,6 +15,7 @@ const web=await realpath(source),dest=path.resolve(output);
 assert.equal(await realpath(runtime),runtime);
 assert(web.startsWith(runtime+path.sep)&&dest.startsWith(runtime+path.sep)&&!dest.startsWith(web+path.sep));
 assert.equal(path.dirname(dest),await realpath(path.dirname(dest)));
+console.log('ART_OK',checkArt(web));
 await mkdir(dest);
 await mkdir(path.join(dest,'docker-data'));
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');

@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect x="4" y="4" width="120" height="120" rx="25" fill="#183c42"/><path d="M26 48h48v-8h16v16h14v32H90v12H74V88H26V76H14V60h12z" fill="#f3c978"/><path d="M90 56h14v32H90z" fill="#e79954"/><path d="M35 58h10v10H35z" fill="#183c42"/><path d="M17 106h94v5H17z" fill="#7cc9c6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" shape-rendering="crispEdges">
+  <title>Office99</title>
+  <path fill="#101d3c" d="M16 2h96v6h10v10h5v92h-7v10h-10v6H18v-6H8v-10H1V18h5V8h10Z"/>
+  <path fill="#eb8747" d="M18 8h92v7h9v88h-7v9h-9v7H23v-7h-9v-9H9V15h9Z"/>
+  <path fill="#ffce70" d="M20 8h88v7h10v79h-7v9h-9v7H25v-7h-9v-9H9V15h11Z"/>
+  <path fill="#fff1ae" d="M20 8h88v7H20v7H9v-7h11Z"/>
+  <g fill="#122241" fill-rule="evenodd">
+    <path id="nine" d="M28 28h26v6h7v48h-7v7H25V77h22V66H28v-6h-7V35h7Zm6 13v13h13V41Z"/>
+    <use href="#nine" x="46"/>
+  </g>
+</svg>

@@ -35,7 +35,6 @@ const DANGER := Color("#f06b58")
 const MINT := Color("#73f6cf")
 var config: Dictionary = {}
 var level: Dictionary = {}
-var models: Dictionary = {}
 var materials: Dictionary = {}
 var building_nodes: Dictionary = {}
 var map_root: Node3D
@@ -89,11 +88,6 @@ func setup(settings: Dictionary, practice_water := false) -> void:
 	add_child(map_root)
 	if ResourceLoader.exists("res://fonts/IslandSans.ttf"):
 		font = load("res://fonts/IslandSans.ttf")
-	# Actors and hand-held tools load their own resources. Only palms use this map.
-	for key in ["palm"]:
-		var resource_path := "res://assets/%s.gltf" % key
-		if ResourceLoader.exists(resource_path):
-			models[key] = load(resource_path)
 	_build_environment()
 	_build_terrain()
 	_build_sea()
@@ -180,26 +174,10 @@ func box(parent: Node3D, pos: Vector3, dimensions: Vector3, color: Color) -> Mes
 	node.position = pos
 	return node
 
-func instance(asset: String, parent: Node3D, pos := Vector3.ZERO) -> Node3D:
-	var key := str({"silverfish": "fish", "treasure": "crate", "storage": "crate"}.get(asset, asset))
-	var node: Node3D
-	if Night.active and key=="palm":
-		Night.prime("campus")
-		node=Night.add(parent,"grounds__Palm",Night.material("world"))
-		node.position=pos
-		return node
-	if models.has(key):
-		node = models[key].instantiate()
-	else:
-		node = Node3D.new()
-		if key == "palm":
-			box(node, Vector3(0, 1.4, 0), Vector3(0.5, 2.8, 0.5), WOOD)
-			box(node, Vector3(0, 2.8, 0), Vector3(2.8, 0.3, 0.55), GRASS)
-			box(node, Vector3(0, 2.8, 0), Vector3(0.55, 0.3, 2.8), GRASS)
-		else:
-			box(node, Vector3(0, 0.45, 0), Vector3(0.8, 0.9, 0.8), WOOD if key in ["crate", "shop"] else MINT)
-	parent.add_child(node)
-	node.position = pos
+func palm_at(parent: Node3D, pos: Vector3) -> Node3D:
+	Night.prime("campus")
+	var node:=Night.add(parent,"grounds__Palm",Night.material("world"))
+	node.position=pos
 	return node
 
 func label(parent: Node3D, text: String, pos: Vector3, size := 24, color := GOLD) -> Label3D:
@@ -500,7 +478,7 @@ func _build_landmarks() -> void:
 
 		_static_box(str(item.id), pos, size)
 	for p in [Vector2(-18, -12), Vector2(15, 19), Vector2(-26, 30), Vector2(24, -25), Vector2(41, 17), Vector2(-53, -31), Vector2(73, 45)]:
-		var palm := instance("palm", map_root, Vector3(p.x, ground_height(p.x, p.y), p.y))
+		var palm := palm_at(map_root, Vector3(p.x, ground_height(p.x, p.y), p.y))
 		palm.scale = Vector3.ONE * 1.6
 		palm.rotation.y = p.x * 0.17
 	for id in ["fishing_near", "fishing_outer", "salvage", "hunt", "supply", "emergency"]:
@@ -660,7 +638,7 @@ func show_training_area(terminals: Array) -> void:
 		model.scale = Vector3.ONE*(0.45 if is_rod else 0.7)
 		if Night.watch and not is_rod: model.rotation.y=1.16
 		if definition_id in OfficeTools.NEW_RODS: OfficeTools.build_rod(model,definition_id)
-		elif is_rod: OfficeTools.build_legacy_rod(model,definition_id,0.52)
+		elif is_rod: OfficeTools.build_long_rod(model,definition_id,0.52)
 		else: OfficeTools.build(model,definition_id)
 		var caption := str(OfficeTheme.NAMES.get(definition_id, ""))
 		if caption.is_empty():

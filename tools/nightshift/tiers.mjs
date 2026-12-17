@@ -26,9 +26,11 @@ assert.deepEqual(values,['studio','balanced','light']);
 const excluded={
   index:[],
   pve:['crew','squad','arcade'],
-  moba:['crew','staff','kit','props','district','details']
+  moba:['crew','kit','props','district','details']
 };
 export async function buildTiers(web,{study,logDir,watch}={}){
+  // Without a companion Blender build, the editor only has the native Watch mesh.
+  const profiles=watch?values:['studio'];
   const scratch=await mkdtemp(path.join(root,'.runtime/nightshift-export-'));
   const catalog={},tiers={},names=(await readdir(path.join(project,'nightshift/assets'))).filter(f=>f.endsWith('.glb')).sort();
   const primary=audit();
@@ -39,13 +41,14 @@ export async function buildTiers(web,{study,logDir,watch}={}){
   }
   const cache=watch?path.join(watch,'work/grids'):path.join(root,'.runtime/nightshift-grids');
   const code=(await readdir(workshop)).filter(f=>/\.(cc|py)$|^profiles\.json$/.test(f)).sort();
-  const id=hash(Buffer.concat(await Promise.all(code.map(f=>readFile(path.join(workshop,f))))));
+  const inputs=[...code.map(f=>path.join(workshop,f)),path.join(root,'art/campus/hero-inputs.zip'),path.join(root,'tools/lineup/gridwork.py')];
+  const id=hash(Buffer.concat(await Promise.all(inputs.map(f=>readFile(f)))));
   try{
     const isolated=path.join(scratch,'client');
     await cp(project,isolated,{recursive:true,filter:f=>path.basename(f)!=='.godot'&&!f.endsWith('export_credentials.cfg')});
     const preset=path.join(isolated,'export_presets.cfg'),source=await readFile(preset,'utf8');
     assert.equal(source.split('exclude_filter=""').length,2,'Unexpected export exclusions');
-    for(const tier of values){
+    for(const tier of profiles){
       const spec=specs[tier],dir=path.join(cache,tier),file=path.join(dir,'.source.json');
       const info=tiers[tier]={head:spec.head,overview:spec.overview,label:spec.label,scale:spec.scale,msaa:spec.msaa};
       console.log('TIER',new Date().toISOString(),tier,spec.head);
@@ -89,9 +92,24 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       const profile=['extends RefCounted','const ID := "'+tier+'"','const HEAD := '+spec.head,
         'const SCALE := '+spec.scale.toFixed(2),'const MSAA := '+spec.msaa,''].join('\n');
       await writeFile(path.join(isolated,'nightshift/profile.gd'),profile);
-      if(watch)await copyFile(path.join(watch,'work/models',tier,'crew.glb'),path.join(isolated,'watch/watch.glb'));
+      if(watch){
+        const models=path.join(watch,'work/models',tier);
+        const uniform=JSON.parse(await readFile(path.join(models,'crew.json')));
+        const roster=JSON.parse(await readFile(path.join(tier==='studio'?workshop:dir,'crew.json')));
+        for(const id of ['stapler','barista','printer','broadcaster']){
+          assert.equal(uniform[id].anchors.length,11);
+          for(const part of uniform[id].anchors){
+            assert.deepEqual(uniform[id].voxel[part],roster[id].voxel[part],tier+' '+id+' '+part);
+          }
+        }
+        if(tier==='studio')assert.equal(hash(await readFile(path.join(models,'crew.glb'))),hash(await readFile(path.join(project,'watch/watch.glb'))),'Update the native Watch model');
+        await copyFile(path.join(models,'crew.glb'),path.join(isolated,'watch/watch.glb'));
+      }
       await writeFile(preset,source);
       run(godot,['--headless','--path',isolated,'--import']);
+      // Parse the actual HUD and game scene too. A successful import alone can miss a lazy preload.
+      const startup=run(godot,['--headless','--path',isolated,'--','--smoke-survival']);
+      assert.match(startup,/SURVIVAL_CLIENT_READY/);
       const command=['--headless','--path',isolated,'--script',path.resolve(import.meta.dirname,'verify.gd'),'--','--nightshift'];
       const validation=run(godot,command);
       const stats=info.verification=JSON.parse(validation.match(/^NIGHTSHIFT_QA (.+)$/m)[1]);
@@ -103,7 +121,7 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       assert.equal(stats.heroes.overview,info.grid.overview);
       console.log('VERIFIED',tier,stats.checks,info.grid.triangles);
       if(logDir)await writeFile(path.join(logDir,'tier-'+tier+'-validate.log'),validation);
-      if(watch){
+      {
         const v=run(godot,['--headless','--path',isolated,'--script',path.join(root,'tools/watch/verify.gd'),'--','--nightshift','--watch']);
         info.watch=JSON.parse(v.match(/^WATCH_QA (.+)$/m)[1]);
         assert.equal(info.watch.tier,tier);
@@ -114,18 +132,18 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       catalog[tier]={};
       for(const [mode,omit] of Object.entries(excluded)){
         const file=mode+(tier==='studio'?'':'-'+tier)+'.pck';
-        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(!watch||mode==='moba'?['watch/watch.glb']:[]).join(',');
+        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb']:[]).join(',');
         await writeFile(preset,source.replace('exclude_filter=""','exclude_filter="'+filter+'"'));
         const target=path.join(web,file);
         const manifest=run(godot,['--headless','--path',isolated,'--export-pack','Web',target]);
         const included=names.filter(n=>manifest.includes('res://nightshift/assets/'+n+'.import'));
-        assert.equal(manifest.includes('res://watch/watch.glb.import'),!!watch&&mode!=='moba');
+        assert.equal(manifest.includes('res://watch/watch.glb.import'),mode!=='moba');
         assert.deepEqual(included,names.filter(n=>!omit.includes(path.parse(n).name)),tier+' '+mode);
         catalog[tier][mode]={file,bytes:(await stat(target)).size,sha256:hash(await readFile(target)),included};
         console.log('PCK',file,catalog[tier][mode].bytes,included.length);
       }
     }
-    for(const mode of Object.keys(excluded)){
+    if(watch)for(const mode of Object.keys(excluded)){
       const [a,b,c]=values.map(k=>catalog[k][mode].bytes);
       assert(a>b&&b>c,'Expected lighter '+mode+' models to save bytes');
     }

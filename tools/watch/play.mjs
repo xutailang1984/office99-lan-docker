@@ -55,9 +55,9 @@ const ready=()=>frame.waitForFunction(()=>{
  return c.ready&&c.pointerLocked&&!c.controlsBlocked&&d.joined&&!d.overlay;
 },undefined,{timeout:30000});
 try{
- if(!previous)await prepareAudio(page);
+ await prepareAudio(page);
  await page.goto(address+'/?ui_audit=1');
- if(!previous)await page.locator('#night-profile').selectOption(profile);
+ await page.locator('#night-profile').selectOption(profile);
  await delay(520);await snap('login');
  if(!resume)await page.locator('#auth-toggle').click();
  await page.locator('#username').fill(process.env.TEST_NAME||'watch-'+randomBytes(6).toString('hex'));
@@ -90,7 +90,7 @@ try{
  assert(frame);await ready();await delay(2000);
  const a=await step('spawn');
  if(previous){
-   assert(a.joined&&!a.watch&&!a.mix);
+   assert(h.build==='0.19.0'&&a.joined&&a.watch&&a.mix?.joined);
    await press('ArrowLeft',Math.PI*1000/1.8);await step('facing');
    await press('e');await delay(760);await step('saved');
    await frame.evaluate(()=>{void window.tidalTransport.leave()});

@@ -16,7 +16,6 @@ const FONT = preload("res://fonts/IslandSans.ttf")
 # Restrict the local view model to the free space inside the player capsule.
 # A uniform scale about the eye preserves projection, including the iron sights.
 const WATCH_HAND_SCALE := .115
-const OLD_ROD = preload("res://assets/rod.gltf")
 var near_parts:Dictionary={}
 var rig: Node3D
 var camera: Camera3D
@@ -111,7 +110,7 @@ func setup(owner_camera: Camera3D) -> void:
 		if id in OfficeTools.NEW_RODS:
 			OfficeTools.build_rod(model,id)
 		elif id.begins_with("rod"):
-			OfficeTools.build_legacy_rod(model,id,0.52)
+			OfficeTools.build_long_rod(model,id,0.52)
 		elif id == "knife" or OfficeTools.is_quick(id):
 			OfficeTools.build(model,id)
 		else:
@@ -120,9 +119,6 @@ func setup(owner_camera: Camera3D) -> void:
 	if Night.active: Style.gear(hands)
 	if Night.watch:
 		Night.Watch.close_set(rig,near_parts)
-	elif not Night.active:
-		for part in hands:Night.Watch.classic_set(part,near_parts)
-		for id in AimProfile.GUNS:Night.Watch.classic_set(models[id],near_parts)
 	equip(weapon)
 
 func _build_gun(model: Node3D, id: String) -> void:

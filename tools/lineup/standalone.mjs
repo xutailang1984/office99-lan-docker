@@ -7,7 +7,7 @@ import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/glyphs.js';
 const dir=new URL('../../docs/lineup/',import.meta.url);
 
-const files=['SPEC.md','RULES.md','SOUND.md','RESEARCH.md','README.md','baseline.json','kpl.json','checks.json','geometry.json','assets/THREE-LICENSE.txt'];
+const files=['SPEC.md','RULES.md','SOUND.md','RESEARCH.md','README.md','kpl.json','checks.json','geometry.json','assets/THREE-LICENSE.txt'];
 const load=name=>read(new URL(name,dir),'utf8');
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function link(f,title){

@@ -51,7 +51,7 @@
         const good=fps>=55&&p95<=22&&skip<=.01;
         const fair=fps>=30&&p95<=36&&skip<=.1;
         const suggestion=good?'当前画质流畅。':d.lite?(fair?'建议保留流畅档。':'建议缩小窗口，关闭其他高负载页面后复测。'):d.modelTier==='studio'&&fair?'建议再测均衡档。':'建议再测流畅档。';
-        const name=d.loaded?window.office99Tiers[d.modelTier].label:'原版';
+        const name=window.office99Tiers[d.modelTier].label;
         const data={profile:name,viewport:[s.w,s.h],fps,p95:+p95.toFixed(1),slow:misses,count:s.frames.length,ms:Math.round(elapsed)};
         window.office99Measurement=data;
         reset();

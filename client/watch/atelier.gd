@@ -160,22 +160,6 @@ static func animate(a) -> void:
 	else:
 		root.rotation.x += sin(stride*2.+.19)*energy*.036
 
-# Compatibility mode has both vertex-coloured and solid-colour meshes.
-# Leave shared world materials, attachments and animated lines untouched.
-static func classic_set(part:Node3D,anchors:Dictionary) -> void:
-	for mesh in part.find_children("*","MeshInstance3D",true,false):
-		if mesh.mesh==null or mesh.mesh.get_surface_count()!=1:continue
-		var original:=mesh.get_active_material(0) as StandardMaterial3D
-		if not original or original.transparency or original.albedo_texture or original.emission_enabled:continue
-		var ink:=ShaderMaterial.new()
-		ink.shader=preload("res://watch/classic_foreground.gdshader")
-		ink.set_shader_parameter("flat_color",original.shading_mode==BaseMaterial3D.SHADING_MODE_UNSHADED)
-		ink.set_shader_parameter("tint",original.albedo_color)
-		ink.set_shader_parameter("roughness",original.roughness)
-		mesh.material_override=ink
-		if not anchors.has(part):anchors[part]=[]
-		anchors[part].append(mesh)
-
 static func close_set(root: Node3D, anchors:Dictionary) -> void:
 	for child in root.find_children("*","MeshInstance3D",true,false):
 		child.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

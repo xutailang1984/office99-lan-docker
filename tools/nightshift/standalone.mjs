@@ -6,12 +6,12 @@ import {strict as assert} from 'node:assert';
 import path from 'node:path';
 
 const root=path.resolve(import.meta.dirname,'../..');
-const web=path.join(root,'.runtime/nightshift-web');
-const dest=path.join(root,'.runtime/Office99 离线展示厅.html');
+const web=path.join(process.env.WATCH_ROOT||path.join(root,'release'),'web');
+const dest=process.env.OFFICE99_OFFLINE||path.join(root,'.runtime/Office99 离线展示厅.html');
 const read=file=>readFile(path.join(web,file),'utf8');
 const digest=data=>createHash('sha256').update(data).digest('hex');
 const proof=JSON.parse(await read('candidate.json'));
-assert.equal((await read('.owner')).trim(),'office99-nightshift');
+if(process.env.WATCH_ROOT)assert.equal((await read('.owner')).trim(),'office99-nightshift');
 for(const [file,sha] of Object.entries({...proof.files,'index.pck':proof.sha256})){
   assert.equal(digest(await readFile(path.join(web,file))),sha,'Unexpected bytes in '+file);
 }
@@ -87,7 +87,7 @@ const extraStyles=`
 `;
 const usage=`<dialog id="usage" aria-labelledby="usage-title">
   <h2 id="usage-title">随身展示厅</h2>
-  <p>点「特写」看发梢、眼睛和服饰，拖动转身，滚轮缩放。点头像换人，按 Q、W、E、R 看动作。灯塔营地可切换日夜。自动模式持续减轻光影负载，下次打开时再换模型。手动选择立即重新载入展示厅。</p>
+  <p>点「特写」看发梢、眼睛和服饰，拖动转身，滚轮缩放。点头像换人，按 Q、W、E、R 看动作。守夜队员可查看受击与修复，守夜营地可切换日夜。自动模式持续减轻光影负载，下次打开时再换模型。手动选择立即重新载入展示厅。</p>
   <p>在「十人同屏」中打开「技能叠加」，点击「测一下这台设备」。预热后会记录 12 秒画面。切换画质可在同一视角复测。</p>
   <p>本文件独立运行，不会联网或上传结果。使用支持 WebGL 2 和本地解压的新版浏览器。完整对局请在项目目录中打开「预览 Office99.command」。</p>
   <small>Godot ${escape(proof.engineVersion)} · 资源包 ${proof.sha256.slice(0,12)}</small>
@@ -99,7 +99,7 @@ html=insert(html,'href="/studio.html"','href="?view=heroes"');
 html=insert(html,'<a id="play" href="/">进入大厅 <span>↗</span></a>','<button type="button" id="play">使用说明</button>');
 html=insert(html,'<a href="/" hidden id="back">返回大厅</a>','<button type="button" hidden id="back">重新打开</button>');
 html=insert(html,'href="/icon.svg"','href="data:image/svg+xml;base64,'+(await readFile(path.join(web,'icon.svg'))).toString('base64')+'"');
-html=insert(html,'<link rel="stylesheet" href="studio.css">','<style>'+await read('studio.css')+extraStyles+'</style>');
+html=insert(html,'<link rel="stylesheet" href="studio.css">','<style>'+(await read('studio.css')).replace('url("icon.svg")','url("data:image/svg+xml;base64,'+(await readFile(path.join(web,'icon.svg'))).toString('base64')+'")')+extraStyles+'</style>');
 html=insert(html,'<script src="index.js"></script>',usage+'\n'+payloads.join('\n')+js(runtime)+js(engine));
 let studio=insert(await read('studio.js'),"img.src='portraits/'+key+'.webp';",'img.src=window.office99Faces[key];');
 studio=insert(studio,'const config=window.officeConfig;',`const config=Object.assign(window.officeConfig,{

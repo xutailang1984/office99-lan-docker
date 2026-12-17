@@ -4,12 +4,12 @@
 <body>
 <div class="ambient" aria-hidden="true"></div>
 <header class="app-header">
- <a class="brand" href="/" aria-label="办公室的99夜首页"><img class="brand-mark" src="/platform/icons/briefcase.svg" alt=""><span>办公室的99夜<small>OFFICE / 99N</small></span></a>
+ <a class="brand" href="/" aria-label="办公室的99夜首页"><img class="brand-mark" src="/icon.svg" alt=""><span>办公室的99夜<small>OFFICE / 99N</small></span></a>
  <div class="top-right"><span class="pill build-badge" aria-label="游戏版本"><span id="pve-version"></span><span id="moba-version"></span></span><span id="account-name"></span><button id="logout" class="quiet hidden">退出账号</button></div>
 </header>
 <main id="shell">
  <section id="auth-view" class="auth-layout">
-  <div class="hero"><div class="hero-copy"><div class="eyebrow">同事合作生存</div><h1>一起，守到天亮。</h1><p>白天钓鱼寻宝，夜晚守护办公室。</p></div><img class="office-preview" src="/platform/office-lobby-background.png" alt="同事围在协作灯旁，身后是文件柜防线和自动订书塔"></div><div class="feature-strip"><span><i class="ic icon-coffee" aria-hidden="true"></i>午休钓鱼</span><span><i class="ic icon-shield" aria-hidden="true"></i>合作守夜</span><span><i class="ic icon-home" aria-hidden="true"></i>工位寻宝</span></div>
+  <div class="hero"><div class="hero-copy"><div class="eyebrow">同事合作生存</div><h1>一起，守到天亮。</h1><p>白天钓鱼寻宝，夜晚守护办公室。</p></div><img class="office-preview" src="/cover.webp" alt="同事围在协作灯旁，身后是文件柜防线和自动订书塔"></div><div class="feature-strip"><span><i class="ic icon-coffee" aria-hidden="true"></i>午休钓鱼</span><span><i class="ic icon-shield" aria-hidden="true"></i>合作守夜</span><span><i class="ic icon-home" aria-hidden="true"></i>工位寻宝</span></div>
   <form id="auth-form" class="surface auth-card"><h2 id="auth-title">登录账号</h2><p class="muted">继续冒险，或加入同事的队伍。</p><div class="auth-body"><label>账号<input id="username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="输入账号"></label><label>密码<input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="至少 8 位"></label><label id="name-label" class="hidden">队员昵称<input id="display-name" maxlength="18" placeholder="队友看到的名字"></label><div id="auth-error" class="form-error" role="alert"></div></div><div class="auth-actions"><button id="auth-toggle" type="button" class="quiet">创建账号</button><button id="auth-submit" class="primary" type="submit">登录账号</button></div><p class="form-note">账号与冒险保存在办公室服务器。</p></form>
  </section>
  <section id="lobby-view" class="hidden">

@@ -74,8 +74,10 @@ const project = path.join(root, 'client');
 await run(process.execPath, ['tools/moba/sync-data.mjs'], 'moba-data');
 await run(godot, ['--headless', '--path', project, '--import'], 'import');
 await run(godot, ['--headless', '--path', project, '--export-release', 'Web', path.join(output, 'index.html')], 'export');
-await run(process.execPath, ['tools/finalize_web.mjs', output], 'finalize');
-for (const name of ['index.html','play.html','index.wasm','index.pck','platform/app.mjs','moba-play.html','moba/app.mjs','moba/sim/world.mjs']) {
+env.GODOT = godot;
+env.OFFICE99_EDITOR_EXPORT = output;
+await run(process.execPath, ['tools/nightshift/build-web.mjs'], 'finalize');
+for (const name of ['index.html','play.html','index.wasm','index.pck','pve.pck','moba.pck','studio.html','campus.html','watch/desk.bin','platform/app.mjs','moba-play.html','moba/app.mjs','moba/sim/world.mjs']) {
   if (!(await stat(path.join(output, name))).size) throw Error('Empty Web export: ' + name);
 }
 console.log(JSON.stringify({exported: true, platform, output, engineVersion}));

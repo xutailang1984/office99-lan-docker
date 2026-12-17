@@ -42,17 +42,14 @@ function verify(file,directory,art){
     assert.equal(view(attr.NORMAL,'VEC3').length,v.length);
     assert.equal(view(attr.COLOR_0,'VEC4').length,v.length*4/3);
     let area2=0,volume6=0;
-    const snapped=new Int32Array(v.length),levels=new Uint8Array(v.length/3);
+    const snapped=new Int32Array(v.length);
     for(let i=0;i<v.length;i+=3){
       const tag=Math.round(u[i/3*2+1]*1000);
-      const facial=([910,825,754].includes(tag)&&['crew','squad','staff'].includes(file));
-      const shift=['crew','squad','staff','campus'].includes(file)?
+      const shift=file==='campus'?
         ({910:.091,825:-.145,754:.183,660:.069,280:-.081,892:.072,821:-.085}[tag]??0):0;
-      const divisor=record.face_divisor||2;
-      const step=record.pitch/(facial?divisor:1);
-      levels[i/3]=facial?1:0;
+      const step=record.pitch;
       for(let a=0;a<3;a++){
-        const val=v[i+a]/step-(a===2?-shift:shift)-(facial&&a===2?-.31-(divisor>2?1:0):0);
+        const val=v[i+a]/step-(a===2?-shift:shift);
         snapped[i+a]=Math.round(val);
         const err=Math.abs(snapped[i+a]-val);
         assert(err<.002,mesh.name+' off grid by '+err);
@@ -61,7 +58,6 @@ function verify(file,directory,art){
     }
     for(let i=0;i<idx.length;i+=3){
       const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;
-      assert(levels[a/3]===levels[b/3]&&levels[a/3]===levels[c/3]);
       const bx=snapped[b]-snapped[a],by=snapped[b+1]-snapped[a+1],bz=snapped[b+2]-snapped[a+2];
       const cx=snapped[c]-snapped[a],cy=snapped[c+1]-snapped[a+1],cz=snapped[c+2]-snapped[a+2];
       const nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx;
@@ -85,7 +81,7 @@ export function audit(directory=primary,art=metadata){
   const hero=JSON.parse(fs.readFileSync(path.join(art,'crew.json'))).lecturer;
   const count=id=>sets.find(s=>s.name===id).triangles;
   return {sets,...totals,maxError:Math.max(...sets.map(s=>s.maxError)),portrait:count('crew'),overview:count('squad'),
-    head:hero.voxel.Head.pitch,eye:hero.voxel.Head.pitch/(hero.voxel.Head.face_divisor||2),coat:hero.voxel.Torso.pitch};
+    head:hero.voxel.Head.pitch,eye:hero.voxel.Face.pitch,coat:hero.voxel.Torso.pitch};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const grid=process.argv[2]?audit(process.argv[2],process.argv[2]):audit();

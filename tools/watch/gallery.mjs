@@ -31,7 +31,7 @@ const shots=[
  ['touchfinal/walk','横屏操作','小屏用左手移动，右侧交互和切换。','触控模拟']
 ];
 const posters={
- 'lobby':'entry-lan','team':'deskfinal/lobby','classic':'oldfinal/pve','old':'before/pve',
+ 'lobby':'entry-lan','team':'deskfinal/lobby',
  'today':'deskfinal/pve','poster':adventure.source+'/approach','wear':'gloves','backpack':adventure.source+'/stock',
  ...Object.fromEntries(shots.map(([v],i)=>['still-'+i,v]))
 };

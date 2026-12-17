@@ -41,7 +41,7 @@ const bundle={
 };
 assert.deepEqual(bundle.runtime,describe(release,'index.wasm'));
 assert.equal(sha(web,'index.js'),sha(release,'index.js'));
-const definitions=['crew','staff','squad','machines','field','distance','kit','props','district','flair','campus','details','arcade'];
+const definitions=['crew','squad','machines','field','distance','kit','props','district','flair','campus','details','arcade'];
 const assets=definitions.map(name=>{
   const data=Object.values(read(art,name+'.json'));
   const source=describe(art,name+'.blend'),model=describe(root,'client/nightshift/assets',name+'.glb');

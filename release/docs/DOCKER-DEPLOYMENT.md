@@ -2,9 +2,9 @@
 
 这套 Docker 部署运行账号、大厅、网页资源、信令和备份。创建房间的玩家仍在自己的浏览器里运行游戏世界；房主和队友不需要安装 Docker。**同一时间只运行一个服务实例**，不要让 Windows 旧服务与容器同时写同一份存档。
 
-## P1 内测成长版本
+## 角色与存档
 
-0.12.0 起镜像默认启用个人角色与跨房携装，数据目录为 `/data/platform-p1`。这是经确认的可删档内测起点，需要重新注册和创建冒险；旧 `/data/platform` 保留作恢复备份，不会自动合并旧装备。后续同代升级继续使用 `platform-p1`，不反复清空。开发态 Node 服务可设置 `OFFICE99_ECONOMY_VERSION=1` 启用同一模式。
+镜像默认启用个人角色与跨房携装，对应目录为 `/data/platform-p1`。同代升级继续使用原目录，已有账号直接登录。开发态 Node 服务可设置 `OFFICE99_ECONOMY_VERSION=1` 启用同一模式。
 
 个人钱包、仓库、已学成长与房主世界分开保存。白天回据点或仓库，脱离战斗后“保存并回大厅”，可携装加入其他冒险；野外退出仍在原冒险续玩。大厅“我的物资”可以明确放弃随身物品解除占用，需原房间已关闭；个人仓库与已确认的钱包保留。自由试用不使用这些资产，成长房间暂不发放 GM 测试资源。
 
@@ -12,7 +12,7 @@
 
 优先从 GitHub 下载完整仓库，并在仓库根目录使用 `bash ./deploy.sh`（Mac/Linux）或 `.\deploy.ps1`（Windows）。脚本核对 `release/` 内的 SHA-256，启动 PVE 与 MOBA，实际数据目录默认是仓库根部的 `data/`。Mac/Linux 脚本使用当前登录用户对应的容器 UID/GID，启动前测试容器能否写入存档目录。
 
-仓库同时提供 Godot 源码与冻结的 `release/web/`。开发机使用 Godot 4.7.2 和 `node tools/build-candidate.mjs .runtime/dev-web` 导出开发候选。
+仓库同时提供 Godot 源码与冻结的 `release/web/`。打开大厅可直接进入角色展示厅、练习花园和 5V5 人机。完整重建使用 Blender、Godot 4.7.2 和 `node tools/watch/build.mjs --web-only`。
 
 ## 启动和升级
 

@@ -57,6 +57,8 @@ func _initialize() -> void:
 
 func run() -> void:
 	check(Night.active,"Visual profile required")
+	# Exercise the shared base fixtures separately from the Watch overrides.
+	Night.present_survival(false)
 	report.tier=Night.Grade.ID
 	report.grid_mm=Night.Grade.HEAD
 	check(Night.Grade.HEAD=={"studio":16,"balanced":24,"light":32}.get(Night.Grade.ID),"Incorrect head grid")
@@ -76,8 +78,9 @@ func run() -> void:
 		var a=Rig.new()
 		parent.add_child(a)
 		a.setup(id,1)
+		if id=="fisherman":check(a.joints.Head.has_node("Watch_barista__Face"),"Shared staff portrait")
 		var stem:String="wild_"+id if Night.meshes.has("wild_"+id+"__Torso") or id=="eel" else id
-		check(Night.meshes.has(stem+"__Torso") or id=="eel",id+" needs a redesigned body")
+		check(Night.meshes.has(stem+"__Torso") or id in ["eel","fisherman"],id+" needs a redesigned body")
 		for variant in (["base","auditor","overload"] if id=="boss_crab" else ["base"]):
 			for state in ["WINDUP","CHARGE","RECOVER","WEAK","CHASE"]:
 				a.apply_state({"hp":100,"state":state,"weak":state=="WEAK","variantId":variant,"serverTime":.37,"attackTimeline":{"startedAt":0,"windup":.5}})
@@ -132,6 +135,8 @@ func run() -> void:
 		var h=Hero.new()
 		parent.add_child(h)
 		h.setup(id,0,Color(str(moba.heroes[id].color)))
+		check(h.j.has("Face")==(id not in ["guardian","courier","mechanic","custodian"]),id+" face or mask")
+		check(h.j.size()==Hero.Bind.PARTS[id].size(),id+" missing pivot")
 		check(h.forearms.size()==2 and h.shins.size()==2,id+" limb count")
 		check(h.prop.get_parent()==h.forearms[1],id+" grip does not follow wrist")
 		var n:=0
@@ -157,6 +162,7 @@ func run() -> void:
 		parent.add_child(low)
 		low.overview=true
 		low.setup(id,0,Color(str(moba.heroes[id].color)))
+		check(low.j.keys()==h.j.keys(),id+" arena and podium joints")
 		check(low.forearms.size()==2 and low.shins.size()==2,id+" arena joint count")
 		for key in ["q","w","e","r"]:
 			low.apply_state({"action":"cast_"+key,"castWindup":.21,"actionAt":1.},1.19)
@@ -229,7 +235,7 @@ func run() -> void:
 		var item:=Node3D.new()
 		parent.add_child(item)
 		if id in Tools.NEW_RODS:Tools.build_rod(item,id)
-		elif id.begins_with("rod"):Tools.build_legacy_rod(item,id,.52)
+		elif id.begins_with("rod"):Tools.build_long_rod(item,id,.52)
 		else:Tools.build(item,id)
 		if id in Tools.AimProfile.GUNS:
 			check(item.has_node("Muzzle") and item.has_node("Magazine"),id+" missing marker")
@@ -367,8 +373,18 @@ func inspect_gallery(parent:Node3D) -> void:
 	screen.accept({"view":"heroes","selected":"lecturer","closeup":false,"stamp":-9})
 	screen._process(.05)
 	check(screen.cam.projection==Camera3D.PROJECTION_PERSPECTIVE, "Framing reset")
+	for id in Night.Watch.STAFF:
+		screen.accept({"view":"staff","selected":id,"action":"repair","stamp":n})
+		screen._process(.77)
+		var staff=screen.model.subject
+		check(Night.watch and staff.joints.Head.has_node("Watch_"+id+"__Face"),id+" Watch uniform")
+		check(staff.watch_panels.size()>0 and staff.watch_panels[0].mesh==Night.Watch.pieces.Pad2,id+" Watch damage")
+		screen._process(2.5)
+		check(staff.watch_panels[0].mesh==Night.Watch.pieces.Pad0,id+" Watch repair")
+		n+=1
 	for id in Gallery.BOSSES:
 		screen.accept({"view":"bosses","selected":id,"action":"windup","stamp":n})
+		check(Night.watch and screen.model.subject.rig_material.shader==Night.Watch.SURFACE,id+" boss surface")
 		var strike:=false
 		for i in 68:
 			screen._process(.05)
@@ -378,6 +394,8 @@ func inspect_gallery(parent:Node3D) -> void:
 		await process_frame
 	for mode in ["camp","arena","heroes"]:
 		screen.accept({"view":mode,"selected":"lecturer","action":"cast" if mode=="arena" else "cycle","stamp":n})
+		check(Night.watch==(mode=="camp"),mode+" scene materials")
+		if mode=="camp":check(screen.world.building_nodes.W03.has_node("Intact/Watch_Trim1"),"Watch camp")
 		for i in 84:screen._process(.05)
 		n+=1
 		if mode=="arena":

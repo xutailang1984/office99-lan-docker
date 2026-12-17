@@ -1,7 +1,7 @@
 // Keep the reading copy in step with the browser examples and the original catalog.
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {strict as assert} from 'node:assert';
-import {HEROES,ITEMS} from '../../server/moba/catalog.mjs';
+import {ITEMS} from '../../server/moba/catalog.mjs';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/decisions.js';
 import '../../docs/lineup/sources.js';
@@ -16,7 +16,7 @@ function produce(f,data){
  console.log(f,body.length);
 }
 const json=name=>JSON.parse(read(new URL(name+'.json',dir)));
-const K=json('kpl'),B=json('baseline'),M=json('geometry'),checks=json('checks');
+const K=json('kpl'),M=json('geometry'),checks=json('checks');
 const {roles,heroes:H}=O99_ROSTER,ids=Object.keys(H),P=O99_PACE;
 const {beats,phases,fail,links}=O99_DESIGN,{cases,reading}=O99_RESEARCH,{trials}=O99_TRIALS;
 const clock=v=>[Math.floor(Math.round(v)/60),Math.round(v)%60].map(x=>String(x).padStart(2,'0')).join(':');
@@ -36,7 +36,6 @@ function hero(k){
  const h=H[k],q=trials[k],base=q.solve(...q.inputs.map(x=>x.value));
  const clip=s=>s.endsWith('。')?s:s+'。';
  const metric=n=>n.byId[k].triangles.toLocaleString('zh-CN');
- const names=Object.values(HEROES[k].skills).map(s=>s.name);
  return `### ${h.name} · ${h.role}
 
 > ${h.headline}　${entry(h,k)}　｜　[放进五人队](index.html#draft/${k})
@@ -46,8 +45,6 @@ function hero(k){
 ${h.answer} ${h.choice}
 
 ${contrast(k)}
-
-旧版四键为${names.join('、')}。${h.old}
 
 ${table(['生命','法力','移速','攻击','射程','攻击间隔（秒）','护甲','法抗'],[h.stats])}
 
@@ -92,7 +89,7 @@ ${q.inputs.map(o=>o.label+'取'+(o.options?o.options[o.value]:o.value+o.unit)).j
 }
 const spec=`# Office99 · 五路十人设计稿
 
-2026-12-13　｜　PVP 标准场首轮提案　｜　[交互预览](index.html) · [整局规则](RULES.md) · [调研](RESEARCH.md) · [验收](README.md)
+天台花园　｜　技能设计　｜　[交互预览](index.html) · [整局规则](RULES.md) · [调研](RESEARCH.md) · [验收](README.md)
 
 十个人保留姓名、办公室身份和职业笑点。每人有一个自动被动、两个小技能和一个大招。把判断留给玩家，把升级和状态计数交给游戏。在[战术室](index.html)选一位同事，点“亲自上场”可按四级规则实操。演示分镜突出动作和反制，训练场根据实际输入结算。下文的整局成长和时间按候选方案列出。现有可玩版保持原状。
 
@@ -136,24 +133,10 @@ ${table(['等级','装备','术师副本 / 地面','讲师两排','弩手连印 
 - 辅助两列分别是三名缺血者总有效治疗和一次 500 原始伤害的追加法伤，不互作强弱排名。铁卫正背两列分别承受 720 原始物伤。保洁的检验标准是截住一次突进后后排能否脱离追击。
 - 这些条件只检验技能是否给出有意义的不同决策。对手能否做出反应、视野与延迟、资源竞争、真人时长和胜率留到对战版本评估。`;
 produce('SPEC.md',spec);
-const team=[['mage','中路'],['marksman','发育路'],['jungle','打野'],['support','游走'],['tank','对抗路']];
 const x=K.benchmark;
 const research=`# Office99 · 分路、英雄和标准场节奏
 
-2026-12-13 版本。 [交互页](index.html#research) · [十人技能稿](SPEC.md) · [整局规则](RULES.md)
-
-## 先把“像同一套”拆开查
-
-| 观察 | 依据 | 这轮怎么验证 |
-| --- | --- | --- |
-| 操作重复 | [技能表](../../server/moba/catalog.mjs)里两位射手一技能都是距离 15、耗蓝 35、冷却 7 秒的穿透。讲师和广播的第二个主动均选友方加盾，[世界逻辑](../../server/moba/world.mjs)还共用一个分支。 | 逼弩手离开工位与拆游侠夹子会导致不同后果。讲师保的是入口，广播保的是操作机会。 |
-| 视觉重复 | [展示厅](../../client/nightshift/showcase.gd)的 40 个旧主动槽位共 24 种标签。其中 24 个槽位至少和另一槽共用标签。护盾 6 个、加速 5 个。 | 去色后辨认印面、逐排曝光、夹子回弹、票根、合柜与分流。相同标签只代表共用了部分表演，不能据此断定伤害或整套玩法完全相同。 |
-| 模型复用 | [原角色关节](../../client/moba/hero_rig.gd)和[灯光与外观](../../client/nightshift/look.gd)是一套可复用的底子。 | Blender 分别制作纸槽、灯头、抽屉、气缸等道具。按分路重搭身形，保留四个面罩头部，六张脸独立细化。身体和五官在精细档为 16 和 8 毫米，省电档为 32 和 16 毫米。操作信号与时序保持一致。 |
-| 可用时机太晚 | [数值配置](../../server/moba/catalog.mjs)和[地图](../../server/moba/map.mjs)中原大招在 6/11/16 级，巨蟹 3 分钟出现、巨像 8 分钟出现。 | 同一张图先跑原版，再独立核算新开局。大招改在 4/8/12 级，第一轮两点争夺放到 04:00。 |
-
-### 旧技能重合的位置
-
-${table(['表现标签','槽位数','旧版同事及技能'],Object.entries(B.grouped).filter(([,group])=>group.length>1).sort((a,b)=>b[1].length-a[1].length).map(([tag,group])=>[tag,group.length,group.map(s=>{const [id,k]=s.split('.');return HEROES[id].name+'·'+HEROES[id].skills[k].name}).join('，')]))}
+[交互页](index.html#research) · [十人技能稿](SPEC.md) · [整局规则](RULES.md)
 
 ## 五个位置与十个决策
 
@@ -181,16 +164,6 @@ ${table(['参考与来源','参考中的选择','在 Office99 里如何改变'],
 - **20:00 起**　集中争夺一处能帮助终结的资源。可以早赢，也可能在对方防守成功后再争一次。
 
 分段参考[战场节奏说明](https://www.taptap.cn/moment/211899934817913754)，大资源首刷取[正式服调整记录](https://k.sina.cn/article_5999379731_16597451300101tb14.html)。[2026 年夏季赛的一局](https://www.sina.cn/news/detail/5313360212003559.html)记录了第 4 分钟的暴君、第 10 分钟的升级资源和第 13 分钟向上路高地推进。时间说明何时出现机会，开团仍取决于玩家。公开版本、赛事与快速赛不能共用一整套数表。
-
-### 现版实测
-
-[复现实验](../../tools/lineup/baseline.mjs)读 Office99 ${B.version} 的原始世界状态机，五个位置各两选一，另一队选剩余同事。32 组包含镜像换边，在每个位置上共 64 个观测值。每位同事出场 32 次。现有机器人按每秒 30 步运行到 180 秒，不插入金币、经验或路点，不进入正式服务。[逐席记录与 6 份源码摘要](baseline.json)
-
-${table(['分路','英雄样本','至少 2 级','至少 3 级','至少 4 级','至少 6 级','等级中位数'],team.map(([key,n])=>{const s=B.perRole[key];return[n,s.n,...[2,3,4,6].map(k=>s.levels[k]),s.median]}))}
-
-320 人次有 284 达到二级、189 达到三级、7 达到四级、0 达到六级。无论英雄大招设计多精细，这些局在首次巨蟹出现时都使不出来。机器人走位、抢兵、死亡也在影响结果。互补阵容有关联，不能视为 320 个独立玩家样本。
-
-旧版每 30 秒发一波，首波在第 45 秒发出。中路与边路按兵线路径和 4.4 移速计算，理论交汇点分别约 ${P.routes[1].oldMeet} 秒、${P.routes[0].oldMeet} 秒。旧版前三波包括一辆攻城兵，经验为 3 × (3 × 60 + 3 × 30) + 90 = ${B.grid.first3}。两人全程同行时每人约 ${B.grid.duo.toFixed(1)}。六营只给 ${B.grid.sixCamps}。四级要 ${B.grid.level4}，六级要 ${B.grid.level6}。只提前大招等级，仍然没有解决分线与第一轮清野问题。
 
 ### 对局总时长的独立参照
 

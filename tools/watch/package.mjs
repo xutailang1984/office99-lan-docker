@@ -24,12 +24,23 @@ const syncTree=async (dir,out,allowed)=>{
    else await copy(from,to);
  }
 };
+// A valid ad-hoc signature alone does not make a package-manager build portable.
+assert(process.platform==='darwin');
+const runtime=path.resolve(process.env.WATCH_NODE||process.execPath);
+execFileSync('/usr/bin/codesign',['--verify','--strict',runtime]);
+const linked=execFileSync('/usr/bin/otool',['-L',runtime],{encoding:'utf8'}).trim().split('\n').slice(1);
+for(const line of linked)assert(/^\s*\/(usr\/lib|System\/Library)\//.test(line),
+  'Not a standalone runtime: '+line.trim()+'. Set WATCH_NODE to the official Node.js 22 darwin-arm64 binary.');
+const readRuntime=bin=>execFileSync('/usr/bin/arch',['-arm64',bin,'-p','process.arch+" "+process.versions.node'],
+  {env:{PATH:'/usr/bin:/bin'},encoding:'utf8'}).trim();
+const nodeVersion=readRuntime(runtime);
+assert.match(nodeVersion,/^arm64 22\./);
 await mkdir(dest);
-assert(process.arch==='arm64'&&process.platform==='darwin');
-execFileSync('/usr/bin/codesign',['--verify','--strict',process.execPath]);
-await copy(process.execPath,path.join(target,'bin','node'));
-await chmod(path.join(target,'bin','node'),0o755);
-await copy(path.resolve(process.execPath,'../../LICENSE'),path.join(target,'bin','LICENSE'));
+const binary=path.join(target,'bin','node');
+await copy(runtime,binary);
+await chmod(binary,0o755);
+assert.equal(readRuntime(binary),nodeVersion);
+await copy(path.resolve(runtime,'../../LICENSE'),path.join(target,'bin','LICENSE'));
 for(const [local,flag] of [['开始办公守夜',''],['局域网组队','--lan']]){
  const file=path.join(dest,local+'.command');
  await writeFile(file,'#!/bin/zsh\nset -eu\ncd "${0:A:h}/Game"\nif [[ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]]; then\n  echo "此包适用于 Apple 芯片的 Mac。"\n  exit 1\nfi\nexec /usr/bin/arch -arm64 "$PWD/bin/node" "$PWD/start.mjs" '+flag+(preview?' --playfeel':'')+' "$@"\n',{mode:0o755});
@@ -69,5 +80,5 @@ console.log(new Date().toISOString(),Object.keys(all).length,'files ready');
 const archive=dest+'-Mac-arm64.zip';
 execFileSync('python3',[path.join(import.meta.dirname,'archive-mac.py'),pack,archive],{cwd:parent});
 const bytes=await readFile(archive);
-const result={archive:path.basename(archive),size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),files:Object.keys(all).length,version:process.versions.node};
+const result={archive:path.basename(archive),size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),files:Object.keys(all).length,version:nodeVersion.split(' ')[1]};
 await writeFile(path.join(home,'evidence','portable-'+pack+'.json'),JSON.stringify(result,null,2)+'\n');console.log(new Date().toISOString(),result);

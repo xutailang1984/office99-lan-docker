@@ -1,3 +1,7 @@
+# Equipment artwork
+
+The inventory.png atlas is rendered from the Office99 in-game models by tools/watch/inventory.gd. The following attribution covers the contributed silhouettes preserved in the project history.
+
 # Tool icons
 
 Icons from Game-icons.net, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

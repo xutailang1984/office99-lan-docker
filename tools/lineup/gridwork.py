@@ -21,6 +21,7 @@ class Lattice:
         self.fine=tier=='studio'
         self.scale=(2 if self.fine else 1)*detail
         self.pitch=.032/self.scale
+        self.compact=False
         self.blocks=[]
         self.inks=[('000000',0)]
         self.keys={}
@@ -88,7 +89,7 @@ class Lattice:
                 visible=occ & ~blocked
                 pixels+=int(visible.sum())
                 near=np.zeros_like(a)
-                for axis in (u,v):
+                for axis in (() if self.compact else (u,v)):
                     for sign in (-1,1):
                         near+=np.roll(blocked,sign,axis=axis)
                 keys=(np.where(visible,a*5+near,0)).transpose((ax,u,v)).copy()
@@ -193,7 +194,7 @@ class Bench:
         info['anchors'].append(part);info['meshes']+=1;info['triangles']+=stats['quads']*2
         info['voxel'][part]=stats
         self.runs[name]=dict(anchor=at,**g.serial())
-    def export(self):
+    def export(self,name="crew",destination=None,plans=True):
         for screen in bpy.data.screens:
             for area in screen.areas:
                 if area.type=='VIEW_3D':
@@ -204,11 +205,48 @@ class Bench:
                     a.region_3d.view_location=(0.,0.,1.2)
                     a.region_3d.view_rotation=(.817,.571,.038,.058)
         self.out.mkdir(parents=True,exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=str(self.out/'crew.blend'),compress=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(self.out/(name+'.blend')),compress=True)
         for o in self.objs:o.location=(0,0,0)
-        bpy.ops.export_scene.gltf(filepath=str(self.out/'crew.glb'),export_format='GLB',export_yup=True,
+        bpy.ops.export_scene.gltf(filepath=str((destination or self.out)/(name+'.glb')),export_format='GLB',export_yup=True,
             export_materials='NONE',export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True,
             export_cameras=False,export_animations=False,export_texcoords=True,export_normals=True)
-        (self.out/'crew.json').write_text(json.dumps(self.models,indent=2)+'\n')
-        (self.out/'studs.json').write_text(json.dumps(self.runs,separators=(',',':'))+'\n')
+        (self.out/(name+'.json')).write_text(json.dumps(self.models,indent=2)+'\n')
+        if plans:(self.out/'studs.json').write_text(json.dumps(self.runs,separators=(',',':'))+'\n')
         print('PACK',self.tier,len(self.models),len(self.objs),sum(r['triangles']for r in self.models.values()),flush=True)
+
+# The Watch uniform, showroom, and battle share the exact same brick plan.
+# Verify the archived plan before consuming any part or changing resolution.
+def hero_plans(root, source):
+    from zipfile import ZipFile
+    assert source in ('studio','light')
+    with ZipFile(root/'art/campus/hero-inputs.zip') as library:
+        key=f'Blender/{source}/studs.json'
+        raw=library.read(key)
+        manifest=dict(row.split('  ')[::-1] for row in library.read('SHA256SUMS').decode().splitlines())
+        assert sha256(raw).hexdigest()==manifest[key]
+    return json.loads(raw)
+
+
+def hero_lattice(p, part, source, mm, compact=False):
+    g=Lattice(source)
+    if part=='Face':mm=16 if compact else mm/2
+    g.scale=32/mm
+    g.pitch=mm/1000
+    g.inks=p['ink']
+    g.compact=compact
+    if g.scale==p['scale']:
+        g.blocks=p['blocks']
+    else:
+        ratio=g.scale/p['scale']
+        # In the far camera a fraction of a brick must not expand into a
+        # new protrusion. Retain the silhouette for very thin joints.
+        simplified=[]
+        for a,b,ink in p['blocks']:
+            lo=[round(q*ratio) for q in a]
+            hi=[max(l+1,round(q*ratio)) for l,q in zip(lo,b)]
+            g.blocks.append((lo,hi,ink))
+            if all(l<round(q*ratio) for l,q in zip(lo,b)):
+                simplified.append((lo,hi,ink))
+        if compact and part not in ('Face','Head','Pointer','Orrery') and any(r[2] for r in simplified):
+            g.blocks=simplified
+    return g

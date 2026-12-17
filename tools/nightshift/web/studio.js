@@ -11,13 +11,18 @@ const bosses={
   boss_coffee_boiler:{name:'暴走咖啡炉',color:'#ef9653',style:'黄铜 · 咖啡浪',detail:'看铜壶表面随角度变化的高光，以及正面仪表。'},
   boss_stamp_press:{name:'打卡冲压机',color:'#b680ea',style:'打卡 · 冲压',detail:'沿侧面看印章升起，下压后底盘会短暂回弹。'}
 };
+const staff=Object.fromEntries(['stapler','barista','printer','broadcaster'].map((id,i)=>[id,{
+  name:heroes[id].name,color:heroes[id].color,style:'协作守夜 · '+(i+1)+' / '+(i+5)+' 号工位',
+  detail:'组队时的队员外观。选择「受击与恢复」，观察肩部方块如何随生命值掉落、拼回。'
+}]));
 const scenes={
-  heroes:{items:heroes,initial:'lecturer',motion:'idle',angle:-.32,label:'PVP  /  英雄'},
+  staff:{items:staff,initial:'stapler',motion:'idle',angle:-.32,label:'PVE  /  守夜队员',hint:'守夜中使用第一人称视角。队友看到的是这套造型。'},
+  heroes:{items:heroes,initial:'lecturer',motion:'idle',angle:-.32,label:'联机争霸  /  英雄'},
   bosses:{items:bosses,initial:'auditor',motion:'windup',angle:-.26,label:'PVE  /  首领'},
   camp:{initial:'',motion:'cycle',angle:.41,label:'PVE  /  协作灯广场',name:'守夜营地',style:'倒计时 · 日夜交替',detail:'绕协作灯转一圈，看看夜色下的补给台和文件柜防线。',hint:'昼夜循环已加速，仅演示光照变化。'},
-  arena:{initial:'',motion:'cast',angle:0,label:'PVP  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处法阵和 6 道飞行特效。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
+  arena:{initial:'',motion:'cast',angle:0,label:'联机争霸  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处法阵和 6 道飞行特效。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
 };
-const actions={heroes:{idle:'待机',run:'奔跑',attack:'普攻',q:'Q',w:'W',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
+const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',q:'Q',w:'W',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
 const quality=$('quality');
 const policy=window.office99Graphics;
 const query=new URLSearchParams(location.search);
@@ -25,12 +30,13 @@ const start=Object.hasOwn(scenes,query.get('view'))?query.get('view'):'heroes';
 const state={view:'',selected:'',action:'',stamp:0,yaw:0,zoom:1,spinning:false,closeup:false};
 let dirty=true,drag=null,ready=false;
 function push(){dirty=true}
+window.addEventListener('resize',push);
 function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
 function move(key) {
   if(!Object.hasOwn(actions[state.view],key))return;
   state.action=key;state.stamp++;
   for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
-  const h=heroes[state.selected],skill=h?.skills[key];
+  const h=heroes[state.selected],skill=state.view==='heroes'&&h?.skills[key];
   $('hint').textContent=skill?skill.name+' · '+skill.hint+' 近景为动作预览。':scenes[state.view].hint||(state.view==='heroes'?'按 Q、W、E、R 可查看施法动作。':'首领动作循环展示，印记按展台等比缩小。');
   push();
 }
@@ -83,7 +89,8 @@ function choose(scene,selected,action){
 function spin(on){state.spinning=on;pressed($('spin'),on);push()}
 function focusFace(on) {
   state.closeup=on&&!!scenes[state.view].items;
-  state.yaw=state.closeup?-.18:scenes[state.view].angle;
+  const front=state.view==='heroes'&&['lecturer','archer'].includes(state.selected);
+  state.yaw=state.closeup?-.18:front?-.10:scenes[state.view].angle;
   state.zoom=1;spin(false);
   pressed($('closeup'),state.closeup);
   $('closeup').textContent=state.closeup?'全身':'特写';
@@ -122,7 +129,7 @@ if(query.get('closeup')==='1')focusFace(true);
 if(query.has('yaw')&&Number.isFinite(+query.get('yaw')))state.yaw=Number(query.get('yaw'))%(2*Math.PI);
 if(query.has('zoom')&&Number.isFinite(+query.get('zoom')))scale(Number(query.get('zoom'))-1);
 window.officeStudio={
-  poll(){if(!dirty)return '';dirty=false;return JSON.stringify(state)},
+  poll(){if(!dirty)return '';dirty=false;return JSON.stringify({...state,width:innerWidth,height:innerHeight})},
   note(raw){
     const result=JSON.parse(raw);window.lastStudio=result;
     if(state.spinning&&!dirty)state.yaw=result.yaw;
@@ -136,7 +143,7 @@ config.args=['--audio-driver','Dummy','--','--showcase'];
 policy.configure('index',config,query.get('quality'));
 function reportGrid(){
   const s=policy.state();
-  $('active-grid').textContent=s.grid?s.grid+' mm · '+(s.relief?'动态减负':policy.forMenu(s.active).split(' · ')[0]):'原版对照';
+  $('active-grid').textContent=s.grid+' mm · '+(s.relief?'动态减负':policy.forMenu(s.active).split(' · ')[0]);
   $('quality').title=policy.describe()+'。手动选择后锁定画质。';
 }
 window.addEventListener('office99:quality',reportGrid);

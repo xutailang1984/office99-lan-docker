@@ -1,1041 +1,3469 @@
 {
-  "squad_stapler": {
-    "meshes": 11,
-    "triangles": 7612,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 1718,
-        "exposed": 2322,
-        "quads": 1375,
-        "layers": 2
-      },
-      "Head": {
-        "pitch": 0.036,
-        "cells": 2981,
-        "exposed": 2390,
-        "quads": 1263,
-        "layers": 4
-      },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 815,
-        "exposed": 1062,
-        "quads": 437,
-        "layers": 1
-      }
-    }
-  },
-  "squad_courier": {
-    "meshes": 14,
-    "triangles": 7114,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Tail0",
-      "Tail1",
-      "Tail2",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 2639,
-        "exposed": 2820,
-        "quads": 1445,
-        "layers": 2
-      },
-      "Head": {
-        "pitch": 0.036,
-        "cells": 2880,
-        "exposed": 2206,
-        "quads": 1201,
-        "layers": 2
-      },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "Tail0": {
-        "pitch": 0.056,
-        "cells": 28,
-        "exposed": 106,
-        "quads": 48,
-        "layers": 1
-      },
-      "Tail1": {
-        "pitch": 0.056,
-        "cells": 28,
-        "exposed": 106,
-        "quads": 48,
-        "layers": 1
-      },
-      "Tail2": {
-        "pitch": 0.056,
-        "cells": 21,
-        "exposed": 78,
-        "quads": 40,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 39,
-        "exposed": 116,
-        "quads": 44,
-        "layers": 1
-      }
-    }
-  },
   "squad_printer": {
-    "meshes": 11,
-    "triangles": 9706,
+    "meshes": 14,
+    "triangles": 5982,
     "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
       "LegL",
       "KneeL",
-      "ArmR",
-      "ForearmR",
       "LegR",
       "KneeR",
-      "Press"
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
+      "Press",
+      "Slip",
+      "Writ"
     ],
     "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 624,
+        "exposed": 488,
+        "quads": 28,
+        "operations": 8,
+        "bands": 12,
+        "palette": 1,
+        "gridOrigin": [
+          -6,
+          -12,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "94e8c6558321f87abae30f6f2fd2ed0ab182e341891f4ac928e116fa51a76f88",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 696,
+        "exposed": 548,
+        "quads": 113,
+        "operations": 20,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "f693f27c75e1c4569b9a6258d869a8a6a787750e543c4570c6277f15fc485fcb",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 624,
+        "exposed": 488,
+        "quads": 28,
+        "operations": 8,
+        "bands": 12,
+        "palette": 1,
+        "gridOrigin": [
+          -6,
+          -12,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "94e8c6558321f87abae30f6f2fd2ed0ab182e341891f4ac928e116fa51a76f88",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 696,
+        "exposed": 548,
+        "quads": 113,
+        "operations": 20,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "f693f27c75e1c4569b9a6258d869a8a6a787750e543c4570c6277f15fc485fcb",
+        "flat": true
+      },
       "Torso": {
-        "pitch": 0.052,
-        "cells": 1696,
-        "exposed": 2718,
-        "quads": 1578,
-        "layers": 2
+        "pitch": 0.036,
+        "cells": 5405,
+        "exposed": 2880,
+        "quads": 581,
+        "operations": 122,
+        "bands": 33,
+        "palette": 11,
+        "gridOrigin": [
+          -12,
+          -18,
+          -11
+        ],
+        "gridSize": [
+          24,
+          37,
+          24
+        ],
+        "latticeSha256": "91532b1727c52505a4e8fd0c03d66d53f1855aed994fd2acd04f2a29390729c8",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 744,
+        "exposed": 528,
+        "quads": 70,
+        "operations": 18,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          16,
+          13
+        ],
+        "latticeSha256": "70a83008be513804437e7db9077c866c225e721c07ab3188e3ac55ed7ea4fe0f",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 580,
+        "exposed": 444,
+        "quads": 65,
+        "operations": 13,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "00263bc0624321eb39f07e782b15d13d76a01fcab9ebe9864e8071674d3d11c2",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 744,
+        "exposed": 528,
+        "quads": 70,
+        "operations": 18,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          16,
+          13
+        ],
+        "latticeSha256": "8df027f5717c9a95a014643900657cda007be21f49d380d426f142d3dcf43b2a",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 580,
+        "exposed": 444,
+        "quads": 65,
+        "operations": 13,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "d4126261c1064585362d191fdfadf985ed91eba216e26336d85a263134024689",
+        "flat": true
       },
       "Head": {
         "pitch": 0.036,
-        "cells": 5053,
-        "exposed": 4858,
-        "quads": 2438,
-        "layers": 5
+        "cells": 9540,
+        "exposed": 4610,
+        "quads": 701,
+        "operations": 142,
+        "bands": 29,
+        "palette": 20,
+        "gridOrigin": [
+          -16,
+          -10,
+          -14
+        ],
+        "gridSize": [
+          32,
+          33,
+          29
+        ],
+        "latticeSha256": "f69317d8dce86e0c13239a274f077ad061a324b1e9f5d00dc2e2abe6cb5214a3",
+        "flat": true
       },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
+      "Face": {
+        "pitch": 0.016,
+        "cells": 28192,
+        "exposed": 6784,
+        "quads": 646,
+        "operations": 202,
+        "bands": 36,
+        "palette": 23,
+        "gridOrigin": [
+          -24,
+          -18,
+          -26
+        ],
+        "gridSize": [
+          48,
+          40,
+          37
+        ],
+        "latticeSha256": "c074252ffa4b85b041f4ebba6ad4c0838ce9aaecb065a1389629401d8637cf9d",
+        "flat": true
       },
       "Press": {
-        "pitch": 0.052,
-        "cells": 3818,
-        "exposed": 2126,
-        "quads": 106,
-        "layers": 1
-      }
-    }
-  },
-  "squad_guardian": {
-    "meshes": 12,
-    "triangles": 6944,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Archive",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 2080,
-        "exposed": 1732,
-        "quads": 700,
-        "layers": 1
-      },
-      "Head": {
         "pitch": 0.036,
-        "cells": 3007,
-        "exposed": 2250,
-        "quads": 1013,
-        "layers": 2
+        "cells": 4686,
+        "exposed": 2568,
+        "quads": 215,
+        "operations": 43,
+        "bands": 15,
+        "palette": 9,
+        "gridOrigin": [
+          -16,
+          -20,
+          -31
+        ],
+        "gridSize": [
+          32,
+          19,
+          24
+        ],
+        "latticeSha256": "60fea52ef1d0bbb24ac767779632d05290c0a2cc64c30376296abc01e2405689",
+        "flat": true
       },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 211,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 213,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "Archive": {
-        "pitch": 0.056,
-        "cells": 2019,
-        "exposed": 1502,
-        "quads": 410,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 654,
-        "exposed": 496,
-        "quads": 95,
-        "layers": 1
-      }
-    }
-  },
-  "squad_barista": {
-    "meshes": 12,
-    "triangles": 9232,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Saucer",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 1732,
-        "exposed": 2624,
-        "quads": 1446,
-        "layers": 2
-      },
-      "Head": {
+      "Slip": {
         "pitch": 0.036,
-        "cells": 5080,
-        "exposed": 4036,
-        "quads": 2102,
-        "layers": 5
-      },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "Saucer": {
-        "pitch": 0.056,
-        "cells": 308,
-        "exposed": 610,
-        "quads": 187,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 228,
-        "exposed": 292,
+        "cells": 3397,
+        "exposed": 1886,
         "quads": 150,
-        "layers": 1
-      }
-    }
-  },
-  "squad_archer": {
-    "meshes": 12,
-    "triangles": 9264,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Ribbon",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 1626,
-        "exposed": 2396,
-        "quads": 1448,
-        "layers": 2
+        "operations": 21,
+        "bands": 24,
+        "palette": 8,
+        "gridOrigin": [
+          -11,
+          -6,
+          -7
+        ],
+        "gridSize": [
+          33,
+          28,
+          17
+        ],
+        "latticeSha256": "6708dddf0a72f1464c4276fbe81c7aa6288383f8c235695295981c7dc8a23ede",
+        "flat": true
       },
-      "Head": {
+      "Writ": {
         "pitch": 0.036,
-        "cells": 3886,
-        "exposed": 3782,
-        "quads": 2101,
-        "layers": 5
-      },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "Ribbon": {
-        "pitch": 0.056,
-        "cells": 332,
-        "exposed": 734,
-        "quads": 313,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 52,
-        "exposed": 108,
-        "quads": 39,
-        "layers": 1
-      }
-    }
-  },
-  "squad_mechanic": {
-    "meshes": 11,
-    "triangles": 6312,
-    "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
-      "LegL",
-      "KneeL",
-      "ArmR",
-      "ForearmR",
-      "LegR",
-      "KneeR",
-      "Prop"
-    ],
-    "voxel": {
-      "Torso": {
-        "pitch": 0.052,
-        "cells": 2180,
-        "exposed": 1770,
-        "quads": 729,
-        "layers": 1
-      },
-      "Head": {
-        "pitch": 0.036,
-        "cells": 2839,
-        "exposed": 2040,
-        "quads": 945,
-        "layers": 2
-      },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 211,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 213,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "Prop": {
-        "pitch": 0.056,
-        "cells": 488,
-        "exposed": 732,
-        "quads": 228,
-        "layers": 1
+        "cells": 1550,
+        "exposed": 1704,
+        "quads": 146,
+        "operations": 16,
+        "bands": 16,
+        "palette": 6,
+        "gridOrigin": [
+          -28,
+          -11,
+          -8
+        ],
+        "gridSize": [
+          56,
+          20,
+          25
+        ],
+        "latticeSha256": "52a2743778cda7ebc6922812ac827a43b845b85aafdeb4d7fb21851645584fd0",
+        "flat": true
       }
     }
   },
   "squad_lecturer": {
-    "meshes": 13,
-    "triangles": 13232,
+    "meshes": 17,
+    "triangles": 7046,
     "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
       "LegL",
       "KneeL",
-      "ArmR",
-      "ForearmR",
       "LegR",
       "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
       "Lens",
       "StandL",
-      "StandR"
+      "StandR",
+      "Reel",
+      "Pointer",
+      "Orrery"
     ],
     "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 496,
+        "exposed": 432,
+        "quads": 24,
+        "operations": 9,
+        "bands": 14,
+        "palette": 1,
+        "gridOrigin": [
+          -5,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          10,
+          18,
+          12
+        ],
+        "latticeSha256": "0406c7dd5ebb022fde79ea2e74c5ba8baf6d9af12fbc69d8ec2349823a3bdb23",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 632,
+        "exposed": 568,
+        "quads": 90,
+        "operations": 22,
+        "bands": 12,
+        "palette": 8,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          16,
+          15
+        ],
+        "latticeSha256": "dff45eb1a3ddbc1fbe911bdd8ed71245a1249a44fedd8f88d8b3423bc58672a4",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 496,
+        "exposed": 432,
+        "quads": 24,
+        "operations": 9,
+        "bands": 14,
+        "palette": 1,
+        "gridOrigin": [
+          -5,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          10,
+          18,
+          12
+        ],
+        "latticeSha256": "0406c7dd5ebb022fde79ea2e74c5ba8baf6d9af12fbc69d8ec2349823a3bdb23",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 632,
+        "exposed": 568,
+        "quads": 90,
+        "operations": 22,
+        "bands": 12,
+        "palette": 8,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          16,
+          15
+        ],
+        "latticeSha256": "ce497b941c00f755bffee33c684c952309fc5cd8b3ad26dcec7981ac16588124",
+        "flat": true
+      },
       "Torso": {
-        "pitch": 0.052,
-        "cells": 1860,
-        "exposed": 3212,
-        "quads": 1845,
-        "layers": 2
+        "pitch": 0.036,
+        "cells": 5894,
+        "exposed": 3482,
+        "quads": 541,
+        "operations": 131,
+        "bands": 46,
+        "palette": 10,
+        "gridOrigin": [
+          -14,
+          -28,
+          -10
+        ],
+        "gridSize": [
+          27,
+          50,
+          24
+        ],
+        "latticeSha256": "8c5bb5cb101a69c2e2f2992b88ee57bd7c0475c17790b48e55a37de68e8fcf47",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 616,
+        "exposed": 492,
+        "quads": 92,
+        "operations": 18,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          16,
+          13
+        ],
+        "latticeSha256": "5e5ee3c8c69dcad855d0e824dc5208972f2fc89fd9aa77cce6f61af692297f81",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 532,
+        "exposed": 436,
+        "quads": 65,
+        "operations": 16,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "80aad5f82ad07ae01333d716beffa07ca9ccc0c7cd82f4e5792409e408012baf",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 648,
+        "exposed": 508,
+        "quads": 87,
+        "operations": 17,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          16,
+          13
+        ],
+        "latticeSha256": "e44dd9f51ab2090b048bfedd967e36e106ded9b93ff068072fee89b34ee29e50",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 788,
+        "exposed": 594,
+        "quads": 78,
+        "operations": 19,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          14,
+          18
+        ],
+        "latticeSha256": "7ed97df495f1de4215fd3139356b61deb353afea2914fd5d82f13ce18a832a1b",
+        "flat": true
       },
       "Head": {
         "pitch": 0.036,
-        "cells": 6311,
-        "exposed": 6294,
-        "quads": 3106,
-        "layers": 5
+        "cells": 9068,
+        "exposed": 4834,
+        "quads": 624,
+        "operations": 126,
+        "bands": 41,
+        "palette": 16,
+        "gridOrigin": [
+          -18,
+          -21,
+          -15
+        ],
+        "gridSize": [
+          36,
+          45,
+          30
+        ],
+        "latticeSha256": "628d5850d3e1c27d8c8077e0090ae88bded825ab2d1abb5bc139b7cef9803132",
+        "flat": true
       },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
+      "Face": {
+        "pitch": 0.016,
+        "cells": 27052,
+        "exposed": 6872,
+        "quads": 739,
+        "operations": 192,
+        "bands": 39,
+        "palette": 25,
+        "gridOrigin": [
+          -23,
+          -21,
+          -26
+        ],
+        "gridSize": [
+          46,
+          43,
+          37
+        ],
+        "latticeSha256": "7bcb33a4699ee4f5c7fd1fd6d6bb94458eceaa78664d04d938509fd07b14bbfe",
+        "flat": true
       },
       "Lens": {
-        "pitch": 0.052,
-        "cells": 2499,
-        "exposed": 2096,
-        "quads": 860,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 18715,
+        "exposed": 5590,
+        "quads": 584,
+        "operations": 115,
+        "bands": 22,
+        "palette": 16,
+        "gridOrigin": [
+          -14,
+          -13,
+          -36
+        ],
+        "gridSize": [
+          30,
+          26,
+          57
+        ],
+        "latticeSha256": "d3a645a08541cd0445d8518a5a3540c124834a0b258d3275a6a6d1ae4594b61f",
+        "flat": true
       },
       "StandL": {
-        "pitch": 0.056,
-        "cells": 89,
-        "exposed": 220,
-        "quads": 37,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 640,
+        "exposed": 696,
+        "quads": 22,
+        "operations": 4,
+        "bands": 36,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -38,
+          -6
+        ],
+        "gridSize": [
+          10,
+          40,
+          12
+        ],
+        "latticeSha256": "ca2587a5526d4f0a385e82912bdb5aef38a54d2e069274c1a5903af5302bca6e",
+        "flat": true
       },
       "StandR": {
-        "pitch": 0.056,
-        "cells": 89,
-        "exposed": 220,
-        "quads": 37,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 640,
+        "exposed": 696,
+        "quads": 22,
+        "operations": 4,
+        "bands": 36,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -38,
+          -6
+        ],
+        "gridSize": [
+          10,
+          40,
+          12
+        ],
+        "latticeSha256": "ca2587a5526d4f0a385e82912bdb5aef38a54d2e069274c1a5903af5302bca6e",
+        "flat": true
+      },
+      "Reel": {
+        "pitch": 0.036,
+        "cells": 3184,
+        "exposed": 1596,
+        "quads": 142,
+        "operations": 38,
+        "bands": 22,
+        "palette": 4,
+        "gridOrigin": [
+          -9,
+          -16,
+          -11
+        ],
+        "gridSize": [
+          18,
+          26,
+          22
+        ],
+        "latticeSha256": "938faf067a6e176ef07d2791b5358c14654ca718d2598b21453819928668aee9",
+        "flat": true
+      },
+      "Pointer": {
+        "pitch": 0.036,
+        "cells": 268,
+        "exposed": 432,
+        "quads": 106,
+        "operations": 12,
+        "bands": 21,
+        "palette": 4,
+        "gridOrigin": [
+          -5,
+          -4,
+          -19
+        ],
+        "gridSize": [
+          10,
+          25,
+          23
+        ],
+        "latticeSha256": "507951ecb1339f87f39553f5aa692e5dd4e2bc2a0a8992e125cf14c8881a1016",
+        "flat": true
+      },
+      "Orrery": {
+        "pitch": 0.036,
+        "cells": 1304,
+        "exposed": 1514,
+        "quads": 193,
+        "operations": 23,
+        "bands": 21,
+        "palette": 5,
+        "gridOrigin": [
+          -22,
+          -6,
+          -16
+        ],
+        "gridSize": [
+          42,
+          25,
+          38
+        ],
+        "latticeSha256": "dcfe34212a43ef97968e0f44aba723bc481b5f7ba79e819544da373a21971187",
+        "flat": true
       }
     }
   },
-  "squad_custodian": {
-    "meshes": 13,
-    "triangles": 8698,
+  "squad_stapler": {
+    "meshes": 15,
+    "triangles": 4822,
     "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
       "LegL",
       "KneeL",
-      "ArmR",
-      "ForearmR",
       "LegR",
       "KneeR",
-      "Skiff",
-      "Baffle",
-      "Prop"
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
+      "Prop",
+      "Lever",
+      "Feeder",
+      "Strip"
     ],
     "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 602,
+        "exposed": 532,
+        "quads": 67,
+        "operations": 15,
+        "bands": 16,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          10,
+          20,
+          12
+        ],
+        "latticeSha256": "20e0539e6c4845d37060124766f7e3d3b90cca6d8d553426ea6c2f582e374616",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 483,
+        "exposed": 464,
+        "quads": 78,
+        "operations": 21,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          11,
+          15,
+          15
+        ],
+        "latticeSha256": "68b24027b51a9bde9a7b615ac2b9060ea0797c22c1530681f83b3a897cc97d31",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 648,
+        "exposed": 574,
+        "quads": 95,
+        "operations": 21,
+        "bands": 16,
+        "palette": 6,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          12,
+          20,
+          12
+        ],
+        "latticeSha256": "24bb15881c34b6ed6f8cc4ac7d784c8e79a283be160ca492abc21ef03d36212c",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 483,
+        "exposed": 464,
+        "quads": 78,
+        "operations": 21,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          11,
+          15,
+          15
+        ],
+        "latticeSha256": "a37b6f421743ed67485507a613162eff43390e837693c989edb8103835f36611",
+        "flat": true
+      },
       "Torso": {
-        "pitch": 0.052,
-        "cells": 2180,
-        "exposed": 1770,
-        "quads": 764,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 2689,
+        "exposed": 1702,
+        "quads": 276,
+        "operations": 55,
+        "bands": 29,
+        "palette": 10,
+        "gridOrigin": [
+          -9,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          18,
+          33,
+          16
+        ],
+        "latticeSha256": "05f8432a9b04a6ac74c625e32a8211073df32b7754cc80344e82764074e58e18",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 412,
+        "exposed": 408,
+        "quads": 54,
+        "operations": 14,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "d646a7740209d7ea9f2cff65d01c7e2c45c5969a4b3aa6c6afa7e782b244cfac",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 378,
+        "exposed": 366,
+        "quads": 64,
+        "operations": 18,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "2d0cee1525ed8d8340d053d9a7a7f24fb701478e42696a7487c230903cfedab4",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 412,
+        "exposed": 408,
+        "quads": 54,
+        "operations": 14,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "db34748f202b77c6fd56957e15690884b85cbfd87173001268fbb8e64d996158",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 378,
+        "exposed": 366,
+        "quads": 64,
+        "operations": 18,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "42e798d789a68ad0df00c94d50004af2dc3474f3ac42e5f7ad3c360dc868b3e9",
+        "flat": true
       },
       "Head": {
         "pitch": 0.036,
-        "cells": 3582,
-        "exposed": 2804,
-        "quads": 1155,
-        "layers": 2
+        "cells": 5480,
+        "exposed": 2850,
+        "quads": 398,
+        "operations": 100,
+        "bands": 20,
+        "palette": 10,
+        "gridOrigin": [
+          -16,
+          -8,
+          -18
+        ],
+        "gridSize": [
+          32,
+          24,
+          31
+        ],
+        "latticeSha256": "e0c550119a01458cc8ec2db24f6cae5e913d696b0880dd505cfafb0434626908",
+        "flat": true
       },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 211,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 420,
-        "exposed": 434,
-        "quads": 213,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 286,
-        "exposed": 336,
-        "quads": 184,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 230,
-        "exposed": 268,
-        "quads": 80,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 222,
-        "exposed": 278,
-        "quads": 151,
-        "layers": 1
-      },
-      "Skiff": {
-        "pitch": 0.056,
-        "cells": 5816,
-        "exposed": 2780,
-        "quads": 1010,
-        "layers": 1
-      },
-      "Baffle": {
-        "pitch": 0.056,
-        "cells": 564,
-        "exposed": 726,
-        "quads": 94,
-        "layers": 1
+      "Face": {
+        "pitch": 0.016,
+        "cells": 30675,
+        "exposed": 7282,
+        "quads": 610,
+        "operations": 203,
+        "bands": 38,
+        "palette": 27,
+        "gridOrigin": [
+          -24,
+          -20,
+          -26
+        ],
+        "gridSize": [
+          48,
+          42,
+          37
+        ],
+        "latticeSha256": "fcc1dd562e97cf456cb1f107a246d910f9f70de2e48cf5fdc89a58775e3ff4da",
+        "flat": true
       },
       "Prop": {
-        "pitch": 0.056,
-        "cells": 572,
-        "exposed": 762,
-        "quads": 72,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 5137,
+        "exposed": 2660,
+        "quads": 154,
+        "operations": 23,
+        "bands": 13,
+        "palette": 10,
+        "gridOrigin": [
+          -20,
+          -8,
+          -25
+        ],
+        "gridSize": [
+          29,
+          17,
+          31
+        ],
+        "latticeSha256": "d5122df19958ef245bc58ce69b63ac13d6dcba6d257a60669b8866c91ed184aa",
+        "flat": true
+      },
+      "Lever": {
+        "pitch": 0.036,
+        "cells": 1487,
+        "exposed": 972,
+        "quads": 53,
+        "operations": 8,
+        "bands": 8,
+        "palette": 6,
+        "gridOrigin": [
+          -13,
+          -2,
+          -22
+        ],
+        "gridSize": [
+          15,
+          12,
+          28
+        ],
+        "latticeSha256": "7ab634e5885c43cab5c975526c526ba13a0778da7cfd4144635588ebd65cce37",
+        "flat": true
+      },
+      "Feeder": {
+        "pitch": 0.036,
+        "cells": 3401,
+        "exposed": 1834,
+        "quads": 180,
+        "operations": 28,
+        "bands": 27,
+        "palette": 8,
+        "gridOrigin": [
+          -11,
+          -9,
+          -4
+        ],
+        "gridSize": [
+          22,
+          31,
+          16
+        ],
+        "latticeSha256": "1fa2444f116ae7433c57c870e0db2c4816b5c202094aa7893d1fc933c7a68bad",
+        "flat": true
+      },
+      "Strip": {
+        "pitch": 0.036,
+        "cells": 984,
+        "exposed": 1152,
+        "quads": 186,
+        "operations": 24,
+        "bands": 20,
+        "palette": 5,
+        "gridOrigin": [
+          -16,
+          -4,
+          -2
+        ],
+        "gridSize": [
+          32,
+          24,
+          15
+        ],
+        "latticeSha256": "33624d40bd891cf6d268e4e3ce7bd85986e613553802296c6a74629d523fa2c0",
+        "flat": true
+      }
+    }
+  },
+  "squad_archer": {
+    "meshes": 14,
+    "triangles": 6294,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
+      "Ribbon",
+      "Prop",
+      "Fletch"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 532,
+        "exposed": 498,
+        "quads": 70,
+        "operations": 19,
+        "bands": 16,
+        "palette": 4,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          10,
+          20,
+          12
+        ],
+        "latticeSha256": "ecfcea897a51b591b4786a84be0632b7a99dcd18dc6157352329539c5b47b9f5",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 487,
+        "exposed": 484,
+        "quads": 102,
+        "operations": 27,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "ec8d5f2fe6e24cdf514b86e314967c606dd3641c494b14820af62061c95fcc73",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 512,
+        "exposed": 490,
+        "quads": 65,
+        "operations": 15,
+        "bands": 16,
+        "palette": 2,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          10,
+          20,
+          12
+        ],
+        "latticeSha256": "ff46523cb18bc36ef5f186c2ba41edf0f9ec28ab8e5274f44e66788911efdcff",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 487,
+        "exposed": 484,
+        "quads": 102,
+        "operations": 27,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "87d79e82051ba4dceaa7ffb70a6dda383ffa86e6190c87b5748c55579db9b89d",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 2519,
+        "exposed": 1626,
+        "quads": 321,
+        "operations": 78,
+        "bands": 32,
+        "palette": 9,
+        "gridOrigin": [
+          -9,
+          -16,
+          -9
+        ],
+        "gridSize": [
+          21,
+          36,
+          18
+        ],
+        "latticeSha256": "1c854e8d879f9e3c9e725a159a12b4aa955ddaac0fdf350770416c4336f1d3f9",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 302,
+        "exposed": 346,
+        "quads": 62,
+        "operations": 15,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          11,
+          16,
+          11
+        ],
+        "latticeSha256": "32003c45d4ed141d79e1c8ffaeafc37dfbe187022a93a13731449db383efe828",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 286,
+        "exposed": 296,
+        "quads": 55,
+        "operations": 15,
+        "bands": 10,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          10,
+          14,
+          11
+        ],
+        "latticeSha256": "61061ac7b7ec05038c1bb358f6936ac73d961595b2734d09b86f176186dd2066",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 260,
+        "exposed": 296,
+        "quads": 46,
+        "operations": 12,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -11,
+          -5
+        ],
+        "gridSize": [
+          10,
+          16,
+          10
+        ],
+        "latticeSha256": "b40b0ab94e4d47216d67f5c8bdb3838dcfa7b13bca4a181524cd348ae7a74739",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 318,
+        "exposed": 320,
+        "quads": 63,
+        "operations": 17,
+        "bands": 10,
+        "palette": 6,
+        "gridOrigin": [
+          -5,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          10,
+          14,
+          11
+        ],
+        "latticeSha256": "0cfc8714f409adbaa5f360c6d960917a021f8a525d3e80ab1a766fa367c59c48",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 5544,
+        "exposed": 3550,
+        "quads": 579,
+        "operations": 115,
+        "bands": 32,
+        "palette": 11,
+        "gridOrigin": [
+          -16,
+          -13,
+          -13
+        ],
+        "gridSize": [
+          32,
+          36,
+          40
+        ],
+        "latticeSha256": "ed747b7dd3c7d5a62c1dac5ba12d5662613c112e72a70c7abae44a1d8d79d575",
+        "flat": true
+      },
+      "Face": {
+        "pitch": 0.016,
+        "cells": 25142,
+        "exposed": 6656,
+        "quads": 667,
+        "operations": 205,
+        "bands": 37,
+        "palette": 25,
+        "gridOrigin": [
+          -23,
+          -19,
+          -26
+        ],
+        "gridSize": [
+          46,
+          41,
+          37
+        ],
+        "latticeSha256": "f48776f0f9e11af521559e1eeb9f0cd6e52611284e0d381d89447c68bf282087",
+        "flat": true
+      },
+      "Ribbon": {
+        "pitch": 0.036,
+        "cells": 3112,
+        "exposed": 2604,
+        "quads": 323,
+        "operations": 50,
+        "bands": 53,
+        "palette": 9,
+        "gridOrigin": [
+          -6,
+          -40,
+          -15
+        ],
+        "gridSize": [
+          12,
+          57,
+          27
+        ],
+        "latticeSha256": "b94f74f14e110550c016b96aa5a41880ef6f910c47cdae542c83b4ff8b8d53c2",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 930,
+        "exposed": 742,
+        "quads": 59,
+        "operations": 8,
+        "bands": 16,
+        "palette": 5,
+        "gridOrigin": [
+          -7,
+          -6,
+          -13
+        ],
+        "gridSize": [
+          14,
+          20,
+          15
+        ],
+        "latticeSha256": "2836b6672b6e37273e5b571d87a4f32fb11723d98b18722f2d0ff663c15877d1",
+        "flat": true
+      },
+      "Fletch": {
+        "pitch": 0.036,
+        "cells": 4956,
+        "exposed": 3374,
+        "quads": 633,
+        "operations": 95,
+        "bands": 29,
+        "palette": 8,
+        "gridOrigin": [
+          -20,
+          -5,
+          -4
+        ],
+        "gridSize": [
+          40,
+          33,
+          27
+        ],
+        "latticeSha256": "4d15a1f4b9b571813ef054eb2e2b190ea17b17b219968083f78092bf80f2510d",
+        "flat": true
+      }
+    }
+  },
+  "squad_courier": {
+    "meshes": 16,
+    "triangles": 3484,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Prop",
+      "Roll",
+      "Scarf",
+      "Tail0",
+      "Tail1",
+      "Tail2"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 528,
+        "exposed": 506,
+        "quads": 58,
+        "operations": 14,
+        "bands": 17,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -17,
+          -6
+        ],
+        "gridSize": [
+          10,
+          21,
+          12
+        ],
+        "latticeSha256": "7a797b7106f1649264a16c7a8354af9fed413da094f365de8ce718a769df112a",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 362,
+        "exposed": 400,
+        "quads": 76,
+        "operations": 24,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -4,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          8,
+          15,
+          19
+        ],
+        "latticeSha256": "d361b7aec935c4f3813128d1fcd7f3c01fde862f05c9e44794ed856405920fc8",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 552,
+        "exposed": 518,
+        "quads": 78,
+        "operations": 18,
+        "bands": 17,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -17,
+          -6
+        ],
+        "gridSize": [
+          10,
+          21,
+          12
+        ],
+        "latticeSha256": "5c58a16a243fc8c54cd55a0bd4c5d9954149b4288c3edc86e1d8c5397c28d1d0",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 362,
+        "exposed": 400,
+        "quads": 76,
+        "operations": 24,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -4,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          8,
+          15,
+          19
+        ],
+        "latticeSha256": "d361b7aec935c4f3813128d1fcd7f3c01fde862f05c9e44794ed856405920fc8",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 2303,
+        "exposed": 1432,
+        "quads": 260,
+        "operations": 75,
+        "bands": 27,
+        "palette": 9,
+        "gridOrigin": [
+          -9,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          18,
+          31,
+          14
+        ],
+        "latticeSha256": "8c81d80a84798142971b4824f9c7c22c876fe1508a95a3f0d37e0345ab47058b",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 275,
+        "exposed": 308,
+        "quads": 62,
+        "operations": 15,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -11,
+          -5
+        ],
+        "gridSize": [
+          10,
+          16,
+          10
+        ],
+        "latticeSha256": "6051458282f9c5a898bbc35e223ce1a5a0c71e985742d19090f3a77ae67da4f4",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 318,
+        "exposed": 320,
+        "quads": 63,
+        "operations": 17,
+        "bands": 10,
+        "palette": 6,
+        "gridOrigin": [
+          -5,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          10,
+          14,
+          11
+        ],
+        "latticeSha256": "45c3f5918dcabafcb2136d81a19f0cd6461f3c427901a0cdb0a3fd6cc44b42cb",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 275,
+        "exposed": 308,
+        "quads": 62,
+        "operations": 15,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -11,
+          -5
+        ],
+        "gridSize": [
+          10,
+          16,
+          10
+        ],
+        "latticeSha256": "a8d58600742379deaa8715567ece432c111a1ed10a2b832ed464dc845fece313",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 286,
+        "exposed": 296,
+        "quads": 55,
+        "operations": 15,
+        "bands": 10,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          10,
+          14,
+          11
+        ],
+        "latticeSha256": "9fb223cd53f4aef8009356a7b8ad32ff41710518105eca5fac2871bdd264f77e",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 7250,
+        "exposed": 2932,
+        "quads": 471,
+        "operations": 78,
+        "bands": 20,
+        "palette": 14,
+        "gridOrigin": [
+          -16,
+          -9,
+          -13
+        ],
+        "gridSize": [
+          32,
+          24,
+          27
+        ],
+        "latticeSha256": "4fd7609ab85091daba7a250df9cd539f481ce13f2232730c62db05135cd7f2c7",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 1761,
+        "exposed": 1104,
+        "quads": 108,
+        "operations": 10,
+        "bands": 12,
+        "palette": 8,
+        "gridOrigin": [
+          -11,
+          -8,
+          -13
+        ],
+        "gridSize": [
+          20,
+          16,
+          19
+        ],
+        "latticeSha256": "521cc66d76b7961ae791841c3c8e0a55e122068345b0bb7f04fd10e844cedb24",
+        "flat": true
+      },
+      "Roll": {
+        "pitch": 0.036,
+        "cells": 710,
+        "exposed": 676,
+        "quads": 83,
+        "operations": 16,
+        "bands": 15,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -13,
+          -6
+        ],
+        "gridSize": [
+          14,
+          19,
+          24
+        ],
+        "latticeSha256": "384d3c7cf900527e1177372875f4b92cf07b9b2874a8d2dbc6e6e6b943f21294",
+        "flat": true
+      },
+      "Scarf": {
+        "pitch": 0.036,
+        "cells": 1818,
+        "exposed": 1906,
+        "quads": 205,
+        "operations": 25,
+        "bands": 9,
+        "palette": 4,
+        "gridOrigin": [
+          -17,
+          -4,
+          -6
+        ],
+        "gridSize": [
+          38,
+          13,
+          44
+        ],
+        "latticeSha256": "58632734f33d6b364d0227ed558e9189078c69aba3485195fcc2977bbe9eb750",
+        "flat": true
+      },
+      "Tail0": {
+        "pitch": 0.036,
+        "cells": 520,
+        "exposed": 434,
+        "quads": 25,
+        "operations": 4,
+        "bands": 7,
+        "palette": 4,
+        "gridOrigin": [
+          -6,
+          -4,
+          -7
+        ],
+        "gridSize": [
+          12,
+          11,
+          16
+        ],
+        "latticeSha256": "fb6f8b901f736a8df72fc800312a1c91aa86ade193cc782cddf32743cb5da63f",
+        "flat": true
+      },
+      "Tail1": {
+        "pitch": 0.036,
+        "cells": 470,
+        "exposed": 414,
+        "quads": 31,
+        "operations": 4,
+        "bands": 7,
+        "palette": 4,
+        "gridOrigin": [
+          -6,
+          -4,
+          -7
+        ],
+        "gridSize": [
+          12,
+          11,
+          16
+        ],
+        "latticeSha256": "3a617c3131373e3bed27653aa2b4472faa499791cc32edf884f89fd3f3fdc4d6",
+        "flat": true
+      },
+      "Tail2": {
+        "pitch": 0.036,
+        "cells": 356,
+        "exposed": 346,
+        "quads": 29,
+        "operations": 4,
+        "bands": 7,
+        "palette": 4,
+        "gridOrigin": [
+          -5,
+          -4,
+          -7
+        ],
+        "gridSize": [
+          10,
+          11,
+          16
+        ],
+        "latticeSha256": "873f62dfbc1d04496c3a077c2f1e1dd2a38131c4ecc43539522cde8d1def6d46",
+        "flat": true
+      }
+    }
+  },
+  "squad_mechanic": {
+    "meshes": 17,
+    "triangles": 4544,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Prop",
+      "Glove",
+      "Boiler",
+      "Valve0",
+      "Valve1",
+      "Valve2",
+      "Gauge"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 848,
+        "exposed": 576,
+        "quads": 43,
+        "operations": 8,
+        "bands": 14,
+        "palette": 3,
+        "gridOrigin": [
+          -6,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          12,
+          18,
+          12
+        ],
+        "latticeSha256": "764136c6222d8b889c0796f6d7e5a31624d3eeaceb20aea6d4d7f7f60a42cfb0",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 754,
+        "exposed": 558,
+        "quads": 106,
+        "operations": 23,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "b6db518c8a132542bb7fbd0830621f68c29ffe651fc82f72bef846907d819a67",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 878,
+        "exposed": 598,
+        "quads": 57,
+        "operations": 12,
+        "bands": 14,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          13,
+          18,
+          12
+        ],
+        "latticeSha256": "4942fb3437d3a1ad115dee12728401a5dd8b44dd08b6762d97a59e8520c0e716",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 754,
+        "exposed": 558,
+        "quads": 101,
+        "operations": 22,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "98bc50b083a38bc49bc01123f1297143c61929a6aacab051fcdd0b3b9968560d",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 4676,
+        "exposed": 2420,
+        "quads": 332,
+        "operations": 61,
+        "bands": 32,
+        "palette": 8,
+        "gridOrigin": [
+          -11,
+          -14,
+          -9
+        ],
+        "gridSize": [
+          22,
+          36,
+          18
+        ],
+        "latticeSha256": "053ec89305245529e797cb13b7001a9222e2457e242861e745c2f486235e2162",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 720,
+        "exposed": 512,
+        "quads": 52,
+        "operations": 12,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "3210e1b323e5872d0e064af0f44ecb0d92d3de165cddba271762a3cef3fae904",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 575,
+        "exposed": 448,
+        "quads": 70,
+        "operations": 13,
+        "bands": 10,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "e4a161a7a8c086b3f3f27d49e1a9e9c5234b3bf244f02807b1b1ad0fd351af4a",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 890,
+        "exposed": 634,
+        "quads": 117,
+        "operations": 26,
+        "bands": 13,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -8
+        ],
+        "gridSize": [
+          13,
+          17,
+          15
+        ],
+        "latticeSha256": "b42fcd0f749ce376d44f1301291ad3c7285d182a6cb05a9f4f02b41ddf58db0c",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 575,
+        "exposed": 448,
+        "quads": 70,
+        "operations": 13,
+        "bands": 10,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "dd5c7f60973414af59c76baf4fa9457a2e478a0295ce5097107e0c22933b6a08",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 8431,
+        "exposed": 3144,
+        "quads": 532,
+        "operations": 111,
+        "bands": 23,
+        "palette": 12,
+        "gridOrigin": [
+          -14,
+          -9,
+          -16
+        ],
+        "gridSize": [
+          28,
+          27,
+          29
+        ],
+        "latticeSha256": "c573e8d12d1065970a1c53d6065a8af6a3d69a9cc083cdde6dadba6fd0cc3175",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 3614,
+        "exposed": 2458,
+        "quads": 216,
+        "operations": 32,
+        "bands": 48,
+        "palette": 9,
+        "gridOrigin": [
+          -14,
+          -20,
+          -14
+        ],
+        "gridSize": [
+          28,
+          52,
+          15
+        ],
+        "latticeSha256": "4ba6b010a1c3d3872d11e98e657313fa870cb75ba49875d18413a4fd98d0e7d2",
+        "flat": true
+      },
+      "Glove": {
+        "pitch": 0.036,
+        "cells": 1874,
+        "exposed": 936,
+        "quads": 28,
+        "operations": 8,
+        "bands": 11,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -13,
+          -13
+        ],
+        "gridSize": [
+          16,
+          15,
+          19
+        ],
+        "latticeSha256": "ce812c5374e9c17c762d8afc0f6be299e88eb2e89515330dd8f2bc6d217b372d",
+        "flat": true
+      },
+      "Boiler": {
+        "pitch": 0.036,
+        "cells": 4960,
+        "exposed": 2572,
+        "quads": 366,
+        "operations": 61,
+        "bands": 24,
+        "palette": 7,
+        "gridOrigin": [
+          -14,
+          -14,
+          -4
+        ],
+        "gridSize": [
+          28,
+          28,
+          18
+        ],
+        "latticeSha256": "5a9312b1c71fd29d2607143626763489ce50ed20f04b82266fe1bdb323fc448a",
+        "flat": true
+      },
+      "Valve0": {
+        "pitch": 0.036,
+        "cells": 192,
+        "exposed": 224,
+        "quads": 14,
+        "operations": 3,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -4,
+          -4,
+          -4
+        ],
+        "gridSize": [
+          8,
+          16,
+          8
+        ],
+        "latticeSha256": "72ce74cc0e352a8e8c00765e4379234cad9050382dbfd0a366ae7c2a897b0667",
+        "flat": true
+      },
+      "Valve1": {
+        "pitch": 0.036,
+        "cells": 192,
+        "exposed": 224,
+        "quads": 14,
+        "operations": 3,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -4,
+          -4,
+          -4
+        ],
+        "gridSize": [
+          8,
+          16,
+          8
+        ],
+        "latticeSha256": "72ce74cc0e352a8e8c00765e4379234cad9050382dbfd0a366ae7c2a897b0667",
+        "flat": true
+      },
+      "Valve2": {
+        "pitch": 0.036,
+        "cells": 192,
+        "exposed": 224,
+        "quads": 14,
+        "operations": 3,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -4,
+          -4,
+          -4
+        ],
+        "gridSize": [
+          8,
+          16,
+          8
+        ],
+        "latticeSha256": "72ce74cc0e352a8e8c00765e4379234cad9050382dbfd0a366ae7c2a897b0667",
+        "flat": true
+      },
+      "Gauge": {
+        "pitch": 0.036,
+        "cells": 2436,
+        "exposed": 1238,
+        "quads": 140,
+        "operations": 33,
+        "bands": 16,
+        "palette": 6,
+        "gridOrigin": [
+          -14,
+          -10,
+          -11
+        ],
+        "gridSize": [
+          17,
+          20,
+          22
+        ],
+        "latticeSha256": "fccc4f5ece248a4f03301cc0ee51410397e473454f58ca18ccd22a57ec78bbdc",
+        "flat": true
+      }
+    }
+  },
+  "squad_barista": {
+    "meshes": 14,
+    "triangles": 5768,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
+      "Saucer",
+      "Prop",
+      "SteamPot"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 476,
+        "exposed": 424,
+        "quads": 28,
+        "operations": 9,
+        "bands": 14,
+        "palette": 2,
+        "gridOrigin": [
+          -5,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          10,
+          18,
+          12
+        ],
+        "latticeSha256": "144cfc3c4d8122d47c74fc26c4c06746f63da9a6a35f2ade26c3de5dc8e2f24e",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 552,
+        "exposed": 506,
+        "quads": 90,
+        "operations": 20,
+        "bands": 11,
+        "palette": 4,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "e5462501003f44f3e301613ae1dd7d17a10af4c566bdaaf3800a429f31d4354e",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 476,
+        "exposed": 424,
+        "quads": 28,
+        "operations": 9,
+        "bands": 14,
+        "palette": 2,
+        "gridOrigin": [
+          -5,
+          -14,
+          -6
+        ],
+        "gridSize": [
+          10,
+          18,
+          12
+        ],
+        "latticeSha256": "144cfc3c4d8122d47c74fc26c4c06746f63da9a6a35f2ade26c3de5dc8e2f24e",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 552,
+        "exposed": 506,
+        "quads": 90,
+        "operations": 20,
+        "bands": 11,
+        "palette": 4,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "e5462501003f44f3e301613ae1dd7d17a10af4c566bdaaf3800a429f31d4354e",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 5132,
+        "exposed": 2654,
+        "quads": 356,
+        "operations": 86,
+        "bands": 31,
+        "palette": 10,
+        "gridOrigin": [
+          -12,
+          -16,
+          -11
+        ],
+        "gridSize": [
+          24,
+          35,
+          22
+        ],
+        "latticeSha256": "742e42bb61de85fd8e922db5e3fcfb0bfd80759ff6fd3869d11e73f97e7c85a8",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 632,
+        "exposed": 492,
+        "quads": 78,
+        "operations": 15,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "37833c48aa9b75fd4ee5a8e2881831c89292372ea2769e1603403bbdec668bff",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 469,
+        "exposed": 418,
+        "quads": 65,
+        "operations": 12,
+        "bands": 10,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "ccbfe1a6ffe854ac58597e94088295e94ec0e3339510787105017ab4031e2d65",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 632,
+        "exposed": 492,
+        "quads": 78,
+        "operations": 15,
+        "bands": 12,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "37833c48aa9b75fd4ee5a8e2881831c89292372ea2769e1603403bbdec668bff",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 469,
+        "exposed": 418,
+        "quads": 65,
+        "operations": 12,
+        "bands": 10,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "3965271be96f39c81d2ffbaa00b9e44f11b71858582ebf296500d5f0392b8496",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 7867,
+        "exposed": 4012,
+        "quads": 480,
+        "operations": 103,
+        "bands": 35,
+        "palette": 10,
+        "gridOrigin": [
+          -16,
+          -19,
+          -14
+        ],
+        "gridSize": [
+          30,
+          39,
+          28
+        ],
+        "latticeSha256": "96d378704f3386342dd0e79f6722accbd03aa3fdb5178a36d3e34a781470a9ae",
+        "flat": true
+      },
+      "Face": {
+        "pitch": 0.016,
+        "cells": 29254,
+        "exposed": 6862,
+        "quads": 675,
+        "operations": 217,
+        "bands": 35,
+        "palette": 25,
+        "gridOrigin": [
+          -24,
+          -17,
+          -26
+        ],
+        "gridSize": [
+          48,
+          39,
+          37
+        ],
+        "latticeSha256": "8dfc518b574e4264aa8fc838298c994e9fa70fc2797b8356b32090289d4bc6f4",
+        "flat": true
+      },
+      "Saucer": {
+        "pitch": 0.036,
+        "cells": 3820,
+        "exposed": 2876,
+        "quads": 379,
+        "operations": 71,
+        "bands": 13,
+        "palette": 10,
+        "gridOrigin": [
+          -17,
+          -18,
+          -20
+        ],
+        "gridSize": [
+          34,
+          17,
+          29
+        ],
+        "latticeSha256": "71e2082c54bba5f8b4a5cb779ac4959b2f0a51ab050e996b124a07cbab021947",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 1838,
+        "exposed": 1270,
+        "quads": 190,
+        "operations": 33,
+        "bands": 15,
+        "palette": 7,
+        "gridOrigin": [
+          -10,
+          -8,
+          -18
+        ],
+        "gridSize": [
+          20,
+          19,
+          28
+        ],
+        "latticeSha256": "2e23f772c521052d0f2316b328ef7bcf28b6e452020950773bad296c8e9f26e7",
+        "flat": true
+      },
+      "SteamPot": {
+        "pitch": 0.036,
+        "cells": 7734,
+        "exposed": 2988,
+        "quads": 282,
+        "operations": 41,
+        "bands": 24,
+        "palette": 7,
+        "gridOrigin": [
+          -20,
+          -12,
+          -6
+        ],
+        "gridSize": [
+          40,
+          28,
+          21
+        ],
+        "latticeSha256": "0d8b56cc8910e210abdfa13f35a8b44f7532b598f23ffc89a242f07d6c28c265",
+        "flat": true
       }
     }
   },
   "squad_broadcaster": {
-    "meshes": 11,
-    "triangles": 9284,
+    "meshes": 15,
+    "triangles": 4994,
     "anchors": [
-      "Torso",
-      "Head",
-      "ArmL",
-      "ForearmL",
       "LegL",
       "KneeL",
-      "ArmR",
-      "ForearmR",
       "LegR",
       "KneeR",
-      "Prop"
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Face",
+      "Prop",
+      "Horn",
+      "Headset",
+      "Signal"
     ],
     "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 566,
+        "exposed": 482,
+        "quads": 37,
+        "operations": 10,
+        "bands": 16,
+        "palette": 3,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          10,
+          20,
+          12
+        ],
+        "latticeSha256": "d4b9ffa22749db48aa87bd32d44c7bc90e0be239df20e70e225bbfaa5c3c6541",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 556,
+        "exposed": 500,
+        "quads": 94,
+        "operations": 20,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "23e45fd56d213793478f27867f9b62e1e6448a718916ff2480b555572814ba90",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 570,
+        "exposed": 490,
+        "quads": 57,
+        "operations": 14,
+        "bands": 16,
+        "palette": 5,
+        "gridOrigin": [
+          -5,
+          -16,
+          -6
+        ],
+        "gridSize": [
+          11,
+          20,
+          12
+        ],
+        "latticeSha256": "b30bb6ac8478b8c2a13f823bbb7971996cb573618041bd371b4a800721ec8683",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 556,
+        "exposed": 500,
+        "quads": 94,
+        "operations": 20,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -6,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          12,
+          15,
+          15
+        ],
+        "latticeSha256": "19563176f3122581cf63ab81f93ce06cbb2242b76114e9bdea7b7018aef43ed6",
+        "flat": true
+      },
       "Torso": {
-        "pitch": 0.052,
-        "cells": 1660,
-        "exposed": 2564,
-        "quads": 1474,
-        "layers": 2
+        "pitch": 0.036,
+        "cells": 3135,
+        "exposed": 1798,
+        "quads": 304,
+        "operations": 78,
+        "bands": 31,
+        "palette": 10,
+        "gridOrigin": [
+          -10,
+          -14,
+          -8
+        ],
+        "gridSize": [
+          19,
+          35,
+          18
+        ],
+        "latticeSha256": "52b59e66633d399fa63aa6fbf53106d7a8a85e9f5045d1b03608dbdea2127ebe",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 484,
+        "exposed": 436,
+        "quads": 76,
+        "operations": 18,
+        "bands": 12,
+        "palette": 5,
+        "gridOrigin": [
+          -6,
+          -11,
+          -7
+        ],
+        "gridSize": [
+          12,
+          16,
+          13
+        ],
+        "latticeSha256": "c4ccf60578d145178e20d8ab06f95a8172e62aead0be66329488b6566a55b255",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 372,
+        "exposed": 362,
+        "quads": 64,
+        "operations": 17,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "ae8fb7e1ad70864ded951c868559a1378603f6a4f6c7560327497ec2efe9fddc",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 392,
+        "exposed": 388,
+        "quads": 44,
+        "operations": 12,
+        "bands": 12,
+        "palette": 3,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          16,
+          12
+        ],
+        "latticeSha256": "27795e7374f3c65a3e1f5cf702d344073968579ef809ae1314e344d219b008c4",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 372,
+        "exposed": 362,
+        "quads": 64,
+        "operations": 17,
+        "bands": 10,
+        "palette": 7,
+        "gridOrigin": [
+          -6,
+          -11,
+          -6
+        ],
+        "gridSize": [
+          12,
+          14,
+          12
+        ],
+        "latticeSha256": "a46abe6e09a8de31a1f6ceddc851ce2ee54290dca5c1c9fb1fba9aa672019a5b",
+        "flat": true
       },
       "Head": {
         "pitch": 0.036,
-        "cells": 3683,
-        "exposed": 3828,
-        "quads": 1914,
-        "layers": 5
+        "cells": 4989,
+        "exposed": 2746,
+        "quads": 400,
+        "operations": 105,
+        "bands": 21,
+        "palette": 9,
+        "gridOrigin": [
+          -16,
+          -9,
+          -12
+        ],
+        "gridSize": [
+          32,
+          25,
+          25
+        ],
+        "latticeSha256": "e3fbb36975d616dd1defbb01cdc62b28ba93433b63723621062a5902a01c49c7",
+        "flat": true
       },
-      "ArmL": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmL": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 86,
-        "layers": 1
-      },
-      "LegL": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeL": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
-      },
-      "ArmR": {
-        "pitch": 0.056,
-        "cells": 174,
-        "exposed": 244,
-        "quads": 141,
-        "layers": 1
-      },
-      "ForearmR": {
-        "pitch": 0.056,
-        "cells": 115,
-        "exposed": 176,
-        "quads": 85,
-        "layers": 1
-      },
-      "LegR": {
-        "pitch": 0.056,
-        "cells": 138,
-        "exposed": 192,
-        "quads": 48,
-        "layers": 1
-      },
-      "KneeR": {
-        "pitch": 0.056,
-        "cells": 146,
-        "exposed": 206,
-        "quads": 91,
-        "layers": 1
+      "Face": {
+        "pitch": 0.016,
+        "cells": 28217,
+        "exposed": 7046,
+        "quads": 636,
+        "operations": 199,
+        "bands": 38,
+        "palette": 29,
+        "gridOrigin": [
+          -24,
+          -20,
+          -26
+        ],
+        "gridSize": [
+          48,
+          42,
+          37
+        ],
+        "latticeSha256": "6f669cb63ee8f917c472cec102a94d70e4621afcfb734262bfd59acc05e767a0",
+        "flat": true
       },
       "Prop": {
-        "pitch": 0.056,
-        "cells": 1203,
-        "exposed": 972,
-        "quads": 523,
-        "layers": 1
+        "pitch": 0.036,
+        "cells": 2070,
+        "exposed": 1276,
+        "quads": 161,
+        "operations": 36,
+        "bands": 17,
+        "palette": 10,
+        "gridOrigin": [
+          -8,
+          -6,
+          -22
+        ],
+        "gridSize": [
+          16,
+          21,
+          26
+        ],
+        "latticeSha256": "d17cd4934e2e58becab10c76ab96d57134ef847fb91b46cba480fdc5df17676f",
+        "flat": true
+      },
+      "Horn": {
+        "pitch": 0.036,
+        "cells": 3876,
+        "exposed": 1930,
+        "quads": 185,
+        "operations": 39,
+        "bands": 18,
+        "palette": 10,
+        "gridOrigin": [
+          -11,
+          -11,
+          -20
+        ],
+        "gridSize": [
+          22,
+          22,
+          31
+        ],
+        "latticeSha256": "cb77d87d7b897888f595cd4ac720e8ba4676afbb016e02a262e60b4db974c37e",
+        "flat": true
+      },
+      "Headset": {
+        "pitch": 0.036,
+        "cells": 2007,
+        "exposed": 1668,
+        "quads": 150,
+        "operations": 22,
+        "bands": 21,
+        "palette": 6,
+        "gridOrigin": [
+          -20,
+          -7,
+          -14
+        ],
+        "gridSize": [
+          40,
+          25,
+          21
+        ],
+        "latticeSha256": "e0de00ef59fa6e9a9194d98e000a5d22c03e5e90e855d116f695ac167d7f1c46",
+        "flat": true
+      },
+      "Signal": {
+        "pitch": 0.036,
+        "cells": 970,
+        "exposed": 1112,
+        "quads": 131,
+        "operations": 19,
+        "bands": 42,
+        "palette": 7,
+        "gridOrigin": [
+          -17,
+          -24,
+          -2
+        ],
+        "gridSize": [
+          19,
+          48,
+          10
+        ],
+        "latticeSha256": "b44e74402f138912fc50dc189002f90a9692399a4b2a7c6efe10df855dccc5cc",
+        "flat": true
+      }
+    }
+  },
+  "squad_guardian": {
+    "meshes": 15,
+    "triangles": 4624,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "FileL",
+      "FileR",
+      "Index",
+      "Archive",
+      "Prop"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 1232,
+        "exposed": 742,
+        "quads": 52,
+        "operations": 16,
+        "bands": 12,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          16,
+          17
+        ],
+        "latticeSha256": "7cf3b4dea116b1b529108799c7925d556b6149a44006c1c4020a179592f0d1c4",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 1450,
+        "exposed": 876,
+        "quads": 97,
+        "operations": 31,
+        "bands": 11,
+        "palette": 8,
+        "gridOrigin": [
+          -9,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          17,
+          15,
+          19
+        ],
+        "latticeSha256": "be9e2a950b5f76ab456a131d66db1588b3e4bb74c712494f8f599c6121114c50",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 1232,
+        "exposed": 742,
+        "quads": 52,
+        "operations": 16,
+        "bands": 12,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          16,
+          17
+        ],
+        "latticeSha256": "7cf3b4dea116b1b529108799c7925d556b6149a44006c1c4020a179592f0d1c4",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 1450,
+        "exposed": 876,
+        "quads": 97,
+        "operations": 31,
+        "bands": 11,
+        "palette": 8,
+        "gridOrigin": [
+          -8,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          17,
+          15,
+          19
+        ],
+        "latticeSha256": "17c384b6c3b9869d0dccd402e8f7e11739fdf79d148dc509148de3b881bb8c3b",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 11428,
+        "exposed": 4134,
+        "quads": 485,
+        "operations": 107,
+        "bands": 35,
+        "palette": 10,
+        "gridOrigin": [
+          -15,
+          -17,
+          -14
+        ],
+        "gridSize": [
+          30,
+          39,
+          27
+        ],
+        "latticeSha256": "287a8cf252398e30a9307a0441fe499fa8d359821b63d101303e36402694f867",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 2110,
+        "exposed": 1126,
+        "quads": 97,
+        "operations": 30,
+        "bands": 13,
+        "palette": 4,
+        "gridOrigin": [
+          -10,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          19,
+          17,
+          21
+        ],
+        "latticeSha256": "0d8c20571d48d7c5681d93d7206ba306e72b6ffab77b88143f61e4b927a05f33",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 1072,
+        "exposed": 692,
+        "quads": 71,
+        "operations": 24,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          15,
+          17
+        ],
+        "latticeSha256": "2ee3228ef0f79457d98fe6c5511100edccb8dd4ec7cd0d14d2864cc045187a07",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 2110,
+        "exposed": 1126,
+        "quads": 97,
+        "operations": 30,
+        "bands": 13,
+        "palette": 4,
+        "gridOrigin": [
+          -9,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          19,
+          17,
+          21
+        ],
+        "latticeSha256": "aaa6418937be6690c614348f70640e5503062c236d3d90f72c9c994e360cde19",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 1072,
+        "exposed": 692,
+        "quads": 71,
+        "operations": 24,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          15,
+          17
+        ],
+        "latticeSha256": "131ea1f02ba60f41c108a6de991eb8fad5e008c3476c1e60b39b42421bec66ec",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 6988,
+        "exposed": 2832,
+        "quads": 366,
+        "operations": 70,
+        "bands": 23,
+        "palette": 13,
+        "gridOrigin": [
+          -16,
+          -9,
+          -14
+        ],
+        "gridSize": [
+          32,
+          27,
+          26
+        ],
+        "latticeSha256": "50164ec1a679ee86f8acb3a54203bc3ca246f907be4d2f0d427124cd8a3e221f",
+        "flat": true
+      },
+      "FileL": {
+        "pitch": 0.036,
+        "cells": 18636,
+        "exposed": 5266,
+        "quads": 242,
+        "operations": 42,
+        "bands": 44,
+        "palette": 9,
+        "gridOrigin": [
+          -14,
+          -22,
+          -12
+        ],
+        "gridSize": [
+          27,
+          48,
+          32
+        ],
+        "latticeSha256": "0071048726ccb5c33f20308ccafeb0d0fe4f772958ff56de4850d187c39879b0",
+        "flat": true
+      },
+      "FileR": {
+        "pitch": 0.036,
+        "cells": 18636,
+        "exposed": 5266,
+        "quads": 242,
+        "operations": 42,
+        "bands": 44,
+        "palette": 9,
+        "gridOrigin": [
+          -13,
+          -22,
+          -12
+        ],
+        "gridSize": [
+          27,
+          48,
+          32
+        ],
+        "latticeSha256": "405fc94d94ca8247e7c24701a48fec09aad4685a6da5ff80e7f0bbeaed232f74",
+        "flat": true
+      },
+      "Index": {
+        "pitch": 0.036,
+        "cells": 3082,
+        "exposed": 1670,
+        "quads": 73,
+        "operations": 22,
+        "bands": 20,
+        "palette": 6,
+        "gridOrigin": [
+          -18,
+          -6,
+          -6
+        ],
+        "gridSize": [
+          36,
+          24,
+          12
+        ],
+        "latticeSha256": "25c4a69174b259d4b7af2500d92ac1a6b3600a999222e51e812c72ed91f00b1f",
+        "flat": true
+      },
+      "Archive": {
+        "pitch": 0.036,
+        "cells": 6924,
+        "exposed": 2872,
+        "quads": 224,
+        "operations": 28,
+        "bands": 32,
+        "palette": 7,
+        "gridOrigin": [
+          -11,
+          -25,
+          -22
+        ],
+        "gridSize": [
+          22,
+          36,
+          20
+        ],
+        "latticeSha256": "c9ad9a0f8f0b82231b91dc9519fc2eace01111ea4a664b6250863e0db444ce3a",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 1962,
+        "exposed": 1048,
+        "quads": 46,
+        "operations": 5,
+        "bands": 14,
+        "palette": 4,
+        "gridOrigin": [
+          -9,
+          -9,
+          -13
+        ],
+        "gridSize": [
+          18,
+          18,
+          18
+        ],
+        "latticeSha256": "c53dd6d908148314958167109e85c73338971f45b2018c5842c3aedc48a2a230",
+        "flat": true
+      }
+    }
+  },
+  "squad_custodian": {
+    "meshes": 17,
+    "triangles": 5470,
+    "anchors": [
+      "LegL",
+      "KneeL",
+      "LegR",
+      "KneeR",
+      "Torso",
+      "ArmL",
+      "ForearmL",
+      "ArmR",
+      "ForearmR",
+      "Head",
+      "Skiff",
+      "TrackL",
+      "TrackR",
+      "MopWing",
+      "Brush",
+      "Baffle",
+      "Prop"
+    ],
+    "voxel": {
+      "LegL": {
+        "pitch": 0.036,
+        "cells": 1008,
+        "exposed": 652,
+        "quads": 38,
+        "operations": 10,
+        "bands": 12,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -12,
+          -8
+        ],
+        "gridSize": [
+          14,
+          16,
+          15
+        ],
+        "latticeSha256": "3533a88da8de4b302daab257b3a1c5219b04a7a1803d6d69a8f12ba16149b288",
+        "flat": true
+      },
+      "KneeL": {
+        "pitch": 0.036,
+        "cells": 1254,
+        "exposed": 802,
+        "quads": 115,
+        "operations": 27,
+        "bands": 11,
+        "palette": 8,
+        "gridOrigin": [
+          -8,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          15,
+          15,
+          19
+        ],
+        "latticeSha256": "7f6c745bf18d2ef5efdc02e56dec8759d29d78ab43be6abf024796f24d533aff",
+        "flat": true
+      },
+      "LegR": {
+        "pitch": 0.036,
+        "cells": 1008,
+        "exposed": 652,
+        "quads": 38,
+        "operations": 10,
+        "bands": 12,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -12,
+          -8
+        ],
+        "gridSize": [
+          14,
+          16,
+          15
+        ],
+        "latticeSha256": "3533a88da8de4b302daab257b3a1c5219b04a7a1803d6d69a8f12ba16149b288",
+        "flat": true
+      },
+      "KneeR": {
+        "pitch": 0.036,
+        "cells": 1254,
+        "exposed": 802,
+        "quads": 115,
+        "operations": 27,
+        "bands": 11,
+        "palette": 8,
+        "gridOrigin": [
+          -7,
+          -11,
+          -11
+        ],
+        "gridSize": [
+          15,
+          15,
+          19
+        ],
+        "latticeSha256": "d07ca62de052d12fea84cb6604b54fd3a10ac7fa5893052e976ad1e9dbe3a94b",
+        "flat": true
+      },
+      "Torso": {
+        "pitch": 0.036,
+        "cells": 11172,
+        "exposed": 3796,
+        "quads": 423,
+        "operations": 98,
+        "bands": 34,
+        "palette": 7,
+        "gridOrigin": [
+          -14,
+          -16,
+          -14
+        ],
+        "gridSize": [
+          28,
+          38,
+          27
+        ],
+        "latticeSha256": "8b48d9e3e2d394c5f8ff89df24578ff21fe64d7144b7b946695fbdce0bcbcc1c",
+        "flat": true
+      },
+      "ArmL": {
+        "pitch": 0.036,
+        "cells": 1348,
+        "exposed": 820,
+        "quads": 104,
+        "operations": 28,
+        "bands": 13,
+        "palette": 4,
+        "gridOrigin": [
+          -9,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          16,
+          17,
+          17
+        ],
+        "latticeSha256": "277aa5f197a96414ccf8ec38ac378e572d101361ce44ab70fd6cd204b8130cf4",
+        "flat": true
+      },
+      "ForearmL": {
+        "pitch": 0.036,
+        "cells": 872,
+        "exposed": 622,
+        "quads": 69,
+        "operations": 19,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          15,
+          16
+        ],
+        "latticeSha256": "3e52d6434c99372b9fbdd10b324253441584353e6b9992d031fe5351512e8f48",
+        "flat": true
+      },
+      "ArmR": {
+        "pitch": 0.036,
+        "cells": 1348,
+        "exposed": 820,
+        "quads": 104,
+        "operations": 28,
+        "bands": 13,
+        "palette": 4,
+        "gridOrigin": [
+          -7,
+          -11,
+          -9
+        ],
+        "gridSize": [
+          16,
+          17,
+          17
+        ],
+        "latticeSha256": "04ed18c2111c1acf935a54a1ee20c1446fcdde328afd4353dcf5ce4558d9f90a",
+        "flat": true
+      },
+      "ForearmR": {
+        "pitch": 0.036,
+        "cells": 872,
+        "exposed": 622,
+        "quads": 69,
+        "operations": 19,
+        "bands": 11,
+        "palette": 6,
+        "gridOrigin": [
+          -7,
+          -12,
+          -9
+        ],
+        "gridSize": [
+          14,
+          15,
+          16
+        ],
+        "latticeSha256": "c697bdab49ed1629bc6913dbfa503685228f76730eb1c4147c29cef23841b684",
+        "flat": true
+      },
+      "Head": {
+        "pitch": 0.036,
+        "cells": 8788,
+        "exposed": 3916,
+        "quads": 466,
+        "operations": 89,
+        "bands": 32,
+        "palette": 16,
+        "gridOrigin": [
+          -18,
+          -9,
+          -15
+        ],
+        "gridSize": [
+          36,
+          36,
+          30
+        ],
+        "latticeSha256": "cb37bbafe305e809da72695b0e8c964e6dedcd6e2c36cdf1d1747b59e2ec4f40",
+        "flat": true
+      },
+      "Skiff": {
+        "pitch": 0.036,
+        "cells": 24656,
+        "exposed": 7010,
+        "quads": 263,
+        "operations": 45,
+        "bands": 16,
+        "palette": 10,
+        "gridOrigin": [
+          -26,
+          -1,
+          -27
+        ],
+        "gridSize": [
+          52,
+          20,
+          57
+        ],
+        "latticeSha256": "d6fbf17d33c7aacb02a6f43844b9326852a580d14ec686b3bae19ed7d9c531b2",
+        "flat": true
+      },
+      "TrackL": {
+        "pitch": 0.036,
+        "cells": 7496,
+        "exposed": 2876,
+        "quads": 187,
+        "operations": 37,
+        "bands": 16,
+        "palette": 6,
+        "gridOrigin": [
+          -11,
+          -10,
+          -22
+        ],
+        "gridSize": [
+          20,
+          20,
+          44
+        ],
+        "latticeSha256": "9e887952ed9f89125b4ed206254664ec8a5dfbaccc4a3ec8b1cf99eab6b0cc75",
+        "flat": true
+      },
+      "TrackR": {
+        "pitch": 0.036,
+        "cells": 7496,
+        "exposed": 2876,
+        "quads": 187,
+        "operations": 37,
+        "bands": 16,
+        "palette": 6,
+        "gridOrigin": [
+          -9,
+          -10,
+          -22
+        ],
+        "gridSize": [
+          20,
+          20,
+          44
+        ],
+        "latticeSha256": "7cb05498b5ac3d7a30604435eb20381b972e0298683372b18d1eb6ca85f6a0dc",
+        "flat": true
+      },
+      "MopWing": {
+        "pitch": 0.036,
+        "cells": 2286,
+        "exposed": 1606,
+        "quads": 102,
+        "operations": 24,
+        "bands": 9,
+        "palette": 3,
+        "gridOrigin": [
+          -24,
+          -7,
+          -11
+        ],
+        "gridSize": [
+          48,
+          13,
+          15
+        ],
+        "latticeSha256": "c2a7fa88fe4be20f3dc1900dfd81eaec007e5b67984ed250b0a1f720f61794a7",
+        "flat": true
+      },
+      "Brush": {
+        "pitch": 0.036,
+        "cells": 4680,
+        "exposed": 2408,
+        "quads": 178,
+        "operations": 63,
+        "bands": 10,
+        "palette": 6,
+        "gridOrigin": [
+          -30,
+          -7,
+          -7
+        ],
+        "gridSize": [
+          60,
+          14,
+          14
+        ],
+        "latticeSha256": "aa6d0018f54a5fed8d913cef45adb74247b3fb783bb0abdb807efbf6a71ea802",
+        "flat": true
+      },
+      "Baffle": {
+        "pitch": 0.036,
+        "cells": 3752,
+        "exposed": 2540,
+        "quads": 157,
+        "operations": 22,
+        "bands": 31,
+        "palette": 6,
+        "gridOrigin": [
+          -16,
+          -19,
+          -6
+        ],
+        "gridSize": [
+          32,
+          35,
+          12
+        ],
+        "latticeSha256": "672603f203523be978eacdfe79c8152b518173efb87e39033d20d0a30cdccbe3",
+        "flat": true
+      },
+      "Prop": {
+        "pitch": 0.036,
+        "cells": 1001,
+        "exposed": 1090,
+        "quads": 120,
+        "operations": 17,
+        "bands": 11,
+        "palette": 5,
+        "gridOrigin": [
+          -26,
+          -11,
+          -40
+        ],
+        "gridSize": [
+          30,
+          15,
+          45
+        ],
+        "latticeSha256": "07ebe016f0f1c2dd78d15d8e0e9416237fbef28afe8f3617a075de49a996bce9",
+        "flat": true
       }
     }
   }

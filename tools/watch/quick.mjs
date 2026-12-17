@@ -33,8 +33,8 @@ await run('import',['--import']);
 if(process.argv.includes('--import')) process.exit(0);
 await run('check',['--script',path.join(import.meta.dirname,'verify.gd'),'--','--nightshift','--watch']);
 if(!process.argv.includes('--web')) process.exit(0);
-const ref=path.join(root,'.runtime/nightshift-web');
-if(!await exists(web))await cp(ref,web,{recursive:true});
+const ref=await exists(path.join(home,'web/candidate.json'))?path.join(home,'web'):path.join(root,'release/web');
+await cp(ref,web,{recursive:true});
 await copyFile(path.join(root,'server/survival/world.mjs'),path.join(web,'platform/sim/world.mjs'));
 const pack=path.join(web,'pve.pck');
 await run('export',['--export-pack','Web',pack]);
@@ -45,10 +45,9 @@ const read=async name=>readFile(path.join(ref,name),'utf8');
 for(const name of ['play.html','index.html','moba-play.html']){
  const html=(await read(name)).replaceAll(String(old.bytes['pve.pck']),String(bytes));
  await writeFile(path.join(web,name),html);
+ old.files[name]=createHash('sha256').update(html).digest('hex');
 }
 old.catalog.studio.pve.bytes=old.bytes['pve.pck']=old.gamePacks.pve.bytes=bytes;
 old.catalog.studio.pve.sha256=old.files['pve.pck']=old.gamePacks.pve.sha256=hash;
 await writeFile(path.join(web,'candidate.json'),JSON.stringify(old));
-const {finish}=await import('./finish.mjs');
-await finish(web,home);
 console.log('PVE',hash,bytes);

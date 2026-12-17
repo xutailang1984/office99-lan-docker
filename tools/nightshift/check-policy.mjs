@@ -9,9 +9,9 @@ const tiers=JSON.parse(read('../../art/nightshift/profiles.json'));
 for(const [id,cfg] of Object.entries(tiers)){
   cfg.packs=Object.fromEntries(['index','pve','moba'].map(mode=>[mode,{file:id+'-'+mode+'.pck',bytes:234}]));
 }
-function setup({touch=false,cores=12,memory=8,saveData=false,storage=new Map(),dpr=1,unavailable=false,mode='pve',host}={}){
+function setup({touch=false,cores=12,memory=8,saveData=false,storage=new Map(),dpr=1,unavailable=false,mode='pve',profiles=tiers,host}={}){
   const events=new Map();
-  const win={office99Tiers:tiers,dispatchEvent(){},addEventListener:(name,fn)=>events.set(name,fn)};
+  const win={office99Tiers:profiles,dispatchEvent(){},addEventListener:(name,fn)=>events.set(name,fn)};
   win.parent=host||win;
   const doc={documentElement:{dataset:{}},querySelector(){},querySelectorAll:()=>[],hidden:false,addEventListener:win.addEventListener};
   const navigator={connection:{saveData},hardwareConcurrency:cores,deviceMemory:memory};
@@ -25,7 +25,7 @@ function setup({touch=false,cores=12,memory=8,saveData=false,storage=new Map(),d
   const p=win.office99Graphics,engine={fileSizes:{'index.wasm':123}};
   const file=p.configure(mode,engine);
   const id=p.state().active;
-  if(id!=='classic')assert(p.start(id,tiers[id].head));
+  assert(p.start(id,tiers[id].head));
   const tick=(n,fps=60,p95=17,sec=1)=>{
     for(let i=0;i<n;i++){
       const level=p.sample(fps,p95,sec);
@@ -113,4 +113,27 @@ test('Stale options and unavailable storage are tolerated. Manual choices propag
   assert.equal(child.p.preference(),'balanced');
   child.events.get('storage')({key:null});
   assert.equal(child.p.preference(),'auto');
+});
+test('Retired bookmarks and local settings cannot load superseded art',()=>{
+  for(const mode of ['pve','moba','index']){
+    const storage=new Map([['office99.art','classic']]);
+    const {p,id,engine}=setup({mode,storage,touch:true});
+    assert.equal(id,'balanced');
+    assert.equal(storage.get('office99.art'),'auto');
+    assert.equal(p.menuKeys(),'auto,studio,balanced,light');
+    assert.equal(p.choose('classic'),false);
+    const next={fileSizes:{'index.wasm':123}};
+    p.configure(mode,next,'classic');
+    assert.equal(next.mainPack,engine.mainPack);
+    assert(next.args.includes('--nightshift'));
+  }
+});
+test('The editor export only offers the source model it contains',()=>{
+  for(const mode of ['index','pve','moba']){
+    const {p,tick}=setup({mode,profiles:{studio:tiers.studio},cores:2,touch:true});
+    assert.equal(p.menuKeys(),'auto,studio');
+    assert.equal(p.choose('balanced'),false);
+    tick(24,16,72);
+    assert.equal(p.state().next,'studio');
+  }
 });

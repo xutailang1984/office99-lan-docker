@@ -180,7 +180,7 @@ function details(){
    <div><div class="eyebrow">造型提案　 /　Blender 重做职业道具，保留同事原貌</div>
    <h2>${h.shape}</h2><p>${h.body}</p>
    ${note('危险信号',h.read)}${note('低配保留',h.low)}${note('高光记录',h.credit)}
-   </div><div><div class="eyebrow">从旧版到新设计</div><h2>为什么这样改</h2><p>${h.old}</p>
+   </div><div><div class="eyebrow">分路与协作</div><h2>${h.role} · ${h.name}</h2><p>${h.choice}</p>
    <ul class="refs">${ref}</ul><a class="textlink" href="#research/${id}">全部调研和边界 →</a>
    </div>
   </section>`;
@@ -370,7 +370,7 @@ function pace(){
   <p class="fine">均按裸装、无击杀、无干扰计算。三路每 33 秒一波，交线后 7 秒收完。打野走现有地图的六个营地，普攻与技能按 30 帧计算，未模拟敌人走位、入侵或网络。参团仍要留出走到坑口的时间。</p>
   <details class="fold"><summary>展开看经验、转场与实际地图距离</summary>
    ${note('经验','升四共要 810 点。前三波各 270 点，对抗路有 8% 额外经验。前四分钟，游走不分走射手经验，自己拿 75%。六营各 135 点，不能少刷一营就白拿大招。')}
-   ${note('开局','出门前 26 秒跑速提高 60%，攻击、受击或进入敌方半场立即消失。用现版路网核算，新版最慢无鞋约 25.1 秒到线。中路半程约 170，边路约 232，调兵线速度使三线同时接触。')}
+   ${note('开局','出门前 26 秒跑速提高 60%，攻击、受击或进入敌方半场立即消失。按路网估算，最慢无鞋约 25.1 秒到线。中路半程约 170，边路约 232，调兵线速度使三线同时接触。')}
    ${note('野区','首轮己方六营之间路程约 343。打完一营后，朝下一处己方未清营地的路线获得 35% 跑速，最多 9 秒。遇敌交战、离开野区或清完第六营立即结束，不能带去追人。')}
    ${note('升级','小技能各 6 级，大招 3 级。自动升级顺序为 '+P.ranks.map(x=>['','一','二','大'][x]).join(' → ')+'。被动自带。')}
   </details>
@@ -378,11 +378,9 @@ function pace(){
  <section class="panel" id="atlas"></section>
  ${later()}
  <section class="panel halves">
-  <div><div class="eyebrow">现版实测　 /　0.5.0</div><h2>3 分钟，只有 7 位到四</h2>
-   <p>32 组互补阵容共 320 个英雄样本。首波 45 秒才出发，大招需要 6 级。巨蟹出现时，达到 3 级的有 189 位，达到 4 级的有 7 位，能开大招的有 0 位。</p>
-   <div class="barlist">${[['marksman','发育路'],['jungle','打野'],['mage','中路'],['tank','对抗路'],['support','游走']].map(([v,n])=>`<div><span>${n}</span><div><i style="width:${P.oldL4[v]*100/64}%"></i></div><b>${P.oldL4[v]} / 64</b></div>`).join('')}</div>
-   <p class="fine">柱长为达到四级的样本占比。现版 AI 的走位与补刀也会影响结果，这组数据用于发现节奏问题。</p>
-   <a class="textlink" href="baseline.json">32 组逐席记录 ↗</a>
+  <div><div class="eyebrow">天台花园　 /　对局练习</div><h2>从分路练到第一场团战</h2>
+   <p>在练习花园里熟悉英雄的射程和动作，再进入人机对局。观察升级、清线和队友到场的先后，决定何时离开兵线。</p>
+   <a class="textlink" href="#practice/printer">进入训练场 →</a>
   </div>
   <div><div class="eyebrow">赛事参照　 /　2026 年 KPL 春夏季</div>
    <h2>中位时长 ${clock(K.p50)}</h2>
@@ -398,12 +396,7 @@ function pace(){
 }
 function research(){
  $('#research').innerHTML=panelLead('04　/　研究与取舍','先定玩法，再定动作','参考《王者荣耀》的五路分工和技能联动，保留办公室的职业与道具。下方按每位同事列出具体借鉴和变化，链接可核对原始资料。')+
- `<div class="panel"><h2>为什么上一版容易看成换色</h2><div class="two words">
- <div><h3>操作重复</h3><p>速印弩手与橡皮筋游侠的一技能都走直线穿透。投影讲师与广播搭子的第二个旧技能共用一套护盾逻辑。玩家在不同角色上做了相似的决定。</p></div>
- <div><h3>表演重复</h3><p>展示厅 40 个主动技能中，24 个槽位与其他技能共用表现标签，含 6 个护盾和 5 个加速。标签相同只说明复用部分表现。新稿要求每个人的关键动作、成败条件和危险形状能分别被识别。</p></div>
- </div><p class="fine">依据为项目的服务端技能判定、Godot 动作和展示厅映射。留存旧版文件摘要，当前交互预演未替换原有技能。</p>
- <a class="textlink" href="RESEARCH.md">阅读完整调研笔记 ↗</a></div>
- <section class="panel"><div class="eyebrow">10 位同事　 /　23 个参考英雄 · 40 项操作</div><h2>逐人对照 · 按技能拆开看</h2><p class="fine">每人选一位主要参照，按 Office99 各按钮核对操作、取舍与反制。资料涵盖不同版本，用于对比玩法。数值和时间均按本站设计。</p>
+ `<section class="panel"><div class="eyebrow">10 位同事　 /　23 个参考英雄 · 40 项操作</div><h2>逐人对照 · 按技能拆开看</h2><p class="fine">每人选一位主要参照，按 Office99 各按钮核对操作、取舍与反制。资料涵盖不同版本，用于对比玩法。数值和时间均按本站设计。</p>
  ${Object.entries(H).map(([v,h])=>`<details class="fold big" ${id===v?'open':''}><summary>${img(v)}<strong>${h.name}</strong><span>${h.ref.map(k=>cases[k][0]).join('　/　')}</span></summary>
  <p>${h.origin}</p>${match(v)}<div class="bykey">${h.skills.map((skill,index)=>`<article><h3>${names[index]} · ${skill.name}</h3>${match(v,index)}</article>`).join('')}</div>${note('验证局面',O99_GUIDE[v].test)}<ul class="refs">${h.ref.map(k=>{const [n,url,src,choice,kind]=cases[k];return `<li><div>${ext(url,n)}　<small>${kind}</small></div><p>${src} ${choice}</p></li>`}).join('')}</ul>
  <a href="#heroes/${v}" class="textlink">看${h.name}的分镜 →</a></details>`).join('')}</section>

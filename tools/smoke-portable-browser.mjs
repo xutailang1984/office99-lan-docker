@@ -138,7 +138,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
     const pveContext = await browser.newContext({ viewport, storageState });
     page = await pveContext.newPage();
     observe(page);
-    await page.goto(origin);
+    await page.goto(observeStage ? origin+'/?ui_audit=1' : origin);
     stage = 'open the PVE onboarding room';
     const pveStart = performance.now();
     await page.locator('#mission-entry-primary').click();

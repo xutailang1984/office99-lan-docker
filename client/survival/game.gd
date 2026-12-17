@@ -10,7 +10,7 @@ const SocialView = preload("res://survival/social_view.gd")
 var social_ui := SocialUI.new()
 var social_view
 var query_only_physics := false
-const CLIENT_BUILD := "0.19.0"
+const CLIENT_BUILD := "0.19.1"
 const SaleUI := preload("res://survival/sale_ui.gd")
 var sale_ui := SaleUI.new()
 const InventoryUI = preload("res://survival/inventory_ui.gd")
@@ -256,7 +256,7 @@ func _ready() -> void:
 			nickname = str(platform_transport.name())
 			name_input.text = nickname
 			_connect()
-	auto_test = "--smoke-survival" in OS.get_cmdline_user_args()
+	auto_test = not OS.has_feature("web") and ("--smoke-survival" in OS.get_cmdline_user_args() or "--smoke-headless" in OS.get_cmdline_user_args())
 	if auto_test:
 		print("SURVIVAL_CLIENT_READY build=" + CLIENT_BUILD + " config=tidal-web-0.3.0")
 		await get_tree().create_timer(0.5).timeout
@@ -562,12 +562,6 @@ func _storage_set(key: String, value: String) -> bool:
 	file.load("user://tidal-profiles.cfg")
 	file.set_value("profiles", key, value)
 	return file.save("user://tidal-profiles.cfg") == OK
-
-func _classic() -> void:
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("location.href='classic.html'")
-	else:
-		get_tree().change_scene_to_file("res://main.tscn")
 
 func _join() -> void:
 	if joined:
@@ -2617,7 +2611,7 @@ func _settings_panel() -> void:
 			name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			var option:=OptionButton.new()
-			var keys:=["auto","studio","balanced","light","classic"]
+			var keys:=str(display.menuKeys()).split(",")
 			for key in keys:option.add_item(str(display.forMenu(key)))
 			option.select(maxi(0,keys.find(str(display.preference()))))
 			option.custom_minimum_size=Vector2(165,36)

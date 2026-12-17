@@ -1,40 +1,41 @@
 extends Node3D
+# The showroom and the live arena use the garden's socket hierarchy. The
+# simulation owns movement, hit boxes, action time and skill selection.
 const Night = preload("res://nightshift/look.gd")
-
-# MOBA-only silhouettes and action poses. Does not change the PVE fisherman.
 const View = preload("res://moba/map_view.gd")
-const INK := Color("20343e")
-const PAPER := Color("f3e8cf")
-const SKIN := Color("dab18d")
+const Bind = preload("res://moba/hero_bind.gd")
+const Surface = preload("res://nightshift/crew.gdshader")
+const GAP := {"mechanic":.142,"broadcaster":.016,"guardian":-.075,"stapler":-.073,"courier":-.068,"custodian":0.,"barista":.017,"archer":-.024}
+const OUTWARD := {"mechanic":.20,"broadcaster":.125,"courier":.09,"barista":.065}
+const LEAN := {"courier":.133,"archer":.041,"stapler":.077,"mechanic":.081,"lecturer":-.044,"broadcaster":-.021,"guardian":.045}
+const STAGGER := {"courier":.186,"archer":.115,"stapler":.08,"mechanic":.12,"lecturer":.06,"broadcaster":-.084,"guardian":.047,"barista":.002}
+const STANCE := {"courier":.055,"archer":.055,"stapler":.077,"mechanic":.108,"lecturer":.031,"broadcaster":.061,"guardian":.103,"barista":.071,"printer":.073}
+
 var hero := "stapler"
 var overview := false
 var accent := Color("efc44c")
 var body: Node3D
+var squash: Node3D
 var torso: Node3D
 var head: Node3D
 var left: Node3D
 var right: Node3D
-var leg_l: Node3D
-var leg_r: Node3D
 var prop: Node3D
-var stamp_grip: Node3D
-var projector: Node3D
-var projector_stands: Array[Node3D] = []
-var ornaments: Array[Node3D] = []
+var forearms: Array[Node3D]=[]
+var shins: Array[Node3D]=[]
+var j: Dictionary[String,Node3D]={}
+var sockets: Dictionary[String,Vector3]={}
 var state: Dictionary = {}
 var server_clock := 0.0
 var sample_clock := 0.0
 var clock := 0.0
 var hit_age := 10.0
-var forearms: Array[Node3D]=[]
-var shins: Array[Node3D]=[]
-var expression: ShaderMaterial
+var pigment: ShaderMaterial
 var status_root: Node3D
 var buff_root: Node3D
 var stun_root: Node3D
 var ink_root: Node3D
 var shield_root: Node3D
-var guard_panel: Node3D
 var root_mark: Node3D
 var silence_mark: Node3D
 var team_color := Color("62c1e2")
@@ -42,310 +43,292 @@ var team_color := Color("62c1e2")
 func part(parent: Node3D, at: Vector3) -> Node3D:
 	var n := Node3D.new()
 	parent.add_child(n)
+	n.rotation_order=EULER_ORDER_XYZ
 	n.position=at
 	return n
-
-func block(parent: Node3D, at: Vector3, size: Vector3, color: Color, glow := false) -> void:
-	if not Night.active:View.box(parent,at,size,color,glow)
 
 func setup(id: String, own_team: int, hero_color: Color) -> void:
 	hero=id
 	accent=hero_color
 	team_color=View.BLUE if own_team==0 else View.RED
 	body=part(self,Vector3.ZERO)
-	var heavy:=hero in ["guardian","custodian","mechanic"]
-	torso=part(body,Vector3(0,1.12,0))
-	var torso_size:=Vector3(1.2,1.18,.74) if heavy else Vector3(.72,.91,.47)
-	block(torso,Vector3.ZERO,torso_size,accent if hero!="printer" else PAPER)
-	head=part(body,Vector3(0,2.02 if heavy else 1.92,0))
-	block(head,Vector3.ZERO,Vector3(.5,.48,.48),SKIN)
-	block(head,Vector3(0,.02,-.255),Vector3(.34,.08,.035),INK)
-	left=part(body,Vector3(-.74 if heavy else -.5,1.48,0))
-	right=part(body,Vector3(.74 if heavy else .5,1.48,0))
-	for arm in [left,right]:
-		block(arm,Vector3(0,-.25,0),Vector3(.3 if heavy else .23,.62,.3 if heavy else .25),accent)
-		block(arm,Vector3(0,-.59,0),Vector3(.32 if heavy else .24,.23,.28),PAPER if hero in ["guardian","printer"] else SKIN)
-	leg_l=part(body,Vector3(-.28 if heavy else -.2,.65,0))
-	leg_r=part(body,Vector3(.28 if heavy else .2,.65,0))
-	for leg in [leg_l,leg_r]:
-		block(leg,Vector3(0,-.22,0),Vector3(.36 if heavy else .25,.56,.3),INK)
-		block(leg,Vector3(0,-.54,-.08),Vector3(.42 if heavy else .29,.2,.48),INK.lightened(.08))
-	prop=part(right,Vector3(0,-.55,-.3))
-	match hero:
-		"stapler":
-			block(head,Vector3(0,.26,.01),Vector3(.7,.13,.64),INK)
-			block(head,Vector3(0,.22,-.33),Vector3(.7,.06,.3),accent)
-			block(torso,Vector3(0,.1,-.26),Vector3(.19,.66,.07),PAPER)
-			block(prop,Vector3(0,.06,-.45),Vector3(.38,.24,1.28),accent)
-			block(prop,Vector3(0,-.13,-.47),Vector3(.26,.12,1.1),INK)
-			block(prop,Vector3(0,.17,-.87),Vector3(.37,.12,.22),PAPER)
-			block(prop,Vector3(0,.03,-1.1),Vector3(.29,.11,.1),INK)
-			block(prop,Vector3(0,.04,-.75),Vector3(1.7,.15,.2),PAPER)
-			if not Night.active:View.beam(prop,Vector3(-.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
-			if not Night.active:View.beam(prop,Vector3(.85,.1,-.75),Vector3(0,.1,-.1),INK,.04)
-		"courier":
-			block(head,Vector3(0,.21,0),Vector3(.61,.23,.57),accent)
-			block(head,Vector3(0,.04,-.29),Vector3(.53,.16,.1),INK)
-			block(torso,Vector3(0,0,.42),Vector3(.88,.9,.4),Color("926347"))
-			block(torso,Vector3(0,0,.65),Vector3(.16,.9,.06),PAPER)
-			for i in range(3):
-				var scarf:=part(torso,Vector3(.17,-.08-i*.15,.48+i*.23))
-				block(scarf,Vector3.ZERO,Vector3(.25,.09,.35),accent)
-				ornaments.append(scarf)
-			block(prop,Vector3(0,.08,-.32),Vector3(.13,.12,.8),PAPER)
-			block(prop,Vector3(0,.08,.02),Vector3(.32,.18,.18),INK)
-			block(left,Vector3(0,-.55,-.2),Vector3(.35,.3,.5),INK)
-		"printer":
-			# Both hands and the press share a pivot so the grip stays together on impact.
-			torso.position.y = 1.01
-			head.position.y = 1.68
-			block(head,Vector3(0,.29,0),Vector3(.65,.16,.63),accent)
-			block(torso,Vector3(0,-.30,0),Vector3(1.05,.30,.65),accent)
-			stamp_grip = part(body, Vector3(0,1.40,0))
-			left.reparent(stamp_grip, false)
-			right.reparent(stamp_grip, false)
-			left.position = Vector3(-.48,0,0)
-			right.position = Vector3(.48,0,0)
-			# A broad, layered stamp foot and a free-standing bridge handle.
-			block(stamp_grip,Vector3(0,-.70,-.78),Vector3(1.65,.20,1.08),INK)
-			block(stamp_grip,Vector3(0,-.52,-.78),Vector3(1.53,.18,1.00),Color("bb475c"))
-			for side in [-1,1]:
-				block(stamp_grip,Vector3(side*.54,-.28,-.66),Vector3(.13,.37,.22),accent)
-			block(stamp_grip,Vector3(0,-.12,-.66),Vector3(1.24,.18,.22),PAPER)
-		"guardian":
-			block(head,Vector3(0,.2,.02),Vector3(.7,.26,.63),INK)
-			for y in [-.3,.1,.5]:
-				block(torso,Vector3(0,y,-.4),Vector3(.88,.3,.08),INK.lightened(.15))
-				block(torso,Vector3(0,y,-.47),Vector3(.26,.05,.07),PAPER)
-			block(left,Vector3(-.13,-.25,-.27),Vector3(.77,1.62,.34),accent)
-			block(left,Vector3(-.13,-.25,-.46),Vector3(.57,1.34,.05),PAPER)
-			block(left,Vector3(-.13,-.25,-.5),Vector3(.17,.94,.04),accent)
-			block(prop,Vector3(0,-.04,-.08),Vector3(.56,.55,.63),INK)
-			block(prop,Vector3(0,-.04,-.42),Vector3(.48,.41,.08),PAPER)
-		"barista":
-			block(torso,Vector3(0,-.12,-.26),Vector3(.58,.87,.08),PAPER)
-			block(torso,Vector3(0,-.18,-.32),Vector3(.32,.24,.06),accent)
-			block(head,Vector3(0,.28,0),Vector3(.64,.18,.62),PAPER)
-			block(head,Vector3(0,.46,0),Vector3(.46,.23,.45),PAPER)
-			block(torso,Vector3(0,.13,.39),Vector3(.6,.79,.35),Color("684d43"))
-			block(prop,Vector3(0,.1,-.15),Vector3(.35,.39,.35),PAPER)
-			block(prop,Vector3(.24,.11,-.15),Vector3(.13,.26,.2),accent)
-			block(left,Vector3(0,-.49,-.25),Vector3(.76,.08,.66),Color("a57656"))
-		"archer":
-			block(head,Vector3(0,.23,.04),Vector3(.64,.24,.65),accent)
-			block(torso,Vector3(.3,.02,.35),Vector3(.32,.85,.35),Color("947452"))
-			for i in range(3): block(torso,Vector3(.2+i*.12,.65,.38),Vector3(.06,.6,.06),PAPER)
-			var bow:=part(left,Vector3(0,-.5,-.4))
-			for side in [-1,1]:
-				if not Night.active:View.beam(bow,Vector3(0,0,-.3),Vector3(0,side*.55,-.48),accent,.14)
-				if not Night.active:View.beam(bow,Vector3(0,side*.55,-.48),Vector3(0,side*1.05,0),accent,.14)
-			if not Night.active:View.beam(bow,Vector3(0,-1.05,0),Vector3(0,1.05,0),PAPER,.035)
-			block(prop,Vector3(0,0,-.4),Vector3(.07,.07,1.25),PAPER)
-		"mechanic":
-			block(head,Vector3(0,.25,0),Vector3(.72,.2,.7),accent)
-			block(torso,Vector3(0,.12,.54),Vector3(.8,.8,.4),INK)
-			block(torso,Vector3(0,.12,.76),Vector3(.46,.43,.08),Color("8dc65c"),true)
-			block(prop,Vector3(0,-.15,-.3),Vector3(.2,1.4,.23),PAPER)
-			block(prop,Vector3(0,.6,-.3),Vector3(.7,.3,.25),INK.lightened(.25))
-			for side in [-1,1]: block(prop,Vector3(side*.3,.88,-.3),Vector3(.18,.4,.25),PAPER)
-		"lecturer":
-			block(torso,Vector3(0,-.5,0),Vector3(.85,.5,.6),INK)
-			block(head,Vector3(.27,.01,-.24),Vector3(.18,.23,.08),accent,true)
-			# The rear slide feeder and long lens read from above, even facing away.
-			projector = part(torso,Vector3(.65,.47,.01))
-			block(projector,Vector3(-.06,0,.16),Vector3(.66,.45,1.12),PAPER)
-			block(projector,Vector3(0,.02,-.84),Vector3(.29,.29,1.12),INK)
-			block(projector,Vector3(0,.02,-1.53),Vector3(.64,.54,.40),accent)
-			block(projector,Vector3(0,.02,-1.76),Vector3(.43,.36,.08),PAPER,true)
-			var feeder:=part(projector,Vector3(0,.26,.62))
-			feeder.rotation.x = -.30
-			for side in [-1,1]:
-				block(feeder,Vector3(side*.35,.44,0),Vector3(.14,.88,.14),accent)
-			block(feeder,Vector3(0,.89,0),Vector3(.84,.13,.14),PAPER)
-			block(projector,Vector3(0,-.34,-.16),Vector3(.18,.31,.21),INK)
-			for side in [-1,1]:
-				var stand:=part(projector,Vector3(side*.12,-.18,-.68))
-				block(stand,Vector3(0,-.65,0),Vector3(.10,1.30,.12),INK)
-				block(stand,Vector3(0,-1.31,0),Vector3(.22,.10,.24),PAPER)
-				projector_stands.append(stand)
-		"custodian":
-			block(body,Vector3(0,.35,0),Vector3(1.7,.65,1.55),accent)
-			for side in [-1,1]:
-				block(body,Vector3(side*.87,.26,0),Vector3(.24,.45,1.05),INK)
-			block(head,Vector3(0,.25,0),Vector3(.75,.18,.65),PAPER)
-			block(prop,Vector3(0,0,-.6),Vector3(.13,.13,1.5),PAPER)
-			block(prop,Vector3(0,-.12,-1.3),Vector3(1.4,.3,.4),Color("cedcc2"))
-			guard_panel=part(left,Vector3(0,-.25,-.3))
-			block(guard_panel,Vector3.ZERO,Vector3(.8,1.25,.14),PAPER)
-			block(guard_panel,Vector3(0,0,-.1),Vector3(.5,.7,.06),accent)
-		"broadcaster":
-			for side in [-1,1]: block(head,Vector3(side*.31,0,0),Vector3(.18,.3,.3),INK)
-			block(head,Vector3(0,.3,0),Vector3(.7,.12,.2),INK)
-			block(torso,Vector3(0,.02,.48),Vector3(.7,.87,.4),accent)
-			block(torso,Vector3(.28,.7,.5),Vector3(.045,.75,.045),PAPER)
-			block(prop,Vector3(0,0,-.18),Vector3(.25,.25,.5),PAPER)
-			block(prop,Vector3(0,0,-.5),Vector3(.64,.6,.18),accent)
-			block(prop,Vector3(0,0,-.61),Vector3(.44,.4,.06),INK)
-	if Night.active:
-		Night.dress(self)
-		preload("res://nightshift/scenery.gd").charms(self)
-		return
-	status_root=part(self,Vector3.ZERO)
-	buff_root=part(status_root,Vector3.ZERO)
-	for i in range(4):
-		var a:=i*TAU/4
-		block(buff_root,Vector3(cos(a)*.95,.45,sin(a)*.95),Vector3(.13,.5,.13),accent,true)
-	stun_root=part(status_root,Vector3(0,2.7,0))
-	for i in range(3):
-		block(stun_root,Vector3(cos(i*TAU/3)*.4,0,sin(i*TAU/3)*.4),Vector3(.16,.16,.16),Color("ffd878"),true)
-	ink_root=part(status_root,Vector3(0,2.55,0))
-	for i in range(2): block(ink_root,Vector3((i-.5)*.3,0,0),Vector3(.2,.24,.2),Color("bb89f5"),true)
-	shield_root=part(status_root,Vector3.ZERO)
-	for i in range(6):
-		var a:=i*TAU/6
-		var shard:=part(shield_root,Vector3(cos(a)*1.05,.95,sin(a)*1.05))
-		shard.rotation.y=-a
-		block(shard,Vector3.ZERO,Vector3(.08,.68,.38),team_color,true)
-
-	root_mark=part(self,Vector3.ZERO)
-	for side in [-1,1]: block(root_mark,Vector3(side*.53,.2,0),Vector3(.16,.38,1.05),Color("eed5a1"),true)
-	silence_mark=part(self,Vector3(0,2.9,0))
-	View.beam(silence_mark,Vector3(-.22,-.22,0),Vector3(.22,.22,0),Color("f2cf95"),.09)
-	View.beam(silence_mark,Vector3(.22,-.22,0),Vector3(-.22,.22,0),Color("f2cf95"),.09)
+	squash=part(body,Vector3.ZERO)
+	Night.prime("squad" if overview else "crew")
+	var prefix:=("squad_" if overview else "")+hero+"__"
+	pigment=ShaderMaterial.new()
+	pigment.shader=Surface
+	for row in Bind.PARTS[hero]:
+		var key:String=row[0]
+		var joint:=part(squash if row[1]=="" else j[row[1]],row[2])
+		joint.name=key
+		j[key]=joint
+		if row[3]:Night.add(joint,prefix+key,pigment,not overview or not Night.lite)
+	torso=j.Torso
+	head=j.Head
+	left=j.ArmL
+	right=j.ArmR
+	prop=j.Prop
+	forearms.assign([j.ForearmL,j.ForearmR])
+	shins.assign([j.KneeL,j.KneeR])
+	for k in ["Head","ArmL","ArmR"]:sockets[k]=j[k].position-torso.position
+	if hero=="custodian":
+		for leg in [j.LegL,j.LegR]:
+			leg.position.y=.772
+			leg.scale.y=.74
+	preload("res://nightshift/scenery.gd").charms(self)
+	animate(0.,Vector3.ZERO)
 
 func apply_state(data: Dictionary, time: float) -> void:
 	state=data
-	# Bound extrapolation: the lobby/loading clock can remain paused for minutes.
 	sample_clock=time
 	server_clock=clampf(server_clock,time,time+.05)
 
 func play_action(action: String) -> void:
-	if action=="hit": hit_age=0
-
-func open_projector_stands(deployment: float) -> void:
-	for i in range(projector_stands.size()):
-		var stand:=projector_stands[i]
-		stand.rotation.x=lerpf(-PI*.5,0, deployment)
-		stand.rotation.z=(i*2-1)*.48*deployment
-		stand.scale.y=lerpf(.52,1.0,deployment)
+	if action=="hit":hit_age=0.
 
 func animate(delta: float, velocity: Vector3) -> void:
 	clock+=delta
 	server_clock=minf(sample_clock+.10,server_clock+delta)
 	hit_age+=delta
-	var speed:=minf(1,Vector2(velocity.x,velocity.z).length()/6.5)
-	var stride:=sin(clock*(9.0 if hero=="guardian" else 12.0))*.6*speed
-	body.position=Vector3(0,absf(sin(clock*12))*.06*speed,0)
-	body.rotation=Vector3.ZERO
-	torso.rotation=Vector3.ZERO
-	head.rotation=Vector3.ZERO
-	left.rotation=Vector3(-stride*.55,0,.06)
-	right.rotation=Vector3(stride*.55,0,-.06)
-	leg_l.rotation=Vector3(stride,0,0)
-	leg_r.rotation=Vector3(-stride,0,0)
-	if hero=="courier":
-		body.rotation.x=-speed*.24
-		for i in range(ornaments.size()): ornaments[i].rotation.x=sin(clock*13-i)*.25
-	if hero=="printer":
-		stamp_grip.position.y=1.40
-		stamp_grip.rotation=Vector3.ZERO
-		left.rotation=Vector3(-1.30,0,.06)
-		right.rotation=Vector3(-1.30,0,-.06)
-		leg_l.rotation.x*=.62
-		leg_r.rotation.x*=.62
-	if hero=="lecturer":
-		projector.rotation=Vector3.ZERO
-		open_projector_stands(0)
-		right.rotation=Vector3(-1.12,0,-.04)
-		left.rotation=Vector3(-.80,0,.34)
-	if hero=="stapler": right.rotation.x=-.65;left.rotation.x=-.55
-	if hero=="barista": left.rotation.x=-.55
-	if hero=="archer": left.rotation.x=-1.25;right.rotation.x=-.8;torso.rotation.y=.2
-	if hero=="mechanic": right.rotation.x=-.25;body.rotation.z=sin(clock*6)*speed*.06
-	if hero=="custodian": leg_l.rotation=Vector3.ZERO;leg_r.rotation=Vector3.ZERO;left.rotation.x=-.7 if bool(state.get("guarding",false)) else -.2
-	if hero=="broadcaster": right.rotation.x=-.7
-
-	var age:=maxf(0,server_clock-float(state.get("actionAt",-10)))
+	var run:=minf(1.,Vector2(velocity.x,velocity.z).length()/6.5)
+	var age:=maxf(0.,server_clock-float(state.get("actionAt",-10)))
 	var action:=str(state.get("action",""))
-	if action=="attack" and age<.45:
-		var swing:=sin(clampf(age/.32,0,1)*PI)
-		match hero:
-			"stapler": right.rotation.x=-.8-swing*.35;torso.rotation.z=-swing*.07
-			"courier": right.rotation=Vector3(-1.2+swing*1.6,-swing*.6,-.2);torso.rotation.y=-swing*.5
-			"printer": stamp_grip.rotation.x=swing*.55
-			"guardian": right.rotation.x=-1.5*swing;torso.rotation.y=-swing*.3
-			"barista": right.rotation.x=-1.15*swing;right.rotation.z=-swing*.25
-		if hero=="archer": right.rotation=Vector3(-1.2,0,-swing*.8);left.rotation.x=-1.3
-		if hero=="mechanic": right.rotation=Vector3(-1.7+swing*2,0,-swing*.5);torso.rotation.y=-swing*.5
-		if hero=="lecturer": projector.rotation.x=swing*.13;torso.rotation.y=-.12*swing
-		if hero=="custodian": right.rotation=Vector3(-.7,-swing*1.2,0);torso.rotation.y=-swing*.5
-		if hero=="broadcaster": right.rotation.x=-1.1;head.rotation.x=sin(age*20)*.05
-	if action.begins_with("cast_"):
-		var key:=action.trim_prefix("cast_")
-		var windup:=maxf(.08,float(state.get("castWindup",.16)))
-		var hold:=.65 if hero in ["printer","lecturer"] and key=="r" else .28
-		if age<windup+hold:
-			var preparation:=clampf(age/windup,0,1)
-			var release:=clampf((age-windup)/hold,0,1)
-			var weight:=1-release
-			match hero:
-				"stapler":
-					right.rotation.x=-1.1+release*.4;left.rotation.x=-.95
-					if key=="e": body.rotation.z=-.32*weight;body.position.y-=.23*weight
-					if key=="r": right.rotation.z=-.6*weight;head.rotation.x=-.2*weight
-				"courier":
-					if key=="q": body.rotation.x=-.65*weight;right.rotation.x=.8*weight
-					elif key=="e": left.rotation.x=-1.7*weight;torso.rotation.y=.35*weight
-					else: right.rotation=Vector3(-1.7*weight,0,-.9*weight);left.rotation=Vector3(-1.7*weight,0,.9*weight);body.rotation.y=release*TAU
-				"printer":
-					if key=="r":
-						var lift := preparation if age<windup else maxf(0,1-release*6)
-						stamp_grip.rotation.x=lift*1.85
-						stamp_grip.position.y+=lift*.51
-						head.rotation.x=-.25*lift
-					elif key=="e":
-						stamp_grip.rotation.z=.32*weight
-						stamp_grip.rotation.x=.52*weight
-					else:
-						stamp_grip.rotation.x=.90*weight
-				"guardian":
-					if key=="q": left.rotation.x=-.6*weight;body.rotation.x=-.32*weight
-					elif key=="e": left.rotation=Vector3(-.8*weight,-.7*weight,0);right.rotation=Vector3(-.8*weight,.7*weight,0)
-					else:
-						var rise:=-2.6*preparation if age<windup else lerpf(-2.6,.6,minf(1,release*3))
-						left.rotation.x=rise;right.rotation.x=rise;body.position.y=-.22*preparation if age<windup else -.3*weight;torso.rotation.x=.35*release*weight
-				"barista":
-					if key=="q": right.rotation.x=-1.3*weight;left.rotation.x=-.8
-					elif key=="e": right.rotation.x=-2.8*weight;left.rotation.z=.65*weight
-					else: left.rotation.x=-1.1*weight;right.rotation.x=-1.8*weight;body.rotation.y=sin(release*PI)*.3
-			if hero=="archer":
-				left.rotation.x=-1.35;right.rotation=Vector3(-1,0,-preparation*.9*weight)
-				if key=="e": body.rotation.z=sin(release*PI)*1.1;body.position.y=-.3*weight
-			if hero=="mechanic":
-				right.rotation.x=-2.4*preparation*weight
-				if key=="q": body.rotation.y=release*TAU*.7
-				if key=="r": left.rotation.z=.8*weight;body.position.y=.2*sin(age*8)
-			if hero=="lecturer":
-				var brace:=preparation*weight
-				leg_l.rotation.x-=.50*brace
-				leg_r.rotation.x+=.50*brace
-				torso.rotation.x=-.22*brace
-				left.rotation.x=-.8-brace*.65
-				projector.rotation.y=sin(release*PI)*.26 if key=="q" else 0.0
-				projector.rotation.x=.12*brace if key=="r" else .04*brace
-				if key=="r": open_projector_stands(minf(1.0,brace*1.6))
-			if hero=="custodian":
-				if key!="e": torso.rotation.y=sin(release*PI)*1.1;right.rotation.y=-preparation*weight
-				else: left.rotation.x=-1.2*weight
-			if hero=="broadcaster": right.rotation.x=-1.5*weight;left.rotation.z=.9*weight
-	if Night.active: Night.animate_hero(self,speed)
+	var key:=action.trim_prefix("cast_") if action.begins_with("cast_") else ""
+	var basic:=action=="attack"
+	var windup:=.126 if basic else maxf(.08,float(state.get("castWindup",.16)))
+	var phase:=age-windup
+	# Match the garden's 30 Hz envelopes, evaluated continuously on the host
+	# action clock. The local preview uses the same wind-up as a live cast.
+	var active:=(basic or key!="") and phase<.64
+	var prep:=sin(minf(1.,age/windup)*PI*.68) if active and phase<0. else 0.
+	var impact:=pow(clampf(1.-phase*30./11.,0.,1.),2.) if active and phase>=0. else 0.
+	var follow:=sin(clampf((phase*30.-1.)/17.,0.,1.)*PI) if active else 0.
+	if basic:
+		prep*=.52
+		impact*=.72
+		follow*=.6
+	var hit:=clampf(1.-hit_age*30./7.,0.,1.)
+	if hit>0. or hit_age-delta<.24:pigment.set_shader_parameter("hit_flash",hit)
+	_pose(run,hit,key if active else "",prep,impact,follow)
+	_status()
+
+# Same rest poses and moving supports as tools/lineup/field.js and rig.js.
+# Network casts have a fourth slot. Map the gesture to the match action,
+# never to a new movement or a secondary timer that could change its outcome.
+func _pose(run:float,hit:float,key:String,prep:float,impact:float,follow:float) -> void:
+	var t:=clock
+	var attack:=prep+impact
+	var recoil:=impact-.39*prep
+	var hold:=prep if key=="r" else 0.
+	var big:=impact if key=="r" else 0.
+	var y:=.025
+	var lean:=.24*run+.29*recoil
+	var down:=.32*attack+.29*hit
+	var roll:=.105*hit+.026*sin(t*3.)
+	var look:=-.23*impact-.18*hit
+	var twist:=.33*prep-.13*impact
+	var knee:=.1*run
+	var l:=.51+.73*prep
+	var r:=.71+.64*prep
+	var wide:=.06
+	var lt:=0.
+	var rt:=0.
+	var lb:=.05
+	var rb:=.07
+	var tool:=0.
+	var bank:=0.
+	var pan:=0.
+	var lift:=0.
+	var breath:=sin(t*3.)
+	var wave:=sin(t*4.8)
+	var guard:=bool(state.get("guarding",false))
+	if bool(state.get("stunned",false)):roll+=.17;down+=.22
+	match hero:
+		"printer":
+			lift=.13+.27*prep+hold*1.21-.24*impact+.12*follow
+			lean+=.61*impact-.34*hold
+			look+=hold*.92
+			down+=.44*impact
+			y+=hold*.29
+			twist+=(.67 if key=="e" else .11)*recoil
+			j.Writ.rotation=Vector3(.1*wave-.46*lift+.21*down,.16*twist,.118*breath)
+			j.Slip.rotation.z=-.21*lift+.08*twist
+		"lecturer":
+			pan=.07*sin(t*2.1)+(.91*prep if key=="e" else 0.)
+			lift=.29+.72*prep
+			l=.68+attack*.91
+			r=.87+.49*hold
+			wide=.22+.28*attack
+			tool=.17*impact
+			if key=="e":twist+=.76*recoil
+			if key=="w":l+=.31*prep
+			j.Orrery.rotation=Vector3(-.08,t*.653+lift+.89*pan,.21+.1*breath)
+			j.Lens.position.y=.42+.038*breath+.18*lift
+			j.Lens.rotation=Vector3(tool,pan,0)
+			j.StandL.rotation.z=-.23-.4*lift
+			j.StandR.rotation.z=.23+.4*lift
+			j.Reel.rotation.x=t*1.58+1.99*lift
+			j.Pointer.rotation.x=-l-.09+lift*.18
+		"stapler":
+			var fire:=impact
+			r=1.11-.24*fire
+			l=.94+.21*fire
+			rt=.21
+			lt=-.19
+			lean+=.24-.53*fire
+			tool=.192*fire
+			if key=="e":down+=attack*.48;roll-=.32*attack
+			if key=="w":tool+=prep*.64;l+=.32*prep
+			if key=="r":wide+=.36*prep
+			j.Strip.rotation=Vector3(.044*wave+.31*fire,.1*breath,-.08*sin(t*13.)*run)
+			j.Lever.rotation.x=.27*(1.-fire)
+			j.Feeder.rotation.x=.11+.13*fire
+		"archer":
+			var jump:=follow if key=="e" else 0.
+			y+=.76*jump
+			knee=.97*jump
+			roll-=.42*jump
+			twist+=jump*.93-.47*prep
+			lift=.26+.51*jump
+			l=.79+.58*prep
+			r=.86-.48*prep
+			wide+=.124*prep+(.21*prep if key=="w" else 0.)
+			bank=follow*.4
+			j.Ribbon.rotation=Vector3(-l-lb+.1,0,.1+.24*lift)
+			j.Ribbon.position=Vector3(0,.24+.24*lift,-.226-.184*lift)
+			j.Fletch.rotation=Vector3(.13+.19*sin(t*13.)*run+.39*knee,.36*breath-.62*twist,-.1*wave)
+		"courier":
+			var dash:=follow if key in ["q","r"] else 0.
+			lean+=.89*dash
+			r=.98-.78*dash+.57*prep
+			l=.37+1.19*dash+impact
+			if key=="e":l+=1.19*prep
+			y+=.31*dash
+			down+=.47*impact
+			twist+=(.83 if key in ["q","r",""] else -.39)*recoil
+			roll+=.19*dash
+			knee+=.59*dash
+			j.Scarf.rotation=Vector3(.14+.19*wave-.45*run,.26*sin(t*13.)*run-.19*twist,.16*wave)
+			j.Roll.rotation.x=.38*run+.16*twist
+			for i in 3:
+				var tail:Node3D=j["Tail"+str(i)]
+				tail.rotation.y=.11*sin(t*7.-i*.6)-.2*twist
+				tail.position.y=-.08-i*.12+run*i*.06+.055*sin(5.*t-i*.48)
+		"mechanic":
+			l=.65+.68*hold
+			r=.65+.91*attack
+			twist+=.69*recoil
+			bank=.88*hold
+			tool=.47*hold-.72*impact
+			down+=.48*hold
+			lean+=.183-.44*hold
+			if key=="w":l+=.81*prep;wide+=.4*prep
+			if key=="e":lean+=.38*attack
+			j.Gauge.rotation.x=.076-t*3.7-tool*1.3-1.31*twist
+			var fill:=3. if bool(state.get("ult",false)) else 3.*maxf(hold,big)
+			for i in 3:j["Valve"+str(i)].position.y=.35+.22*clampf(fill-i,0.,1.)
+		"barista":
+			tool=-.36*prep-.42*impact+.08*sin(t*5.)
+			l=.77+.63*attack
+			r=.82+.53*attack
+			rb=.27
+			lb=.12
+			wide=.094+.17*attack
+			twist+=.81*hold
+			roll+=.09*follow
+			if key=="e":r+=.96*prep
+			if key=="w":twist+=.38*attack
+			j.SteamPot.rotation=Vector3(.07*wave+.25*down,-.47*twist,.05*wave+.13*sin(t*13.)*run)
+			j.Saucer.rotation=Vector3(-l-lb,0,wide)
+			j.Saucer.position=Vector3(-.147,.337,-.06)
+		"broadcaster":
+			var clean:=attack if key=="e" else 0.
+			var boost:=hold+big
+			l=.57+1.1*clean+.74*boost
+			r=.82+.82*prep+.91*clean
+			wide=.13+.91*clean+.64*boost
+			y+=.06+.05*sin(9.1*t)
+			look=.35*attack
+			tool=.38*attack
+			if key=="w":wide+=.39*attack
+			j.Signal.rotation=Vector3(-.1*wave-.23*clean,.19*sin(t*13.)*run,.079*wave+.22*boost)
+			j.Headset.position.y=clean*.31
+			j.Headset.rotation.z=-.21*clean
+			j.Horn.rotation.y=boost*.51+.09
+			j.Horn.position.x=.722+.19*boost
+			j.Horn.position.z=.29-.84*boost
+		"guardian":
+			var opened:=hold
+			wide+=.87*opened
+			pan=-.89 if guard else 0.
+			l=.54+.81*hold+(.61 if guard else 0.)
+			r=.68+1.15*hold
+			down+=(.59 if guard else 0.)+.31*big
+			lean+=.38 if guard else 0.
+			if key=="e":l+=.65*attack;pan-=.75*prep
+			if key=="w":r+=1.22*prep;down+=.41*impact
+			if key=="q" or key=="":lean+=.32*attack;r+=.72*prep
+			j.Index.rotation.x=.18+.26*opened
+			j.Index.position.y=.61+.19*opened+.034*breath
+			j.Archive.rotation=Vector3(-l-lb,pan,wide)
+			for side in [-1.,1.]:
+				var door:Node3D=j.FileL if side<0 else j.FileR
+				door.position.x=side*(.615+.33*opened)
+				door.position.z=.19-.37*opened
+				door.rotation.y=-side*(.13+.79*opened)
+		"custodian":
+			lean=.18*attack-.14*run
+			pan=-.42 if guard else 0.
+			l=.62+(.91 if guard else 0.)
+			r=.62+.88*attack
+			twist=.36*recoil
+			roll=.071*attack
+			if key=="e":l+=.81*prep
+			if key=="w":pan+=.54*attack
+			j.Baffle.rotation=Vector3(-l-lb,pan,wide)
+			j.Baffle.scale=Vector3(1.8,1.3,1) if guard else Vector3.ONE
+			j.Skiff.rotation.y=pan
+			j.Skiff.position.y=-(.02+.014*breath-.06*down)
+			j.Brush.rotation.x=t*5.1+4.97*hold
+			j.MopWing.position.z=-.712-.55*hold
+			j.MopWing.scale.x=1.+.62*hold
+			run=0.
 	if bool(state.get("recalling",false)):
-		left.rotation.x=-.6;right.rotation.x=-.6;head.rotation.x=.25;body.position.y+=sin(clock*4)*.06
-	if hit_age<.2: torso.rotation.x+=sin(hit_age/.2*PI)*.18
-	# Arms hang along -Y; positive X lifts the hand toward the character's -Z front.
-	left.rotation.x=-left.rotation.x
-	right.rotation.x=-right.rotation.x
-	if hero=="stapler": prop.rotation.x=-right.rotation.x-(forearms[1].rotation.x if Night.active else 0.)
+		look=-.83
+		y+=sin(t*4.)*.06
+	var step:=sin(t*13.)*run
+	body.position.y=y+.02+.014*breath+.055*absf(step)-down*.19
+	body.rotation=Vector3(lean*.18,twist*.35,roll)
+	squash.scale=Vector3(1.+.04*down,1.-.09*down,1.+.04*down)
+	torso.rotation=Vector3(lean*.23+float(LEAN.get(hero,0.)),twist*.65,.03*step)
+	for k in sockets:j[k].position=torso.transform*sockets[k]
+	head.rotation=Vector3(.02*breath-look*.27-lean*.18,-twist*.3+.025*sin(3.4*t),.02*breath-.22*roll)
+	left.rotation=Vector3(l-.31*step,lt,-wide-.035*breath)
+	right.rotation=Vector3(r+.31*step,rt,wide+float(OUTWARD.get(hero,0.))+.035*breath)
+	forearms[0].rotation.x=lb
+	forearms[1].rotation.x=rb
+	var rest:=-.63+.25*sin(r-.55) if hero=="mechanic" else -.22 if hero=="broadcaster" else 0.
+	prop.rotation=Vector3(-r-rb+tool-(.068 if hero=="stapler" else 0.),0.,bank+rest)
+	prop.position=prop.basis*Vector3(0,0,float(GAP.get(hero,-.125)))+Vector3(0,-.255,-.043)
+	var ready:=float(STAGGER.get(hero,0.))*(1.-run)
+	var stance:=float(STANCE.get(hero,.055))
+	j.LegL.rotation=Vector3(.77*step+knee*.63+ready,.42*ready,-stance-.18*down)
+	j.LegR.rotation=Vector3(-.77*step+knee*.96-ready,-.68*ready,stance+.18*down)
+	shins[0].rotation.x=-maxf(0.,-step)*.93-knee*.9
+	shins[1].rotation.x=-maxf(0.,step)*.93-knee*1.16
+	if hero=="printer":_stamp(clampf(lift,-.45,1.4),.66*impact,breath,twist)
+
+func _stamp(lift:float,reach:float,breath:float,twist:float) -> void:
+	var elbow:=.39-.31*reach+.13*lift
+	var upper:=1.025+.85*lift+.36*reach+.021*breath
+	var angle:=upper+elbow
+	for arm in [left,right]:arm.rotation=Vector3(upper,0,0)
+	for joint in forearms:joint.rotation.x=elbow
+	var wrist:=Vector3(0,-.301*cos(upper)-.251*cos(angle)+.043*sin(angle),-.301*sin(upper)-.251*sin(angle)-.043*cos(angle))
+	j.Press.rotation=Vector3(lift*.34,twist*.62,.012*breath)
+	j.Press.position=left.position.lerp(right.position,.5)+wrist-j.Press.basis*Vector3(0,-.192,-.483)
+
+func _status() -> void:
 	buff_root.visible=bool(state.get("ult",false)) or bool(state.get("empowered",false)) or bool(state.get("buff",false))
 	buff_root.rotation.y=clock*2
 	stun_root.visible=bool(state.get("stunned",false))
@@ -355,6 +338,5 @@ func animate(delta: float, velocity: Vector3) -> void:
 	for i in range(ink_root.get_child_count()): ink_root.get_child(i).visible=i<ink_count
 	root_mark.visible=bool(state.get("rooted",false))
 	silence_mark.visible=bool(state.get("silenced",false))
-	if guard_panel!=null: guard_panel.scale=Vector3(1.8,1.3,1) if bool(state.get("guarding",false)) else Vector3.ONE
 	shield_root.visible=float(state.get("shield",0))>0
 	shield_root.rotation.y=sin(clock)*.06

@@ -70,6 +70,7 @@ test('latest static Worker modules retain isolation/MIME and old direct play bri
 
 test('actual finalizer overwrites stale playable entries with redirects and publishes the current Worker graph',async t=>{
  const f=await fixture(t);await mkdir(path.join(f.directory,'tools'));await mkdir(path.join(f.directory,'client/fonts'),{recursive:true});
+ await cp(path.join(root,'art/watch/cover.webp'),path.join(f.directory,'art/watch/cover.webp'));
  await cp(path.join(root,'tools/readable-copy.mjs'),path.join(f.directory,'tools/readable-copy.mjs'));
  await cp(path.join(root,'client/moba-web'),path.join(f.directory,'client/moba-web'),{recursive:true});
  await mkdir(path.join(f.directory,'server/moba'));for(const name of ['catalog.mjs','lanes.mjs','map.mjs','world.mjs','wire.mjs'])await cp(path.join(root,'server/moba',name),path.join(f.directory,'server/moba',name));
@@ -81,7 +82,8 @@ test('actual finalizer overwrites stale playable entries with redirects and publ
  await writeFile(path.join(f.webRoot,'index.wasm'),'wasm');await writeFile(path.join(f.webRoot,'index.pck'),'fixture');await writeFile(path.join(f.webRoot,'index.js'),'// isolated engine placeholder');
  await writeFile(path.join(f.webRoot,'index.html'),'const GODOT_CONFIG = {"fileSizes":{"index.wasm":4,"index.pck":7}};');
  const child=spawn(process.execPath,[path.join(f.directory,'tools/finalize_web.mjs'),f.webRoot],{windowsHide:true,stdio:['ignore','pipe','pipe']});let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',b=>output+=b);const deadline=setTimeout(()=>child.kill(),10000);const exit=await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve);});clearTimeout(deadline);assert.equal(exit,0,output);
- for(const name of ['classic.html','legacy.html']){const html=await readFile(path.join(f.webRoot,name),'utf8');assert.match(html,/url=\//);assert.match(html,/href="\/"/);assert(!/index\.js|startGame|GODOT_|OLD_ENGINE|--classic/.test(html));}
+ assert.deepEqual(await readFile(path.join(f.webRoot,'cover.webp')),await readFile(path.join(root,'art/watch/cover.webp')));
+ for(const name of ['classic.html','legacy.html','platform/index.html']){const html=await readFile(path.join(f.webRoot,name),'utf8');assert.match(html,/url=\//);assert.match(html,/href="\/"/);assert(!/index\.js|startGame|GODOT_|OLD_ENGINE|--classic/.test(html));}
  assert.equal(await readFile(path.join(f.webRoot,'index.html'),'utf8'),await readFile(path.join(f.directory,'client/platform/index.html'),'utf8'));
  const play=await readFile(path.join(f.webRoot,'play.html'),'utf8');assert(play.includes('makeGameTransport'));assert(play.includes('location.replace("/")'));assert(!play.includes('--classic'));
  const moba=await readFile(path.join(f.webRoot,'moba-play.html'),'utf8');assert(moba.includes('makeMobaTransport'));assert(moba.includes('"--moba"'));assert(!play.includes('"--moba"'));for(const name of ['catalog.mjs','lanes.mjs','map.mjs','world.mjs'])assert.equal(await readFile(path.join(f.webRoot,'moba/sim',name),'utf8'),await readFile(path.join(root,'server/moba',name),'utf8'));

@@ -2,6 +2,7 @@ extends SceneTree
 # Exercise the actual presentation path, including real door colliders and LOD.
 const Night=preload("res://nightshift/look.gd")
 const World=preload("res://survival/world.gd")
+const Icon=preload("res://survival/item_icon.gd")
 const Rig=preload("res://survival/actor.gd")
 const Prop=preload("res://survival/props.gd")
 const View=preload("res://survival/interaction_view.gd")
@@ -200,7 +201,10 @@ func run() -> void:
 			check(current.mesh==Night.Watch.pieces[hand+suffix],"gauntlet condition")
 	check(view.effects.size()==4,"glove feedback only on changes")
 	view.clear_effects()
+	check(Icon.SLOT_IDS.size()==view.models.size(),"equipment atlas count")
+	check(Icon.EQUIPMENT.get_size()==Vector2(640,640),"equipment atlas size")
 	for id in view.models:
+		check(Icon.SLOT_IDS.has(id),"inventory portrait "+id)
 		view.equip(id)
 		for k in 30:
 			view.animate(1./60.,.67,k<7,k>9 and k<16,k>=23,true)

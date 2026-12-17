@@ -131,7 +131,7 @@ dialog button{padding:4px 9px;white-space:nowrap;color:var(--mint)}
 <body id="top">
 <nav aria-label="内容">
 <a class="brand" href="#top"><svg viewBox="0 0 36 40" aria-hidden="true"><path fill="#fcc660" d="M14 0h8v3h4v4h6v4h4v25h-4v4H4v-4H0V11h4V7h6V3h4z"/><path fill="#174454" d="M6 12h24v21H6z"/><path fill="#92f2cd" d="M16 14h4v7h6v4H16zM8 21h3v3H8zM17 28h3v3h-3z"/></svg>办公室的 99 夜</a>
-<div class="flex"><a href="#movie">实录</a><a href="#contrast">对照</a><a class="extra" href="#stills">相册</a><a href="#mix">原声</a><a href="#play">试玩</a></div>
+<div class="flex"><a href="#movie">实录</a><a href="#contrast">细节</a><a class="extra" href="#stills">相册</a><a href="#mix">原声</a><a href="#play">试玩</a></div>
 </nav>
 <main>
 <header>
@@ -152,11 +152,11 @@ dialog button{padding:4px 9px;white-space:nowrap;color:var(--mint)}
  </div>
 </section>
 <section id="contrast">
- <div class="row"><h2><em>02</em>协作灯旁，同一个位置</h2><p>切换画面看细节，点图放大</p></div>
+ <div class="row"><h2><em>02</em>从据点到随身装备</h2><p>切换画面看细节，点图放大</p></div>
  <div class="split">
  <button class="compare shot"><img id="comparePic" alt="协作灯旁的游戏画面" src="media/today.png"></button>
  <div class="aside">
- <div class="options" id="views" role="group" aria-label="三个版本"></div>
+ <div class="options" id="views" role="group" aria-label="三处细节"></div>
  <h3 id="label"></h3><p id="explain"></p>
  <div class="note">
  <p>受伤时手套掉块，治疗后拼回。看护腕在 100、57、18 点生命值下的样子。</p>
@@ -179,7 +179,7 @@ dialog button{padding:4px 9px;white-space:nowrap;color:var(--mint)}
 <section id="play">
  <div class="row"><h2><em>05</em>今晚谁值班</h2><a class="link" href="Office99-守夜/先读我.txt">操作和存档说明　↗</a></div>
  <div class="instructions">
- <div><h3>一个人上班</h3><p>打开「Office99-守夜」文件夹，双击「开始办公守夜.command」，保持终端窗口开启。首次进入原版大厅时，创建独立的试玩账号。</p>
+ <div><h3>一个人上班</h3><p>打开「Office99-守夜」文件夹，双击「开始办公守夜.command」，保持终端窗口开启。首次进入大厅时，创建独立的试玩账号。</p>
  <p>选「新建冒险」里的「单人冒险」。想先试手感，可以暂时跳过入职任务，进「自由试用」。</p></div>
  <div><h3>和同事组队</h3><p>房主在可信的局域网打开「局域网组队.command」，同事用浏览器进入终端里显示的地址，各自创建试玩账号，使用专用密码。</p>
  <p>房主创建多人冒险，同事从房间列表加入，准备好后开始。局域网大厅也能开单人房。</p></div>
@@ -221,9 +221,9 @@ function film(i,go){
 cuts.forEach((c,i)=>button('tabs',c.title,()=>film(i,true)));
 film(0,false);
 const views=[
- ['today','新版守夜','给正中的视野留空间','护腕和狐狸工具下移。用杯盘、书架和钟面区分工作台，收紧左上角的任务提示。'],
- ['old','改版前试玩','早期体素预览','同一机位能看到先前的红色工具、立柜和地板。'],
- ['classic','原版','早期办公室','在本次试玩大厅选择「原版」即可看到这套场景和模型。']
+ ['today','据点','协作灯旁','用杯盘、书架和钟面区分工作台。观察前方走道和掩体的位置。'],
+ ['backpack','背包','出发前整理装备','打开背包，按轮廓和颜色找到手中的装备。'],
+ ['wear','护腕','受击与恢复','生命值降低时护腕会出现缺口，治疗时碎块逐渐拼回。']
 ];
 function setView(i){
  const [src,label,head,body]=views[i];

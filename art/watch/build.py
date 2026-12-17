@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 here = Path(__file__).resolve().parent
 root = here.parents[1]
 sys.path.insert(0, str(root/'tools/lineup'))
-from gridwork import Lattice, Bench, tint
+from gridwork import Lattice, Bench, tint, hero_lattice, hero_plans
 
 tier = os.environ['OFFICE99_TIER']
 out = Path(os.environ['WATCH_ROOT']).resolve()/'work/models'/tier
@@ -123,18 +123,15 @@ def glove(side,wear=0):
     save(('GloveL' if side<0 else 'GloveR')+(str(wear) if wear else ''))
 
 def crew():
-    samples=json.loads((here/'tailors.json').read_text())
+    source='light' if tier=='light' else 'studio'
+    library=hero_plans(root,source)
+    mm=json.loads((root/'art/nightshift/profiles.json').read_text())[tier]['head']
+    wearable={'Head','Face','Torso','ArmL','ArmR','ForearmL','ForearmR','LegL','LegR','KneeL','KneeR'}
     for idx,who in enumerate(('stapler','barista','printer','broadcaster')):
-        source=samples['studio' if fine else 'light']
-        for key,v in source.items():
+        for key,v in library.items():
             owner,part=key.split('__')
-            if owner!=who:continue
-            if tier=='balanced' and part in ('Head','Face'):v=samples['studio'][key]
-            h=Lattice('light')
-            h.scale=v['scale']
-            h.pitch=.032/h.scale
-            h.inks=v['ink']
-            h.blocks=v['blocks']
+            if who!=owner or part not in wearable: continue
+            h=hero_lattice(v,part,source,mm)
             bench.add(who,part,v['anchor'],h,((idx-1.5)*3,0,18))
         print('FIT',who,bench.models[who]['triangles'],flush=True)
 

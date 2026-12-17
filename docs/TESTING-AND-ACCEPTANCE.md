@@ -1,5 +1,10 @@
 # 开发、虚拟玩家测试与用户验收
 
+## 当前发布检查
+
+先执行 `node tools/nightshift/check-art.mjs release/web`、`node --test tools/nightshift/check-policy.mjs` 和 `node release/tools/verify-docker-release.mjs release`，再跑规则与隔离对局。按[美术重建入口](MAC-HANDOFF.md#美术资源入口)核对展示厅、守夜、联机和天台花园的来源。用浏览器核对头像、动作、受击、远景和掌中装备。离线包、Mac 启动包和 Docker 镜像分别实测，保留读回结果。
+
+
 ## 本机资源优先（2026-10-09修订）
 
 执行[主机资源约束](RESOURCE-TESTING.md)的工作／空闲档、逐级预算与取消清理规则。以下历史“双Chrome”“多会话”不能代替当前实测余量准入；默认仍从单浏览器单页面开始。复用同一候选有效结果，协议测试不能替代完整客户端渲染证明，未完成场景继续列为未验证。
@@ -252,7 +257,7 @@ A0A属于中型改动，完成后才进入S3A档案柜。它不改变账号、�
 - 网页专用的 `client/platform/frame-state-cache.mjs` 仅用于Godot拥有的canvas。升级Godot导出模板后，重新检查裁剪及帧缓冲操作经上下文自身方法执行，并运行 `.work/v080/perf-gl-state/review/run-frame-state-contract.mjs`；原型或捕获原生mutator的绕过不受镜像支持。还须验证模块失败/超时不会阻塞加载或在引擎启动后迟到安装。
 - 性能采样使用正式候选；网络全字段oracle、CPU采样器、截图及其他渲染实例不能与正式帧率窗口重叠。指明完整Godot画面数、其余机器人类型、GPU、分辨率、正常怪物上限及夜袭夹具，不称为多台物理设备测试。
 - 新动作须保留连续姿态或帧序列及实际查看的证据。带人工赋予状态的动画展示不能代替真实联机攻击和伤害验证，PNG读回帧间隔不能用作游戏性能。
-- 本轮最终入口、结果与历史失败边界见 [v0.8.0开发验证记录](ACCEPTANCE-v0.8.0.md)。
+- 入口、结果与未验证范围见[本版验收记录](ACCEPTANCE-0.19.1.md)。
 
 
 ## v0.8.1：站点、第四道具格与仇恨
