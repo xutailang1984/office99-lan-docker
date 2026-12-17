@@ -6,7 +6,7 @@
 
 十位英雄的网页检查用 `node tools/nightshift/check-casts.mjs http://127.0.0.1:18992/ --isolated`。仅在空的回环测试服务运行。测试浏览器将一场新对局布置为六级河道对练，冻结双方电脑的自主移动。随后的施法、命中、转向、主动收招和截图走正式交互。另用正常房间检查升级、兵线与主机交接。展示厅的五十段动作、花园连招和联机截图需要分别核对。
 
-先执行 `node tools/nightshift/check-art.mjs release/web`、`node --test tools/nightshift/check-policy.mjs` 和 `node release/tools/verify-docker-release.mjs release`，再跑规则与隔离对局。按[美术重建入口](MAC-HANDOFF.md#美术资源入口)核对展示厅、守夜、联机和天台花园的来源。用浏览器核对头像、动作、受击、远景和掌中装备。离线包、Mac 启动包和 Docker 镜像分别实测，保留读回结果。
+先执行 `node tools/nightshift/check-art.mjs release/web`、`node --test tools/nightshift/check-encoding.mjs tools/nightshift/check-policy.mjs` 和 `node release/tools/verify-docker-release.mjs release`，再跑规则与隔离对局。按[美术重建入口](MAC-HANDOFF.md#美术资源入口)核对展示厅、守夜、联机和天台花园的来源。用浏览器核对头像、动作、受击、远景和掌中装备。离线包、Mac 启动包和 Docker 镜像分别实测，保留读回结果。
 
 
 ## 本机资源优先（2026-10-09修订）

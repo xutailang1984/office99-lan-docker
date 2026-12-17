@@ -41,7 +41,7 @@ jobs:
           mkdir -p release/docker-data
           node release/tools/verify-docker-release.mjs release
           node tools/nightshift/check-art.mjs release/web
-          node --test tools/nightshift/check-policy.mjs tools/check-redirects.mjs
+          node --test tools/nightshift/check-encoding.mjs tools/nightshift/check-policy.mjs tools/check-redirects.mjs
           npm --prefix server ci --omit=optional
       - name: Launch, create rooms and restart locally
         run: node tools/test-local-deploy.mjs

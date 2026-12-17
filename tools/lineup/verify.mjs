@@ -2,6 +2,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {verifyGlyphs} from '../nightshift/verify-png.mjs';
 import {symbols} from '../nightshift/emblems.mjs';
 import {HEROES,ITEMS,VERSION,KEYS} from '../../server/moba/catalog.mjs';
 import '../../docs/lineup/heroes.js';
@@ -65,7 +66,7 @@ for(const [name,buffs]of Object.entries(A.items)){
 assert.deepEqual(Object.keys(O99_GLYPHS.shapes),ids);
 assert.equal(Object.values(O99_GLYPHS.shapes).flat().length,40);
 unique(Object.values(O99_GLYPHS.shapes).flat());
-assert.deepEqual(O99_GLYPHS.shapes,symbols(ids));
+verifyGlyphs(O99_GLYPHS.shapes,symbols(ids));
 const probes={},names=['name','gesture','reach','summary','rule','tell','counter','art','sound'];
 for(const id of ids){
  const h=H[id];

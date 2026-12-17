@@ -1,4 +1,4 @@
-import {bakeMotifs} from '../moba/motifs.mjs';
+import {bakeMotifs,verifyMotifs} from '../moba/motifs.mjs';
 /** Per-tier immutable model packs. Keep the host client directory untouched. */
 import path from 'node:path';
 import {readFile,writeFile,copyFile,mkdtemp,rm,cp,readdir,stat,mkdir,access} from 'node:fs/promises';
@@ -32,7 +32,7 @@ const excluded={
 export async function buildTiers(web,{study,logDir,watch}={}){
   // Without a companion Blender build, the editor only has the native Watch mesh.
   const clips=bakeMotifs(),compact=bakeMotifs(true);
-  assert(clips.bytes.equals(await readFile(path.join(project,'moba/motifs.bin'))),'Run node tools/moba/sync-data.mjs to export spell clips');
+  verifyMotifs(await readFile(path.join(project,'moba/motifs.bin')),clips.bytes);
   assert.deepEqual(Object.keys(compact.clips),Object.keys(clips.clips));
   const profiles=watch?values:['studio'];
   const scratch=await mkdtemp(path.join(root,'.runtime/nightshift-export-'));

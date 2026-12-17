@@ -1,7 +1,7 @@
 // Export the garden's own prop animation as indexed MultiMesh transforms.
 // Local +X points along the resolved cast. Travelling props are sampled at
 // the origin: the viewer supplies their *actual* endpoints on each release.
-import {deflateSync} from 'node:zlib';
+import {deflateSync,inflateSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {HEROES} from '../../server/moba/catalog.mjs';
 import {motifs} from '../lineup/signature.js';
@@ -141,4 +141,20 @@ export function bakeMotifs(low=false){
  const table=Buffer.from(JSON.stringify(clips));
  const bytes=Buffer.concat([putU32(table.length),table,putU32(data.length),deflateSync(data,{level:9})]);
  return {bytes,clips,size:data.length};
+}
+
+// zlib output is platform-specific. Keep the exact clip index, timing,
+// transform bytes and lengths as the contract for editor and tier builds.
+export function verifyMotifs(actual,expected){
+ const label='Run node tools/moba/sync-data.mjs to export spell clips';
+ const offset=8+expected.readUInt32LE(0);
+ assert(actual.subarray(0,offset).equals(expected.subarray(0,offset)),label);
+ const size=expected.readUInt32LE(offset-4);
+ const frames=b=>{
+  const {buffer,engine}=inflateSync(b.subarray(offset),{maxOutputLength:size,info:true});
+  assert.equal(engine.bytesWritten,b.length-offset,label);
+  assert.equal(buffer.length,size,label);
+  return buffer;
+ };
+ assert(frames(actual).equals(frames(expected)),label);
 }
