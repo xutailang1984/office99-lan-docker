@@ -87,6 +87,9 @@ try{
     await page.mouse.click(box.x+box.width*(.5-d),box.y+box.height*(.5+d),{button:'right'});
     await frame.hover({position:{x:730,y:423}});
   };
+  // Walk with the first wave. Rushing from spawn would leave a level-one
+  // mage soaking the opposing mid hero alone for 12s before the creeps.
+  await page.waitForFunction(t=>window.mobaDiagnostics().state.time>=t,RULES.firstWave+2);
   await move(8);
   const origin=Date.now(),lastWave=RULES.firstWave+RULES.waveSeconds;
   let peak=0,hero=0,first=false,cast=false,reset=false,second=false,lastLog=-10,watching=false;
@@ -102,7 +105,7 @@ try{
     assert(s.slots===10&&s.hero==='lecturer');
     if(s.time-lastLog>9){log(s);lastLog=s.time;await save()}
     if(s.enemy>hero&&s.life>0){hero=s.enemy;await shot('rival-'+hero,s)}
-    if(!reset&&s.time>RULES.firstWave+6&&s.life>0){
+    if(!reset&&s.time>=RULES.waveMeet-2&&s.life>0){
       await move(5);reset=true;
     }
     if(s.time>=lastWave&&s.time<lastWave+6){
@@ -119,14 +122,19 @@ try{
     if(s.foes&&s.minions>s.foes&&s.minions>peak){
       peak=s.minions;await shot('wave-'+peak,s);
     }
-    if(!cast&&s.foes&&s.minions>=3&&s.life>0&&s.remaining===0){
+    if(!cast&&s.foes&&s.minions>s.foes&&s.minions>=3&&s.life>0&&hero&&s.remaining===0){
       await page.click('#skill-q');
       await page.waitForFunction(()=>window.mobaRenderDiagnostics.aim==='q');
       const pos={x:720+side*102,y:450-side*83};
-      await frame.hover({position:pos});await delay(140);await shot('placement',await status());
+      await frame.hover({position:pos});await delay(140);
+      const aiming=await status();
+      assert(aiming.life>0&&aiming.aim==='q','Caster unavailable during placement');
+      await shot('placement',aiming);
       await frame.click({position:pos});await delay(360);
       const effect=await status();await shot('cast',effect);
       cast=effect.remaining>0&&effect.aim==='';
+      result.firstCast={at:aiming.time,hp:aiming.life,after:effect.time,remaining:effect.remaining};
+      assert(cast,'First input did not confirm lens cast');
     }
     if(!watching&&cast&&s.time>lastWave+11){
       // A lost first wave can push the next meeting towards the outer tower.

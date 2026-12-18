@@ -274,8 +274,8 @@
       "sha256": "6217e167062ad54e9cac5f05e7021e39ac1fa2f50d42f34bf3f42bc9a9ff02f8"
     },
     "server/moba/service.mjs": {
-      "bytes": 16270,
-      "sha256": "cfa424e0d415222ca52172f4f5e7ee9e8a32c72e891e3e49faf443d280f02f6e"
+      "bytes": 16459,
+      "sha256": "dd81c2a81da22fe785ab9ba57dc19f584aeab1aa9bd7bdd8575f1ac1153b43cb"
     },
     "server/moba/wire.mjs": {
       "bytes": 6160,

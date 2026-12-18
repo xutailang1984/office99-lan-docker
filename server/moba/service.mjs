@@ -19,7 +19,15 @@ export function createMobaService({authenticate,now=Date.now,roomLimit=8,manualC
  const connectionForSeat=s=>[...connections.values()].find(c=>c.peerId===s.peerId);
  const closeRoom=(r,reason)=>{if(!rooms.delete(r.id))return;for(const c of connections.values())if(c.roomId===r.id){c.roomId=null;send(c,{type:'room',room:null,reason});}r.checkpoint=null;broadcastLobby();};
  function initHost(r){const c=[...connections.values()].find(c=>c.peerId===r.hostPeerId);if(!c)return;send(c,{type:'host_init',epoch:r.epoch,revision:r.revision,roster:publicRoom(r).roster,state:r.checkpoint?.state??null});}
- function resumeIfReady(r){if(['loading','migrating'].includes(r.status)&&r.hostReady&&r.seats.filter(s=>s.connected&&!s.bot).every(s=>s.loaded)){r.status='running';r.deadline=0;changed(r);const c=[...connections.values()].find(c=>c.peerId===r.hostPeerId);send(c,{type:'resume',epoch:r.epoch});}}
+ function resumeIfReady(r){
+  if(!['loading','migrating'].includes(r.status)||!r.hostReady)return;
+  if(r.seats.some(s=>s.connected&&!s.bot&&!s.loaded))return;
+  // A cold renderer can stall the host message queue while the room is
+  // still loading. The in-game timeout starts once per transition to play.
+  r.status='running';r.deadline=0;r.lastPulse=now();changed(r);
+  const c=[...connections.values()].find(c=>c.peerId===r.hostPeerId);
+  send(c,{type:'resume',epoch:r.epoch});
+ }
  function migrate(r){
   const next=r.seats.filter(s=>s.connected&&!s.bot).map(connectionForSeat).find(Boolean);
   if(!next){closeRoom(r,'队伍已离开，对局结束。');return;}

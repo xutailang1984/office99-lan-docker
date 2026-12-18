@@ -39,3 +39,37 @@ test('finished room retains result when its host leaves and a reserved guest rec
 async function solo(f){const a=await f.connect(0);a.send({type:'create'});const r=(await a.wait('room')).room;a.send({type:'ready'});await a.wait('room',m=>m.room.roster.every(s=>s.ready));a.send({type:'begin'});const init=await a.wait('host_init');const world=new MobaWorld({roster:init.roster});world.heroes[0].gold=1234;a.send({type:'checkpoint',epoch:1,revision:1,state:world.serialize()});await a.wait('checkpoint_ack');a.send({type:'host_ready',epoch:1});a.send({type:'loaded',epoch:1});await a.wait('room',m=>m.room.status==='running');return{a,r};}
 test('sole human can replace a connection without deleting the match',async t=>{const f=await fixture(t),{a,r}=await solo(f),replacement=await f.connect(0);const init=await replacement.wait('host_init');assert.equal(init.state.heroes[0].gold,1234);assert.equal(init.epoch,2);assert.equal(f.service.status().rooms,1);replacement.send({type:'loaded',epoch:2});replacement.send({type:'host_ready',epoch:2});const room=(await replacement.wait('room',m=>m.room.status==='running')).room;assert.equal(room.id,r.id);assert.equal(room.roster.length,10);assert.equal(a.ws.readyState,WebSocket.CLOSED);});
 test('unexpected last-human disconnect has a bounded recovery window',async t=>{const f=await fixture(t),{a,r}=await solo(f);const closed=new Promise(resolve=>a.ws.once('close',resolve));a.ws.terminate();await closed;await new Promise(resolve=>setTimeout(resolve,20));assert.equal(f.service.status().rooms,1);const replacement=await f.connect(0);replacement.send({type:'join',roomId:r.id});const init=await replacement.wait('host_init');assert.equal(init.state.heroes[0].gold,1234);assert.equal(init.epoch,2);replacement.ws.terminate();await new Promise(resolve=>setTimeout(resolve,20));f.advance(121000);f.service.sweep();assert.equal(f.service.status().rooms,0);});
+
+test('loading and handoff cannot spend the first gameplay heartbeat, or extend it after resume',async t=>{
+ const f=await fixture(t);
+ const a=await f.connect(0);
+ a.send({type:'create'});const {id:roomId}=(await a.wait('room')).room;
+ a.send({type:'ready'});await a.wait('room',m=>m.room.roster.every(s=>s.ready));
+ a.send({type:'begin'});const init=await a.wait('host_init');
+ const state=new MobaWorld({roster:init.roster}).serialize();
+ a.send({type:'checkpoint',epoch:1,revision:1,state});
+ await a.wait('checkpoint_ack');
+ async function coldStart(c,epoch,delay){
+  c.send({type:'host_ready',epoch});
+  // A reply on the same connection fences host_ready before advancing the clock.
+  c.send({type:'chat',text:'renderer pending'});await c.wait('chat');
+  c.messages.length=0;
+  f.advance(delay);
+  c.send({type:'loaded',epoch});await c.wait('resume',m=>m.epoch===epoch);
+  f.advance(750);f.service.sweep();
+  c.send({type:'list'});const status=await c.wait('rooms',m=>m.rooms.some(r=>r.id===roomId));
+  assert.equal(status.rooms.find(r=>r.id===roomId).status,'running');
+  // A duplicate renderer message must not keep a silent host alive.
+  f.advance(14000);
+  c.send({type:'loaded',epoch});c.send({type:'list'});await c.wait('rooms');
+  f.advance(251);f.service.sweep();
+  const lost=await c.wait('room',m=>!m.room);
+  assert.match(lost.reason,/主机响应中断/);
+ }
+ await coldStart(a,1,32600);
+ const b=await f.connect(0);
+ b.send({type:'join',roomId});
+ const resumed=await b.wait('host_init');
+ assert.equal(resumed.epoch,2);assert.equal(resumed.revision,1);
+ await coldStart(b,2,14500);
+});
