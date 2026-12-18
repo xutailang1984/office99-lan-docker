@@ -20,9 +20,10 @@ const stamp=async(step,values={})=>{
 };
 const shot=async(name)=>Promise.all(pages.map((p,i)=>p.screenshot({path:path.join(out,name+'-'+i+'.png')})));
 const observe=p=>p.evaluate(()=>{
- const d=window.mobaDiagnostics?.(),s=d?.state,h=s?.entities?.find(e=>e.id===s.selfId);
+ const v=window.mobaRenderDiagnostics,d=window.mobaDiagnostics?.(),s=d?.state,h=s?.entities?.find(e=>e.id===s.selfId);
  return {host:d?.hosting,ready:d?.frameReady,room:d?.room,net:d?.transport,tick:s?.tick,self:s?.selfId,team:s?.team,
-  hero:h&&{x:h.x,z:h.z},saved:d?.checkpointReceipt,locked:window.mobaRenderDiagnostics?.cameraLocked,pack:performance.getEntriesByType('resource').filter(v=>v.name.endsWith('.pck')).length};
+  hero:h&&{x:h.x,z:h.z},saved:d?.checkpointReceipt,locked:v?.cameraLocked,
+  side:v?.cameraSide,span:v?.cameraSpan,frame:v?.viewCorners,pack:performance.getEntriesByType('resource').filter(v=>v.name.endsWith('.pck')).length};
 });
 const running=p=>p.waitForFunction(()=>{
  const d=window.mobaDiagnostics?.();
@@ -59,23 +60,48 @@ try {
  for(const p of pages)await p.locator('#ready').click();
  await a.locator('#begin').click();await stamp('start');
  await Promise.all(pages.map(running));
+ await Promise.all(pages.map(p=>p.waitForFunction(()=>window.mobaRenderDiagnostics?.viewCorners?.length===4&&
+  window.mobaRenderDiagnostics.selfId===mobaDiagnostics()?.state?.selfId)));
  await b.waitForFunction(net=>mobaDiagnostics()?.transport===net,relay?'relay':'direct',{timeout:18000});
  const initial=await Promise.all(pages.map(observe));await stamp('playing',{initial});
  assert(initial[0].host&&!initial[1].host&&initial[0].team!==initial[1].team);
  assert(initial[0].self!==initial[1].self);await shot('play');
  for(const [i,p]of pages.entries()){
+  // Walk across the open strip below the core. The old short click can
+  // land inside one side's core and correctly route around it first.
   await p.locator('#game-frame').click({position:{x:720,y:400}});
-  if(!(await observe(p)).locked)await p.keyboard.press('y');
+  const {frame,team,span,side,locked}=initial[i];
+  assert(locked&&span>23&&span<34&&side===(team===1?-1:1));
+  assert((frame[1].x-frame[0].x)*side>0&&(frame[3].z-frame[0].z)*side>0);
   await p.waitForFunction(()=>window.mobaRenderDiagnostics?.cameraLocked);
-  await p.locator('#game-frame').click({position:{x:860,y:405},button:'right'});
-  await p.waitForFunction(h=>{
+  await p.locator('#game-frame').click({position:{x:929,y:554},button:'right'});
+  await p.waitForFunction(({hero:h,side})=>{
    const d=mobaDiagnostics(),e=d.state.entities.find(v=>v.id===d.state.selfId);
-   return e&&Math.hypot(e.x-h.x,e.z-h.z)>1;
-  },initial[i].hero,{timeout:12000});
+   return e&&(e.x-h.x)*side>1;
+  },initial[i],{timeout:12000});
  }
  await a.waitForFunction(()=>mobaDiagnostics().checkpointReceipt>=1);
  const moved=await Promise.all(pages.map(observe));await stamp('both-moved',{moved});
- assert(moved.every((s,i)=>s.tick>initial[i].tick));
+ assert(moved.every((s,i)=>s.tick>initial[i].tick&&(s.hero.x-initial[i].hero.x)*s.side>.5));
+ await shot('forward');
+ for(const [i,p]of pages.entries()){
+  const side=initial[i].side;
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!mobaDiagnostics().input.pointer.locked);
+  const rect=await p.locator('#minimap').boundingBox();
+  await p.mouse.move(rect.x+rect.width*.64,rect.y+rect.height*.32);
+  await p.mouse.down();
+  await p.waitForFunction(side=>{
+   const v=mobaRenderDiagnostics;
+   return v.minimapPeeking&&Math.abs(v.cameraX*side-42)<3&&Math.abs(v.cameraZ*side+54)<3;
+  },side,{timeout:4800});
+  await stamp('minimap-'+i,{peek:await observe(p)});
+  await p.mouse.up();
+  await p.waitForFunction(()=>{
+   const v=mobaRenderDiagnostics;
+   return v.cameraLocked&&!v.minimapPeeking&&Math.hypot(v.x-v.cameraX,v.z-v.cameraZ)<3;
+  });
+ }
  await b.reload();await running(b);
  await b.waitForFunction(start=>mobaDiagnostics()?.state?.tick>start,moved[1].tick);
  const resumed=await observe(b);
@@ -90,6 +116,7 @@ try {
  },resumed,{timeout:45000});
  const migrated=await observe(b);
  assert.equal(migrated.self,initial[1].self);
+ assert.equal(migrated.side,initial[1].side);
  await stamp('host-handoff',{migrated});await shot('handoff');
  await b.locator('#game-frame').click({position:{x:720,y:400}});
  if(!(await observe(b)).locked)await b.keyboard.press('y');

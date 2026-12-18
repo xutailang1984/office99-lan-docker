@@ -57,7 +57,7 @@ export function terrace(map){
       const grove=brush(x*.072,z*.072),fern=brush(x*.29,z*.29);
       const scatter=.6*tuft+.4*speck-.5,variation=(fern-.5)+scatter*.55;
       let c=mix([56,127,112],[118,179,123],.56*grove+.44*fern);
-      let l=.946+tuft*.071+(speck>.92?.09:0);
+      let l=.956+tuft*.068+(speck>.966?.066:0);
       if(trail<4){
         const k=ease((3.36-trail+variation)/1.44);
         c=mix(c,mix([129,175,135],[157,185,158],tuft),k);
@@ -67,7 +67,10 @@ export function terrace(map){
       if(canal<2.2){
         const pond=mix([53,137,169],[79,192,192],.44*grove+.56*fern);
         c=mix(c,mix(pond,[139,205,181],ease((canal+2.18)/3.37)),ease((1.69-canal)/1.65));
-        if(speck>.974&&canal<-.5) c=mix(c,[184,240,215],.43);
+        // Low, broken highlights across the current, anchored in map space.
+        const cap=grain(floor(x/1.26),floor(z*2.3));
+        if(cap>.943&&canal<-.5)c=mix(c,[184,240,215],.26);
+        if(canal>-.36&&canal<.4&&tuft>.53)c=mix(c,[176,215,164],.39);
       }
       for(const p of camps){
         const r=sqrt((x-p.x)**2+(z-p.z)**2),big=['crab','archive'].includes(p.kind);
@@ -76,13 +79,15 @@ export function terrace(map){
       }
       // Broad, offset courses. There is no stroke around a paving stone.
       const row=floor(v/2.36),tile=grain(floor(u/2.64+(row&1)*.5),row);
-      const stone=mix([145,167,177],[177,192,190],.56*tile+.39*grove+.05*speck);
+      const stone=mix([127,155,166],[180,192,184],.69*tile+.28*grove+.03*speck);
       const bridge=ease((rw+2.41-abs(u))*.36);
       if(road<edge+1.6){
         const path=ease((edge+1.13-road+scatter*.76)/2.16);
-        const pavement=mix(stone,mix([185,151,111],[210,179,134],tile),bridge);
+        const pavement=mix(stone,mix([172,136,99],[208,176,129],tile),bridge);
         c=mix(c,pavement,path);
-        if(mark(x,z,.76)&&abs(v)<4)c=mix(c,[255,231,174],.60);
+        // A small inlay on the causeway and occasional pale kerbstones.
+        if(road>edge-1.02&&road<edge+.2&&tile>.44)c=mix(c,[219,211,171],.27*path);
+        if(mark(x,z,.76)&&abs(v)<4)c=mix(c,[255,231,174],.44);
         l+=(.984+.023*tuft+.022*speck-l)*path;
       }
       for(const p of map.spawn){
@@ -95,7 +100,7 @@ export function terrace(map){
         c=mix(c,mix(shade,hue,.28),platform);
         const start=ease((8.9-sqrt(dx*dx+dz*dz)+scatter)/4.36);
         c=mix(c,mix(hue,side<0?[118,211,208]:[245,184,140],.58),start);
-        if(mark(dx,dz,.94))c=mix(c,[239,235,192],.61);
+        if(mark(-side*dx,-side*dz,.94))c=mix(c,[239,235,192],.61);
         if(r<16&&r>11&&tile>.78)c=mix(c,hue,.57);
       }
       for(const p of gardens){

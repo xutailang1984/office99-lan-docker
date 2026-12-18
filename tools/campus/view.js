@@ -110,8 +110,12 @@ export class CampusView{
  track(s,held,snap){
   const frame=this.frame,ar=this.aspect,p=frame?frame.get(s.p):s.p;
   let span=max(min(27.6,ar*16.4),ar*10.8,ar<1.1?16.8:21.3)*this.zoom;
-  const padX=ar<1.1?1.9:Math.min(3.54,ar*1.89);
-  let x=p.x+padX,z=p.z+(ar<1.1?1.1:1.18);
+  // Use the same near setting for detail. Ease the default out on larger
+  // screens to show the opposing line while keeping touch and duels intact.
+  const desk=s.duel||ar<1.1?0:unit((this.w-900)/200);
+  span*=1+desk*unit((this.zoom-.79)/.21)*(s.match?.19:.11);
+  const padX=ar<1.1?1.9:Math.min(3.54,ar*1.89)*(1-.42*desk);
+  let x=p.x+padX,z=p.z+(ar<1.1?1.1:1.18-1.94*desk);
   if(s.duel&&!held&&s.partner.p.hp){
    const b=frame?frame.get(s.partner.p):s.partner.p;
    // Keep both visible on a portrait display even at the longest opening.
@@ -144,6 +148,7 @@ export class CampusView{
   if(!this.model||this.model.id!==s.id)return;
   this.frame=frame;
   const {d,scene,renderer,cam,fx,model,tint:c,tier}=this;
+  const settled=s.phase==='settled';
   const low=tier===0,primary=frame?.controllers[0]||s.positionBots?.get(0)||s;
   const p=primary.p,t=frame?.time??s.t,now=t/HZ,dt=frame?.dt??1/60;
   const target=preview?.target;
@@ -201,7 +206,7 @@ export class CampusView{
     if(!p.hp)model.root.scale.multiplyScalar(1-.963*unit((t-p.died)/14));
     d.shadow(u.x,u.z,2.42,1.56,.52-a.y*.2);
     if(p.hit>t-8)d.halo(p.x,1.35,p.z,3.45,3.32,0xff8870,.39*unit(1-(t-p.hit)/9));
-    if(p.motion){
+    if(!settled&&p.motion){
      const r=p.motion;
      fx.accent(p.x,p.z,r.d.x,r.d.z,2.45,c,1.25,now);
      if(r.kind==='slide'||r.kind==='recoil')fx.jet(p.x,p.z,now,.72,r.d.x,r.d.z);
@@ -213,8 +218,10 @@ export class CampusView{
     if(!u.hp)rig.root.scale.multiplyScalar(1-.963*unit((t-u.died)/14));
     d.shadow(u.x,u.z,2.16,1.52,.5-a.y*.2);
     if(u.hit>t-8)d.halo(u.x,1.26,u.z,2.47,2.18,0xffcf86,.44*unit(1-(t-u.hit)/8));
-    cases(d,ctrl,fx,ink,frame);
-    if(ctrl.active)windup(d,ctrl,ctrl.active,fx,ink);
+    if(!settled){
+     cases(d,ctrl,fx,ink,frame);
+     if(ctrl.active)windup(d,ctrl,ctrl.active,fx,ink);
+    }
    }else if(u.kind==='hero')crewPose(d,u,primary,rig,low,dt);
    else{
     if(fort){
@@ -237,14 +244,17 @@ export class CampusView{
     const a=j*2*PI/5;d.glow(u.x+.64*sin(a),.32,u.z+.64*cos(a),.145,.62,.172,0xffdb64,a,.75);
    }
    if(unitState===s.selected||unitState===s.preferred)d.floor(u.x,.063,u.z,2.93,2.76,unitState===s.preferred?0x7efaaa:0xffcd68,.27);
-   if(u.kind==='hero'&&u.motion&&!u.motion.forced&&u!==p)fx.accent(u.x,u.z,u.motion.d.x,u.motion.d.z,1.49,0xfe7c62,1,now);
+   if(!settled&&u.kind==='hero'&&u.motion&&!u.motion.forced&&u!==p)fx.accent(u.x,u.z,u.motion.d.x,u.motion.d.z,1.49,0xfe7c62,1,now);
   }
-  cases(d,primary,fx,c,frame);
-  if(primary.active)windup(d,primary,primary.active,fx,c);
-  if(this.held){
+  if(!settled){
+   cases(d,primary,fx,c,frame);
+   if(primary.active)windup(d,primary,primary.active,fx,c);
+  }
+  if(!settled&&this.held){
    const {x,z,width,depth,col,opacity,style,r}=this.held;d.floor(x,.063,z,width,depth,col,opacity,style,r);
   }
   for(const v of s.aura){
+   if(settled&&v.type!=='out'&&v.type!=='win')continue;
    if(s.match&&!shot?.[6]&&v.by!=null&&s.everyone[v.by]&&!s.known(s.everyone[v.by]))continue;
    if(v.type==='sort'){
     const f=unit((t-v.from)/(v.to-v.from)),x=mix(v.a.x,v.b.x,f),z=mix(v.a.z,v.b.z,f);

@@ -81,7 +81,9 @@ try{
  await until(()=>!mobaRenderDiagnostics.middleDragging);await note('middle');
  await move(...await center('#minimap'));await page.mouse.down();
  await until(()=>mobaRenderDiagnostics.minimapPeeking);await move(453,257);await page.mouse.up();
- await until(()=>!mobaRenderDiagnostics.minimapPeeking);await note('map');
+ await until(()=>!mobaRenderDiagnostics.minimapPeeking);
+ const dragEnd=await note('map');
+ assert(Math.max(...dragEnd.camera.map(Math.abs))<143,'outside drag must not teleport to a corner');
  await tap('#skill-q');await until(()=>mobaRenderDiagnostics.aim==='q');
  await move(812,438);await note('skill',true);
  await page.keyboard.press('Escape');await released();

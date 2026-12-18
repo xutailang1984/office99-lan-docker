@@ -18,8 +18,8 @@ body:not(.playing) #chat{position:static;width:min(1112px,calc(100% - 48px));mar
 
 .hero-panel{height:454px;min-height:454px;display:grid;grid-template-rows:60px 264px minmax(0,1fr);overflow:clip}.hero-panel .hero-detail{height:auto;min-height:0}.room-actions{position:sticky;bottom:10px;background:#17343df5;border:1px solid var(--line);border-radius:8px;padding:10px 14px;z-index:3}@media(max-height:760px){.hero-panel{height:420px;min-height:420px;grid-template-rows:60px 230px minmax(0,1fr)}}
 
-/* PC MOBA: minimap right, chat left, one stable central skill dock. */
-.map-card{left:auto;right:16px;width:190px;height:212px}.map-card canvas{width:188px;height:188px}
+/* Leave both lower approaches clear for aimed skills. */
+.map-card{top:14px;left:14px;bottom:auto;width:190px;height:212px}.map-card canvas{width:188px;height:188px}
 #self-card{left:16px;width:200px;bottom:16px}body.playing #chat{left:16px;right:auto;bottom:174px;width:240px}
 .skill-dock{left:50%;transform:translateX(-50%);gap:5px;bottom:19px}.skill-dock #skill-buttons{gap:5px}
 .skill-dock .skill{width:50px;min-width:50px;height:70px;padding:5px 2px;font-size:10px}.skill-symbol{width:26px;height:26px}
@@ -33,6 +33,27 @@ body:not(.playing) #chat{position:static;width:min(1112px,calc(100% - 48px));mar
 /* Stable dimensions while stats, tabs and death feedback change. */
 #economy-note{display:block;height:18px;line-height:18px;font-size:10px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body.playing #chat{bottom:196px}
+body.playing #chat:has(#chat-body[hidden]){width:150px}
+#objective-card{left:214px;top:14px;width:max-content;max-width:min(222px,calc(50vw - 380px));padding:8px 12px}
+@media(max-width:1170px){#objective-card{left:14px;top:235px;max-width:190px;width:190px;padding:7px 9px;font-size:12px}}
+@media(max-width:1120px){#objective-card{top:210px;max-width:166px;width:166px}}
+@media(max-height:680px) and (pointer:fine){
+ #hud .map-card{width:138px;height:156px;top:9px;left:9px}
+ #hud .map-card canvas{width:136px;height:136px}
+ #hud .map-card small{font-size:9px;line-height:17px}
+ #objective-card{left:156px;top:9px;width:max-content;max-width:calc(50vw - 326px);padding:7px 8px;font-size:11px}
+ #hud :is(#phase-hint,#economy-note,#equipped){display:none}
+ body.playing #chat{bottom:153px}
+}
+@media(max-width:941px) and (pointer:fine){
+ #hud #objective-card{left:14px;top:210px;max-width:166px}
+ #hud #net{display:none}
+ #hud .skill-dock{gap:3px}
+ #hud .skill-dock .skill{width:43px;min-width:43px}
+}
+@media(max-width:941px) and (max-height:680px) and (pointer:fine){
+ #hud #objective-card{left:9px;top:175px;max-width:138px}
+}
 #death{width:320px;max-width:70vw;padding:14px 18px;pointer-events:none}#death b,#death small{display:block}#death small{font-size:11px;line-height:1.7;margin-top:5px;color:#c6d5d3;overflow-wrap:anywhere}
 .score-row{height:78px;grid-template-columns:minmax(100px,1fr) 90px 75px;align-content:center;gap:3px 8px}.score-row>small:nth-child(n+4){grid-column:1/4;font-size:11px;line-height:16px}
 .shop-tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:0 0 14px;position:sticky;top:-18px;background:#1b363f;z-index:1;padding-top:4px}

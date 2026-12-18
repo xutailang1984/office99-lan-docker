@@ -1,6 +1,7 @@
 import {showreel} from './showreel.mjs';
 import {bakeMotifs} from './motifs.mjs';
 import {trackScript} from './track-script.mjs';
+import {fixtures} from './fixtures.mjs';
 import {terrace} from './terrain.mjs';
 import {HEROES,ITEMS,VERSION,RULES} from '../../server/moba/catalog.mjs';
 import {MAP} from '../../server/moba/map.mjs';
@@ -18,6 +19,10 @@ const sheet=path.join(path.dirname(destination),'combat_tracks.gd');
 const source=trackScript;
 await writeFile(sheet,source);assert.equal(await readFile(sheet,'utf8'),source);
 console.log('MOBA_HERO_TRACKS_VERIFIED',source.split('\n').length-6);
+
+const walls=fixtures(MAP);
+await writeFile(path.join(path.dirname(destination),'fixtures.json'),walls);
+console.log('MOBA_COVER_VERIFIED',MAP.walls.length,walls.length);
 
 const png=path.join(path.dirname(destination),'terrace.png');
 const pixels=terrace(MAP);

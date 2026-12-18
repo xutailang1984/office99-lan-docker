@@ -138,12 +138,13 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       catalog[tier]={};
       for(const [mode,omit] of Object.entries(excluded)){
         const file=mode+(tier==='studio'?'':'-'+tier)+'.pck';
-        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb','moba/rehearsal.json']:mode==='pve'?['moba/motifs.bin','moba/terrace.png','moba/rehearsal.json']:[]).join(',');
+        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb','moba/rehearsal.json']:mode==='pve'?['moba/motifs.bin','moba/terrace.png','moba/fixtures.json','moba/rehearsal.json']:[]).join(',');
         await writeFile(preset,source.replace('exclude_filter=""','exclude_filter="'+filter+'"'));
         const target=path.join(web,file);
         const manifest=run(godot,['--headless','--path',isolated,'--export-pack','Web',target]);
         assert.equal(manifest.includes('res://moba/rehearsal.json'),mode==='index','gallery '+mode);
         assert.equal(manifest.includes('res://moba/motifs.bin'),mode!=='pve','clip pack '+mode);
+        assert.equal(manifest.includes('res://moba/fixtures.json'),mode!=='pve','arena walls '+mode);
         assert.equal(manifest.includes('res://moba/terrace.png.import'),mode!=='pve','terrain '+mode);
         const included=names.filter(n=>manifest.includes('res://nightshift/assets/'+n+'.import'));
         assert.equal(manifest.includes('res://watch/watch.glb.import'),mode!=='moba');

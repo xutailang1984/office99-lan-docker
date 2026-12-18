@@ -403,6 +403,8 @@ func _arena() -> void:
 	arena.edge_pan=false
 	arena.camera_center=Vector3.ZERO
 	cam=arena.camera
+	# Gallery framing is independent of live player controls.
+	cam.set_perspective(45.,.65,350.)
 	for i in 10:
 		var id:String=Arena.HERO_ORDER[i]
 		var side:=i%2

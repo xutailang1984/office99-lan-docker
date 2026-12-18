@@ -197,6 +197,16 @@ func _voxel_labels() -> void:
 		var length:=ceilf(font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
 		var width:=maxf(70.,length+27.) if hero else maxf(46.,length+10.)
 		var box:=_place(reserved,p,width,hero) if not title.is_empty() else Rect2()
+		if not hero and not box.has_area():
+			# Avoid painting a tower HP strip across a player revealed
+			# through the tower. Keep aggro warnings even in a crowd.
+			if building:
+				for offset in [Vector2(0,-31),Vector2(62,0),Vector2(-62,0),Vector2(0,56)]:
+					box=_place(reserved,p+offset,width,false)
+					if box.has_area():break
+			if not box.has_area() and not danger:
+				var bar:=Rect2(p-Vector2(width*.5,1.),Vector2(width,6.))
+				if reserved.any(func(r):return r.intersects(bar)):continue
 		titles.append([p,box,width,hero,tint,title,px,side,fraction,ratio,danger])
 	_damage(reserved)
 	titles.reverse()

@@ -211,25 +211,6 @@ static func green(parent:Node3D,radius:float) -> void:
 		plants.append(Transform3D(pose,Vector3(cos(a)*r,.13,sin(a)*r)))
 	repeated(parent,"league__Turf",plants)
 
-static func cover(parent:Node3D,w:float,d:float) -> void:
-	var row:=w>d
-	var segments:=maxi(1,roundi(maxf(w,d)/8.))
-	var width:=w/segments if row else w
-	var depth:=d if row else d/segments
-	var locations:=[]
-	# Exported widths depend on voxel pitch. Fit to the real module bounds,
-	# so adjacent panels only meet along their edges, also on light devices.
-	Night.prime("campus")
-	var extent:Vector3=Night.meshes["boulevard__Stack"].get_aabb().size
-	for i in segments:
-		var offset:=i-(segments-1.)*.5
-		var pos:=Vector3(width*offset,0,0) if row else Vector3(0,0,depth*offset)
-		# Intersecting cabinet runs have a keyed reveal at their corner.
-		# Keep the collision footprint and the walkable outline untouched.
-		var reveal:=Vector3(.007,.012,-.006) if row else Vector3.ZERO
-		locations.append(Transform3D(Basis.from_scale(Vector3((width-.006)/extent.x,1.,(depth-.006)/extent.z)),pos+reveal))
-	repeated(parent,"boulevard__Stack",locations)
-
 static func flowerbeds(parent:Node3D,lane:Array,width:float) -> void:
 	if Night.lite:return
 	for j in range(1,lane.size()):

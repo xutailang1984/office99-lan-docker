@@ -83,13 +83,13 @@ html:root .skill-dock .skill-cell .learn:hover{background:#ffecb5}
  #hud #menu-open{height:34px;width:36px;min-width:36px}
  #hud #score-open{height:36px;min-width:60px;right:max(9px,env(safe-area-inset-right));top:8px;font-size:12px}
  #hud #score{font-size:17px}
- #hud #objective-card{left:9px;top:7px;max-width:27vw;width:172px;padding:7px;font-size:11px}
+ #hud #objective-card{left:calc(max(9px,env(safe-area-inset-left)) + clamp(88px,15vw,152px) + 6px);top:7px;max-width:calc(35vw - 124px);width:154px;padding:7px;font-size:11px}
  #hud #objective-card :is(small,span){font-size:10px;line-height:1.4;margin-top:2px}
  #hud #self-card{left:max(9px,env(safe-area-inset-left));bottom:54px;width:min(17vw,128px);padding:6px}
  #hud :is(.map-card small,#equipped,#economy-note,.self-head,#net){display:none}
  #hud #self-card .bar{height:13px;line-height:13px;font-size:10px}
  #hud #self-card .bar span{font-size:10px}
- #hud .map-card{width:clamp(88px,15vw,152px);right:max(9px,env(safe-area-inset-right));left:auto;bottom:12px;height:auto}
+ #hud .map-card{width:clamp(88px,15vw,152px);left:max(9px,env(safe-area-inset-left));right:auto;bottom:auto;top:7px;height:auto}
  #hud .map-card canvas{display:block;width:100%;height:auto;aspect-ratio:1}
  #hud .skill-dock{--button:clamp(32px,6vw,62px);gap:4px;bottom:16px;left:50%;transform:translateX(-50%)}
  #hud #skill-buttons{gap:4px}
@@ -119,5 +119,6 @@ html:root .skill-dock .skill-cell .learn:hover{background:#ffecb5}
  #hud :is(#self-card,.map-card){bottom:121px;width:110px}
  body.playing #chat{bottom:78px}
  body.playing #chat:has(#chat-body[hidden]){width:110px}
- #hud #objective-card{top:67px;width:130px}
+ #hud .map-card{top:62px;right:9px;left:auto;bottom:auto}
+ #hud #objective-card{top:67px;left:9px;max-width:42vw;width:130px}
 }

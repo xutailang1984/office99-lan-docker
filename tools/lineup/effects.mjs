@@ -138,8 +138,20 @@ export function cases(d,s,fx,c,frame=null){
  if(g.belt)battery(d,p,f,.71+.29*k((t-g.belt.start)/7),now,g.belt.ammo);
  if(g.traps)for(const x of g.traps){
   if(s.npc&&s.world&&s.world.p.side!==p.side&&dist(s.world.p,x.a)>2.15)continue;
-  fx.clasp(x.a.x,.075,x.a.z,angle(x.d),brass,.9);
-  flare(d,x.a,.33,.75,gold,.39+.17*wave(now));
+  // A deployed clip sits on a dark foot with splayed brass jaws.
+  // Only the pilot light pulses. Its flying shell is a separate motif.
+  const b=mount(d,x.a,x.d,.042),pulse=.5+.5*wave(now*4/3);
+  floor(d,x.a,1.61,navy,.36);
+  b(0,.08,0,1.28,.14,.87,steel);
+  b(0,.18,0,.81,.12,.62,brass);
+  for(const sign of plus){
+   b(0,.16,sign*.53,1.32,.18,.21,navy);
+   b(0,.30,sign*.59,1.13,.16,.19,brass);
+   for(const i of plus)b(.43*i,.425,sign*.59,.21,.15,.18,gold);
+  }
+  b(0,.26,0,.51,.11,.42,ink);
+  b(0,.351,0,.32,.064,.26,volt,0,true);
+  flare(d,x.a,.41,.55+.24*pulse,mint,.18+.28*pulse);
  }
  if(g.fan){
   for(const j of plus){

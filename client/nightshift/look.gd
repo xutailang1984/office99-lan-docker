@@ -77,6 +77,7 @@ static func material(key: String="plain", team_color:=Color.WHITE, damaged:=fals
 		if key.begins_with("world"):
 			paint.set_shader_parameter("contour",.037)
 			paint.set_shader_parameter("tile_pitch",.138)
+		if key=="world_furniture":paint.set_shader_parameter("furniture",true)
 		if key=="hand":paint.set_shader_parameter("tile_pitch",.049 if lite else .039 if balanced else .0285)
 		if key=="office":paint.set_shader_parameter("tile_pitch",.081)
 		if key=="fixtures":paint.set_shader_parameter("tile_pitch",.09)

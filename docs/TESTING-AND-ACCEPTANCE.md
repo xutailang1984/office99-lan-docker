@@ -1,5 +1,12 @@
 # 开发、虚拟玩家测试与用户验收
 
+## 对战视角和飞行判定
+
+- 用 `node --test server/moba/test/flight.test.mjs tools/moba/check-atlas.mjs` 核对视口映射、红蓝坐标、落点、横穿、闪避、断线恢复与回收。
+- 在独立数据目录启动干净候选。设置好浏览器依赖后用 `node tools/nightshift/check-focus.mjs http://127.0.0.1:<候选端口>/ --isolated` 登录并检查普通、松键和快捷施法。该脚本只对独立测试页面拦截房主脚本，布置起点、发出对手走位指令并构造七发空射。
+- 再用真实房间的 `check-lane.mjs`、`check-pointer.mjs` 与 `tools/watch/check-duo.mjs` 检查自然兵线、拖看、鼠标捕获、双端重连和房主交接。详见[验收记录](ACCEPTANCE-0.23.0.md)。
+
+
 ## 当前发布检查
 
 ### 十人参数和动作
@@ -11,7 +18,7 @@
 
 ### 发布候选
 
-本版改动和核对结果见[十位英雄](MOBA-COMBAT.md)与[验收记录](ACCEPTANCE-0.22.0.md)。动作和规则变更时先运行 `node tools/lineup/duel.mjs`、`node tools/lineup/verify.mjs --check` 和 `npm --prefix server run test:moba`。导出前运行 `node tools/moba/sync-data.mjs`。重新制作花园和浏览器共享模块后再冻结发布目录。联机交接需在空的本机测试端口验证 `node tools/nightshift/check-team.mjs http://127.0.0.1:18992/ --isolated`，再用全新数据目录加 `--relay --drop` 检查中转和异常断开。
+本版改动和核对结果见[十位英雄](MOBA-COMBAT.md)与[验收记录](ACCEPTANCE-0.23.0.md)。动作和规则变更时先运行 `node tools/lineup/duel.mjs`、`node tools/lineup/verify.mjs --check` 和 `npm --prefix server run test:moba`。导出前运行 `node tools/moba/sync-data.mjs`。重新制作花园和浏览器共享模块后再冻结发布目录。联机交接需在空的本机测试端口验证 `node tools/nightshift/check-team.mjs http://127.0.0.1:18992/ --isolated`，再用全新数据目录加 `--relay --drop` 检查中转和异常断开。
 
 十位英雄的网页检查用 `node tools/nightshift/check-casts.mjs http://127.0.0.1:18992/ --isolated`。仅在空的回环测试服务运行。测试浏览器将一场新对局布置为六级河道对练，冻结双方电脑的自主移动。随后的施法、命中、转向、主动收招和截图走正式交互。另用正常房间检查升级、兵线与主机交接。展示厅的五十段动作、花园连招和联机截图需要分别核对。
 
@@ -270,7 +277,7 @@ A0A属于中型改动，完成后才进入S3A档案柜。它不改变账号、�
 - 网页专用的 `client/platform/frame-state-cache.mjs` 仅用于Godot拥有的canvas。升级Godot导出模板后，重新检查裁剪及帧缓冲操作经上下文自身方法执行，并运行 `.work/v080/perf-gl-state/review/run-frame-state-contract.mjs`；原型或捕获原生mutator的绕过不受镜像支持。还须验证模块失败/超时不会阻塞加载或在引擎启动后迟到安装。
 - 性能采样使用正式候选；网络全字段oracle、CPU采样器、截图及其他渲染实例不能与正式帧率窗口重叠。指明完整Godot画面数、其余机器人类型、GPU、分辨率、正常怪物上限及夜袭夹具，不称为多台物理设备测试。
 - 新动作须保留连续姿态或帧序列及实际查看的证据。带人工赋予状态的动画展示不能代替真实联机攻击和伤害验证，PNG读回帧间隔不能用作游戏性能。
-- 入口、结果与未验证范围见[本版验收记录](ACCEPTANCE-0.22.0.md)。
+- 入口、结果与未验证范围见[本版验收记录](ACCEPTANCE-0.23.0.md)。
 
 
 ## v0.8.1：站点、第四道具格与仇恨

@@ -1001,7 +1001,7 @@ export class Combat{
   const {marks:m,t,id,p}=this;
   const timer=(key,title)=>m[key]?title+' '+Math.max(0,(m[key].end-t)/HZ).toFixed(1)+' 秒':'';
   const parts=({
-   stapler:['增压 '+this.gauge+'/5',m.belt?'架台 '+m.belt.ammo+' 发':m.traps?.length?'夹雷 ×'+m.traps.length:''],
+   stapler:['增压 '+this.gauge+'/5',m.belt?'架台 '+m.belt.ammo+' 发':m.traps?.length?'夹雷 ×'+m.traps.length+' '+Math.ceil((m.traps[0].end-t)/HZ)+'秒':''],
    archer:[this.gauge>=3?'三连射':'绞弦 '+this.gauge+'/3',timer('fan','分射')],
    courier:[this.tier+' 档',m.reserve?timer('reserve','再闪送'):m.knock?'追击就绪':''],
    mechanic:['逆压 '+this.gauge+'/6',timer('redline','破拆')||timer('overdrive','过载')],

@@ -10,6 +10,7 @@ import {HEROES,ITEMS,VERSION,RULES,TACTICS} from '../../server/moba/catalog.mjs'
 import {soundBank} from '../moba/sound-bank.mjs';
 import {verifyShowreel,clips} from '../moba/showreel.mjs';
 import {trackScript} from '../moba/track-script.mjs';
+import {fixtures} from '../moba/fixtures.mjs';
 import {terrace} from '../moba/terrain.mjs';
 import {MAP} from '../../server/moba/map.mjs';
 import {verifyPng} from './verify-png.mjs';
@@ -42,6 +43,7 @@ const engineVersion=run(godot,['--version']);
 assert.match(engineVersion,/^4\.7\.2\./,'The bundled Web engine requires Godot 4.7.2');
 verifyShowreel(await readFile(path.join(project,'moba/rehearsal.json'),'utf8'));
 assert.equal(await readFile(path.join(project,'moba/combat_tracks.gd'),'utf8'),trackScript,'Run node tools/moba/sync-data.mjs to export attack poses');
+assert.equal((await readFile(path.join(project,'moba/fixtures.json'),'utf8'))===fixtures(MAP),true,'Run node tools/moba/sync-data.mjs to export cover');
 verifyPng(await readFile(path.join(project,'moba/terrace.png')),terrace(MAP),'Run node tools/moba/sync-data.mjs to bake updated lanes');
 assert.deepEqual(JSON.parse(await readFile(path.join(project,'moba/data.json'))),{version:VERSION,rules:RULES,map:MAP,heroes:HEROES,items:ITEMS},'Run node tools/moba/sync-data.mjs before packaging');
 const read=name=>readFile(path.join(web,name),'utf8');

@@ -10,6 +10,9 @@ const copy=x=>structuredClone(x),finite=n=>typeof n==='number'&&Number.isFinite(
 const vector=(a,b)=>{const d=distance(a,b)||1;return{x:(b.x-a.x)/d,z:(b.z-a.z)/d};};
 const segmentDistance=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return distance(p,{x:a.x+dx*t,z:a.z+dz*t});};
 const alive=e=>e&&e.hp>0;
+// Much smaller than any collision radius or displacement on this map.
+// A restored shot may have a few ulps of range left at its last position.
+const RANGE_EPSILON=1e-8;
 // Heroes aim at moving targets by centre and at immovable buildings by facade.
 const swingReach=(actor,target)=>actor.attackRange()+(['tower','core','inhibitor'].includes(target.kind)?target.radius:0)+1e-6;
 const laneRange=u=>u.kind==='tower'?13:u.siege?7.5:u.ranged?7:2;
@@ -107,7 +110,7 @@ export class MobaWorld{
   for(const h of s.heroes){
    const q=h.queuedOrder;if(q!=null&&(!q||typeof q!=='object'||Array.isArray(q)||!['move','attack_move','attack'].includes(q.type)||Object.keys(q).some(k=>!['type','x','z','target'].includes(k))||(q.type==='attack'?(Object.keys(q).length!==2||typeof q.target!=='string'||q.target.length>64):(Object.keys(q).length!==3||!point(q)))))throw Error('待执行指令无效');
   }
-  for(const p of s.projectiles)if(!finite(p.speed)||p.speed<=0||p.speed>200||(p.bornAt!==undefined&&(!finite(p.bornAt)||p.bornAt<0||p.bornAt>s.time)))throw Error('飞行物时序无效');
+  for(const p of s.projectiles)if(!finite(p.speed)||p.speed<=0||p.speed>200||!finite(p.remaining)||p.remaining<0||!finite(p.endAt)||(p.bornAt!==undefined&&(!finite(p.bornAt)||p.bornAt<0||p.bornAt>s.time)))throw Error('飞行物时序无效');
   validateCombat(s);
   if(s.phase==='finished'&&(s.winner===null||!s.units.some(e=>e.kind==='core'&&e.team===1-s.winner&&e.hp===0))||s.phase==='running'&&s.winner!==null)throw Error('终局状态无效');
   return true;
@@ -976,9 +979,15 @@ export class MobaWorld{
    this.updateLane(u,dt);
   }
   for(const p of this.projectiles){
-   if(p.dead)continue;const source=this.entity(p.source);if(!source){p.dead=true;continue;}const from={x:p.x,z:p.z};
-   if(p.target){const t=this.entity(p.target);if(!this.active(t)){p.dead=true;continue;}const d=vector(p,t);p.dx=d.x;p.dz=d.z;}
-   const travel=Math.min(p.speed*dt,Math.max(0,p.remaining));
+   if(p.dead)continue;
+   const from={x:p.x,z:p.z},source=this.entity(p.source),tracked=p.target&&this.entity(p.target);
+   // Retire without another collision pass. A late arrival must not get
+   // hit by an already spent shot, even after a host change.
+   if(!source||p.target&&(!this.active(tracked)||tracked.returning)||p.remaining<=RANGE_EPSILON||p.endAt<=this.time-dt){
+    p.dead=true;this.endProjectile(p,from);continue;
+   }
+   if(tracked){const d=vector(p,tracked);p.dx=d.x;p.dz=d.z;}
+   const travel=Math.min(p.speed*Math.min(dt,p.endAt-(this.time-dt)),p.remaining);
    const end={x:from.x+p.dx*travel,z:from.z+p.dz*travel};let wallHit=false;
    // The wall clips this sweep; entities before that wall can still be hit.
    if(!clearLine(from,end,.1)){
@@ -987,7 +996,9 @@ export class MobaWorld{
     end.x=from.x+(end.x-from.x)*lo;end.z=from.z+(end.z-from.z)*lo;
    }
    const dx=end.x-from.x,dz=end.z-from.z,length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1);
-   p.x=end.x;p.z=end.z;p.remaining=Math.max(0,p.remaining-length);
+   // Consume the planned step, not a length reconstructed by subtracting
+   // rounded world coordinates. Walls and hits retire after this sweep.
+   p.x=end.x;p.z=end.z;p.remaining-=travel;
    const hits=this.all().filter(e=>this.active(e)&&!e.returning&&this.enemy(source,e)&&!p.hit.includes(e.id)&&(!p.target||e.id===p.target)&&segmentDistance(e,from,end)<=e.radius+p.width).map(target=>{
     const tx=target.x-from.x,tz=target.z-from.z,projection=tx*ux+tz*uz,side2=tx*tx+tz*tz-projection*projection;
     const entry=clamp(projection-Math.sqrt(Math.max(0,(target.radius+p.width)**2-side2)),0,length);
@@ -1006,7 +1017,7 @@ export class MobaWorld{
     if(p.pull&&this.canControl(target)){this.recordControl(source,target,'pull',.25);const d=vector(target,source),length=Math.min(3,distance(source,target)-2);for(let i=0;i<length/.25;i++){const q={x:target.x+d.x*.25,z:target.z+d.z*.25};if(blocked(q.x,q.z,target.radius)||this.structureBlocked(target,q))break;Object.assign(target,q);}target.separationUntil=this.time+.25;this.emit('hook',{source:source.id,target:target.id,at:{x:source.x,z:source.z},to:{x:target.x,z:target.z}});}
     if(!p.pierce){Object.assign(p,impact);p.dead=true;break;}
    }
-   if(wallHit||p.remaining<=0||p.endAt<=this.time)p.dead=true;
+   if(wallHit||p.remaining<=RANGE_EPSILON||p.endAt<=this.time+1e-9)p.dead=true;
    if(p.dead)this.endProjectile(p,from);
   }
   this.projectiles=this.projectiles.filter(p=>!p.dead).slice(-256);
@@ -1043,6 +1054,6 @@ export class MobaWorld{
   const ids=new Set(visible.map(e=>e.id));
   const entities=visible.map(e=>({id:e.id,kind:e.kind,team:e.team,heroId:e.heroId,species:e.species,lane:e.lane,tier:e.tier,role:e.role,ranged:e.ranged,siege:e.siege,super:e.super,escort:e.escort||undefined,...(e.kind==='tower'&&e.focus&&ids.has(e.focus)?{tracking:e.focus}:{}),name:e.name,x:e.x,z:e.z,vx:this.motion(e).x,vz:this.motion(e).z,angle:e.angle??0,hp:e.hp,maxHp:e.maxHp,radius:e.radius,shield:(e.shield??0)+barrier(e,Math.round(this.time*RULES.hz)),jammed:!!(e.jammedUntil>Math.round(this.time*RULES.hz)),action:e.action??'idle',actionAt:e.actionAt??0,actionSeq:e.actionSeq??0,castWindup:e.castWindup??.16,recalling:!!(e.recallAt>this.time),returning:!!e.returning,level:e.level,respawnAt:e.team===team?e.respawnAt:undefined,connected:e.kind==='hero'?e.connected:undefined,bot:e.bot,buff:!!(e.buffUntil>this.time),stunned:!!(e.stunUntil>this.time),rooted:!!(e.rootUntil>this.time),silenced:!!(e.silenceUntil>this.time),...e.kind==='hero'?visibleState(this,e,ids):{},hasted:!!(e.hasteUntil>this.time),protected:['tower','core','inhibitor'].includes(e.kind)&&!this.attackableStructure(e)}));
   const events=this.events.filter(e=>e.teams.includes(team)&&e.time>this.time-1.5).map(e=>{const r={...e};delete r.teams;if(r.source&&!ids.has(r.source))delete r.source;if(r.target&&!ids.has(r.target))delete r.target;return r;});
-  return{type:'state',version:VERSION,phase:this.phase,winner:this.winner,time:this.time,tick:this.tick,team,selfId,vision:this.vision(team),objective:{alive:this.entity('crab').hp>0&&this.time>=this.entity('crab').spawnAt,nextAt:this.time<this.entity('crab').spawnAt?this.entity('crab').spawnAt:this.entity('crab').respawnAt},objectives:['crab','epic-archive'].map(id=>{const e=this.entity(id);return{id,name:id==='crab'?'巨蟹':'巨像',alive:alive(e)&&this.time>=e.spawnAt,nextAt:this.time<e.spawnAt?e.spawnAt:e.respawnAt};}),entities,projectiles:this.projectiles.filter(p=>this.visible(team,p)).map(p=>({id:p.id,source:p.source,x:p.x,z:p.z,dx:p.dx,dz:p.dz,kind:p.kind,team:p.team,width:p.width,speed:p.speed,bornAt:p.bornAt??this.time,remaining:p.remaining,...p.shot?{j:p.shot.j}:{} })),zones:zoneState(this,team,ids),events,score:this.heroes.map(h=>this.scoreState(h,team)),self:this.playerState(selfId)};
+  return{type:'state',version:VERSION,phase:this.phase,winner:this.winner,time:this.time,tick:this.tick,team,selfId,vision:this.vision(team),objective:{alive:this.entity('crab').hp>0&&this.time>=this.entity('crab').spawnAt,nextAt:this.time<this.entity('crab').spawnAt?this.entity('crab').spawnAt:this.entity('crab').respawnAt},objectives:['crab','epic-archive'].map(id=>{const e=this.entity(id);return{id,name:id==='crab'?'巨蟹':'巨像',alive:alive(e)&&this.time>=e.spawnAt,nextAt:this.time<e.spawnAt?e.spawnAt:e.respawnAt};}),entities,projectiles:(this.phase==='finished'?[]:this.projectiles).filter(p=>p.remaining>RANGE_EPSILON&&p.endAt>this.time&&this.visible(team,p)).map(p=>({id:p.id,source:p.source,x:p.x,z:p.z,dx:p.dx,dz:p.dz,kind:p.kind,team:p.team,width:p.width,speed:p.speed,bornAt:p.bornAt??this.time,endAt:p.endAt,remaining:p.remaining,...p.shot?{j:p.shot.j}:{} })),zones:zoneState(this,team,ids),events,score:this.heroes.map(h=>this.scoreState(h,team)),self:this.playerState(selfId)};
  }
 }

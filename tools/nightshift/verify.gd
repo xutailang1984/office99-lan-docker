@@ -454,6 +454,7 @@ func inspect_gallery(parent:Node3D) -> void:
 			screen.accept({"view":mode,"action":"run","stamp":-10})
 			screen._process(.015)
 			check(screen.arena.zone_nodes.is_empty() and screen.arena.projectile_nodes.is_empty(),"Lingering visual")
+			check_flight(screen.arena)
 		await process_frame
 	screen.free()
 	report.gallery_scenarios=n
@@ -494,3 +495,37 @@ func check_guides(scene) -> void:
 			total+=1
 			await process_frame
 	report.aim_previews=total
+
+func check_flight(scene) -> void:
+	var shot:={"id":"arrow","x":0.,"z":0.,"dx":1.,"dz":0.,"team":0,"kind":"arrow","speed":30.,"remaining":2.1,"endAt":4.}
+	var zone:={"id":"plate","kind":"traps","x":1.,"z":2.,"startAt":.7,"endAt":1.62}
+	scene.snapshot={"time":1.}
+	scene.elapsed=1.
+	scene.snapshot_age=.04
+	scene._sync_projectiles([shot])
+	scene._sync_zones([zone])
+	scene.elapsed=1.04
+	scene._advance_visuals(.04)
+	check(scene.projectile_nodes.size()==1 and is_equal_approx(scene.projectile_nodes.arrow.position.x,1.2),"Snapshot flight")
+	scene.elapsed=1.09
+	scene.snapshot_age=.09
+	scene._advance_visuals(.05)
+	check(scene.projectile_nodes.is_empty() and scene.zone_nodes.size()==1,"No overshoot during packet loss")
+	scene.elapsed=1.63
+	scene._advance_visuals(.54)
+	check(scene.zone_nodes.is_empty(),"No zone past expiry")
+	scene._sync_projectiles([shot])
+	scene._sync_zones([zone])
+	scene._batch("film",Vector3.ZERO,Vector3.RIGHT,Vector3.RIGHT,.55,.12,"film")
+	scene.marker.show()
+	scene._reset_transport()
+	check(scene.zone_nodes.is_empty() and scene.projectile_nodes.is_empty() and scene.effects.is_empty() and not scene.marker.visible,"Handoff visual reset")
+	shot.remaining=1.11e-16
+	scene._sync_projectiles([shot])
+	check(scene.projectile_nodes.is_empty(),"Spent arrow")
+	shot.remaining=2.1
+	shot.endAt=1.002
+	scene._sync_projectiles([shot])
+	scene.elapsed+=.01
+	scene._advance_visuals(.01)
+	check(scene.projectile_nodes.is_empty(),"Lifetime wins over remaining distance")

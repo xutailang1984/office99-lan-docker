@@ -297,7 +297,8 @@ function moveAim(e){
  if(a.key||e.pointerType==='mouse'){
   v.fixed=true;
   if(e.clientX<0||e.clientX>v.w||e.clientY<0||e.clientY>v.h)a.cancel=true;
-  const u=pickAt(e.clientX,e.clientY);
+  // Direction and ground casts must stay at the cursor even beside a target.
+  const u=['pick','camp','aa'].includes(a.info.type)&&pickAt(e.clientX,e.clientY);
   a.point=u?pos(u):v.ground(e.clientX,e.clientY);
  }else{
   const w=Math.min(93,Math.max(52,v.w*.109)),f=Math.min(1,n/w);

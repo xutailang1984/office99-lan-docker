@@ -48,12 +48,23 @@ function lastClear(a,b,r,blockedByStructure){
  return last;
 }
 
+const blockingStructure=(state,h,p)=>state.entities.some(e=>e.hp>0&&
+ ['tower','core','inhibitor'].includes(e.kind)&&dist(e,p)<e.radius+h.radius&&dist(e,p)<dist(e,h)-.01);
+function validLanding(a,r,solid){
+ return !blocked(a.x,a.z,r)&&(r<.5||!solid(a));
+}
+// A thrown object or leap can clear a wall. Only the landing is tested.
+// A charge or travelling shot instead checks the whole path below.
+export function openGround(state,x,z,shape){
+ const h=state?.entities.find(e=>e.id===state.selfId);
+ return !!h&&Number.isFinite(x)&&Number.isFinite(z)&&
+  validLanding(at(x,z),shape==='place'?.02:h.radius||.56,p=>blockingStructure(state,h,p));
+}
 export function landingDistance(state,x,z,arrow){
  const h=state?.entities.find(e=>e.id===state.selfId);
  if(!h||!Number.isFinite(x)||!Number.isFinite(z))return -1;
  const b=at(x,z);
- const units=state.entities.filter(e=>e.hp>0&&['tower','core','inhibitor'].includes(e.kind));
- const solid=p=>units.some(e=>dist(e,p)<e.radius+h.radius&&dist(e,p)<dist(e,h)-.01);
+ const solid=p=>blockingStructure(state,h,p);
  const first=lastClear(h,b,arrow ? .08 : .56,solid);
  return dist(h,arrow?first:lastClear(h,first,h.radius,solid));
 }
@@ -94,7 +105,7 @@ export class NetworkCombat extends Combat{
  auto(list,n){return list.filter(u=>dist(this.p,u)<=n&&this.visible(this.p,u)).sort((a,b)=>dist(a,this.p)-dist(b,this.p))[0]}
  limit(a,b,r=.56,blink=false){
   const w=this.world;
-  if(blink)return blocked(b.x,b.z,r)||r>=.5&&w.structureBlocked(a.raw||this.h,b)?null:pos(b);
+  if(blink)return validLanding(b,r,p=>w.structureBlocked(a.raw||this.h,p))?pos(b):null;
   return lastClear(a,b,r,p=>w.structureBlocked(a.raw||this.h,p));
  }
  nearWall(u,r){return MAP.walls.some(b=>Math.hypot(Math.max(0,Math.abs(u.x-b.x)-b.w/2),Math.max(0,Math.abs(u.z-b.z)-b.d/2))<=r)}
@@ -190,6 +201,7 @@ export function movementBonus(w,h){
 }
 export function zoneState(w,team,ids){
  const zones=[];
+ if(w.phase==='finished')return zones;
  for(const h of w.heroes){
   if(!h.hp)continue;
   const m=h.combat.marks;

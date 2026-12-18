@@ -46,7 +46,8 @@ const shot=async (id,stats)=>{
 };
 const status=async()=>page.evaluate(()=>{
   const d=window.mobaDiagnostics(),v=window.mobaRenderDiagnostics,s=d.state,h=s.entities.find(e=>e.id===s.selfId);
-  const units=s.entities.filter(e=>e.hp>0&&Math.abs(e.x-v.cameraX)<24&&Math.abs(e.z-v.cameraZ)<16);
+  const [tl,,br]=v.viewCorners;
+  const units=s.entities.filter(e=>e.hp>0&&(e.x-tl.x)*(e.x-br.x)<=0&&(e.z-tl.z)*(e.z-br.z)<=0);
   const heroes=units.filter(e=>e.kind==='hero'),minions=units.filter(e=>e.kind==='minion');
   const enemy=e=>e.team!==s.team;
   const lane=s.entities.filter(e=>e.kind==='minion'&&e.lane===1&&e.hp>0)
@@ -83,7 +84,7 @@ try{
   await page.waitForFunction(()=>window.mobaRenderDiagnostics?.cameraLocked);
   const box=await map.boundingBox(),side=(await status()).team===0?1:-1;
   const move=async offset=>{
-    const d=offset/MAP.size*side;
+    const d=offset/MAP.size;
     await page.mouse.click(box.x+box.width*(.5-d),box.y+box.height*(.5+d),{button:'right'});
     await frame.hover({position:{x:730,y:423}});
   };
@@ -96,7 +97,7 @@ try{
   const reinforcements=new Set(), health=new Map();
   let meeting=null,lastPan=-Infinity;
   const pan=async(x,z)=>{
-    await page.mouse.click(box.x+box.width*(.5+x/MAP.size),box.y+box.height*(.5+z/MAP.size));
+    await page.mouse.click(box.x+box.width*(.5+side*x/MAP.size),box.y+box.height*(.5+side*z/MAP.size));
     await frame.hover({position:{x:730,y:423}});
   };
   while(Date.now()-origin<165000){
@@ -125,7 +126,7 @@ try{
     if(!cast&&s.foes&&s.minions>s.foes&&s.minions>=3&&s.life>0&&hero&&s.remaining===0){
       await page.click('#skill-q');
       await page.waitForFunction(()=>window.mobaRenderDiagnostics.aim==='q');
-      const pos={x:720+side*102,y:450-side*83};
+      const pos={x:720+102,y:450-83};
       await frame.hover({position:pos});await delay(140);
       const aiming=await status();
       assert(aiming.life>0&&aiming.aim==='q','Caster unavailable during placement');

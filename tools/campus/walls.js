@@ -28,9 +28,9 @@ export function fixture(add,o,upper=false){
  };
 }
 
-export function gardenWalls(add,rand){
+export function gardenWalls(add,rand,layout=walls){
  const pick=v=>v[floor(rand()*v.length)];
- for(const o of walls){
+ for(const o of layout){
   const {x,z,w,h,style}=o,wide=w>=h;
   const l=max(w,h),d=min(w,h),garden=style==='cedar',shelf=style==='shelf',ruin=style==='ruin';
   const box=fixture(add,o);

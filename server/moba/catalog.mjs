@@ -1,7 +1,7 @@
 import {KITS,KEYS} from './kits.mjs';
 import {natural,LEVEL_CAP,period} from './progression.mjs';
 export {KEYS};
-export const VERSION='moba-0.8.0';
+export const VERSION='moba-0.9.0';
 export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:LEVEL_CAP,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
 export const HEROES={
  stapler:{name:'速印弩手',role:'射手',roleId:'marksman',lane:2,icon:'crossbow',color:'#ffac39',weapon:'crossbow'},

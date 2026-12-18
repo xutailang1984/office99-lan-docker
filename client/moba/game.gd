@@ -1,4 +1,5 @@
 extends Node3D
+const BattleCamera = preload("res://moba/battle_camera.gd")
 const Night = preload("res://nightshift/look.gd")
 const Magic = preload("res://nightshift/magic.gd")
 const Style = preload("res://nightshift/scenery.gd")
@@ -28,14 +29,19 @@ var last_event := 0
 var blocked_input := false
 var quick_cast := false
 var cast_mode := "normal"
-var camera_zoom := 44.0
+var camera_zoom := BattleCamera.STANDARD
+var zoom_goal := BattleCamera.STANDARD
+var camera_peek := Vector3.ZERO
+var camera_side := 1.
+var aim_pan := true
+var map_view: MapView
 var focus_ally := ""
 var target_heroes_only := false
 var right_repeat_at := 0.0
 var right_order_held := false
 var feedback_seq := -1
 var volume := .6
-var camera_locked := false
+var camera_locked := true
 var touch_bridge: JavaScriptObject
 var temporary_center := false
 var edge_pan := true
@@ -85,7 +91,6 @@ var last_impact:Dictionary={}
 func _ready() -> void:
 	if OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.office99Touch",true)):
 		touch_bridge = JavaScriptBridge.get_interface("office99Touch")
-		camera_locked = touch_bridge!=null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://moba/data.json"))
 	var environment := WorldEnvironment.new()
@@ -106,14 +111,10 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance=85
 	add_child(sun)
 	if Night.active: Night.arena_light(env,sun)
-	var map := MapView.new()
-	add_child(map)
-	map.build(config.map)
+	map_view=MapView.new()
+	add_child(map_view)
+	map_view.build(config.map)
 	camera=Camera3D.new()
-	camera.projection=Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov=45
-	camera.near=.65 # Overhead camera stays well above the tallest roof.
-	camera.far=350
 	add_child(camera)
 	camera.make_current()
 	_update_camera(1.0)
@@ -176,6 +177,7 @@ func _poll_bridge() -> void:
 						blocked_input=bool(p.get("blocked",false))
 						ui_rects=p.get("uiRects",[])
 						edge_pan=bool(p.get("edgePan",true))
+						aim_pan=bool(p.get("aimPan",true))
 						camera_speed=clampf(float(p.get("cameraSpeed",camera_speed)),24,100)
 						edge_width=clampf(float(p.get("edgeWidth",edge_width)),12,40)
 						quick_cast=bool(p.get("quick",false))
@@ -196,15 +198,30 @@ func _poll_bridge() -> void:
 							if p.get("cancel",false):_set_aim("")
 							else:_cast()
 					"focus_lost": _release_held();pointer_inside=false
-					"transport_reset":
-						last_event=0
-						last_impact.clear()
-						_release_held()
-						for effect in effects:
-							if is_instance_valid(effect.node): effect.node.queue_free()
-						effects.clear()
+					"transport_reset": _reset_transport()
 					"camera": _camera_packet(p)
 					"map_ping": _ping_effect(p)
+
+func _clear_combat() -> void:
+	_release_held()
+	_sync_projectiles([])
+	_sync_zones([])
+	for effect in effects:
+		if is_instance_valid(effect.node):effect.node.queue_free()
+	effects.clear()
+	last_impact.clear()
+	pending_local_feedback.clear()
+	marker.hide()
+	target_marker.hide()
+	selected=""
+	labels.selected=""
+	camera_peek=Vector3.ZERO
+
+func _reset_transport() -> void:
+	_clear_combat()
+	last_event=0
+	feedback_seq=-1
+	last_local_feedback.clear()
 
 func _process(delta: float) -> void:
 	elapsed+=delta
@@ -243,7 +260,8 @@ func _process(delta: float) -> void:
 		var aura=node.get_node_or_null("Shield")
 		if aura!=null: aura.visible=float(data.get("shield",0))>0
 	_update_camera(delta)
-	mouse_world=_ground(_cursor_position())
+	map_view.reveal(visuals.get(self_id),camera_side)
+	mouse_world=_aim_ground(_cursor_position())
 	if touch_bridge!=null and not finger_aim: _read_tap()
 	if right_order_held and _pointer_can_command() and elapsed>=right_repeat_at:
 		right_repeat_at=elapsed+.09
@@ -272,14 +290,14 @@ func _process(delta: float) -> void:
 			for corner in [Vector2.ZERO,Vector2(size.x,0),size,Vector2(0,size.y)]:
 				var ground:=_ground(corner)
 				corners.append({"x":ground.x,"z":ground.z})
-			bridge.diagnostic(JSON.stringify({"viewCorners":corners,"cameraZoom":camera_zoom,"castMode":cast_mode,"cameraSpeed":camera_speed,"edgeWidth":edge_width,"edgeDirection":{"x":edge_direction.x,"y":edge_direction.y},"pointerInside":pointer_inside,"pointerOverUI":pointer_over_ui,"middleDragging":middle_dragging,"minimapPeeking":minimap_peeking,"rightHeld":right_order_held,"localFeedback":last_local_feedback}))
+			bridge.diagnostic(JSON.stringify({"viewCorners":corners,"cameraZoom":camera_zoom,"cameraSpan":camera.size,"cameraSide":camera_side,"cameraPeek":[camera_peek.x,camera_peek.z],"castMode":cast_mode,"cameraSpeed":camera_speed,"edgeWidth":edge_width,"edgeDirection":{"x":edge_direction.x,"y":edge_direction.y},"pointerInside":pointer_inside,"pointerOverUI":pointer_over_ui,"middleDragging":middle_dragging,"minimapPeeking":minimap_peeking,"rightHeld":right_order_held,"localFeedback":last_local_feedback}))
 			var screen_heroes: Array=[]
 			for id in entities:
 				var e: Dictionary=entities[id]
 				if str(e.kind)!="hero" or float(e.hp)<=0: continue
 				var point:=camera.unproject_position(visuals[id].position+Vector3(0,1,0))
 				screen_heroes.append({"id":id,"heroId":e.heroId,"team":e.team,"x":point.x,"y":point.y})
-			bridge.diagnostic(JSON.stringify({"screenHeroes":screen_heroes,"effectCount":effects.size(),"guide":aim_cursor.visible,"guidePoint":[aim_cursor.position.x,aim_cursor.position.z] if aim_cursor.visible else [],"motifs":effects.map(func(f):return f.get("fx","")),"zones":zone_nodes.size(),"selectedTarget":selected}))
+			bridge.diagnostic(JSON.stringify({"screenHeroes":screen_heroes,"effectCount":effects.size(),"guide":aim_cursor.visible,"guidePoint":[aim_cursor.position.x,aim_cursor.position.z] if aim_cursor.visible else [],"motifs":effects.map(func(f):return f.get("fx","")),"zones":zone_nodes.size(),"zoneKinds":zone_nodes.values().map(func(n):return n.get_meta("motif")),"shots":projectile_nodes.size(),"openCovers":map_view.opened,"selectedTarget":selected}))
 			bridge.diagnostic(JSON.stringify({"ready":true,"geometryInstances":geometry_count,"drawCalls":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"look":Night.active,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief,"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"threadedCullThreshold":ProjectSettings.get_setting_with_override("rendering/limits/spatial_indexer/threaded_cull_minimum_instances"),"selfId":self_id,"x":player.get("x",0),"z":player.get("z",0),"entities":entities.size(),"aim":aiming,"attackMove":attack_move,"lastKey":last_key_event,"blocked":blocked_input,"cameraLocked":camera_locked,"temporaryCenter":temporary_center,"cameraX":camera_center.x,"cameraZ":camera_center.z,"fps":Engine.get_frames_per_second(),"snapshotAge":snapshot_age,"viewport":{"w":get_viewport().get_visible_rect().size.x,"h":get_viewport().get_visible_rect().size.y},"cursor":{"x":mouse_world.x,"z":mouse_world.z}}))
 	if offline_frames>0:
 		offline_frames-=1
@@ -292,6 +310,13 @@ func _ground(mouse: Vector2) -> Vector3:
 	var ray:=camera.project_ray_normal(mouse)
 	if absf(ray.y)<.001: return Vector3.ZERO
 	return origin+ray*(-origin.y/ray.y)
+
+func _aim_ground(mouse:Vector2) -> Vector3:
+	# Camera motion is presentation, not extra pointer travel. Keep a held
+	# free shot on the same ray from preview through key/mouse/finger release.
+	var at:=_ground(mouse)
+	if aiming.is_empty() or camera_peek.is_zero_approx():return at
+	return at-camera_peek
 
 func _command_point(raw: Vector3) -> Vector3:
 	var limit := float(config.map.get("boundary",144.0))
@@ -320,6 +345,7 @@ func _read_web_controls(reconcile := true) -> void:
 	blocked_input=bool(controls.get("blocked",false))
 	cast_mode=str(controls.get("castMode","normal"))
 	edge_pan=bool(controls.get("edgePan",edge_pan))
+	aim_pan=bool(controls.get("aimPan",aim_pan))
 	camera_speed=clampf(float(controls.get("cameraSpeed",camera_speed)),24,100)
 	edge_width=clampf(float(controls.get("edgeWidth",edge_width)),12,40)
 	var point = controls.get("pointer")
@@ -383,8 +409,8 @@ func _camera_packet(p: Dictionary) -> void:
 	camera_center=Vector3(x,0,z)
 
 func _apply_camera_transform() -> void:
-	camera.position=camera_center+Vector3(0,camera_zoom,camera_zoom*.7)
-	camera.look_at(camera_center,Vector3.UP)
+	var viewport:=get_viewport().get_visible_rect().size
+	BattleCamera.apply(camera,camera_center,camera_side,BattleCamera.height(camera_zoom,viewport))
 
 func _clamp_camera(following: bool) -> void:
 	if following:
@@ -412,9 +438,24 @@ func _pan_screen(direction: Vector2, delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	edge_direction=Vector2.ZERO
 	var focused := focus_ally if not focus_ally.is_empty() else self_id
-	var following := not minimap_peeking and (camera_locked or temporary_center or not focus_ally.is_empty()) and visuals.has(focused)
+	var following := not minimap_peeking and not middle_dragging and (camera_locked or temporary_center or not focus_ally.is_empty()) and visuals.has(focused)
+	camera_zoom=lerpf(camera_zoom,zoom_goal,1.-exp(-delta*15.))
+	if absf(camera_zoom-zoom_goal)<.003:camera_zoom=zoom_goal
 	if following:
-		camera_center=visuals[focused].position*Vector3(1,0,1)
+		var anchor:Vector3=visuals[focused].position*Vector3(1,0,1)
+		camera_center=BattleCamera.origin(anchor,camera_side)
+		var aim_offset:=Vector3.ZERO
+		if aim_pan and show_guide and not blocked_input and not aiming.is_empty() and focused==self_id and not temporary_center and focus_ally.is_empty() and snapshot.get("self")!=null and entities.has(self_id):
+			var spec:=_skill_data(aiming)
+			var viewport:=get_viewport().get_visible_rect().size
+			_apply_camera_transform()
+			var at:=_command_point(_ground(_cursor_position()))
+			aim_offset=BattleCamera.peek(at-HeroFX.point(entities[self_id]),str(spec.get("shape","")),float(spec.range),float(spec.radius),camera.size,viewport.aspect(),camera_side)
+		camera_peek=camera_peek.lerp(aim_offset,1.-exp(-delta*(12. if aim_offset.is_zero_approx() else 15.)))
+		if camera_peek.length_squared()<.00001:camera_peek=Vector3.ZERO
+		camera_center+=camera_peek
+	else:
+		camera_peek=Vector3.ZERO
 	_apply_camera_transform()
 	if not blocked_input and not minimap_peeking:
 		var keyboard_pan := Vector2.ZERO
@@ -436,7 +477,7 @@ func _update_camera(delta: float) -> void:
 			var edge := Vector2(edge_width,edge_width)
 			if web_pointer_active and web_view_size.x>0 and web_view_size.y>0: edge=Vector2(edge_width*size.x/web_view_size.x,edge_width*size.y/web_view_size.y)
 			edge_direction=Vector2(-1 if mouse.x<edge.x else 1 if mouse.x>size.x-edge.x else 0,-1 if mouse.y<edge.y else 1 if mouse.y>size.y-edge.y else 0)
-			# Camera edge gestures stay usable across parent HUD; commands remain blocked there.
+			# Do not pan through the HUD or while following the player.
 			_pan_screen(edge_direction,delta)
 	_clamp_camera(following)
 
@@ -469,7 +510,9 @@ func _local_intent(data: Dictionary) -> void:
 
 func _target(mouse: Vector2, mode := "any") -> String:
 	var result:=""
-	var closest:=42.0
+	var closest:=INF
+	var pixel:=get_viewport().get_visible_rect().size.y/maxf(.01,camera.size)
+	var ray:=_ground(mouse)
 	for id in entities:
 		var e: Dictionary=entities[id]
 		if float(e.hp)<=0: continue
@@ -479,9 +522,19 @@ func _target(mouse: Vector2, mode := "any") -> String:
 			if str(e.kind)!="hero" and not dispatch:continue
 			if mode=="enemy" and int(e.team)==team: continue
 			if mode=="ally" and int(e.team)!=team: continue
-		var p:=Vector3(float(e.x),1,float(e.z))
-		var d:=camera.unproject_position(p).distance_to(mouse)
-		if d<closest:
+		var p:Vector3=visuals[id].position
+		var radius:=float(e.get("radius",.6))
+		if absf(p.x-ray.x)>radius+3. or absf(p.z-ray.z)>radius+8.:continue
+		# Pick the pose on screen, from the feet up to the head. The
+		# tolerance scales with both the unit and the wheel setting.
+		var hero:=str(e.kind)=="hero"
+		var height:=2.74 if hero else clampf(radius*1.89,.91,4.65)
+		var foot:=camera.unproject_position(p)
+		var head:=camera.unproject_position(p+Vector3.UP*height)
+		var offset:=mouse-Vector2(foot.x,clampf(mouse.y,head.y,foot.y))
+		var reach:=maxf(13.,pixel*maxf(radius+.21,1.06 if hero else .59))
+		var d:=offset.length()/reach
+		if d<=1. and d<closest:
 			closest=d
 			result=id
 	return result
@@ -511,7 +564,7 @@ func _finger_preview(packet:Dictionary) -> void:
 	var size:=get_viewport().get_visible_rect().size
 	web_pointer=Vector2(float(packet.x),float(packet.y))*size
 	web_pointer_active=true
-	mouse_world=_ground(web_pointer)
+	mouse_world=_aim_ground(web_pointer)
 	selected=_hover_target(web_pointer)
 
 func _update_aim() -> void:
@@ -534,7 +587,7 @@ func _update_aim() -> void:
 	if recast in ["撤台","停机"] or shape=="self" and radius<=1.:
 		aim_cursor.hide()
 		return
-	if bridge!=null and shape in ["place","leap"] and not bridge.openGround(spot.x,spot.z):
+	if bridge!=null and shape in ["place","leap","blink"] and not bridge.openGround(spot.x,spot.z,shape):
 		aim_cursor.hide()
 		return
 	var current:MeshInstance3D=aim_cursor.get_child(0)
@@ -585,7 +638,7 @@ func _immediate_skill(key:String) -> bool:
 func _cast(self_cast := false) -> void:
 	if aiming.is_empty(): return
 	if blocked_input: return
-	mouse_world=_ground(_cursor_position())
+	mouse_world=_aim_ground(_cursor_position())
 	selected=_hover_target(_cursor_position())
 	if aiming in ["d","f","ward"]:
 		_send({"type":"ward" if aiming=="ward" else "summoner","skill":aiming,"x":mouse_world.x,"z":mouse_world.z,"target":self_id if self_cast else selected})
@@ -631,7 +684,7 @@ func _read_tap() -> void:
 	web_pointer=Vector2(point[0],point[1])*get_viewport().get_visible_rect().size
 	pointer_inside=true
 	pointer_over_ui=false
-	mouse_world=_ground(web_pointer)
+	mouse_world=_aim_ground(web_pointer)
 	if aiming.is_empty(): _right_order()
 	else: _cast()
 
@@ -645,7 +698,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_read_web_controls(false)
 	if event is InputEventMouse:
 		var cursor:Vector2=web_pointer if web_pointer_active else event.position
-		mouse_world=_ground(cursor)
+		mouse_world=_aim_ground(cursor)
 		selected=_hover_target(cursor)
 	if event is InputEventKey:
 		var key: int=event.physical_keycode
@@ -705,15 +758,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if not _pointer_can_command(): return
 		if event.button_index==MOUSE_BUTTON_MIDDLE:
-			camera_locked=false
 			temporary_center=false
 			focus_ally=""
 			focus_key=""
 			right_order_held=false
 			middle_dragging=true
 			middle_anchor=mouse_world
-		if event.button_index==MOUSE_BUTTON_WHEEL_UP: camera_zoom=maxf(28,camera_zoom-3)
-		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: camera_zoom=minf(44,camera_zoom+3)
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP: zoom_goal=maxf(BattleCamera.MIN_SPAN,zoom_goal/BattleCamera.STEP)
+		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom_goal=minf(BattleCamera.MAX_SPAN,zoom_goal*BattleCamera.STEP)
 		if event.button_index==MOUSE_BUTTON_RIGHT:
 			if not aiming.is_empty() or attack_move: _set_aim("");attack_move=false;return
 			if event.shift_pressed:
@@ -731,11 +783,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp_camera(false)
 
 func _accept_state(data: Dictionary) -> void:
-	var first:=snapshot.is_empty()
+	var first:=snapshot.is_empty() or self_id!=str(data.selfId) or team!=int(data.team)
+	if not snapshot.is_empty() and first:_reset_transport()
+	var finished:bool=data.get("phase","")=="finished"
+	if finished and snapshot.get("phase","")!="finished":_clear_combat()
 	snapshot=data
 	snapshot_age=0
 	self_id=str(data.selfId)
 	team=int(data.team)
+	camera_side=-1. if team==1 else 1.
+	if first:map_view.orient(team)
 	var next: Dictionary={}
 	for e in data.entities:
 		var id:=str(e.id)
@@ -761,7 +818,9 @@ func _accept_state(data: Dictionary) -> void:
 		if actor.is_empty() or int(actor.get("actionSeq",-1))!=int(effect.cast_seq):
 			effect.life=0
 			if is_instance_valid(effect.node): effect.node.queue_free()
-	if first and entities.has(self_id): camera_center=visuals[self_id].position
+	if first and entities.has(self_id):
+		camera_center=BattleCamera.origin(visuals[self_id].position,camera_side)
+		_apply_camera_transform()
 	if bridge!=null and data.get("self")!=null and int(data.self.lastSeq)>feedback_seq:
 		feedback_seq=int(data.self.lastSeq)
 		bridge.feedback(feedback_seq)
@@ -770,13 +829,13 @@ func _accept_state(data: Dictionary) -> void:
 	labels.nodes=visuals
 	labels.states=entities
 	labels.self_id=self_id
-	_sync_projectiles(data.get("projectiles",[]))
-	_sync_zones(data.get("zones",[]))
+	_sync_projectiles([] if finished else data.get("projectiles",[]))
+	_sync_zones([] if finished else data.get("zones",[]))
 	for e in data.get("events",[]):
 		if int(e.id)>last_event:
 			last_event=int(e.id)
 			var age:=maxf(0,float(data.time)-float(e.time))
-			if age<.8: _effect(e,age)
+			if age<.8 and (not finished or e.kind=="victory"): _effect(e,age)
 
 func _make_entity(e: Dictionary, portrait:=false) -> Node3D:
 	var node:=Node3D.new()
@@ -818,12 +877,19 @@ func _make_entity(e: Dictionary, portrait:=false) -> Node3D:
 					var beacon:=Night.add(node,"boulevard__Beacon",Night.material("team"+str(int(e.team)),tint))
 					beacon.position=Vector3(float(side)*.94,3.04,0)
 					beacon.scale=Vector3.ONE*.6
+		if kind in ["tower","inhibitor","core"] and not portrait:
+			map_view.register_cover(node,node.position,Vector2.ONE*(float(e.radius)+.8))
 	return node
 
 func _sync_projectiles(rows: Array) -> void:
 	var ids:Dictionary={}
 	for p in rows:
 		var id:=str(p.id)
+		var speed:=float(p.get("speed",0.))
+		var left:=maxf(.0,float(p.get("remaining",INF)))
+		var ttl:=float(p.get("endAt",INF))-float(snapshot.get("time",.0))
+		if speed>.0:ttl=minf(ttl,left/speed)
+		if ttl<=.000001:continue
 		ids[id]=true
 		var kind:=str(p.kind)
 		var pos:=HeroFX.point(p)
@@ -850,7 +916,8 @@ func _sync_projectiles(rows: Array) -> void:
 			pos.y=1.18
 			shot.rotation.y=atan2(-direction.x,-direction.z)
 		shot.set_meta("target_position",pos)
-		shot.set_meta("velocity",direction*float(p.get("speed",0.)))
+		shot.set_meta("velocity",direction*speed)
+		shot.set_meta("expires",elapsed+ttl)
 		if not shot.has_meta("shown"):
 			shot.position=pos
 			shot.set_meta("shown",true)
@@ -863,6 +930,8 @@ func _sync_zones(rows: Array) -> void:
 	var ids:Dictionary={}
 	for z in rows:
 		var id:=str(z.id)
+		var ttl:=float(z.get("endAt",INF))-float(snapshot.get("time",.0))
+		if ttl<=.000001:continue
 		ids[id]=true
 		if zone_nodes.has(id) and zone_nodes[id].get_meta("motif")!=HeroFX.zone_key(z):
 			zone_nodes[id].queue_free()
@@ -876,6 +945,7 @@ func _sync_zones(rows: Array) -> void:
 			if not str(z.kind) in ["seal","traps","vortex"]:root.set_meta("follow",str(z.get("source","")))
 			zone_nodes[id]=root
 		var current:Node3D=zone_nodes[id]
+		current.set_meta("expires",elapsed+ttl)
 		current.set_meta("since",elapsed-maxf(0.,float(snapshot.get("time",.0))-float(z.get("startAt",.0))))
 		current.position=HeroFX.point(z)
 		if z.get("dir") is Dictionary:current.rotation.y=HeroFX.yaw(HeroFX.point(z.dir))
@@ -885,12 +955,29 @@ func _sync_zones(rows: Array) -> void:
 			zone_nodes.erase(id)
 
 func _advance_visuals(delta:float) -> void:
-	for node in projectile_nodes.values():
-		node.position=node.get_meta("target_position")+node.get_meta("velocity")*minf(snapshot_age,.046)
-	for node in zone_nodes.values():
+	# Normal despawn follows the next snapshot. Between packets, never
+	# extrapolate beyond the last possible point or freeze there forever.
+	for id in projectile_nodes.keys():
+		var node:Node3D=projectile_nodes[id]
+		if elapsed>=float(node.get_meta("expires")):
+			node.queue_free()
+			projectile_nodes.erase(id)
+			continue
+		node.position=node.get_meta("target_position")+node.get_meta("velocity")*minf(snapshot_age,.1)
+	for id in zone_nodes.keys():
+		var node:Node3D=zone_nodes[id]
+		var left:=float(node.get_meta("expires"))-elapsed
+		if left<=.0:
+			node.queue_free()
+			zone_nodes.erase(id)
+			continue
 		var age:=elapsed-float(node.get_meta("since"))
-		if age<.24:node.scale.y=.33+.67*(1.-pow(1.-age/.24,3.))
-		elif node.scale.y!=1.:node.scale.y=1.
+		var growth:=1.-pow(1.-minf(age/.24,1.),3.)
+		node.scale.y=.33+.67*growth
+		if node.get_meta("motif")=="zone_traps":
+			var width:float=(.41+.59*growth)*smoothstep(0.,.29,left)
+			node.scale.x=width
+			node.scale.z=width
 		var owner:=str(node.get_meta("follow",""))
 		if visuals.has(owner):node.position=visuals[owner].position
 		HeroFX.animate_zone(node,age)
@@ -938,7 +1025,7 @@ func _material(name:String,at:Vector3,source:String,age:float,gain:float,pitch:=
 	var near:=camera_center.distance_to(at)
 	if age>.23 or volume<=0. or near>=24.:return true
 	var level:=gain*clampf(volume,0.,1.)*(1. if self_id==source else .57)*(1.-smoothstep(5.,24.,near))
-	return bool(bridge.material(name,level,pitch,clampf((at.x-camera_center.x)/19.,-1.,1.),source))
+	return bool(bridge.material(name,level,pitch,clampf((at.x-camera_center.x)*camera_side/19.,-1.,1.),source))
 
 func _effect(e: Dictionary,age:=.0) -> void:
 	var kind:=str(e.kind)
@@ -965,7 +1052,13 @@ func _effect(e: Dictionary,age:=.0) -> void:
 	if kind=="income":
 		if source==self_id and age<.6:labels.floating(p,"+"+str(int(e.amount))+" 金","gold")
 		return
-	if near>camera_zoom*1.2 and camera_center.distance_to(end)>camera_zoom*1.2:return
+	# A long shot can cross the visible area with both endpoints off-screen.
+	# Include the corners of an ultrawide or portrait viewport.
+	var screen:=get_viewport().get_visible_rect().size
+	var half_view:=Vector2(screen.x/maxf(screen.y,1.),1./sin(BattleCamera.PITCH))*camera.size*.5
+	var limit:=half_view.length()+5.
+	if near>limit:
+		if p.is_equal_approx(end) or camera_center.distance_to(Geometry3D.get_closest_point_to_segment(camera_center,p,end))>limit:return
 	var cue:=""
 	var seconds:=float(e.get("duration",.42))
 	match kind:
@@ -1068,7 +1161,7 @@ func _effect(e: Dictionary,age:=.0) -> void:
 			cue="highfive"
 	if not cue.is_empty() and near<32. and age<.26:
 		var priority:=85 if kind=="cast" and str(e.get("skill",""))=="r" else 65 if kind in ["ability","execute","slam"] else 25 if kind=="hit" else -1
-		sounds.play(cue,volume*.5,clampf((p.x-camera_center.x)/20,-1,1),priority,near>18.,source)
+		sounds.play(cue,volume*.5,clampf((p.x-camera_center.x)*camera_side/20,-1,1),priority,near>18.,source)
 
 func _sync_fog(vision: Dictionary) -> void:
 	var cells:=str(vision.get("cells",""))
