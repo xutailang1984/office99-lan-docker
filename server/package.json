@@ -1,6 +1,6 @@
 {
   "name": "voxel-fishing-lan-server",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "private": true,
   "type": "module",
   "description": "Authoritative LAN server for an original voxel fishing prototype",

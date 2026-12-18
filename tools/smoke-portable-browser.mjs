@@ -109,6 +109,11 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
 
     stage = 'move a MOBA hero with a canvas right click';
     const frame = page.locator('#game-frame');
+    await page.waitForFunction(() => window.mobaRenderDiagnostics?.ready &&
+      window.mobaRenderDiagnostics.selfId === window.mobaDiagnostics().state.selfId);
+    if (await page.evaluate(() => window.mobaRenderDiagnostics.cameraLocked !== false)) {
+      throw new Error('Desktop must start with a free camera');
+    }
     await frame.click({ position: center });
     await page.keyboard.press('y');
     await page.waitForFunction(() => window.mobaRenderDiagnostics?.cameraLocked);
@@ -123,7 +128,7 @@ export async function verifyPortableBrowser(address, { isolated = false, observe
       const hero = s?.entities.find(entity => entity.id === s.selfId);
       return hero && Math.hypot(hero.x - before.x, hero.z - before.z) > 2;
     }, point, { timeout: 12000 });
-    checks.push('MOBA camera lock and right-click movement');
+    checks.push('MOBA desktop free camera, Y follow and right-click movement');
 
     stage = 'return to the shared lobby';
     await page.locator('#menu-open').click();

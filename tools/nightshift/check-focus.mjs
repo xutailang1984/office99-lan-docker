@@ -118,7 +118,7 @@ async function start(which,mode,hero){
  await page.click('#ready');await page.click('#begin');
  await page.waitForFunction(()=>mobaDiagnostics().state?.time>.5&&window.mobaRenderDiagnostics?.viewCorners?.length===4,undefined,{timeout:50000});
  const v=await record(which+'-start');
- assert.equal(v.mode,mode);assert.equal(v.hero,hero);assert(v.locked&&v.span>23&&v.span<34);
+ assert.equal(v.mode,mode);assert.equal(v.hero,hero);assert(v.locked===false&&v.span>23&&v.span<34);
  const [a,b,c,d]=v.corners;
  assert(Math.abs((b.x-a.x)/(c.z-b.z)-1.6*Math.sin(.932))<.001);
  assert(Math.abs(b.x-c.x)+Math.abs(a.x-d.x)<.0001);
@@ -197,9 +197,17 @@ async function mine(){
 async function pan(){
  const v=await start('pan','release','archer');
  await page.mouse.move(745,455);
+ // Dragging should take over from deliberate hero follow. Only an
+ // explicit Y should resume it and enable the long-range look-ahead.
+ await page.keyboard.press('y');
+ await wait(()=>mobaRenderDiagnostics.cameraLocked);
  await page.mouse.down({button:'middle'});await page.mouse.move(566,458,{steps:5});
  await wait(()=>mobaRenderDiagnostics.middleDragging&&mobaRenderDiagnostics.cameraX>3);
  await page.mouse.up({button:'middle'});
+ await wait(()=>!mobaRenderDiagnostics.middleDragging&&!mobaRenderDiagnostics.cameraLocked);
+ const held=await record('pan-dropped');
+ assert(held.origin[0]>3);
+ await page.keyboard.press('y');
  await wait(()=>mobaRenderDiagnostics.cameraLocked&&Math.abs(mobaRenderDiagnostics.cameraX)<.05);
  await page.mouse.wheel(0,-120);await wait(n=>mobaRenderDiagnostics.cameraSpan<n-2,v.span);
  await page.mouse.wheel(0,120);await wait(n=>Math.abs(mobaRenderDiagnostics.cameraSpan-n)<.05,v.span);

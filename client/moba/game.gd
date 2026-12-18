@@ -41,7 +41,7 @@ var right_repeat_at := 0.0
 var right_order_held := false
 var feedback_seq := -1
 var volume := .6
-var camera_locked := true
+var camera_locked := false
 var touch_bridge: JavaScriptObject
 var temporary_center := false
 var edge_pan := true
@@ -91,6 +91,7 @@ var last_impact:Dictionary={}
 func _ready() -> void:
 	if OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.office99Touch",true)):
 		touch_bridge = JavaScriptBridge.get_interface("office99Touch")
+		camera_locked = touch_bridge!=null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	config = JSON.parse_string(FileAccess.get_file_as_string("res://moba/data.json"))
 	var environment := WorldEnvironment.new()
@@ -758,6 +759,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if not _pointer_can_command(): return
 		if event.button_index==MOUSE_BUTTON_MIDDLE:
+			# A deliberate drag takes over from Y follow and leaves the view there.
+			camera_locked=false
 			temporary_center=false
 			focus_ally=""
 			focus_key=""

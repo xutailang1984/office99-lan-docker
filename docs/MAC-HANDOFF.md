@@ -1,6 +1,6 @@
 # 在 Mac 部署与继续开发
 
-本仓库包含可运行的网页版和可编辑的开发源码。启动后，登录页应同时显示 **PVE 0.23.0** 和 **MOBA 0.9.0**。请用桌面浏览器与键鼠进行游戏验收。
+本仓库包含可运行的网页版和可编辑的开发源码。启动后，登录页应同时显示 **PVE 0.23.1** 和 **MOBA 0.9.1**。请用桌面浏览器与键鼠进行游戏验收。
 
 ## 获取项目
 
@@ -44,18 +44,18 @@ curl --fail --silent --show-error http://127.0.0.1:8080/health
 curl --fail --silent --show-error http://127.0.0.1:8080/moba/status
 ```
 
-如果换了端口，两条命令和浏览器地址都用实际端口。检查健康接口 `ready: true`、`build: "0.23.0"`，MOBA 状态接口 `enabled: true`、`version: "moba-0.9.0"`。接着在游戏入口实测：
+如果换了端口，两条命令和浏览器地址都用实际端口。检查健康接口 `ready: true`、`build: "0.23.1"`，MOBA 状态接口 `enabled: true`、`version: "moba-0.9.1"`。接着在游戏入口实测：
 
 1. 桌面大厅可看到两种玩法与角色展示厅。先从首页进入练习花园和 5V5 人机，选人实测移动并返回。只在隔离服务新建临时账号，刷新后可以重新登录。
 2. 进入 PVE，验证键鼠与声音，保存退出并重新进入同一冒险。
-3. 进入 MOBA，创建带机器人的房间，选角色、开局，测试默认跟随、按 Y 后靠边平移、右键移动、瞄准空地及飞行命中。对局流程见 [MOBA 验收清单](MOBA-QUALITY.md)。
+3. 进入 MOBA，创建带机器人的房间，选角色、开局，测试开局直接靠边平移、滚轮缩放、按 Y 后跟随、右键移动、瞄准空地及飞行命中。对局流程见 [MOBA 验收清单](MOBA-QUALITY.md)。
 4. 要验收局域网时，用第二台实际设备登录、加入房间并确认操作同步。在 Mac 本机完成的测试可记录为本机通过。
 
 记录 Mac 的系统版本、芯片、Git 提交、运行方式、浏览器、双版本、数据目录和上述步骤的结果。后续换机器时先备份存档，安排单独的搬迁核对。禁止把真实存档或配置提交到仓库。
 
 ### 本版已验证的范围
 
-见[本版验收与限制](ACCEPTANCE-0.23.0.md)、[动作和录像](MOBA-REVIEW.md)与[属性和克制](MOBA-NUMBERS.md)。本机打开通用包的 `docs/lineup/index.html` 可离线看战术室，试玩从大厅进练习花园。
+见[本版验收与限制](ACCEPTANCE-0.23.1.md)、[动作和录像](MOBA-REVIEW.md)与[属性和克制](MOBA-NUMBERS.md)。本机打开通用包的 `docs/lineup/index.html` 可离线看战术室，试玩从大厅进练习花园。
 
 ## 生成通用部署包
 
@@ -70,7 +70,7 @@ npm --prefix server ci --omit=optional
 npm --prefix server test
 ```
 
-完整复建 0.23.0 使用 [守夜构建](watch/README.md)。安装 Blender、Godot 和匹配的 Web 模板后，执行 `node tools/watch/build.mjs --web-only`，在生成目录的 web 子目录试玩。天台花园使用 [花园构建](../tools/campus/README.md)，编辑后需要用确认通过的单页更新 `docs/campus/index.html`，再导出守夜大厅。生成部署候选可运行 `node tools/freeze-release.mjs .runtime/watch-本次标识/web .runtime/rc-本次标识`，目标目录必须尚未创建。该步骤只生成新目录。更新正式 release 前先比对清单和实际画面。
+完整复建 0.23.1 使用 [守夜构建](watch/README.md)。安装 Blender、Godot 和匹配的 Web 模板后，执行 `node tools/watch/build.mjs --web-only`，在生成目录的 web 子目录试玩。天台花园使用 [花园构建](../tools/campus/README.md)，编辑后需要用确认通过的单页更新 `docs/campus/index.html`，再导出守夜大厅。生成部署候选可运行 `node tools/freeze-release.mjs .runtime/watch-本次标识/web .runtime/rc-本次标识`，目标目录必须尚未创建。该步骤只生成新目录。更新正式 release 前先比对清单和实际画面。
 
 下面的简版导出用于不安装 Blender 的单档开发测试，包含当前角色、花园、音轨和展示厅。只有完整构建的三档九包可用于发布。使用 Godot 编辑 `client/project.godot`。重新导出时安装官方 Godot **4.7.2** 和同版本的 Web 导出模板。在 Godot 编辑器的导出模板管理器中安装模板。若 Godot 的应用在自定义位置，可以设置 `GODOT_EXE` 指向其内部可执行文件，例如 `/Applications/Godot.app/Contents/MacOS/Godot`。
 

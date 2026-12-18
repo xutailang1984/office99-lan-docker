@@ -13,7 +13,7 @@ assert(release.startsWith(path.join(root,'.runtime')+path.sep),'Keep the old rel
 const dest=path.join(data,'old-code');
 const ws=path.join(root,'server/node_modules/ws');
 const version=async file=>JSON.parse(await readFile(path.join(file,'package.json'),'utf-8'));
-assert.equal((await version(path.join(release,'server'))).version,'0.22.0','Use the verified previous release.');
+assert.equal((await version(path.join(release,'server'))).version,'0.23.0','Use the verified previous release.');
 assert.equal((await version(ws)).version,(await version(path.join(release,'server'))).dependencies.ws);
 await mkdir(dest);
 await cp(path.join(release,'server'),path.join(dest,'server'),{recursive:true,filter:src=>!['node_modules','data','saves','.env'].includes(path.basename(src))});

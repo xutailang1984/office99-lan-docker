@@ -21,7 +21,7 @@ const unique=a=>assert.equal(new Set(a).size,a.length);
 // A historical reference must not drift with the live simulation.
 assert.equal(old.version,'moba-0.5.0');
 assert.equal(createHash('sha256').update(read(new URL('baseline.json',dir))).digest('hex'),'9d7b2e3b0fb9a11b02cef81e1f1b42e579ac6000416a1eddd1fa992522761a78');
-assert.equal(VERSION,'moba-0.9.0');
+assert.equal(VERSION,'moba-0.9.1');
 assert.deepEqual(KEYS,['q','e','r']);
 assert.deepEqual(old.counts,{slots:40,labels:24,duplicateSlots:24});
 assert.equal(old.grouped.guard.length,6);

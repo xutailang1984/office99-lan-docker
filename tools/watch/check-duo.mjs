@@ -71,8 +71,9 @@ try {
   // land inside one side's core and correctly route around it first.
   await p.locator('#game-frame').click({position:{x:720,y:400}});
   const {frame,team,span,side,locked}=initial[i];
-  assert(locked&&span>23&&span<34&&side===(team===1?-1:1));
+  assert(locked===false&&span>23&&span<34&&side===(team===1?-1:1));
   assert((frame[1].x-frame[0].x)*side>0&&(frame[3].z-frame[0].z)*side>0);
+  await p.keyboard.press('y');
   await p.waitForFunction(()=>window.mobaRenderDiagnostics?.cameraLocked);
   await p.locator('#game-frame').click({position:{x:929,y:554},button:'right'});
   await p.waitForFunction(({hero:h,side})=>{
@@ -104,7 +105,9 @@ try {
  }
  await b.reload();await running(b);
  await b.waitForFunction(start=>mobaDiagnostics()?.state?.tick>start,moved[1].tick);
+ await b.waitForFunction(()=>window.mobaRenderDiagnostics?.selfId===mobaDiagnostics().state.selfId);
  const resumed=await observe(b);
+ assert.equal(resumed.locked,false,'reloading the match restores desktop edge scrolling');
  assert(resumed.self===initial[1].self&&resumed.room.epoch===initial[1].room.epoch);
  await stamp('peer-rejoined',{resumed});
  await a.locator('#menu-open').click();await a.locator('#exit-match').click();

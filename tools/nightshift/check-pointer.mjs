@@ -22,6 +22,7 @@ const save=()=>writeFile(path.join(out,'pointer.json'),JSON.stringify(report,nul
 const stats=()=>page.evaluate(()=>{
  const d=window.mobaDiagnostics?.(),v=window.mobaRenderDiagnostics,doc=document.querySelector('#game-frame')?.contentDocument;
  return {pointer:d?.input.pointer,keys:d?.input.keys,captured:doc?.pointerLockElement?.tagName,menu:document.querySelector('dialog[open]')?.id,
+  following:v?.cameraLocked,centered:v?.temporaryCenter,span:v?.cameraSpan,hero:[v?.x,v?.z],
   cursor:document.querySelector('#battle-cursor')?.style.display,aim:v?.aim,edge:v?.edgeDirection,camera:[v?.cameraX,v?.cameraZ],
   peek:v?.minimapPeeking,drag:v?.middleDragging,right:v?.rightHeld,blocked:d?.input.blocked,time:d?.state?.time};
 });
@@ -67,7 +68,10 @@ try{
  assert(!(await note('hud-before')).pointer.locked);
  await capture();const start=await note('capture');
  assert.equal(start.cursor,'block');
- if(await page.evaluate(()=>mobaRenderDiagnostics.cameraLocked))await page.keyboard.press('y');
+ // Pointer lock must not imply camera lock. Exercise the first edge
+ // gesture without a key press or any camera settings.
+ assert.equal(start.following,false);
+ assert.match(await page.locator('#camera-hint').textContent(),/自由视角/);
  await move(2300,384);
  await until(()=>mobaRenderDiagnostics.edgeDirection.x>0&&mobaDiagnostics().input.pointer.x>.997);
  await page.waitForTimeout(320);
@@ -75,10 +79,32 @@ try{
  assert(edge.camera[0]>start.camera[0]+3&&edge.pointer.inside);
  const arrow=await page.locator('#battle-cursor').boundingBox();
  assert(arrow&&arrow.x+arrow.width<=1442&&arrow.x>=1416,'cursor should remain visible at right edge');
- await move(725,414);await page.mouse.down({button:'middle'});
+ await move(725,414);
+ await until(()=>!mobaRenderDiagnostics.edgeDirection.x&&!mobaRenderDiagnostics.edgeDirection.y);
+ const stopped=await note('center',true);
+ assert(stopped.camera[0]>=edge.camera[0]&&!stopped.following);
+ await page.mouse.wheel(0,-120);
+ await page.waitForFunction(span=>mobaRenderDiagnostics.cameraSpan<span-2,start.span);
+ const near=await note('wheel-in',true);
+ await page.mouse.wheel(0,120);
+ await page.waitForFunction(span=>Math.abs(mobaRenderDiagnostics.cameraSpan-span)<.04,start.span);
+ const normal=await note('wheel-back');
+ for(const sample of [near,normal]){
+  assert.equal(sample.following,false);
+  assert.deepEqual(sample.camera,stopped.camera,'centering the pointer must stop panning without recentering the hero');
+ }
+ await page.keyboard.down('Space');
+ await until(()=>mobaRenderDiagnostics.temporaryCenter&&Math.abs(mobaRenderDiagnostics.cameraX-mobaRenderDiagnostics.x)<.1);
+ const centered=await note('space',true);
+ assert(!centered.following&&centered.camera[0]<stopped.camera[0]-3);
+ await page.keyboard.up('Space');
+ await until(()=>!mobaRenderDiagnostics.temporaryCenter&&!mobaRenderDiagnostics.cameraLocked);
+ await page.mouse.down({button:'middle'});
  await until(()=>mobaRenderDiagnostics.middleDragging);
  await move(612,355);await page.mouse.up({button:'middle'});
- await until(()=>!mobaRenderDiagnostics.middleDragging);await note('middle');
+ await until(()=>!mobaRenderDiagnostics.middleDragging);
+ const dragged=await note('middle');
+ assert(!dragged.following&&dragged.camera[0]>centered.camera[0]+1);
  await move(...await center('#minimap'));await page.mouse.down();
  await until(()=>mobaRenderDiagnostics.minimapPeeking);await move(453,257);await page.mouse.up();
  await until(()=>!mobaRenderDiagnostics.minimapPeeking);
