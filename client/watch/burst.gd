@@ -91,15 +91,19 @@ static func hit(view,at:Vector3,normal:Vector3,kind:String) -> void:
 	if kind in ["water","waterline"]:
 		emit(view,at,Color("80e6ec"),7,.42,CHIP,Vector3.UP)
 	elif kind in ["wood","wall","gate","building","core"]:
-		emit(view,at+normal*.036,Color("df9254"),9,.46,PAPER,normal)
-	elif kind in ["metal","terminal","turret"]:
-		emit(view,at+normal*.04,Color("8cbec5"),6,.24,CHIP,normal)
+		emit(view,at+normal*.036,Color("df9254") if kind!="core" else Color("ffcd63"),6,.39,CHIP,normal)
+	elif kind in ["glass","window","partition_panel"]:
+		emit(view,at+normal*.02,Color("b8f4ff"),6,.27,GLINT,normal)
+	elif kind in ["metal","terminal","turret","barrel","equipment","cable_reel","punch_clock"]:
+		emit(view,at+normal*.04,Color("a7dce9"),5,.23,FLECK,normal)
+	elif kind in ["archive_cabinet","copier_shell","notice_board","paper"]:
+		emit(view,at+normal*.04,Color("eab967"),7,.42,PAPER,normal)
 	else:
 		emit(view,at+normal*.04,Color("c5bf8c"),5,.30,CHIP,normal)
 
 static func break_apart(view,at:Vector3,kind:String,seed_value:int) -> void:
 	var tint:Color={"barrel":Color("37b1bb"),"copier_shell":Color("b3c9d3"),"archive_cabinet":Color("408498"),
 		"wall":Color("458197"),"partition_panel":Color("64cfc2"),"gate":Color("28978b"),
-		"equipment":Color("658497"),"core":Color("e2a044")}.get(kind,Color("e89951"))
-	var paper:=kind not in ["barrel","equipment","partition_panel","copier_shell"]
+		"equipment":Color("658497"),"core":Color("e2a044"),"turret":Color("7ba0aa"),"folding_cover":Color("538b9c")}.get(kind,Color("e89951"))
+	var paper:=kind in ["notice_board","copier_shell","archive_cabinet","supply_locker","crate"]
 	emit(view,at,tint,24,1.08,PAPER if paper else CHIP,Vector3.UP,true,seed_value)

@@ -1,6 +1,7 @@
 // The supporting cast shares the lightweight Blender meshes. Each rigid segment is
 // bound to one joint and submitted in the same draw as the rest of the body.
 import * as T from 'three';
+import {bracePose,settlePose,contact} from './impact.mjs';
 import {actor,initial} from './rig.js';
 import {clamp as sat,white,pink,mint,gold} from './paint.js';
 import {HZ,turn,dist,towards} from './practice.js';
@@ -63,7 +64,7 @@ export async function colleagues(id){return Promise.all(lineup[id].map(colleague
 const {sin,cos,atan2,PI}=Math;
 export function spar(d,s,u,rig,reduced){
  const {t}=s,phase=.35*u.id,now=t/HZ,ally=u.side==='ally';
- const dead=u.hp?0:sat((t-u.died)/14),impact=sat(1-(t-u.hit)/8);
+ const dead=u.hp?0:sat((t-u.died)/14);
  const stunned=u.stun>t,run=stunned||u.root>t?0:u.stride;
  const rival=ally?s.foes.find(a=>a.hp&&a.kind==='hero')||s.p:s.p;
  const event=s.aura.find(e=>e.a&&e.b&&dist(e.a,u)<.45&&(ally?e.type==='strike'&&e.style==='friend':['foe','bind','incoming'].includes(e.type)));
@@ -74,14 +75,14 @@ export function spar(d,s,u,rig,reduced){
  const a=initial(),yaw=atan2(-glance.x,-glance.z);
  if(!stunned)rig.face=rig.face===undefined?yaw:rig.face+.45*turn(rig.face,yaw);
  a.x=u.x;a.z=u.z;
- a.size=(rig.id==='guardian'?.69:rig.id==='custodian'?.711:.792)*(1-.805*dead*dead);
- a.y=.031+.22*fly+.39*dead;
+ a.size=(rig.id==='guardian'?.69:rig.id==='custodian'?.711:.792);
+ a.y=.031+.22*fly;
  if(u.liftUntil>t)a.y+=.83*sin(PI*sat((u.liftUntil-t)/(u.liftTicks||14)));
- a.yaw=rig.face??yaw;a.look=.15-.42*impact+.14*punch;
- a.run=run;a.down=.32*impact+.52*dead+.15*stunned;
- a.roll=.036*sin(now*3.1+phase)+.09*impact+.31*stunned+.22*fly+1.28*dead;
- a.lean=.13+.34*run-.78*impact+.39*punch+.46*fly;
- a.knee=.41*fly+.45*dead;a.twist=.23*punch+.18*impact;
+ a.yaw=rig.face??yaw;a.look=.15+.14*punch;
+ a.run=run;a.down=.15*stunned;
+ a.roll=.036*sin(now*3.1+phase)+.31*stunned+.22*fly;
+ a.lean=.13+.34*run+.39*punch+.46*fly;
+ a.knee=.41*fly;a.twist=.23*punch;
  a.left=.49+.48*punch;a.right=.55+.76*punch;
  if(rig.id==='guardian'){a.left=a.right=.82;a.open=.38*punch;a.pan=.11}
  if(rig.id==='stapler'){a.left=.94;a.right=1.11-.23*punch;a.fire=punch;a.prop=.17*punch}
@@ -91,14 +92,13 @@ export function spar(d,s,u,rig,reduced){
  if(rig.id==='lecturer'){a.lift=.33+.58*punch;a.pan=-.19+.18*sin(2*now+phase)}
  if(rig.id==='mechanic'){a.toolRoll=.62*punch;a.fill=2}
  if(rig.id==='custodian'){a.plow=.38*punch;a.pan=sin(now*3.12+phase)*.071}
+ bracePose(a,u,t,rig.id);
+ settlePose(a,dead);
  rig.pose(a,now+phase);
  const c=ally?mint:pink,focus=s.selected===u||s.preferred===u;
  d.shadow(u.x,u.z,1.88,1.28,.54*(1-dead));
  if(focus)d.halo(u.x,.87,u.z+.06,3.11,2.6,c,.28*(1-dead));
- if(impact>0){
-  d.halo(u.x,1.14,u.z+.21,2.06,2.51,0xffaf73,impact*.55);
-  d.halo(u.x+.17,1.44,u.z+.39,1.88,1.12,white,.54*impact,1,.3);
- }
+ contact(d,u,t,1.18,.49);
  if(stunned)for(let i=0;i<3;i++){
   const r=now*5+i*2*PI/3;
   d.glow(u.x+.5*sin(r),2.47,u.z+.48*cos(r),.157,.157,.157,gold,r,1,r);
@@ -114,12 +114,13 @@ export function pushPartner(d,s,u,rig,low){
  }
  const alive=u.hp?1:1-sat((s.t-u.died)/14);
  if(alive<.05)return;
- const hit=sat(1-(s.t-u.hit)/9);
+ const sink=1.38*(1-alive)**2;
+ contact(d,u,s.t,.82);
  d.shadow(u.x,u.z,1.56,1.09,.44);
  for(let i=0;i<6;i++){
-  const dx=.073*sin(i*7)+hit*(i%2?.116:-.125);
-  d.box(u.x+dx,alive*(.126+i*.189),u.z,1.13,.183*alive,.83,i%2?0x8c5842:0xffdc89,i*.043);
-  d.glow(u.x+dx,alive*(.139+i*.189),u.z+.407,.91,.074*alive,.066,i%2?0xffbd76:white);
+  const dx=.073*sin(i*7);
+  d.box(u.x+dx,.126+i*.189-sink,u.z,1.13,.183,.83,i%2?0x8c5842:0xffdc89,i*.043);
+  d.glow(u.x+dx,.139+i*.189-sink,u.z+.407,.91,.074,.066,i%2?0xffbd76:white);
  }
- d.box(u.x,alive*.839,u.z,.19,.73*alive,.958,0x775343);
+ d.box(u.x,.839-sink,u.z,.19,.73,.958,0x775343);
 }

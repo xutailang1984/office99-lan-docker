@@ -24,5 +24,5 @@ void fragment(){
     ROUGHNESS=mix(.84,.459,brass);
     SPECULAR=.17+.14*brass;
     EMISSION=pigment*(.115+.625*glass)+vec3(.44,.72,1.)*rim*.176+vec3(1.,.814,.54)*brass*lit*.5
-        +vec3(1.,.61,.33)*hit_flash*.48+team_bounce.rgb*edge_light*.41;
+        +vec3(1.,.66,.37)*hit_flash*(.14+.18*brass+.23*rim+.09*glass)+team_bounce.rgb*edge_light*.41;
 }

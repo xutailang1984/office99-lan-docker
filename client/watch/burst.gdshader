@@ -49,9 +49,12 @@ void vertex(){
 	cell.yz=pitch*cell.yz;
 	normal.xy=yaw*normal.xy;
 	normal.yz=pitch*normal.yz;
-	vec3 point=start+move+cell*shrink;
-	// Projection in world coordinates also preserves the anchor on handheld tiers.
-	POSITION=PROJECTION_MATRIX*VIEW_MATRIX*vec4(point,1.);
+	// Scale around each chip's center as it approaches the eye. A close hit
+	// must not project a giant block across the sight or clip half a face.
+	vec4 eye=VIEW_MATRIX*vec4(start+move,1.);
+	float near_scale=smoothstep(.25,1.35,-eye.z);
+	eye.xyz+=mat3(VIEW_MATRIX)*(cell*shrink*near_scale);
+	POSITION=PROJECTION_MATRIX*eye;
 	ink=COLOR.rgb*(.74+.29*max(.0,dot(normal,normalize(vec3(.23,.88,.55))))+.16*(1.-life));
 }
 void fragment(){ALBEDO=ink;}

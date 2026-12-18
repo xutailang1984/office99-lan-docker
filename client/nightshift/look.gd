@@ -143,10 +143,12 @@ static func dress_actor(a) -> void:
 	if a.kind=="fisherman":
 		Watch.uniform_for(a)
 		return
+	a.Wear.prime("plates")
 	for key in a.joints:
 		var ref:String=a._costume+"__"+key
 		if meshes.has(ref):
 			var item:=add(a.joints[key],ref,coat)
+			a.wear.bind(item,ref)
 			if key=="Head": item.position.y=.115
 			a.mesh_count+=1
 			a.triangle_count+=item.mesh.surface_get_array_index_len(0)/3
@@ -159,16 +161,16 @@ static func act(a) -> void:
 	var clock:float=a.clock
 	if a.kind=="fisherman":
 		var free:float=(1.-a.crawl_weight)*(1.-a.rescue_weight)
-		a.rig_material.set_shader_parameter("gesture",Vector4(clock+a._palette_index*.31,walk,a._pulse("cast"),a._pulse("hit")))
+		a.rig_material.set_shader_parameter("gesture",Vector4(clock+a._palette_index*.31,walk,a._pulse("cast"),a.impact.light()))
 		a.joints.Head.rotation.z+=sin(stride-.53)*.044*walk*free
 		a.joints.Torso.rotation.y+=cos(stride)*.054*walk*free
-		a.joints.Torso.scale.y*=1.+.012*sin(clock*2.4)*free
+		a.joints.Torso.position.y+=.005*sin(clock*2.4)*free
 		return
 	if not a.joints.has("Torso"):return
 	var warn:float=a._enemy_warning
 	var hit:float=a.strike_weight()
 	var reaction:float=warn*.042-hit*.074+walk*.025*cos(stride*2.)+.011*sin(clock*3.1)
-	a.joints.Torso.scale*=Vector3(1.+.46*reaction,1.-reaction,1.+.46*reaction)
+	a.joints.Torso.position.y-=.35*reaction
 	if a.kind=="boss_crab":
 		a.joints.PaperStack.rotation.z+=.048*sin(clock*4.5)*warn
 		if a.joints.AuditStamp.visible:

@@ -114,6 +114,14 @@ export function checkArt(web){
     assert.equal(stats.grid.eye,stats.head/2000);
     assert.deepEqual(stats.verification.problems,[]);
     assert.deepEqual(stats.watch.issues,[]);
+    assert.deepEqual(stats.impacts.issues,[]);
+    assert.equal(stats.impacts.tier,tier);
+    assert.equal(stats.impacts.pieces,236);
+    assert(stats.impacts.poses>=9000 && stats.impacts.footDrift<.00001);
+    for(const [key,num] of Object.entries({'moba/gear':80,'nightshift/display':80,'survival/plates':60,'moba/masonry':16})){
+      assert.equal(stats.wear[key][0],num);
+      if(tier==='studio')assert.equal(nodes('client/'+key+'.glb').length,num);
+    }
     assert.equal(stats.watch.tools,tools.length);
     assert.equal(stats.verification.hero_casts,30);
     assert.equal(stats.verification.aim_previews,30);

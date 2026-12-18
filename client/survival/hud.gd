@@ -156,7 +156,9 @@ func _draw() -> void:
 	var factor := minf(viewport.x/1280.0,viewport.y/720.0)
 	var canvas_offset := (viewport-Vector2(1280,720)*factor)/2
 	draw_set_transform(canvas_offset,0,Vector2.ONE*factor)
-	_scope_overlay(p,Rect2(-canvas_offset/factor,viewport/factor))
+	var bounds:=Rect2(-canvas_offset/factor,viewport/factor)
+	_scope_overlay(p,bounds)
+	if game.health_flash>0.:_damage_edges(bounds,game.health_flash)
 	var phase := str(s.get("phase","PREP"))
 	var accent := RED if phase in ["NIGHT","RETURN"] else MINT
 	# Side rails leave the forward view clear: x=278..1002 contains only aiming feedback.
@@ -207,9 +209,6 @@ func _draw() -> void:
 		card(Rect2(1002,y,260,40+lines.size()*21),RED)
 		text("等待救援" if str(p.get("lifeState"))=="DOWNED" else "等待归队",Vector2(1014,y+24),16,RED)
 		for i in range(lines.size()): text(lines[i],Vector2(1014,y+48+i*21),14,WHITE)
-	if float(game.health_flash.color.a)>0:
-		for i in range(6):
-			draw_rect(Rect2(i*10,i*10,1280-i*20,720-i*20),Color(0.90,0.22,0.12,float(game.health_flash.color.a)*(1-float(i)/6)*0.75),false,12)
 	if Time.get_ticks_msec()<game.hurt_direction_until:
 		var direction: Vector2=game.hurt_direction
 		var at:=Vector2(640,360)+direction*Vector2(420,235)
@@ -217,6 +216,22 @@ func _draw() -> void:
 		var alpha:=clampf(float(game.hurt_direction_until-Time.get_ticks_msec())/250,0,1)
 		draw_colored_polygon(PackedVector2Array([at+direction*18,at-direction*9+side*18,at-direction*9-side*18]),Color(1,.34,.17,alpha))
 	draw_set_transform(Vector2.ZERO)
+
+# A continuous falloff at the actual viewport edges, behind all text.
+# The centre stays clear in scope view and at non-16:9 aspect ratios.
+func _damage_edges(bounds:Rect2, strength:float) -> void:
+	var from:Vector2=game.hurt_direction if Time.get_ticks_msec()<game.hurt_direction_until else Vector2.ZERO
+	var extent:=bounds.size*.5
+	for side in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
+		var tangent:=Vector2(-side.y,side.x)
+		var normal:Vector2=side*extent
+		var half:Vector2=tangent*extent
+		var center:=bounds.get_center()
+		var emphasis:=1. if from.is_zero_approx() else .38+.74*maxf(0.,from.dot(side))
+		var rim:=Color(.98,.245,.095,strength*emphasis)
+		var clear:=Color(.89,.086,.067,0.)
+		draw_polygon(PackedVector2Array([center+normal-half,center+normal+half,
+			center+(normal+half)*.78,center+(normal-half)*.78]),PackedColorArray([rim,rim,clear,clear]))
 
 func _rescue_card(p: Dictionary, y: float) -> void:
 	# One fixed-size card for waiting, self aid and teammate aid.

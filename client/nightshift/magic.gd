@@ -85,7 +85,7 @@ static func advance(root:Node3D,t:float) -> void:
 	if wall:wall.scale.y=maxf(.01,2.21*sin(pow(t,.54)*PI))
 
 static var sprays:Dictionary={}
-static func sparks(parent:Node3D,at:Vector3,tint:Color,count:int,span:=.87) -> MeshInstance3D:
+static func sparks(parent:Node3D,at:Vector3,tint:Color,count:int,span:=.87,chip_size:=1.) -> MeshInstance3D:
 	var n:=clampi(count,3,3 if Night.relief>1 else 5 if Night.relief==1 else 6 if Night.lite else 10 if Night.balanced else 16)
 	if not sprays.has(n):
 		var verts:=PackedVector3Array()
@@ -113,6 +113,7 @@ static func sparks(parent:Node3D,at:Vector3,tint:Color,count:int,span:=.87) -> M
 	var light:=ShaderMaterial.new()
 	light.shader=preload("res://nightshift/spark.gdshader")
 	light.set_shader_parameter("tint",tint)
+	light.set_shader_parameter("chip_size",chip_size)
 	var fx:=MeshInstance3D.new()
 	fx.name="Spark"
 	fx.position=at
@@ -170,6 +171,7 @@ static func warm(camera:Camera3D) -> void:
 	patch.position=Vector3(0.,0.,-3.)
 	patch.rotation.x=PI*.5
 	patch.scale=Vector3.ONE*.0002
+	preload("res://nightshift/fragments.gd").warm(patch)
 	disc(patch,"light",1.,Color.WHITE)
 	target(patch,"lecturer","q",{"target":"point","range":11.,"radius":2.7})
 	sparks(patch,Vector3.ZERO,Color.WHITE,6)

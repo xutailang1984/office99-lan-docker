@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {crewFacing,response} from './motion.js';
+import {bracePose,settlePose,contact,localImpact} from '../lineup/impact.mjs';
 import {perform} from '../lineup/choreography.mjs';
 import {actor,decodeParts,initial} from '../lineup/rig.js';
 import {rigidMesh} from '../lineup/sparring.js';
@@ -129,31 +130,28 @@ export function shell(u){
  const scale=u.site?.minor?.76:kind==='scout'?.74:({chiller:1.41,roaster:1.38,vault:1.25,post:1.16,clamp:1.16,gull:1.09,clock:1.3,boiler:1.45,crab:2,runner:1.04,glider:1.03,carrier:1.14,fan:1.13,roller:1.17,cart:.94,core:1.26,tower:1.05})[art]||1;
  return {root,joints,scale,top:maxY*scale,kit:joints.find(r=>r.k===(crab?'ClawR':'Torso'))||joints[0]};
 }
-function jitter(u,t){
- const hit=unit(1-(t-u.hit)/8);
- return sin((1-hit)*PI*1.64)*hit;
-}
 export function chassis(d,u,t,rig,cheap,dt=1/60){
  const {joints,scale,root}=rig,stage=hpStage(u);
- const id=u.id,now=t/HZ,phase=.79*id+now,impact=jitter(u,t),crab=u.art==='crab';
+ const id=u.id,now=t/HZ,phase=.79*id+now,crab=u.art==='crab';
  const down=!u.hp?unit((t-u.died)/(solid(u)?22:13)):0;
  const kick=sin(unit((t-u.fire)/11)*PI);
- const pop=unit((t-u.born)/10);
- const rise=1-(1-pop)**2;
+ // The spawn light already marks new units. They can be hit immediately.
  const growth=u.siege?1.24:u.final?1.16:1;
- const base=growth*scale*(1-.982*down**1.7)*max(.02,rise);
+ const base=growth*scale;
  const fort=solid(u),prop=u.kind==='prop',minion=u.kind==='minion';
  const spin=atan2(-u.d.x,-u.d.z);
  const target=fort?PI-.42:prop?PI+sin(id*41)*.42:spin;
  rig.face=rig.face===undefined?target:rig.face+turn(rig.face,target)*response(.36,dt);
  const stride=u.stride;
  const hover=u.kind==='scout'?2.6+sin(phase*4)*.17:u.art==='gull'?.28+sin(phase*4)*.137:u.art==='glider'?.09+sin(phase*3)*.073:0;
- if(fort){
-  const lean=1-.23*down-.7*down**6;
-  root.scale.set(scale*lean,scale*max(.012,1-down**1.25),scale*lean).multiplyScalar(max(.02,rise));
- }else root.scale.setScalar(base);
- root.position.set(u.x,.022+hover+max(0,sin(phase*15))*.046*stride+.13*impact+.21*sin(down*PI),u.z);
- root.rotation.set((fort?.022:.156)*impact-kick*(fort?.041:.18),rig.face,(fort?.029:.147)*impact+(fort?.16:.96)*down+.05*stride*sin(phase*14),'YXZ');
+ const recoil=localImpact(u,t,rig.face),impact=Math.hypot(recoil.x,recoil.z);
+ const sink=unit((down-(fort?.07:.44))/(fort?.93:.56));
+ const settle=sink*sink*(3-2*sink);
+ const amplitude=fort?0:prop?.061:.137;
+ root.scale.setScalar(base);
+ root.position.set(u.x,.022+hover+max(0,sin(phase*15))*.046*stride-(rig.top*growth+hover+.73)*settle,u.z);
+ root.rotation.set(amplitude*recoil.z-kick*(fort?0:.18),rig.face,
+  -amplitude*recoil.x+(fort?0:prop?.14:u.boss?.31:.67)*down+.05*stride*sin(phase*14),'YXZ');
  for(const {k,m,xyz,options}of joints){
   m.geometry=options[min(2,stage)];
   if(!u.boss)continue;
@@ -169,7 +167,7 @@ export function chassis(d,u,t,rig,cheap,dt=1/60){
     m.rotation.y=r*(.18*sin(phase*2.5)-.35*kick);
     m.position.y+=.064*sin(phase*3+r)-.14*kick+.17*impact;
     if(/Pincer/.test(k))m.position.z-=.31*kick;
-    if(k==='PincerR'&&stage===2)m.rotation.z=.45;
+    if(k==='PincerR')m.rotation.z=stage===2?.45:0;
    }
    if(k==='AuditStamp'||k==='PaperStack')m.position.y+=.035*sin(phase*4)+kick*.18+.21*impact;
   }else if(k==='WorkArm'){m.rotation.x=.1*sin(phase*4)+.37*kick-.47*impact;m.rotation.z=stage===2?.8:.035*sin(phase*2)}
@@ -197,7 +195,7 @@ export function chassis(d,u,t,rig,cheap,dt=1/60){
   }
  }
  if(fort&&down){
-  const u0=1-down,side=teamInk[u.side],z=rig.top*(1-down**1.25);
+  const u0=1-down,side=teamInk[u.side],z=rig.top*(1-settle);
   d.halo(u.x,z*.5,u.z,3.9+4.6*down,2.2+1.7*down,side,.69*u0);
   d.floor(u.x,.063,u.z,5.8+down*2,5.7+down*2,0xffda85,u0*.37);
   d.glow(u.x,z+.18,u.z,.76*u0,.83*u0,.65*u0,0xffe29f,now*4,.94,down*4);
@@ -213,21 +211,22 @@ export function chassis(d,u,t,rig,cheap,dt=1/60){
    for(let i=0;i<3;i++)d.box(u.x+.69*cos(spinning+i*2.094),k-.13,u.z+.69*sin(spinning+i*2.094),.16,.25,.16,0xffd575,spinning);
   }
  }
- if(u.hit>t-8&&u.hp)d.halo(u.x,rig.top*.64,u.z+.35,size*1.16,size*.88,0xffc77e,.49*unit(1-(t-u.hit)/8));
+ contact(d,u,t,hover+rig.top*growth*.64,size*.34);
  if(u.born+14>t)d.halo(u.x,.14,u.z,size*1.37,size*.84,0x93f8de,.74*unit(1-(t-u.born)/14));
 }
 export function crewPose(d,u,s,rig,cheap,dt=1/60){
  const {t}=s,now=t/HZ,phase=now+u.id*.73,stage=hpStage(u);
- const down=u.hp?0:unit((t-u.died)/14),hit=unit(1-(t-u.hit)/8),stun=u.stun>t||u.root>t;
+ const down=u.hp?0:unit((t-u.died)/14),stun=u.stun>t||u.root>t;
  const a=initial();rig.face=crewFacing(rig,u,s,dt);
  a.x=u.x;a.z=u.z;a.yaw=rig.face;
- a.y=.037+.34*down+.125*max(0,jitter(u,t));a.size=(rig.id==='guardian'?.765:rig.id==='custodian'?.785:.854)*(1-.932*down*down);
- perform(a,rig,rig.id,now,u.stun>t?null:u.gesture,{},0,u.stride,hit,stun,false);
- a.roll+=.28*down;a.down+=.51*down;
+ a.y=.037;a.size=rig.id==='guardian'?.765:rig.id==='custodian'?.785:.854;
+ perform(a,rig,rig.id,now,u.stun>t?null:u.gesture,{},0,u.stride,stun,false);
+ bracePose(a,u,t,rig.id);
+ settlePose(a,down);
  if(u.liftUntil>t)a.y+=.83*sin(PI*unit((u.liftUntil-t)/(u.liftTicks||14)));
  rig.pose(a,phase);
  d.shadow(u.x,u.z,1.9,1.36,.51*(1-down));
- if(hit)d.halo(u.x,1.26,u.z+.32,2.31,2.24,0xffcf86,hit*.56);
+ contact(d,u,t,1.19,.48);
  if(stun)for(let i=0;i<3;i++){
   const r=now*5+i*2.09;
   d.glow(u.x+.47*sin(r),2.67,u.z+.47*cos(r),.14,.14,.14,0xffc74f,r,1,.7);

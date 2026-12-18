@@ -123,7 +123,7 @@ void fragment() {
 	base *= mix(1.0,shade,metal*.72);
 	base *= 1.+grain(cell_pos)*(1.-lamp)*(.74+enamel*.36);
 	base = mix(base,vec3(.23,.12,.16),wear*.28);
-	base = mix(base,hit_color.rgb,hit_flash);
+	base = mix(base,hit_color.rgb,hit_flash*(.19+.25*rim));
 	ALBEDO=base*.87;
 	METALLIC=metal*.18;
 	ROUGHNESS=mix(.82,.43,enamel)-.069*metal;

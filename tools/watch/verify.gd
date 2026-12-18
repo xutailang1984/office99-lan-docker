@@ -199,7 +199,11 @@ func run() -> void:
 		for hand in ["GloveL","GloveR"]:
 			var current=view.hands[0 if hand=="GloveL" else 1].get_node("Watch_"+hand)
 			check(current.mesh==Night.Watch.pieces[hand+suffix],"gauntlet condition")
-	check(view.effects.size()==4,"glove feedback only on changes")
+			var pulse:float=current.material_override.get_shader_parameter("glove_contact")
+			check(is_equal_approx(pulse,0. if hp==100 else 1. if hp in [62,27] else -1.),"damage or repair stays on glove")
+		check(view.effects.is_empty(),"no camera-space debris")
+		for k in 13:view.animate(1./60.,0.,false,false,false,true)
+		check(view.glove_light==0.,"glove light expires")
 	view.clear_effects()
 	check(Icon.SLOT_IDS.size()==view.models.size(),"equipment atlas count")
 	check(Icon.EQUIPMENT.get_size()==Vector2(640,640),"equipment atlas size")

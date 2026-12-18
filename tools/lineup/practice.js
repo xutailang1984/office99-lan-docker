@@ -1,5 +1,6 @@
 // Standalone laboratory and local player adapter. All hero rules live in
 // the same combat module as network play. Offline practice needs no server.
+import {recordImpact} from './impact.mjs';
 import {natural,plan,CHARGE_DISTANCE,mitigation,smiteDamage,WORLD_POINTS,DEFENSE} from '../../server/moba/progression.mjs';
 import {Combat,heatLayers,interruptMotion,windSound,initialCombat,canPurge,mobileCast,resistance,reduceHit,absorb,bankHeal,immune,pace,HZ,ticks,dist,at,pos,shift,clamp,dot,angle,unit,turn,norm,
  towards,side,depth,strip,square,onSegment} from '../../server/moba/combat.mjs';
@@ -253,6 +254,7 @@ export class Drill extends Combat {
   }
   const actual=Math.min(u.hp,value);
   u.hp=Math.max(0,u.hp-value);u.hit=t;
+  recordImpact(u,source,t,actual);
   this.float(u,(type==='ap'?'✧':'')+Math.round(value),isAlly(u)?'enemy':['空投加急','液压破拆','档案裁决','重型装订台'].includes(why)?'heavy':type);
   if(!alive(u)){
    this.fx('out',.65,{a:pos(u)});u.died=t;u.motion=null;

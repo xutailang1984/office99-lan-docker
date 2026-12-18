@@ -191,7 +191,7 @@ static func animate(rig, _delta: float=0.0) -> void:
 			elif kind=="coffee_ring":
 				var strike_age: float=maxf(0,float(rig.state.get("serverTime",0))+rig.clock-rig.state_sample_clock-float(rig.state.get("attackActionAt",0)))
 				rig.joints.WorkArm.rotation.y=warning*1.4+active*(1.4+minf(strike_age,.8)*TAU/.8)
-				rig.joints.Torso.scale=Vector3(1+warning*.12,1-warning*.07,1+warning*.12)
+				rig.joints.Torso.rotation.y-=warning*.13
 			else:
 				rig.joints.WorkArm.rotation.x=warning*.75-attack*.3
 				rig.joints.Torso.position.y+=warning*.12-attack*.18

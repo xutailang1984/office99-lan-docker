@@ -24,6 +24,7 @@ var hands: Array[Node3D] = []
 var materials: Dictionary = {}
 var effects: Array = []
 var impact_sources: Dictionary = {}
+var surface_hits: Dictionary = {}
 var effect_water_y := -1000.0
 var weapon := "carbine"
 var recoil := 0.0
@@ -32,6 +33,7 @@ var punch_time := 0.0
 var punch_left := false
 var watch_run := 0.
 var watch_damage := -1
+var glove_light := 0.0
 var watch_work := 0.
 var hit_time := 0.0
 var shake := 0.0
@@ -353,6 +355,8 @@ func animate(delta: float, moving: float, ads: bool, reloading: bool, sprinting:
 	if show_rig:
 		if Night.watch:Night.Watch.hands(self,delta,moving,sprinting,carrying,aid or downed)
 		Night.Watch.pose(rig,near_parts,models.get(weapon),hands)
+	elif Night.watch:
+		Night.Watch.clear_gloves(self)
 	_update_effects(delta)
 
 func punch() -> void:
@@ -418,7 +422,9 @@ func clear_effects() -> void:
 		if is_instance_valid(effect.node): effect.node.queue_free()
 	effects.clear()
 	impact_sources.clear()
+	surface_hits.clear()
 	enemy_strike_seen.clear()
+	Night.Watch.clear_gloves(self)
 
 func _update_effects(delta: float) -> void:
 	for effect in effects.duplicate():
@@ -484,7 +490,10 @@ func impact(at: Vector3, normal := Vector3.UP, surface := "ground", target_id :=
 	stats.impacts += 1
 	var tint := Color("90cbd0") if surface in ["water","waterline"] else (Color("9fdce6") if surface in ["metal","terminal","turret"] else (Color("ecb575") if surface in ["wood","wall","gate","building"] else Color("d7d0b1")))
 	if Night.watch:
-		Studs.hit(self,at,normal,surface)
+		# A pellet can generate both a surface contact and a damage receipt.
+		# Coalesce only the spray, keeping each decal and confirmed damage.
+		if surface not in ["player","enemy","creature"] and (surface in ["water","waterline"] or _fresh_contact(target_id)):
+			Studs.hit(self,at,normal,surface)
 	elif surface in ["metal","terminal","turret"]:
 		for i in range(6):
 			var spark := box(self,at+normal*0.04,Vector3(0.025,0.025,randf_range(0.10,0.20)),tint,true)
@@ -619,7 +628,22 @@ func copier_chain(from: Vector3,to: Vector3) -> void:
 		_add_effect(spark,0.25,Vector3(0,0.6,0),false)
 	burst(to,Color("ffb452"),5,0.32)
 
-func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := false, shielded := false, target_id: String = "") -> void:
+func _fresh_contact(subject:String) -> bool:
+	if subject.is_empty():return true
+	if clock-float(surface_hits.get(subject,-1.))<.066:return false
+	if surface_hits.size()>=64 and not surface_hits.has(subject):
+		surface_hits.erase(surface_hits.keys()[0])
+	surface_hits[subject]=clock
+	return true
+
+# Shotgun pellets, armor and split hits can award fractions. Accumulate
+# raw damage first, rounding only the number displayed above the target.
+func _damage_text(value:float) -> String:
+	if value<.1:return "<0.1"
+	return String.num(value,1) if value<1. else str(roundi(value))
+
+func confirm_hit(at: Vector3, damage: float, killed: bool, mine := true, weak := false, shielded := false, target_id: String = "", payload: Dictionary={}) -> void:
+	if damage<=0 or payload.get("protected")==true:return
 	if mine:
 		hit_time = 0.23 if killed else 0.16
 		shake = maxf(shake,0.027 if killed else 0.012)
@@ -628,13 +652,28 @@ func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := f
 		var amount := (9 if killed else 5) if mine else (4 if killed else 2)
 		var hue:=Color("9fcde3") if shielded else (Color("8be5c8") if killed else (Color("fff2be") if weak else Color("facb79")))
 		if Night.watch and distance_squared>.62:
-			Studs.emit(self,at,hue,amount+3,.83 if killed else .37,Studs.CHIP if shielded else Studs.PAPER,Vector3.UP,killed)
+			var target:=str(payload.get("targetKind","enemy"))
+			# Props, barricades and structures break in Destroyed or an HP delta.
+			var actor:=target in ["player","enemy"]
+			if (actor and killed) or (not killed and _fresh_contact(target_id)):
+				var id:=str(payload.get("definitionId",""))
+				var d:Dictionary=payload.direction if payload.get("direction") is Dictionary else {}
+				var normal:=Vector3(-float(d.get("x",0)),.25-float(d.get("y",0)),-float(d.get("z",0))).normalized()
+				if actor:
+					var metal:=id.begins_with("boss_") or id in ["archive_guard","shield_bug","eraser_cart","battery_mite","breaker","jammer"]
+					var paper:=id in ["paper_drone","paper_lobber","spore_slug","receipt_ray","copier","boss_printer","boss_shredder"]
+					var mode:=Studs.GLINT if shielded or weak else Studs.PAPER if paper else Studs.CHIP
+					if metal and not weak and not shielded and not killed:hue=Color("93cfd7")
+					if target=="player":hue=Color("e7a864")
+					Studs.emit(self,at,hue,amount+(2 if weak or killed else 0),.59 if killed else .235 if shielded else .32,mode,normal,killed)
+				else:
+					Studs.hit(self,at,normal,"metal" if target in ["turret","cover"] else id)
 		elif not Night.watch:burst(at,hue,amount,.42)
 	if mine and Night.watch:
 		_receipt(at,damage,killed,weak,target_id)
 	elif mine:
 		var label := Label3D.new()
-		label.text = ("弱点 " if weak else "")+str(damage)+(" ×" if killed else "")
+		label.text = ("弱点 " if weak else "")+_damage_text(damage)+(" ×" if killed else "")
 		label.font = FONT
 		label.font_size = 36 if not killed else 43
 		label.pixel_size = 0.007
@@ -647,7 +686,7 @@ func confirm_hit(at: Vector3, damage: int, killed: bool, mine := true, weak := f
 
 # A run of confirmed hits on one entity reads as one changing total.
 # Never combine unrelated targets, screen-space overlap or inferred hits.
-func _receipt(at:Vector3,damage:int,killed:bool,weak:bool,target_id:String) -> void:
+func _receipt(at:Vector3,damage:float,killed:bool,weak:bool,target_id:String) -> void:
 	var old:Dictionary={}
 	var oldest:Dictionary={}
 	var count:=0
@@ -685,7 +724,7 @@ func _receipt(at:Vector3,damage:int,killed:bool,weak:bool,target_id:String) -> v
 	row.total+=damage
 	row.final=killed
 	row.critical=row.critical or weak
-	tag.text=("弱点 " if row.critical else "")+str(row.total)+(" ×" if killed else "")
+	tag.text=("弱点 " if row.critical else "")+_damage_text(row.total)+(" ×" if killed else "")
 	tag.modulate=Color("98f3d8") if killed else (Color("ffce75") if row.critical else Color("fff3d5"))
 	tag.font_size=39 if killed else 34
 	var dist:=maxf(1.,camera.global_position.distance_to(at))

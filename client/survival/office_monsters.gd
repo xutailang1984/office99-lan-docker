@@ -142,11 +142,12 @@ static func animate(rig, delta: float = 0.0) -> void:
 			rig.joints.Drill.rotation.z = rig._breaker_drill_phase
 			rig.joints.Drill.position.z -= attack*0.43
 		"spore_slug":
-			rig.joints.Torso.scale=Vector3(1+warning*.18,1-warning*.28,1+warning*.12)
+			rig.joints.Torso.position.y-=warning*.055
 			rig.joints.Torso.position.y+=attack*.18
 			for i in range(3): rig.joints["Note"+str(i)].rotation.z = sin(rig.clock*2+i)*0.12+warning*(i-1)*0.35
 		"bubble_puffer":
-			rig.joints.Torso.scale = Vector3.ONE*(1+warning*0.45+attack*0.2)
+			rig.joints.Torso.position.y+=warning*.085-attack*.039
+			rig.joints.Torso.rotation.x-=warning*.11
 		"lantern_fish":
 			rig.joints.Lamp.rotation.x = sin(rig.clock*2)*0.08-warning*0.35
 			rig.joints.Lamp.scale = Vector3.ONE*(1+warning*0.22)

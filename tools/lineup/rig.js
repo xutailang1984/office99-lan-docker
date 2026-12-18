@@ -62,7 +62,7 @@ export async function decodeParts({parts,data}) {
 export async function actor(id,light=false){
   const key=id+(light?'-light':'');
   if(!cache.has(key))cache.set(key,decodeParts((light?globalThis.O99_LIGHT:globalThis.O99_MESH)[id]));
-  // Separate rotation from anisotropic squash for Godot's TRS animation mixer.
+  // The bind container stays rigid for both the baked and interactive rigs.
   const meshes=await cache.get(key),root=new T.Group(),axis=group(root),b=group(axis),j={};
   const stamp=id==='printer';
   const {anchors}= (light?globalThis.O99_LIGHT:globalThis.O99_MESH)[id];
@@ -165,15 +165,15 @@ export async function actor(id,light=false){
     const breath=sin(t*3),step=sin(t*13)*p.run,wide=p.spread;
     root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scale.setScalar(p.size);
     axis.position.set(p.sway||0,(.02+.014*breath+.055*Math.abs(step))-p.down*.19,-(p.drive||0));
-    b.scale.set(1+.04*p.down,1-.09*p.down,1+.04*p.down);
     axis.rotation.set(p.lean*.18,p.twist*.35,p.roll);
     const set=p.flat?0:1;
-    j.Torso.rotation.set(p.lean*.23+lean*set,p.twist*.65,.03*step);
+    const x=p.impactX??0,z=p.impactZ??0,weight=Math.hypot(x,z),turn=.124*x+.065*z;
+    j.Torso.rotation.set(p.lean*.23+lean*set+.119*z,p.twist*.65+turn,.03*step-.145*x);
     seat('Head',headSeat);seat('ArmL',leftSeat);seat('ArmR',rightSeat);
-    j.Head.rotation.set(.02*breath-p.look*.27-p.lean*.18,-p.twist*.3+.025*sin(3.4*t)+gaze,.02*breath-.22*p.roll);
-    j.ArmL.rotation.set(p.left-.31*step,p.lTurn,-wide-.035*breath);
-    j.ArmR.rotation.set(p.right+.31*step,p.rTurn,wide+outward+.035*breath);
-    j.ForearmL.rotation.x=p.lBend;j.ForearmR.rotation.x=p.rBend;
+    j.Head.rotation.set(.02*breath-p.look*.27-p.lean*.18-.066*z,-p.twist*.3+.025*sin(3.4*t)+gaze-.45*turn,.02*breath-.22*p.roll+.067*x);
+    j.ArmL.rotation.set(p.left-.31*step+.092*weight,p.lTurn,-wide-.035*breath-.052*x);
+    j.ArmR.rotation.set(p.right+.31*step+.061*weight,p.rTurn,wide+outward+.035*breath-.052*x);
+    j.ForearmL.rotation.x=p.lBend+.114*weight;j.ForearmR.rotation.x=p.rBend+.053*weight;
     const rest=swing?-.63+.25*Math.sin(p.right-.55):id==='broadcaster'?-.22:0;
     j.Prop.rotation.set(-p.right-p.rBend+p.prop-(arm?.068:0),0,p.toolRoll+rest);
     j.Prop.position.set(0,0,gap).applyQuaternion(j.Prop.quaternion);

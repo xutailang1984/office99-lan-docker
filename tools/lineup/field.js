@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {painter,clamp as k,mix as m,navy,ink,ice,white,pink,mint,gold} from './paint.js';
 import {cases,windup,showEffect} from './effects.mjs';
+import {bracePose,settlePose,contact} from './impact.mjs';
 import {perform} from './choreography.mjs';
 import {actor,initial} from './rig.js';
 import {colleagues,spar} from './sparring.js';
@@ -12,7 +13,7 @@ const frac=(a,b,c)=>k((a-b)/Math.max(.00001,c-b));
 const mid=(a,b,t=.5)=>at(m(a.x,b.x,t),m(a.z,b.z,t));
 function movePose(sim,model,theme,dt=1/60,heading){
  const {p,t,active:cast,recent:r,id,marks:g}=sim;
- const a=initial(),time=t/HZ,hit=k(1-(t-p.hit)/7),aim=g.show?.d||cast?.d||p.d;
+ const a=initial(),time=t/HZ,aim=g.show?.d||cast?.d||p.d;
  a.x=p.x;a.z=p.z;a.y=.025;a.size=theme;
  const facing=Math.atan2(-aim.x,-aim.z);
  // Offline takes keep the original weight. Interactive views may supply elapsed seconds.
@@ -20,10 +21,11 @@ function movePose(sim,model,theme,dt=1/60,heading){
  const gain=dt===1/60?weight:1-Math.pow(1-weight,60*dt);
  model.angle=heading??(model.angle===undefined?facing:model.angle+turn(model.angle,facing)*gain);
  a.yaw=model.angle;
- perform(a,model,id,time,r,g,sim.gauge,p.stride,hit,p.stun>t,sim.stance());
+ perform(a,model,id,time,r,g,sim.gauge,p.stride,p.stun>t,sim.stance());
+ bracePose(a,p,t,id);
  if(p.liftUntil>t)a.y+=.93*sin(PI*k((p.liftUntil-t)/(p.liftTicks||13)));
  if(p.motion?.kind==='pounce')a.y+=.68*sin(PI*k((t-p.motion.start)/p.motion.steps));
- if(!p.hp){a.roll=.91;a.down=1.1}
+ if(!p.hp)settlePose(a,k((t-p.died)/14));
  model.pose(a,time);return a;
 }
 function scenery(scene){
@@ -245,7 +247,7 @@ export class Rooftop {
    if(!fresh||fresh.slot!==light.slot||fresh.start<heldAt||s.t>fresh.until+9)this.focus=null;
   }
   this.lens(s,reset,this.focus?.light);d.starts();
-  const fTime=t/HZ,hit=k(1-(t-p.hit)/9);
+  const fTime=t/HZ;
   for(const w of s.walls)obstacle(d,w);
   if(!low)for(const i of [-1,1]){
    for(const j of [-1,1]){
@@ -255,9 +257,9 @@ export class Rooftop {
    d.halo(3.741*i,2.12,-7.61,1.61,1.61,gold,.44);
   }
   const a=movePose(s,model,s.id==='guardian'?.855:s.id==='custodian'?.91:.944);
-  d.shadow(p.x,p.z,2.11,1.38,.51-a.y*.2);
+  d.shadow(p.x,p.z,2.11,1.38,k(.51-Math.max(0,a.y)*.2));
   if(s.goal)d.floor(s.goal.x,.051,s.goal.z,1.76,1.66,ice,.32);
-  if(hit>.02)d.halo(p.x,1.31,p.z,4,3.31,pink,.31*hit);
+  contact(d,p,t);
   if(p.motion){
    const r=p.motion;
    fx.accent(p.x,p.z,r.d.x,r.d.z,2.69,c,1.4,fTime);
@@ -267,18 +269,18 @@ export class Rooftop {
    const actor=this.crew[u.id-1];
    if(actor)actor.root.visible=u.hp>0||t-u.died<=14;
    if(!u.hp&&t-u.died>14)continue;
-   const dead=u.hp>0?0:k((t-u.died)/14),hit=k(1-(t-u.hit)/8);
    if(u.kind==='camp'){
-    const size=1-dead*.74,col=hit>.48?white:0xffde92;
-    d.shadow(u.x,u.z,1.76,1.24,.58);
+    const sink=u.hp>0?0:k((t-u.died)/14)**2*1.78;
+    d.shadow(u.x,u.z,1.76,1.24,.58*k(1-sink*.55));
     for(let j=0;j<7;j++){
-     const x=u.x+sin(27*j)*.084,h=(.12+j*.19)*size;
-     d.box(x,h,u.z,1.334,.186*size,1.01,j%2?0xa46237:col,.071*sin(j*4));
-     d.glow(x,h,u.z+.52,.944,.065*size,.043,j%2?gold:0xeea565);
+     const x=u.x+sin(27*j)*.084,h=.12+j*.19-sink;
+     d.box(x,h,u.z,1.334,.186,1.01,j%2?0xa46237:0xffde92,.071*sin(j*4));
+     d.glow(x,h,u.z+.52,.944,.065,.043,j%2?gold:0xeea565);
     }
-    d.box(u.x,1.236*size,u.z,.22,.46*size,1.125,0x815239);
-    d.glow(u.x,1.61*size,u.z,1.66,.19,.14,ink);
-    d.glow(u.x-.73*(1-u.hp/u.max),1.623*size,u.z+.067,1.46*(u.hp/u.max),.12,.12,gold);
+    d.box(u.x,1.236-sink,u.z,.22,.46,1.125,0x815239);
+    d.glow(u.x,1.61-sink,u.z,1.66,.19,.14,ink);
+    if(u.hp)d.glow(u.x-.73*(1-u.hp/u.max),1.623,u.z+.067,1.46*(u.hp/u.max),.12,.12,gold);
+    contact(d,u,t,.91);
    }else spar(d,s,u,actor,low);
    if(u.root>t)for(let j=0;j<7;j++){
     const q=shift(u,unit(j*PI/3.5),.78);

@@ -22,6 +22,12 @@ func register_cover(node:Node3D,at:Vector3,half:Vector2) -> void:
 		if not (part is MeshInstance3D or part is MultiMeshInstance3D):continue
 		var paint:=part.material_override as ShaderMaterial
 		if paint==null or paint.shader!=Night.PAINT:continue
+		# Defense surfaces switch material when obscuring the local player.
+		# Keep both sides of that switch private to the struck structure.
+		var target:bool=node.has_meta("surface") and node.get_meta("surface")==part
+		if target:
+			paint=paint.duplicate()
+			part.material_override=paint
 		if not windows.has(paint):
 			var window:=ShaderMaterial.new()
 			window.shader=WINDOW
@@ -29,7 +35,8 @@ func register_cover(node:Node3D,at:Vector3,half:Vector2) -> void:
 				var value=paint.get_shader_parameter(key)
 				if value!=null:window.set_shader_parameter(key,value)
 			windows[paint]=window
-		covers.append({"part":part,"paint":paint,"window":windows[paint],"at":at,"half":half,"open":false})
+		if target:part.set_meta("inks",[paint,windows[paint]])
+		covers.append({"part":part,"paint":paint,"window":windows[paint],"at":at,"half":half,"open":false,"target":target})
 
 func reveal(actor:Node3D,side:float) -> void:
 	var enabled:=is_instance_valid(actor) and actor.visible
@@ -39,6 +46,7 @@ func reveal(actor:Node3D,side:float) -> void:
 	for i in range(covers.size()-1,-1,-1):
 		var item:=covers[i]
 		if not is_instance_valid(item.part):
+			if item.get("target",false):windows.erase(item.paint)
 			covers.remove_at(i)
 			continue
 		var delta:Vector3=item.at-at

@@ -22,7 +22,7 @@ const scenes={
   camp:{initial:'',motion:'cycle',angle:.41,label:'PVE  /  协作灯广场',name:'守夜营地',style:'倒计时 · 日夜交替',detail:'绕协作灯转一圈，看看夜色下的补给台和文件柜防线。',hint:'昼夜循环已加速，仅演示光照变化。'},
   arena:{initial:'',motion:'cast',angle:0,label:'联机争霸  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处持续道具和 6 个飞行物。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
 };
-const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',chain:'连招',q:'Q',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
+const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',chain:'连招',hit:'受击',q:'Q',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点',hit:'受击'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
 const quality=$('quality');
 const policy=window.office99Graphics;
 const query=new URLSearchParams(location.search);
@@ -34,19 +34,22 @@ window.addEventListener('resize',push);
 function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
 function move(key) {
   if(!Object.hasOwn(actions[state.view],key))return;
-  if(state.view==='heroes'&&state.closeup&&key!=='idle')focusFace(false);
+  if(state.view==='heroes'&&state.closeup&&!['idle','hit'].includes(key))focusFace(false);
   window.officeFoley.reset();
   state.action=key;state.stamp++;
   for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
   const h=heroes[state.selected],skill=state.view==='heroes'&&h?.skills[key];
   const solo=state.view==='heroes'&&(key==='attack'||skill);
+  const contact=key==='repair'||key==='hit';
 
-  $('hint').textContent=skill?skill.hint:state.view==='heroes'?
+  $('hint').textContent=key==='hit'?'左右交替受击，转动展台可以观察侧面动作。':skill?skill.hint:state.view==='heroes'?
     key==='attack'?h.basic.gesture+' · 连续三次出手，看身体和道具的收势。':
     key==='chain'?window.officeChains[state.selected].hint:'按 Q、E、R 试招，选「连招」查看技能配合。':
     scenes[state.view].hint||'首领动作循环展示，印记按展台等比缩小。';
-  $('beat').hidden=$('timing').hidden=!solo&&key!=='chain';
+  $('timing').hidden=!solo&&key!=='chain';
+  $('beat').hidden=$('timing').hidden&&!contact;
   $('phase').textContent='';
+  $('phase').dataset.hit='false';
   $('timing').textContent=solo?'':
     key==='chain'?window.officeChains[state.selected].keys:'';
   push();
@@ -153,7 +156,15 @@ window.officeStudio={
   poll(){if(!dirty)return '';dirty=false;return JSON.stringify({...state,slow:state.slow&&!$('beat').hidden,width:innerWidth,height:innerHeight})},
   note(raw){
     const result=JSON.parse(raw);window.lastStudio=result;
-    if(result.beat&&state.selected===result.selected&&state.action===result.action){
+    const current=state.view===result.view&&state.selected===result.selected&&state.action===result.action;
+    if(current&&(result.action==='repair'||result.action==='hit')){
+      const {rank,side,glint}=result.contact;
+      const label=glint>.01||Math.abs(side)>.01?'受击':rank>0?'局部缺损':'完整';
+      if($('phase').textContent!==label){
+        $('phase').textContent=label;
+        $('phase').dataset.hit=String(label==='受击');
+      }
+    }else if(current&&result.beat){
       const key=result.beat;
       const name=key==='attack'?heroes[state.selected].basic.gesture:heroes[state.selected].skills[key].name;
       $('phase').textContent=result.cue?name+' · '+result.cue:name;

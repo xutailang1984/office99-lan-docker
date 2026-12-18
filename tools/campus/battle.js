@@ -26,7 +26,7 @@ const label=id=>globalThis.O99_ROSTER.heroes[id].name;
 const signs=(side)=>side==='ally'?1:-1;
 const living=u=>u.kind==='minion'||u.kind==='hero';
 export function init(u,t,hp=u.max){
- return Object.assign(u,pos(u.home),{hp,stride:0,velocity:at(0,0),hit:-600,died:-10000,motion:null,
+ return Object.assign(u,pos(u.home),{hp,stride:0,velocity:at(0,0),hit:-600,died:-10000,motion:null,impact:null,guardGlint:null,
   resetAt:0,born:t,attackT:t+18,root:0,stun:0,silence:0,slow:0,rate:0,immune:0,lastStop:-99,protectAt:0,
   cleanUntil:0,liftUntil:0,jammedUntil:0,haste:0,focus:0,shield:0,shieldEnd:0,perks:{},
   blueUntil:0,redUntil:0,aggro:null,guarding:false,ramp:0,helpEnd:0,returning:false,away:0,cool:0,back:false,homing:null,hidden:null,combat:0,lastPush:null,resistEnd:0,spotted:0,stage:0,fire:-99,gesture:null,crack:0});

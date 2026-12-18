@@ -1,6 +1,7 @@
 // Local five-a-side skirmish. A hero's cast state is private. Units, terrain,
 // damage resolution and time are common, so both squads use the player's collision rules.
 import {Drill,at,dist,norm,shift,pos,towards,clamp,HZ,ticks,angle,unit,onSegment} from '../lineup/practice.js';
+import {recordImpact,shieldContact} from '../lineup/impact.mjs';
 import {walkRoute,cross} from './connections.js';
 import {openers,courierStop,dropoff} from './habitats.js';
 import {Campus,castWithBoon,init,flip,solid,unitHero,unitStats,other,hpStage,teamInk} from './battle.js';
@@ -366,7 +367,7 @@ export class League extends Campus{
   const hero=source.kind==='hero',t=this.t;
   if(u.kind==='scout'){
    if(!hero||why!=='普攻')return 0;
-   u.hp--;u.hit=t;
+   u.hp--;u.hit=t;recordImpact(u,source,t,1);
    if(!u.hp){u.died=t;u.expires=min(u.expires,t+ticks(10));if(source===this.p)this.info('巡园鸥落地 · 余光最多 10 秒')}
    return 1;
   }
@@ -386,7 +387,7 @@ export class League extends Campus{
    if(u.kind==='tower'&&u.shield>0&&this.t<ticks(240)){
     const resist=type==='ap'?u.stats.mr:u.stats.armor,ratio=type==='true'?1:mitigation(resist);
     const spent=min(raw*ratio,u.shield);u.shield-=spent;raw-=spent/ratio;
-    if(spent>0){u.hit=t;u.combat=t}
+    if(spent>0){u.hit=t;u.combat=t;shieldContact(u,source,t)}
     if(raw<.001)return 0;
    }
    if(this.buff[source.side]?.crab>t)raw*=1.37;

@@ -5,6 +5,7 @@ import {readFile,writeFile,copyFile,mkdtemp,rm,cp,readdir,stat,mkdir,access} fro
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {strict as assert} from 'node:assert';
+import {gear} from './gear.mjs';
 import {audit} from './check-grid.mjs';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(import.meta.dirname,'../..');
@@ -94,6 +95,7 @@ export async function buildTiers(web,{study,logDir,watch}={}){
       }else info.grid=primary;
       assert.equal(info.grid.head*1000,spec.head);
       assert.equal(info.grid.meshes,primary.meshes);
+      info.wear=gear(isolated,tier==='studio'?workshop:dir,tier==='studio');
       const profile=['extends RefCounted','const ID := "'+tier+'"','const HEAD := '+spec.head,
         'const SCALE := '+spec.scale.toFixed(2),'const MSAA := '+spec.msaa,''].join('\n');
       await writeFile(path.join(isolated,'nightshift/profile.gd'),profile);
@@ -134,14 +136,26 @@ export async function buildTiers(web,{study,logDir,watch}={}){
         console.log('WATCH',tier,info.watch);
         if(logDir)await writeFile(path.join(logDir,'watch-'+tier+'.log'),v);
       }
+      {
+        const v=run(godot,['--headless','--path',isolated,'--script',path.resolve(import.meta.dirname,'check-impacts.gd'),'--','--nightshift','--watch']);
+        info.impacts=JSON.parse(v.match(/^IMPACT_QA (.+)$/m)[1]);
+        assert.equal(info.impacts.tier,tier);
+        assert.deepEqual(info.impacts.issues,[]);
+        console.log('IMPACT',tier,info.impacts);
+        if(logDir)await writeFile(path.join(logDir,'impact-'+tier+'.log'),v);
+      }
       if(study&&tier!=='studio')await study({tier,isolated,godot,run});
       catalog[tier]={};
       for(const [mode,omit] of Object.entries(excluded)){
         const file=mode+(tier==='studio'?'':'-'+tier)+'.pck';
-        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb','moba/rehearsal.json']:mode==='pve'?['moba/motifs.bin','moba/terrace.png','moba/fixtures.json','moba/rehearsal.json']:[]).join(',');
+        const filter=omit.map(n=>'nightshift/assets/'+n+'.glb').concat(mode==='moba'?['watch/watch.glb','moba/rehearsal.json','nightshift/display.glb']:mode==='pve'?['nightshift/display.glb','moba/gear.glb','moba/masonry.glb','moba/motifs.bin','moba/terrace.png','moba/fixtures.json','moba/rehearsal.json']:[]).join(',');
         await writeFile(preset,source.replace('exclude_filter=""','exclude_filter="'+filter+'"'));
         const target=path.join(web,file);
         const manifest=run(godot,['--headless','--path',isolated,'--export-pack','Web',target]);
+        for(const file of Object.keys(info.wear)){
+          const included=file==='nightshift/display'?mode==='index':file==='survival/plates'||mode!=='pve';
+          assert.equal(manifest.includes('res://'+file+'.glb.import'),included,mode+' '+file);
+        }
         assert.equal(manifest.includes('res://moba/rehearsal.json'),mode==='index','gallery '+mode);
         assert.equal(manifest.includes('res://moba/motifs.bin'),mode!=='pve','clip pack '+mode);
         assert.equal(manifest.includes('res://moba/fixtures.json'),mode!=='pve','arena walls '+mode);

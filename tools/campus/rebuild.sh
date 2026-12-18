@@ -55,7 +55,7 @@ run test-aggro
 run siege
 run season 32 2400
 unset MOTION_SOURCE MOTION_LABEL MOTION_BASELINE
-for check in qa test-district test-river test-river-poses test-continuity test-atlas test-player-jungle test-openers test-transfer test-passages test-visibility test-garden test-terrain test-league-routes test-league test-league-terrain test-motion test-cadence plates interface test-exhibits test-closeup adaptive soak budget benchmark stress;do run "$check";done
+for check in qa test-district test-river test-river-poses test-continuity test-atlas test-player-jungle test-openers test-transfer test-passages test-visibility test-garden test-terrain test-league-routes test-league test-league-terrain test-motion test-cadence plates interface test-exhibits test-closeup test-impact adaptive soak budget benchmark stress;do run "$check";done
 CAMPUS_CPU=4 run stress
 CAMPUS_SOFTWARE=1 run soft
 stamp 'tests completed'

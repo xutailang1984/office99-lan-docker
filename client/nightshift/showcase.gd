@@ -3,6 +3,7 @@ extends Node3D
 # bridge to a match. The pressure scene is a local animation fixture only.
 const Night=preload("res://nightshift/look.gd")
 const Podium=preload("res://nightshift/plinth.gd")
+const Impact=preload("res://nightshift/impact.gd")
 const Magic=preload("res://nightshift/magic.gd")
 const Arena=preload("res://moba/game.gd")
 const World=preload("res://survival/world.gd")
@@ -103,6 +104,7 @@ func accept(data:Dictionary) -> void:
 	var stamp:=int(data.get("stamp",0))
 	if changed or stamp!=last_stamp:
 		last_stamp=stamp
+		if stage in ["staff","bosses","heroes"]:model.subject.reset_impact()
 		action=str(data.get("action","idle"))
 		t=0.
 		last_cycle=-1
@@ -118,7 +120,7 @@ func accept(data:Dictionary) -> void:
 	screen=Vector2(float(data.get("width",0.)),float(data.get("height",0.)))
 	yaw=float(data.get("yaw",-.32))
 	spinning=bool(data.get("spinning",false))
-	playback=.5 if stage=="heroes" and data.get("slow",false) else 1.
+	playback=.5 if (stage=="heroes" or action in ["hit","repair"]) and data.get("slow",false) else 1.
 	closeup=bool(data.get("closeup",false)) and stage in ["heroes","staff","bosses"]
 	zoom=clampf(float(data.get("zoom",1.)),.79,1.44)
 
@@ -135,8 +137,8 @@ func _process(delta:float) -> void:
 		"heroes","staff","bosses":
 			model.set_camera(yaw,zoom,size.x<size.y,closeup,screen)
 			if stage=="heroes":_hero(delta*playback)
-			elif stage=="staff":_staff(delta)
-			else:_boss(delta)
+			elif stage=="staff":_staff(delta*playback)
+			else:_boss(delta*playback)
 		"camp":
 			if action=="cycle":world.set_clock(.645-.274*cos(t*.46))
 			cam.position=Vector3(4.73*sin(yaw)/maxf(zoom,.96),7.51,4.73*cos(yaw)/maxf(zoom,.96))
@@ -144,13 +146,22 @@ func _process(delta:float) -> void:
 			cam.look_at(Vector3(0.,6.51,0.))
 		"arena":_crowd(delta)
 	refresh+=delta
-	if refresh>=(.06 if stage=="heroes" and not beat.is_empty() else .25) and bridge!=null:
+	if refresh>=(.06 if (stage=="heroes" and not beat.is_empty()) or action in ["hit","repair"] else .25) and bridge!=null:
 		refresh=0.
-		bridge.note(JSON.stringify({"view":stage,"selected":selected,"action":action,
+		var contact:={}
+		if stage in ["heroes","staff","bosses"]:
+			var actor=model.subject
+			var rank:=int(actor.watch_panels[0].get_meta("wear",0)) if stage=="staff" else int(actor.wear.rank)
+			var proportion:Vector3=actor.body.scale if stage=="heroes" else actor.body.scale/actor.base_scale
+			contact={"rank":rank,"side":actor.impact.sample().x,"glint":actor.impact.light(),"rigid":proportion.is_equal_approx(Vector3.ONE)}
+		bridge.note(JSON.stringify({"contact":contact,"view":stage,"selected":selected,"action":action,
 			"fps":Engine.get_frames_per_second(),"draw":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			"faces":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"yaw":yaw,"zoom":zoom,"closeup":closeup,
 			"flights":arena.projectile_nodes.size() if arena else 0,"cast":actors.size(),"minions":runners.size(),"zones":arena.zone_nodes.size() if arena else 0,
 			"time":t,"rate":playback,"beat":beat,"cue":cue,"gesture":gesture,"targets":target_count,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
+
+func _contact_sound(name:String,age:float) -> void:
+	if bridge!=null and age>=0. and age<.16:bridge.sound(name,.53,.93 if playback<1. else 1.,last_stamp)
 
 func _staff(delta:float) -> void:
 	var h=model.subject
@@ -159,7 +170,8 @@ func _staff(delta:float) -> void:
 	var hp:=16 if damaged and phase<1.84 else 53 if damaged else 100
 	if damaged and last_beat!=floori(t/3.8):
 		last_beat=floori(t/3.8)
-		h.play_action("hit")
+		_contact_sound("shoulder",phase-.6)
+		h.play_action("hit",{"direction":h.global_basis*Vector3(.77 if last_beat%2==0 else -.77,0.,.64),"heavy":true,"age":phase-.6})
 	h.apply_state({"grounded":true,"hp":hp,"maxHp":100})
 	h.animate(delta,Vector3(0.,0.,-4.8) if action=="run" else Vector3.ZERO)
 
@@ -254,29 +266,56 @@ func _training_partner(actor:Dictionary,clip:Dictionary,tick:float) -> void:
 		var age:=(tick-float(hit.t))/30.
 		if age<0. or age>.4:continue
 		if hit.heal:heal=maxf(heal,sin(age*PI/.4))
-		else:hurt=maxf(hurt,sin(age*PI/.4)*exp(-age*3.45))
+		else:hurt=maxf(hurt,Impact.envelope(age))
 	var separation:=hero.distance_to(q)
 	var close:=1.-smoothstep(.39,1.18,separation)
 	# A fully overlapping practice dummy stays in view behind the prop.
 	# The real contact position and cue time remain unchanged.
 	helper.visible=int(sample[3])>=0 or hurt>.04
 	if not helper.visible:return
-	var body:Node3D=helper.get_meta("marcher")
-	helper.position=q+d*hurt*.27+Vector3.UP*float(sample[4])+Vector3(.27,0.,-.74)*close
+	var body:MeshInstance3D=helper.get_meta("marcher")
+	Arena.Style.contact_light(body,.59*maxf(hurt,heal),Color("78edbe") if heal>hurt else Color("ffc077"))
+	helper.position=q+d*hurt*.074+Vector3.UP*float(sample[4])+Vector3(.27,0.,-.74)*close
 	helper.rotation.y=atan2(d.x,d.z)
-	helper.scale=Vector3.ONE*(.81-.12*close)
-	body.position.y=.12*hurt+.27*heal+.028*sin(t*3.6+float(actor.id))
-	body.rotation.x=-.52*hurt
-	body.rotation.z=.06*sin(t*4.3+float(actor.id))+.21*sin(t*21.)*float(int(sample[3])>0)
-	body.scale=Vector3(1.+.2*hurt,1.-.38*hurt+.23*heal,1.+.18*hurt)
+	helper.scale=Vector3.ONE*.81
+	body.position.y=.028*heal+.012*sin(t*3.6+float(actor.id))
+	body.rotation.x=.118*hurt-.054*heal
+	body.rotation.z=.035*sin(t*4.3+float(actor.id))-.063*hurt
+
+# Alternate the incoming side. Use the same hit response as the match and
+# bind the contact to the exhibit, independent of the turntable camera.
+const HIT_LOOP := 2.32
+func _display_hp() -> float:
+	var phase:=fmod(t,HIT_LOOP)
+	return .29 if action=="hit" and phase>=.62 and phase<1.27 else 1.
+
+func _show_hit(h,height:float,width:float) -> void:
+	var cycle:=floori(t/HIT_LOOP)
+	var age:=fmod(t,HIT_LOOP)-.62
+	if age>=0. and last_beat!=cycle:
+		last_beat=cycle
+		_contact_sound("gear" if stage=="bosses" else "cabinet" if selected=="guardian" else "hit",age)
+		var side:=1. if cycle%2==0 else -1.
+		var travel:=Vector3(side*.78,0.,.626)
+		h.play_action("hit",{"direction":h.global_basis*travel,"heavy":true,"age":age})
+		if is_instance_valid(effect):effect.free()
+		effect=Node3D.new()
+		model.ring.add_child(effect)
+		Magic.sparks(effect,Vector3.UP*height-travel*width,Color("ffbe63"),4,minf(.58,width*.64),.42)
+	if is_instance_valid(effect):
+		if age>=.31 or age<0.:
+			effect.free()
+			effect=null
+		else:Magic.advance(effect,age/.31)
 
 func _hero(delta:float) -> void:
 	var h=model.subject
 	if closeup or not rehearsals[selected].has(action):
-		if is_instance_valid(effect):effect.hide()
+		if action!="hit" and is_instance_valid(effect):effect.hide()
 		h.position=Vector3.ZERO
 		h.rotation.y=0.
-		h.apply_state({},t)
+		h.apply_state({"hp":100.*_display_hp(),"maxHp":100.},t)
+		if action=="hit":_show_hit(h,1.39,.63)
 		h.animate(delta,Vector3(6.4,0.,0.) if action=="run" else Vector3.ZERO)
 		beat=""
 		gesture={}
@@ -370,7 +409,11 @@ func _boss(delta:float) -> void:
 	if action=="windup":pose="WINDUP" if pulse<1.42 else "RECOVER" if pulse<2.15 else "WEAK"
 	if action=="weak":pose="WEAK"
 	h.apply_state({"state":pose,"attackKind":move,"attackTimeline":{"startedAt":0.,"windup":1.42},
-		"serverTime":pulse,"variantId":selected,"weak":pose=="WEAK","hp":900})
+		"serverTime":pulse,"variantId":selected,"weak":pose=="WEAK","tier":"boss","hp":900.*_display_hp(),"maxHp":900})
+	if action=="hit":
+		_show_hit(h,1.36 if h.kind=="boss_crab" else 1.17,1.37 if h.kind=="boss_crab" else 1.1)
+		h.animate(delta,Vector3.ZERO)
+		return
 	h.animate(delta,Vector3(2.6,0,0) if action=="run" else Vector3.ZERO)
 	if action=="windup" and pulse>=1.42 and floori(t/3.48)!=last_cycle:
 		last_cycle=floori(t/3.48)

@@ -215,3 +215,11 @@ body:not([data-scene=arena]) #measure{display:none}
 @media(max-height:730px){#beat{margin-top:6px}#hint{font-size:12px}#detail{margin-bottom:8px}}
 @media(max-width:740px),(orientation:portrait){#beat{font-size:12px;margin-top:5px}:is(#slow,#foley){padding:4px 10px}}
 @media(max-width:740px) and (orientation:landscape){#beat{display:flex;gap:5px}#phase{display:none}#beat button{padding:2px 8px}}
+
+/* Reserve one compact row above the skill keys. */
+:is([data-scene=heroes],[data-scene=bosses]) #action-set button:not(.preview-skill){
+ min-width:0!important;flex:1 0 auto;padding-inline:clamp(3px,.42vw,7px);
+}
+@media (orientation:landscape) and (max-width:900px){
+ :is([data-scene=heroes],[data-scene=bosses]) #action-set button:not(.preview-skill){font-size:11px;padding-inline:3px}
+}

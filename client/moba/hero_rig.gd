@@ -1,6 +1,8 @@
 extends Node3D
+const Wear = preload("res://nightshift/wear.gd")
 # The showroom and the live arena use the garden's socket hierarchy. The
 # simulation owns movement, hit boxes, action time and skill selection.
+const Impact = preload("res://nightshift/impact.gd")
 const Night = preload("res://nightshift/look.gd")
 const View = preload("res://moba/map_view.gd")
 const Tracks = preload("res://moba/combat_tracks.gd")
@@ -16,7 +18,6 @@ var hero := "stapler"
 var overview := false
 var accent := Color("efc44c")
 var body: Node3D
-var squash: Node3D
 var torso: Node3D
 var head: Node3D
 var left: Node3D
@@ -27,10 +28,14 @@ var shins: Array[Node3D]=[]
 var j: Dictionary[String,Node3D]={}
 var sockets: Dictionary[String,Vector3]={}
 var state: Dictionary = {}
+var fallen := false
 var server_clock := 0.0
 var sample_clock := 0.0
 var clock := 0.0
-var hit_age := 10.0
+var wear := Wear.new()
+var impact := Impact.new()
+# The same response weights and shoulder offsets are used by the garden rig.
+const BRACE := {"guardian":.51,"custodian":.58,"mechanic":.69,"barista":.72,"courier":.85,"broadcaster":.88}
 var pigment: ShaderMaterial
 var status_root: Node3D
 var buff_root: Node3D
@@ -53,17 +58,18 @@ func setup(id: String, own_team: int, hero_color: Color) -> void:
 	accent=hero_color
 	team_color=View.BLUE if own_team==0 else View.RED
 	body=part(self,Vector3.ZERO)
-	squash=part(body,Vector3.ZERO)
 	Night.prime("squad" if overview else "crew")
+	wear.hero=true
+	Wear.prime("gear" if overview else "display")
 	var prefix:=("squad_" if overview else "")+hero+"__"
 	pigment=ShaderMaterial.new()
 	pigment.shader=Surface
 	for row in Bind.PARTS[hero]:
 		var key:String=row[0]
-		var joint:=part(squash if row[1]=="" else j[row[1]],row[2])
+		var joint:=part(body if row[1]=="" else j[row[1]],row[2])
 		joint.name=key
 		j[key]=joint
-		if row[3]:Night.add(joint,prefix+key,pigment,not overview or not Night.lite)
+		if row[3]:wear.bind(Night.add(joint,prefix+key,pigment,not overview or not Night.lite),prefix+key)
 	torso=j.Torso
 	head=j.Head
 	left=j.ArmL
@@ -80,12 +86,29 @@ func setup(id: String, own_team: int, hero_color: Color) -> void:
 	animate(0.,Vector3.ZERO)
 
 func apply_state(data: Dictionary, time: float) -> void:
+	var down:=float(data.get("hp",1.))<=0.
+	if fallen!=down or time<sample_clock-.11:reset_impact()
+	fallen=down
 	state=data
+	wear.health(data,clock)
 	sample_clock=time
 	server_clock=time if time<server_clock-.11 else clampf(server_clock,time,time+.05)
 
-func play_action(action: String) -> void:
-	if action=="hit":hit_age=0.
+func reset_impact() -> void:
+	impact.clear()
+	wear.reset()
+	offsets={}
+	outgoing={}
+	previous_action=""
+	pigment.set_shader_parameter("hit_flash",0.)
+
+func play_action(action:String,payload:Dictionary={}) -> void:
+	if action!="hit" or float(payload.get("damage",1.))<=0. or float(state.get("hp",1.))<=0.:return
+	var travel:Vector3=payload.get("direction",Vector3.ZERO)
+	var push:=Impact.local_push(global_basis if is_inside_tree() else basis,travel)
+	var weight:=float(BRACE.get(hero,1.))*(1.08 if payload.get("heavy",false) else .86)
+	if state.get("guarding",false):weight*=.55
+	impact.trigger(push,weight,float(payload.get("age",0.)))
 
 var previous_action := ""
 var outgoing:Dictionary={}
@@ -116,9 +139,11 @@ func _sample(action:String,age:float) -> Dictionary:
 
 func animate(delta: float, velocity: Vector3, playback_tick:=false) -> void:
 	clock+=delta
+	if wear.active:wear.step(clock)
 	# Only live snapshots need extrapolation. Gallery time is already exact.
 	server_clock=sample_clock if playback_tick else minf(sample_clock+.10,server_clock+delta)
-	hit_age+=delta
+	var lit:=impact.light_age<Impact.FLASH
+	impact.advance(delta)
 	var run:=minf(1.,Vector2(velocity.x,velocity.z).length()/6.5)
 	var age:=maxf(0.,server_clock-float(state.get("actionAt",-10)))
 	var action:=str(state.get("action",""))
@@ -133,8 +158,7 @@ func animate(delta: float, velocity: Vector3, playback_tick:=false) -> void:
 	var fade:=pow(clampf(1.-(clock-changed_at)/fade_window,0.,1.),2.)
 	if fade>0.:
 		for k in outgoing:offsets[k]=lerpf(float(offsets.get(k,0)),float(outgoing[k]),fade)
-	var hit:=clampf(1.-hit_age*30./7.,0.,1.)
-	if hit>0. or hit_age-delta<.24:pigment.set_shader_parameter("hit_flash",hit)
+	if lit:pigment.set_shader_parameter("hit_flash",impact.light())
 	var pose:Dictionary=Tracks.SCORES[hero].ready.duplicate()
 	for k in offsets:pose[k]=float(pose.get(k,0))+float(offsets[k])
 	var stance_key:=str(state.get("stance",""))
@@ -149,19 +173,19 @@ func animate(delta: float, velocity: Vector3, playback_tick:=false) -> void:
 		var beat:=sin(maxf(.0,server_clock-float(state.get("stanceAt",.0)))*TAU*4.)
 		pose.spring=float(pose.get("spring",0))+.37*beat
 		pose.lift=float(pose.get("lift",0))+.07*beat
-	_pose(run,hit,pose)
+	_pose(run,impact.sample(),pose)
 	_status()
 
-func _pose(run:float,hit:float,pose:Dictionary) -> void:
+func _pose(run:float,push:Vector3,pose:Dictionary) -> void:
 	var t:=clock
 	var sprung:=float(pose.get("spring",0))
 	var gaze:=float(pose.get("gaze",0))
 	var y:=.025+float(pose.get("y",0))
 	if hero=="custodian":run=0.
-	var lean:=.24*run-.17*hit+float(pose.get("lean",0))
-	var down:=.29*hit+float(pose.get("down",0))
-	var roll:=.105*hit+.026*sin(t*3.)+float(pose.get("roll",0))
-	var look:=-.18*hit+float(pose.get("look",0))
+	var lean:=.24*run+float(pose.get("lean",0))
+	var down:=float(pose.get("down",0))
+	var roll:=.026*sin(t*3.)+float(pose.get("roll",0))
+	var look:=float(pose.get("look",0))
 	var twist:=float(pose.get("twist",0))
 	var knee:=.1*run+float(pose.get("knee",0))
 	var l:=float(pose.get("left",0))
@@ -260,14 +284,18 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 	if str(state.get("stance",""))=="show":lean+=.16*sin(stance_age*TAU*4.)
 	if str(state.get("moveKind",""))=="pounce":body.position.y+=.68*sin(PI*float(state.get("progress",0.)))
 	body.rotation=Vector3(lean*.18,twist*.35+spin,roll)
-	squash.scale=Vector3(1.+.04*down,1.-.09*down,1.+.04*down)
-	torso.rotation=Vector3(lean*.23+float(LEAN.get(hero,0.)),twist*.65,.03*step)
+	# Only the upper body yields. The skill, gait, root, and props keep time.
+	var px:=push.x
+	var pz:=push.z
+	var flinch:=push.length()
+	var turn:=.124*px+.065*pz
+	torso.rotation=Vector3(lean*.23+float(LEAN.get(hero,0.))+.119*pz,twist*.65+turn,.03*step-.145*px)
 	for k in sockets:j[k].position=torso.transform*sockets[k]
-	head.rotation=Vector3(.02*breath-look*.27-lean*.18,-twist*.3+.025*sin(3.4*t)+gaze,.02*breath-.22*roll)
-	left.rotation=Vector3(l-.31*step,lt,-wide-.035*breath)
-	right.rotation=Vector3(r+.31*step,rt,wide+float(OUTWARD.get(hero,0.))+.035*breath)
-	forearms[0].rotation.x=lb
-	forearms[1].rotation.x=rb
+	head.rotation=Vector3(.02*breath-look*.27-lean*.18-.066*pz,-twist*.3+.025*sin(3.4*t)+gaze-.45*turn,.02*breath-.22*roll+.067*px)
+	left.rotation=Vector3(l-.31*step+.092*flinch,lt,-wide-.035*breath-.052*px)
+	right.rotation=Vector3(r+.31*step+.061*flinch,rt,wide+float(OUTWARD.get(hero,0.))+.035*breath-.052*px)
+	forearms[0].rotation.x=lb+.114*flinch
+	forearms[1].rotation.x=rb+.053*flinch
 	var rest:=-.63+.25*sin(r-.55) if hero=="mechanic" else -.22 if hero=="broadcaster" else 0.
 	prop.rotation=Vector3(-r-rb+tool-(.068 if hero=="stapler" else 0.),0.,bank+rest)
 	prop.position=prop.basis*Vector3(0,0,float(GAP.get(hero,-.125)))+Vector3(0,-.255,-.043)

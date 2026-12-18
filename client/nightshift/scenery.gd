@@ -1,4 +1,5 @@
 extends RefCounted
+const Wear = preload("res://nightshift/wear.gd")
 const Night=preload("res://nightshift/look.gd")
 const Motion=preload("res://nightshift/motion.gd")
 const GROUND=preload("res://nightshift/ground.gdshader")
@@ -249,11 +250,28 @@ static func unit(node:Node3D,e:Dictionary,tint:Color) -> void:
 		var title:="chief" if e.get("super",false) else "carrier" if e.get("siege",false) else "glider" if e.get("ranged",false) else "runner"
 		var model:=Night.add(node,"league__"+title,mat,not Night.lite)
 		node.set_meta("marcher",model)
+		node.set_meta("surface",model)
 		ring_shadow(node,2.15 if title=="chief" else 1.74,.035)
 		if title=="chief":model.scale=Vector3.ONE*1.19
 	else:
-		Night.add(node,"league__"+key,mat)
+		node.set_meta("surface",Night.add(node,"league__"+key,mat))
 		if key!="ward":ring_shadow(node,float(e.radius)*3.3,.181)
+	var wear:=Wear.new()
+	Wear.prime("masonry")
+	var surface:MeshInstance3D=node.get_meta("surface")
+	wear.bind(surface,str(surface.name).trim_prefix("NS_"))
+	node.set_meta("wear",wear)
+
+# The palette is shared by an entire team. Allocate private ink lazily on
+# first contact. Only the affected unit may light up, including in replays.
+static func contact_light(model:MeshInstance3D, strength:float, tint:Color) -> void:
+	if not model.has_meta("inks"):
+		if strength<=0.:return
+		model.material_override=model.material_override.duplicate()
+		model.set_meta("inks",[model.material_override])
+	for ink in model.get_meta("inks"):
+		ink.set_shader_parameter("hit_flash",strength)
+		if strength>0.:ink.set_shader_parameter("hit_color",tint)
 
 # A single surface per status, preserving two individual ink charges.
 static func charms(h) -> void:

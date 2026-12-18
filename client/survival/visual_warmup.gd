@@ -52,6 +52,11 @@ static func run(view) -> void:
 	camera.add_child(probe_light)
 	probe_light.position = Vector3(0, 0, -1.5)
 	var owned: Array = []
+	if preload("res://nightshift/look.gd").active:
+		var chip := preload("res://nightshift/fragments.gd").warm(camera)
+		chip.position = Vector3(-1., .2, -3.)
+		chip.scale = Vector3.ONE * .06
+		owned.append(chip)
 	for omni_enabled in [true, false]:
 		probe_light.visible = omni_enabled
 		if not await _draw_content(view, camera, owned, 0 if omni_enabled else 5): break

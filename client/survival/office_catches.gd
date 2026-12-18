@@ -67,7 +67,7 @@ static func animate(rig, delta: float = 0.0) -> void:
 		for side in ["L","R"]: rig.joints["Fin"+side].rotation.z=(1 if side=="L" else -1)*(.15+sin(rig.clock*2.5)*.1+warning*.4)
 		rig.body.position.y+=rig.catch_hop*.17+absf(sin(rig.stride))*weight*.025*(1-rig.catch_hop)
 	else:
-		rig.joints.Torso.scale=Vector3(1+warning*.18,1-warning*.1,1+warning*.1)
+		rig.joints.Torso.position.y-=warning*.033
 		rig.joints.Nozzle.position.z-=attack*.15
 		for i in range(6):
 			rig.joints["Tentacle"+str(i)].rotation.x=sin(rig.stride+i*.9)*weight*.20-warning*.25

@@ -15,6 +15,7 @@ var recoil := 0.0
 var target_yaw := 0.0
 var last_hp := 0.0
 var flash := 0.0
+var wreck: Node3D
 var shared_materials: Dictionary = {}
 
 func material(color: Color) -> StandardMaterial3D:
@@ -84,12 +85,19 @@ func setup(value: Dictionary, settings: Dictionary) -> void:
 		Night.prop(assembly,"Tower")
 		Night.prop(head,"Mascot")
 		Night.prop(barrel,"Tabs")
+	# A deactivated turret has no collision. Leave only a low broken socket.
+	wreck=Node3D.new()
+	add_child(wreck)
+	box(wreck,Vector3(0,.32,0),Vector3(.99,.26,.98),Color("344c5d"))
+	box(wreck,Vector3(.09,.51,-.08),Vector3(.62,.14,.66),Color("758a83")).rotation.z=.12
+	for i in [-1.,1.]:
+		box(wreck,Vector3(i*.52,.38,.16),Vector3(.21,.19,.67),Color("cf7756")).rotation.x=i*.34
 	Batch.merge_tree(self,["Lamp"])
 	apply_state(value)
 	head.rotation.y=target_yaw
 
 func apply_state(value: Dictionary) -> void:
-	if not data.is_empty() and float(value.get("hp",0))<last_hp:
+	if not data.is_empty() and float(value.get("hp",0))<last_hp and flash<.065:
 		flash=0.25
 	data=value
 	last_hp=float(data.get("hp",0))
@@ -97,9 +105,13 @@ func apply_state(value: Dictionary) -> void:
 	target_yaw=float(data.get("yaw",0))
 	var installed := int(data.get("level",0))>0
 	var active := installed and last_hp>0
-	assembly.visible=installed
-	assembly.rotation.z=0 if active else 0.28
-	assembly.scale=Vector3.ONE if active else Vector3(1,0.32,1)
+	assembly.visible=active
+	wreck.visible=installed and not active
+	if not active:
+		flash=0.
+		recoil=0.
+		head.rotation.x=0.
+		barrel.position.z=0.
 	for shape in collider.get_children():
 		QueryPhysics.set_disabled(shape,not active)
 	lamp.material_override=material(Color("75dfbc") if active and int(data.get("ammo",0))>0 else Color("cf7756"))
@@ -114,4 +126,4 @@ func _process(delta: float) -> void:
 	flash=move_toward(flash,0,delta)
 	head.rotation.y=lerp_angle(head.rotation.y,target_yaw,minf(1,delta*12))
 	barrel.position.z=recoil
-	assembly.position.x=sin(flash*85)*flash*0.04
+	head.rotation.x=-.069*smoothstep(0.,.2,flash)*smoothstep(.0,.05,.25-flash)

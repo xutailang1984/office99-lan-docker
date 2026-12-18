@@ -1,5 +1,6 @@
 extends Node3D
 const Night = preload("res://nightshift/look.gd")
+const Impact = preload("res://nightshift/impact.gd")
 const Style = preload("res://nightshift/scenery.gd")
 const Grounds = preload("res://nightshift/grounds.gd")
 const QueryPhysics=preload("res://survival/static_query_physics.gd")
@@ -37,6 +38,7 @@ var config: Dictionary = {}
 var level: Dictionary = {}
 var materials: Dictionary = {}
 var building_nodes: Dictionary = {}
+var contacts: Dictionary = {}
 var map_root: Node3D
 var sea: MeshInstance3D
 var boundary_buoys: MultiMeshInstance3D
@@ -52,7 +54,8 @@ var training_root: Node3D
 var training_signature := ""
 var training_water_enabled := false
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not contacts.is_empty():_advance_contacts(delta)
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
 		for caption in get_tree().get_nodes_in_group("tidal_world_hint"):
@@ -79,6 +82,7 @@ func setup(settings: Dictionary, practice_water := false) -> void:
 	training_water_enabled = practice_water
 	if is_instance_valid(map_root):
 		map_root.free()
+	contacts.clear()
 	building_nodes.clear()
 	_decor_batches.clear()
 	training_root = null
@@ -654,6 +658,35 @@ func show_training_area(terminals: Array) -> void:
 		# collider would put an invisible lid directly in front of the muzzle.
 		_static_box(id,Vector3(0,0.48,0),Vector3(1.65,0.96,1.0),stand)
 		StaticMeshBatch.merge_tree(stand)
+
+# Damage and repair can change the visible shell in the same snapshot.
+# Share ink between the leaves of one door, never with a neighbouring bay.
+# Only animate sockets whose health changed while the room was live.
+func building_contact(id:String,repair:bool) -> void:
+	if not building_nodes.has(id):return
+	var node:Node3D=building_nodes[id]
+	if not node.has_meta("contact_ink"):
+		var private_ink:Dictionary={}
+		for group in ["Intact","Damaged"]:
+			for part in node.get_node(group).find_children("*","MeshInstance3D",true,false):
+				var ink=part.material_override
+				if not ink is ShaderMaterial or ink.shader!=Night.Watch.SURFACE:continue
+				if not private_ink.has(ink):private_ink[ink]=ink.duplicate()
+				part.material_override=private_ink[ink]
+		node.set_meta("contact_ink",private_ink.values())
+	if not contacts.has(id):contacts[id]=Impact.new()
+	var pulse=contacts[id]
+	pulse.trigger(Vector3.ZERO)
+	for ink in node.get_meta("contact_ink"):
+		ink.set_shader_parameter("hit_color",Color("92f6ce") if repair else Color("ffc16d"))
+
+func _advance_contacts(dt:float) -> void:
+	for id in contacts.keys():
+		var pulse=contacts[id]
+		pulse.advance(dt)
+		for ink in building_nodes[id].get_meta("contact_ink"):
+			ink.set_shader_parameter("hit_flash",pulse.light()*.62)
+		if pulse.light_age>=Impact.FLASH:contacts.erase(id)
 
 func sync_buildings(buildings: Array) -> void:
 	for data in buildings:

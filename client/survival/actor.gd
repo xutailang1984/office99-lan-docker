@@ -1,5 +1,7 @@
 extends Node3D
+const Wear = preload("res://nightshift/wear.gd")
 const Night = preload("res://nightshift/look.gd")
+const Impact = preload("res://nightshift/impact.gd")
 
 # Original multipart voxel rig. Forward -Z, Y up, feet at y=0.
 # Only Body/joints move: caller owns this node's world transform and hitbox.
@@ -18,7 +20,7 @@ const RIG_SHADER := """shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform float hit_flash = 0.0;
 uniform vec4 hit_color : source_color = vec4(1.0,0.74,0.60,1.0);
-void fragment(){ ALBEDO=mix(COLOR.rgb,hit_color.rgb,hit_flash); ROUGHNESS=0.96; METALLIC=0.0; }
+void fragment(){ ALBEDO=mix(COLOR.rgb,hit_color.rgb,hit_flash*.35); ROUGHNESS=0.96; METALLIC=0.0; }
 """
 
 var kind := "fisherman"
@@ -48,7 +50,7 @@ var base_scale := 1.0
 var mesh_count := 0
 var triangle_count := 0
 var _ages: Dictionary = {}
-var _lengths := {"shot":0.2, "melee":0.65, "punch":0.6, "cast":0.9, "hit":0.42, "land":0.38, "jump":0.32, "attack":0.6,"tool":0.65,"social_give":.55,"social_receive":.55,"social_highfive":.75,"social_throw":.45}
+var _lengths := {"shot":0.2, "melee":0.65, "punch":0.6, "cast":0.9, "land":0.38, "jump":0.32, "attack":0.6,"tool":0.65,"social_give":.55,"social_receive":.55,"social_highfive":.75,"social_throw":.45}
 var bandage_blend := 0.0
 var crawl_weight := 0.0
 var rescue_weight := 0.0
@@ -61,11 +63,10 @@ var _last_hit_seq := -1
 var _last_enemy_attack_seq := -1
 var _dead := false
 var _death_age := 0.0
-var _hit_side := 1.0
-var _hit_direction := Vector3.BACK
+var wear := Wear.new()
+var impact := Impact.new()
 var _hit_shielded := false
-var _hit_heavy := false
-var _hit_weak := false
+var _hit_light := 0.
 var attack_kind := "melee"
 var _was_grounded := true
 var _was_swimming := false
@@ -75,6 +76,7 @@ static var _mesh_library: Dictionary = {}
 var _geometry_index := 0
 var _costume := ""
 var watch_panels: Array[MeshInstance3D] = []
+var plate_fragments: MultiMeshInstance3D
 var _palette_index := 0
 var _far_visual: MeshInstance3D
 var _far_sources: Array[MeshInstance3D] = []
@@ -158,9 +160,13 @@ func setup(actor_kind: String, color_index: int = 0, defer_details := false) -> 
 	kind = "fisherman" if actor_kind in ["player", "fisherman"] else actor_kind
 	joints.clear()
 	watch_panels.clear()
+	plate_fragments = null
+	wear = Wear.new()
+	impact.clear()
+	_hit_shielded = false
 	_base_positions.clear()
 	_ages.clear()
-	_lengths = {"shot":0.2, "melee":0.65, "punch":0.6, "cast":0.9, "hit":0.42, "land":0.38, "jump":0.32, "attack":0.6,"tool":0.65,"social_give":.55,"social_receive":.55,"social_highfive":.75,"social_throw":.45}
+	_lengths = {"shot":0.2, "melee":0.65, "punch":0.6, "cast":0.9, "land":0.38, "jump":0.32, "attack":0.6,"tool":0.65,"social_give":.55,"social_receive":.55,"social_highfive":.75,"social_throw":.45}
 	state = {}
 	clock = 0
 	state_sample_clock = 0
@@ -178,6 +184,10 @@ func setup(actor_kind: String, color_index: int = 0, defer_details := false) -> 
 	_last_enemy_attack_seq = -1
 	_dead = false
 	_death_age = 0
+	crawl_weight = 0.0
+	rescue_weight = 0.0
+	bandage_blend = 0.0
+	crawl_stride = 0.0
 	_was_grounded = true
 	_was_swimming = false
 	mesh_count = 0
@@ -236,6 +246,7 @@ func _build_rig_body() -> void:
 	if not _costume.is_empty(): Night.dress_actor(self)
 	if Night.watch: Night.Watch.panels(self)
 	_prepare_far_visual()
+	wear.health(state,clock)
 	animate(0, Vector3.ZERO)
 
 func _prepare_far_visual() -> void:
@@ -262,6 +273,8 @@ func set_visual_distance_squared(distance_squared: float) -> void:
 func _set_far_visual(enabled: bool) -> void:
 	if not is_instance_valid(_far_visual) or _far_active == enabled: return
 	_far_active = enabled
+	if enabled:wear.stop()
+	if enabled and is_instance_valid(plate_fragments):Night.Watch.reset_plates(self,false)
 	for visual in _far_sources:
 		if is_instance_valid(visual): visual.visible = not enabled
 	_far_visual.visible = enabled
@@ -273,8 +286,7 @@ func _update_far_visual_pose() -> void:
 		# Keep the existing full death pose/retirement at every distance.
 		_set_far_visual(false)
 		return
-	# Body still applies the normal hit squash/flash. The dominant joint adds
-	# broad breathing/attack movement without separate limb draw calls.
+	# Take the same rigid recoil from the dominant joint exactly once.
 	_far_visual.transform = _far_anchor.transform * _far_anchor_rest.affine_inverse() if is_instance_valid(_far_anchor) else Transform3D.IDENTITY
 
 func _build_fisherman(color_index: int) -> void:
@@ -419,8 +431,9 @@ func _number(value: Variant, fallback := 0.0) -> float:
 func apply_state(data: Dictionary, specific_equipment_id: String = "") -> void:
 	var old_state := str(state.get("state", ""))
 	var old_life := str(state.get("lifeState", "ALIVE"))
+	var fresh:=state.is_empty()
 	state = data.duplicate()
-	if Night.watch: Night.Watch.wear(self)
+	if Night.watch: Night.Watch.wear(self, not fresh and not _dead and old_life == str(data.get("lifeState","ALIVE")))
 	state_sample_clock = clock
 	if kind == "fisherman":
 		var id := specific_equipment_id
@@ -433,16 +446,27 @@ func apply_state(data: Dictionary, specific_equipment_id: String = "") -> void:
 		if life == "ALIVE" and (old_life != "ALIVE" or _dead):
 			restore_alive()
 		if life == "DEAD_WAIT": play_action("death")
+		elif life != old_life: reset_impact()
+	elif _dead and _number(data.get("hp"),0)>0:
+		restore_alive()
+	if not wear.targets.is_empty():wear.health(state,clock)
 	var action := str(data.get("action", "idle"))
 	var action_sequence := int(_number(data.get("actionSeq"), -1))
-	if action_sequence > _last_action_seq and action not in ["", "interact", "reel"]:
+	# A hurt action and its detailed hit describe the same event. The action
+	# timer belongs to the server and must not retime the visual impulse.
+	var numbered := int(_number(data.get("hitSeq"),0))>0
+	if action in ["hurt","hit"] and numbered:
+		_last_action_seq = maxi(_last_action_seq,action_sequence)
+	elif action_sequence > _last_action_seq and action not in ["", "interact", "reel"]:
 		var payload := {"actionSeq":action_sequence}
 		if _number(data.get("actionDuration")) > 0: payload["duration"] = _number(data.actionDuration)
-		if action in ["hurt", "hit"] and data.get("hitSeq") != null: payload["hitSeq"] = int(_number(data.hitSeq))
+		if action in ["hurt","hit"]:payload["direction"] = data.get("lastHitDirection",{})
 		if data.get("serverTime") != null and data.get("actionStartedAt") != null:
 			payload["age"] = maxf(0, _number(data.serverTime) - _number(data.actionStartedAt))
 		play_action(action, payload)
-	if int(_number(data.get("hitSeq"), -1)) > _last_hit_seq and int(_number(data.get("hitSeq"), -1)) > 0:
+	if numbered and old_life!="ALIVE" and str(data.get("lifeState","ALIVE"))=="ALIVE":
+		_last_hit_seq=maxi(_last_hit_seq,int(_number(data.hitSeq)))
+	if numbered and int(_number(data.hitSeq)) > _last_hit_seq:
 		var hit_payload := {"hitSeq":int(_number(data.hitSeq)), "direction":data.get("lastHitDirection", {}),"weak":data.get("lastHitWeak",false),"shielded":data.get("lastHitShielded",false),"heavy":data.get("lastHitHeavy",false)}
 		if data.get("serverTime") != null and data.get("hitAt") != null: hit_payload["age"] = maxf(0, _number(data.serverTime) - _number(data.hitAt))
 		play_action("hit", hit_payload)
@@ -461,17 +485,32 @@ func apply_state(data: Dictionary, specific_equipment_id: String = "") -> void:
 
 func restore_alive() -> void:
 	# Death and respawn events may occur between two ALIVE snapshots.
-	# Restore the existing player rig without affecting enemy retirement.
-	if kind != "fisherman": return
+	# A reused neutral must also leave its previous knockout pose.
+	if kind != "fisherman" and _number(state.get("hp"),0)<=0:return
+	if _dead:
+		crawl_weight = 0.0
+		rescue_weight = 0.0
+		bandage_blend = 0.0
 	_dead = false
 	_death_age = 0
 	body.visible = true
+	reset_impact()
+
+func reset_impact() -> void:
+	impact.clear()
+	wear.reset()
+	for key in ["land","jump","interrupt","attack"]:_ages.erase(key)
+	rig_material.set_shader_parameter("hit_flash",0.)
+	if Night.watch:Night.Watch.reset_plates(self)
 
 func play_action(action: String, payload: Dictionary = {}) -> void:
 	var value := str({"fire":"shot", "hurt":"hit", "hook":"cast", "reload_insert":"reload", "equip":"equip"}.get(action.to_lower(), action.to_lower()))
 	if value == "hit" and (payload.get("protected") == true or (payload.get("damage") != null and _number(payload.damage) <= 0)): return
 	if value == "death":
-		if not _dead: _dead = true; _death_age = 0
+		if not _dead:
+			reset_impact()
+			_dead = true
+			_death_age = 0
 		return
 	if _dead: return
 	if value == "attack":
@@ -482,7 +521,7 @@ func play_action(action: String, payload: Dictionary = {}) -> void:
 			_last_enemy_attack_seq=sequence
 		attack_kind=str(payload.get("attackKind","melee"))
 	if value in ["idle", "reload_complete"] and payload.get("actionSeq") == null: return
-	if payload.get("actionSeq") != null:
+	if payload.get("actionSeq") != null and not (value=="hit" and payload.get("hitSeq")!=null):
 		var sequence := int(_number(payload.actionSeq, -1))
 		if sequence <= _last_action_seq: return
 		_last_action_seq = sequence
@@ -496,18 +535,26 @@ func play_action(action: String, payload: Dictionary = {}) -> void:
 		var sequence := int(_number(payload.hitSeq, -1))
 		if sequence <= _last_hit_seq: return
 		_last_hit_seq = sequence
+		_last_action_seq = maxi(_last_action_seq,int(_number(payload.get("actionSeq"),-1)))
 	if value == "hit":
-		var direction = payload.get("direction", {})
+		var delay := _number(payload.get("age"))
+		if delay>=Impact.SPAN:return
+		var direction = payload.get("direction",{})
+		var travel := Vector3.BACK
 		if direction is Dictionary:
-			_hit_side = -1.0 if _number(direction.get("x"), 1) < 0 else 1.0
-			_hit_direction = global_basis.inverse()*Vector3(_number(direction.get("x")),0,_number(direction.get("z"),1))
-		elif direction is Vector3:
-			_hit_side = -1.0 if direction.x < 0 else 1.0
-			_hit_direction = global_basis.inverse()*direction
-		_hit_shielded = bool(payload.get("shielded",false))
-		_hit_weak = bool(payload.get("weak",false))
-		_hit_heavy = bool(payload.get("heavy",false)) or str(payload.get("weaponId","")) in ["shotgun","rifle","knife"]
-		rig_material.set_shader_parameter("hit_color", Color("91cce3") if _hit_shielded else (Color("fff8c9") if _hit_weak else Color("fff0cb") if _hit_heavy else Color("ffbf99")))
+			travel = Vector3(_number(direction.get("x")),0,_number(direction.get("z")))
+		elif direction is Vector3:travel=direction
+		var push := Impact.local_push(global_basis if is_inside_tree() else basis,travel)
+		var weak := bool(payload.get("weak",false))
+		var heavy := bool(payload.get("heavy",false)) or str(payload.get("weaponId","")) in ["shotgun","doublebarrel","dmr","rifle","knife"]
+		var blocked := bool(payload.get("shielded",false))
+		var boss := str(state.get("tier",""))=="boss" or kind.begins_with("boss_")
+		var mass := .42 if boss else .7 if str(state.get("tier",""))=="elite" or kind=="archive_guard" else 1.
+		if impact.age>=Impact.REARM:_hit_shielded=blocked
+		impact.trigger(push,mass*(.24 if blocked else 1.14 if heavy or weak else .88),delay)
+		_hit_light = (.46 if boss else .72) * (1. if weak else .84)
+		rig_material.set_shader_parameter("hit_color",Color("89dcff") if blocked else Color("fff4ae") if weak else Color("ffdfa3") if heavy else Color("ffb686"))
+		return
 	if value == "interrupt": _lengths[value]=clampf(_number(payload.get("duration"),.55),.3,1.2)
 	_ages[value] = maxf(0, _number(payload.get("age")))
 	if _lengths.has(value) and _number(payload.get("duration")) > 0: _lengths[value] = clampf(_number(payload.duration), 0.10, 3.0)
@@ -536,11 +583,16 @@ func animate(delta: float, velocity: Vector3) -> void:
 	var dt := maxf(delta, 0)
 	var bandaging: bool = state.get("work") is Dictionary and str(state.work.get("kind",""))=="Bandage"
 	bandage_blend=move_toward(bandage_blend,1.0 if bandaging else 0.0,dt/0.20)
-	crawl_weight=move_toward(crawl_weight,1.0 if str(state.get("lifeState",""))=="DOWNED" else 0.0,dt/0.42)
+	# Keep the pose we fell from. Blending to standing halfway through
+	# the downed-to-dead transition changes both the tilt and its pivot.
+	if not _dead:
+		crawl_weight=move_toward(crawl_weight,1.0 if str(state.get("lifeState",""))=="DOWNED" else 0.0,dt/0.42)
 	var rescuing: bool = state.get("work") is Dictionary and str(state.work.get("kind",""))=="Revive"
 	rescue_weight=move_toward(rescue_weight,1.0 if rescuing else 0.0,dt/0.25)
 	crawl_stride += dt * minf(Vector2(velocity.x,velocity.z).length(),1.1) * 5.0
 	clock += dt
+	impact.advance(dt)
+	if wear.active:wear.step(clock)
 	for key in _ages.keys():
 		_ages[key] += dt
 		if float(_ages[key]) >= float(_lengths.get(key, 1.0)): _ages.erase(key)
@@ -567,43 +619,77 @@ func animate(delta: float, velocity: Vector3) -> void:
 		_animate_office_details()
 		if Night.active: Night.act(self)
 		if Night.watch: Night.Watch.animate(self)
-	var hit := _pulse("hit")
-	rig_material.set_shader_parameter("hit_flash", pow(hit, 1.5) * (.9 if _hit_weak else .65 if str(state.get("tier",""))=="boss" or kind=="boss_crab" else .92))
-	if hit > 0:
-		if kind=="fisherman":
-			body.scale *= Vector3(1 + sin(hit * PI * 2.0) * 0.13, 1 - sin(hit * PI * 2.0) * 0.16, 1 + sin(hit * PI * 2.0) * 0.13)
-			body.rotation.z += _hit_side * sin(hit * PI * 2.0) * 0.19
-			body.position.y += sin(hit * PI) * 0.07 * base_scale
-		else:
-			# One recoil and recovery, not a repeated full-body wobble.
-			var recoil := sin((1-hit)*PI)*hit*(1.35 if _hit_heavy else 1.0)
-			var weight := .20 if str(state.get("tier",""))=="boss" or kind=="boss_crab" else (.45 if str(state.get("tier",""))=="elite" else 1.0)
-			if _hit_shielded: weight*=.3
-			body.position += Vector3(_hit_direction.x,0,_hit_direction.z)*recoil*.13*weight
-			body.rotation.z -= _hit_direction.x*recoil*.24*weight
-			body.rotation.x += _hit_direction.z*recoil*.18*weight
-			body.scale *= Vector3(1+recoil*.045*weight,1-recoil*.07*weight,1+recoil*.045*weight)
-			if _hit_shielded and joints.has("Shield"): joints.Shield.rotation.x+=recoil*.18
-	var interrupted := sin(_phase("interrupt")*PI)*_pulse("interrupt")
-	if kind!="fisherman" and interrupted>0:
-		body.position.y-=interrupted*.13
-		body.rotation.x+=interrupted*.24
-	var land := _pulse("land")
-	if land > 0:
-		var squash := sin((1-land) * PI) * land
-		body.scale *= Vector3(1 + squash * 0.24, 1 - squash * 0.30, 1 + squash * 0.24)
+	rig_material.set_shader_parameter("hit_flash",impact.light()*_hit_light)
+	if not _dead and not details_pending:
+		if kind=="fisherman":_brace()
+		else:_deflect()
+	if is_instance_valid(plate_fragments):Night.Watch.step_plates(self)
 	if _dead:
 		_death_age += dt
 		var progress := clampf(_death_age / DEATH_SECONDS, 0, 1)
-		body.rotation.z += ease(minf(1, progress * 1.7), 0.7) * (1.45 if kind == "fisherman" else 2.45)
-		body.rotation.x += progress * 0.28
-		body.position.y = (0.35 if kind == "fisherman" else 0.16) * sin(progress * PI) * base_scale
-		if kind in ["paper_drone","stamp_bat"]: body.position.y-=smoothstep(0,.75,progress)*(1.15 if kind=="paper_drone" else 1.05)
-		if kind in ["crab", "boss_crab"]: body.position.y += (1 - cos(body.rotation.z)) * 0.35 * base_scale
-		var shrink := 1.0 - smoothstep(0.58, 1.0, progress)
-		body.scale *= maxf(0.005, shrink)
+		# Settle on a side, then retire below the floor, with no pop, flip or
+		# scaling. The collision actor and death clock stay server-owned.
+		var fall:=smoothstep(0.,.63,progress)
+		var sink:=smoothstep(.64,1.,progress)
+		var staff:=kind=="fisherman"
+		var downed:=staff and crawl_weight>.2
+		var angle:=.23 if downed else 1.42 if staff else .51 if kind.begins_with("boss_") else .84
+		body.rotation.z+=angle*fall
+		body.rotation.x+=.095*fall
+		body.position.y+=base_scale*((.26 if staff and not downed else .025)*fall-2.75*sink)
+		if kind in ["paper_drone","stamp_bat"]:body.position.y-=fall*(1.15 if kind=="paper_drone" else 1.05)
 		body.visible = progress < 1 and not is_equal_approx(progress, 1.0)
 	_update_far_visual_pose()
+
+# The lower leg and boot are one voxel piece. Rotate each thigh about its
+# existing knee socket and counter-rotate the shin: both soles retain their
+# exact pre-impact transforms, including during a stride. Follow at the hip.
+func _brace() -> void:
+	var push := impact.sample()
+	var landing := Impact.envelope(_phase("land")*Impact.SPAN)
+	if push==Vector3.ZERO and landing<=0.:return
+	var free := (1.-rescue_weight)*(1.-crawl_weight)
+	if bool(state.get("swimming",false)) or str(state.get("lifeState",""))=="DOWNED":free*=.18
+	var hands := equipment_id.is_empty() and state.get("carryingId")==null and state.get("work")==null and _pulse("punch")<=0.
+	push *= free * (.53 if bool(state.get("ads",false)) else 1.)
+	var force := push.length()
+	var base := clampf(.19*force+.36*landing,.0,.39)
+	if not bool(state.get("grounded",true)) or bool(state.get("swimming",false)) or bool(state.get("crouching",false)):base=0.
+	var bend := base*free*(1.-.78*move_weight)
+	var hips := Vector3.ZERO
+	for side in ["L","R"]:
+		var leg:Node3D=joints["Leg"+side]
+		var shin:Node3D=joints["Knee"+side]
+		var knee := leg.transform*shin.position
+		leg.rotate_object_local(Vector3.RIGHT,bend)
+		shin.basis = Basis(Vector3.RIGHT,-bend)*shin.basis
+		var offset := knee-leg.transform*shin.position
+		leg.position+=offset
+		hips+=offset*.5
+	var torso:Node3D=joints.Torso
+	torso.position+=hips
+	var twist := push.x*.14+push.z*.071
+	var pitch := push.z*.123-landing*.18*free
+	torso.rotation+=Vector3(pitch,twist,-push.x*.168)
+	joints.Head.rotation+=Vector3(-pitch*.58,-twist*.56,push.x*.074)
+	# Keep both hands on the equipped tool, or catch the blow on the near arm.
+	if hands and free>.5:
+		for side in ["L","R"]:
+			var sign_x := -1. if side=="L" else 1.
+			var lift := (.74*force-.26*sign_x*push.x)
+			joints["Arm"+side].rotation+=Vector3(.21*lift,0.,-sign_x*.12*lift)
+			joints["Forearm"+side].rotation.x+=.38*lift
+
+func _deflect() -> void:
+	var push := impact.sample()
+	var stagger := sin(_phase("interrupt")*PI)*_pulse("interrupt")
+	if push==Vector3.ZERO and stagger<=0.:return
+	var main:Node3D=joints.get("Segment0" if kind=="eel" else "Torso")
+	if not main:return
+	main.position+=push*.064-Vector3.UP*stagger*.047
+	main.rotation+=Vector3(push.z*.134+stagger*.118,push.x*.082,-push.x*.146)
+	if _hit_shielded and joints.has("Shield"):joints.Shield.rotation.x+=push.length()*.56
+	if joints.has("Jaw"):joints.Jaw.rotation.x+=push.length()*.095
 
 func _animate_fisherman(velocity: Vector3, delta := 0.0166667) -> void:
 	var walking := sin(stride) * move_weight
@@ -828,8 +914,7 @@ func _animate_crab() -> void:
 			var chosen: bool = (side<0 and preparing_kind=="claw_left") or (side>0 and preparing_kind=="claw_right")
 			joints["Claw"+suffix].rotation=Vector3(warning*(.65 if chosen else .08),side*warning*(.65 if chosen else .08),side*.12)
 			joints.Torso.rotation.y=warning*(.18 if preparing_kind=="claw_left" else -.18)
-	joints.Torso.scale = Vector3(1 + warning * 0.035, 1 - warning * (0.14 + breath * 0.025), 1 + warning * 0.035)
-	joints.Torso.position.y -= warning * 0.045
+	joints.Torso.position.y -= warning*(.069+breath*.011)
 	var attack := _pulse("attack")
 	if attack > 0:
 		var strike := strike_weight()
@@ -900,7 +985,7 @@ func _animate_fish() -> void:
 	joints.Torso.rotation.z = sin(clock * 4.0) * (0.08 + _enemy_stun * 0.13)
 	joints.Torso.position.y += absf(sin(clock * 4.0)) * (0.035 + _enemy_stun * 0.035)
 	joints.Torso.rotation.x = -0.20 * warning + 0.08 * _enemy_recover
-	joints.Torso.scale = Vector3(1 + warning * 0.06, 1 - warning * 0.12, 1 + warning * 0.05)
+	joints.Torso.position.z += warning*.065
 	if _pulse("attack") > 0:
 		var progress := _phase("attack")
 		var strike := smoothstep(0, 0.20, progress) * (1 - smoothstep(0.40, 1, progress))

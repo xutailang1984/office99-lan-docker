@@ -72,7 +72,7 @@ void fragment(){
 	float glaze_band = smoothstep(.18,.45,reflection.y)*(1.-smoothstep(.48,.81,reflection.y));
 	float distance_fade = 1.-smoothstep(4.,27.,length(VERTEX));
 	float sparkle = (glaze*.036+brass*.116)*glaze_band*distance_fade;
-	base = mix(base,hit_color.rgb,hit_flash*.77);
+	base = mix(base,hit_color.rgb,hit_flash*(.14+.22*rim*rim+.12*brass));
 	if(uniform_cloth){
 		// Diffuse eye-level fill for faces in front of the bright clock.
 		base*=1.05;
@@ -82,5 +82,5 @@ void fragment(){
 	METALLIC = brass*.20;
 	ROUGHNESS = mix(.89,.54,glaze)-brass*.088;
 	SPECULAR = mix(.06,.24,glaze);
-	EMISSION = base*((hand?.235:.19)+light*.91+sparkle)+fresnel+vec3(.99,.78,.49)*sparkle*.38+hit_flash*hit_color.rgb*.27;
+	EMISSION = base*((hand?.235:.19)+light*.91+sparkle)+fresnel+vec3(.99,.78,.49)*sparkle*.38+hit_flash*hit_color.rgb*(.088+.24*rim*rim+.09*glaze);
 }

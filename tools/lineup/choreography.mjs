@@ -442,7 +442,7 @@ export function sample(track,age,wind=track.wind,recovery=track.recovery){
  return value;
 }
 function add(a,b,gain=1){for(const k in b)a[k]+=gain*b[k]}
-export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
+export function perform(a,rig,id,time,act,g,stacks,run,stunned,current){
  const score=scores[id];
  a.spring=a.gaze=a.step=a.drive=a.sway=0;a.left=a.right=0;
  add(a,score.ready);
@@ -487,8 +487,7 @@ export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
  // the weight shift but does not erase the arms or prop motion.
  if(id==='custodian'){a.lean-=.14*run;run=0}
  a.run=run;a.step*=1-run*.88;a.drive*=1-.63*run;
- a.lean+=.24*run-.17*hit;a.knee+=.1*run;
- a.down+=.29*hit+(stunned?.22:0);
- a.roll+=.105*hit+.026*Math.sin(time*3)+(stunned?.17:0);
- a.look-=.18*hit;
+ a.lean+=.24*run;a.knee+=.1*run;
+ a.down+=stunned?.22:0;
+ a.roll+=.026*Math.sin(time*3)+(stunned?.17:0);
 }

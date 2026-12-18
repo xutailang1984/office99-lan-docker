@@ -2,6 +2,7 @@ extends RefCounted
 # The existing server owns all physical transforms and the animation clock.
 # Mesh resources are shared. A private material carries an actor's hit and
 # a private plate mesh reference carries its missing studs, never global state.
+const Fragments = preload("res://nightshift/fragments.gd")
 const Grade = preload("res://nightshift/profile.gd")
 const SURFACE = preload("res://watch/enamel.gdshader")
 const FOREGROUND = preload("res://watch/foreground.gdshader")
@@ -123,17 +124,42 @@ static func panels(a) -> void:
 		a.triangle_count += part.mesh.surface_get_array_index_len(0)/3
 	wear(a)
 
-static func wear(a) -> void:
+# Match the two removable rows of Pad/Shell in art/watch/build.py. Move
+# fragments only on a real health transition, never on spawn or a LOD swap.
+static func wear(a, animate_change:=false) -> void:
 	if a.watch_panels.is_empty() or a.state.get("hp")==null: return
 	var ratio := float(a.state.hp)/maxf(1.,float(a.state.get("maxHp",100.)))
 	var tag := "Pad" if a.kind=="fisherman" else "Shell"
+	var chips := []
 	for i in a.watch_panels.size():
 		var plate: MeshInstance3D = a.watch_panels[i]
 		var stage := 2 if ratio<.25+i*.1 else 1 if ratio<.65+i*.08 else 0
+		var previous := int(plate.get_meta("wear", -1))
+		if previous==stage:continue
+		plate.set_meta("wear",stage)
 		var shape: ArrayMesh = pieces[tag+str(stage)]
 		if plate.mesh!=shape:
 			a.triangle_count += (shape.surface_get_array_index_len(0)-plate.mesh.surface_get_array_index_len(0))/3
 			plate.mesh = shape
+		if previous<0 or not animate_change or a._far_active or a._dead or not a.is_inside_tree():continue
+		for row in range(mini(stage,previous),maxi(stage,previous)):
+			for side in [-1.,1.]:
+				if Grade.ID=="light" and side<0.:continue
+				var tint := Color("ffcd57") if row else Color("14999d") if tag=="Pad" else Color("de5249")
+				chips.append([plate,Vector3(side*.053,.075-row*.075,.062),tint,stage<previous])
+	if chips.is_empty():return
+	reset_plates(a,false)
+	a.plate_fragments = Fragments.burst(a.body,chips,a.clock)
+
+static func reset_plates(a, clear_stage:=true) -> void:
+	if is_instance_valid(a.plate_fragments):
+		a.plate_fragments.free()
+		a.plate_fragments=null
+	if clear_stage:
+		for plate in a.watch_panels:plate.set_meta("wear",-1)
+
+static func step_plates(a) -> void:
+	Fragments.step(a.plate_fragments,a.clock)
 
 static func animate(a) -> void:
 	if a._far_active or a._dead or not a.joints.has("Torso"): return
@@ -166,6 +192,7 @@ static func close_set(root: Node3D, anchors:Dictionary) -> void:
 		if child.name.begins_with("Watch_") or (child.name.begins_with("NS_kit_") and "rod" not in str(child.name)):
 			var ink:=ShaderMaterial.new()
 			ink.shader=FOREGROUND
+			if child.name.begins_with("Watch_Glove"):ink.set_shader_parameter("glove_contact",0.)
 			child.material_override=ink
 			var part:Node3D=child
 			while part.get_parent()!=root:part=part.get_parent()
@@ -215,21 +242,36 @@ static func hold(v,model:Node3D,amount:float) -> void:
 	left.position=model.transform*home.lerp(contact,reach)
 	left.rotation=Vector3(-.18,-.36,-.73).lerp(Vector3(-.26,-.63,-.31),reach)+model.rotation
 
+# The camera rig is in miniature. Keep the cue on the actual glove surfaces.
+static func _glove_light(v, light:float) -> void:
+	if light==v.glove_light:return
+	v.glove_light=light
+	for i in 2:
+		var hand:MeshInstance3D=v.hands[i].get_node("Watch_GloveL" if i==0 else "Watch_GloveR")
+		hand.material_override.set_shader_parameter("glove_contact",light*absf(light))
+
+static func clear_gloves(v) -> void:
+	v.watch_damage=-1
+	_glove_light(v,0.)
+
+static func _condition(v, dt:float, free:bool) -> void:
+	if not v.context.has("hp") or str(v.context.get("lifeState","ALIVE"))!="ALIVE":
+		clear_gloves(v)
+		return
+	var hp:float=float(v.context.hp)/maxf(1.,float(v.context.get("maxHp",100.)))
+	var damage:=2 if hp<.30 else 1 if hp<.68 else 0
+	var light:=move_toward(v.glove_light,0.,dt/.18)
+	if v.watch_damage!=damage:
+		if v.watch_damage>=0:
+			light=-1. if damage<v.watch_damage else 1.
+		v.watch_damage=damage
+		for i in 2:
+			var key:="GloveL" if i==0 else "GloveR"
+			v.hands[i].get_node("Watch_"+key).mesh=pieces[key+(str(damage) if damage else "")]
+	_glove_light(v,light if free else 0.)
+
 static func hands(v, dt: float, speed: float, running: bool, carrying: bool, aid: bool) -> void:
-	# Additive animation only. No view matrix or camera shakes, no new hit time.
-	if v.context.has("hp") and str(v.context.get("lifeState","ALIVE"))=="ALIVE":
-		var hp:float=float(v.context.hp)/maxf(1.,float(v.context.get("maxHp",100.)))
-		var damage:=2 if hp<.30 else 1 if hp<.68 else 0
-		if v.watch_damage!=damage:
-			var mending:bool=damage<v.watch_damage
-			var notify:bool=v.watch_damage>=0 and v.aim_blend<.05 and not (aid or carrying)
-			v.watch_damage=damage
-			for i in 2:
-				var key:="GloveL" if i==0 else "GloveR"
-				v.hands[i].get_node("Watch_"+key).mesh=pieces[key+(str(damage) if damage else "")]
-			if notify:
-				var where:Vector3=v.camera.global_transform*Vector3(-.43,-.37,-.88)
-				v.Studs.emit(v,where,Color("6fe9c3") if mending else Color("ff9761"),5,.33,v.Studs.MEND if mending else v.Studs.CHIP,-v.camera.global_basis.x)
+	_condition(v,dt,not (aid or carrying or v.reload_active or v.aim_requested or v.aim_blend>.05))
 	var work: String = str(v.context.work.get("kind","")) if v.context.get("work") is Dictionary else ""
 	var using_hands: bool = not work.is_empty() and not aid and not carrying and not v.reload_active and work not in ["Bandage","Revive","SelfRevive","Reload","Fish","Reel"]
 	var amount: float = 1.-v.aim_blend

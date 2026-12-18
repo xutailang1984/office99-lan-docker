@@ -7,6 +7,7 @@ const TerrainSupport = preload("res://survival/terrain_support.gd")
 var visual: Node3D
 var cubes: Array = []
 var material: ShaderMaterial
+var impact:=preload("res://nightshift/impact.gd").new()
 var mesh_instance: MeshInstance3D
 var dimensions := Vector3.ONE
 static var _shared_shader: Shader
@@ -191,7 +192,7 @@ func _solid_box(body: StaticBody3D, offset: Vector3, size: Vector3, angle: float
 
 func setup(data: Dictionary, ground: Callable = Callable()) -> void:
 	set_meta("data",data)
-	set_meta("hit_flash",0.0)
+	impact.clear()
 	position=Vector3(float(data.x),float(data.y),float(data.z))
 	dimensions=Vector3(float(data.size.x),float(data.size.y),float(data.size.z))
 	visual=Node3D.new()
@@ -246,13 +247,16 @@ func _refresh_visuals(data:Dictionary) -> void:
 	_compose(data)
 	_bake()
 
+func react(direction:Vector3) -> void:
+	impact.trigger(impact.local_push(visual.global_basis,direction))
+
 func _process(delta: float) -> void:
-	var flash := maxf(0,float(get_meta("hit_flash",0))-delta)
-	set_meta("hit_flash",flash)
-	if material!=null:
-		material.set_shader_parameter("hit_flash",flash*3.3)
-	if visual!=null:
-		visual.position.x=sin(flash*90)*flash*0.13
-		var data: Dictionary=get_meta("data",{})
-		var damage := 1.0-float(data.get("hp",1))/maxf(1,float(data.get("maxHp",1)))
-		visual.rotation.z=(0.0 if str(data.get("kind",""))=="partition_panel" else damage*0.05)+sin(flash*60)*flash*0.035
+	if impact.age>=impact.SPAN and impact.light_age>=impact.FLASH:return
+	impact.advance(delta)
+	if material!=null:material.set_shader_parameter("hit_flash",impact.light()*.68)
+	# Keep fitted wall panels and the authoritative footprint stationary.
+	if visual!=null and str(get_meta("data",{}).get("kind",""))!="partition_panel":
+		var push:=impact.sample()
+		var tilt:=minf(.024,.028/maxf(dimensions.y,.3))
+		visual.rotation.x=push.z*tilt
+		visual.rotation.z=-push.x*tilt

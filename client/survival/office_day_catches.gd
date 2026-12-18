@@ -39,6 +39,7 @@ static func animate(rig, _delta: float=0.0) -> void:
 		"staple_squid":
 			for i in range(4):rig.joints["Tentacle"+str(i)].rotation.x=sin(rig.stride+i)*move*.22-warning*.4+attack*.5
 		"seal_puffer":
-			rig.joints.Torso.scale=Vector3.ONE*(1+warning*.22)
+			rig.joints.Torso.position.z+=warning*.048
+			rig.joints.Stamp.rotation.x-=warning*.25
 			rig.joints.Stamp.position.z-=attack*.15
 			for side in ["L","R"]:rig.joints["Fin"+side].rotation.z=(1 if side=="L" else -1)*sin(rig.clock*2)*.13

@@ -1,6 +1,7 @@
 extends Node3D
 const BattleCamera = preload("res://moba/battle_camera.gd")
 const Night = preload("res://nightshift/look.gd")
+const Impact = preload("res://nightshift/impact.gd")
 const Magic = preload("res://nightshift/magic.gd")
 const Style = preload("res://nightshift/scenery.gd")
 
@@ -211,6 +212,10 @@ func _clear_combat() -> void:
 		if is_instance_valid(effect.node):effect.node.queue_free()
 	effects.clear()
 	last_impact.clear()
+	for node in visuals.values():
+		var rig=node.get_node_or_null("Rig")
+		if rig!=null:rig.reset_impact()
+		elif node.has_meta("surface"):_reset_surface(node)
 	pending_local_feedback.clear()
 	marker.hide()
 	target_marker.hide()
@@ -223,6 +228,29 @@ func _reset_transport() -> void:
 	last_event=0
 	feedback_seq=-1
 	last_local_feedback.clear()
+
+func _reset_surface(node:Node3D) -> void:
+	node.get_meta("wear").reset()
+	if node.has_meta("response"):
+		node.remove_meta("response")
+		Style.contact_light(node.get_meta("surface"),0.,Color.WHITE)
+
+func _update_surface(node:Node3D,delta:float) -> void:
+	var wear=node.get_meta("wear")
+	if wear.active:wear.step(elapsed)
+	if not node.has_meta("response"):return
+	var response=node.get_meta("response")
+	response.advance(delta)
+	var panel:MeshInstance3D=node.get_meta("surface")
+	var mobile:=node.has_meta("marcher")
+	if mobile:
+		# The gait has already been sampled. Add angular recoil on the
+		# visual child only. Structures always keep their footings.
+		var push:Vector3=response.sample()
+		panel.rotation.x+=push.z*.136
+		panel.rotation.z-=push.x*.142
+	Style.contact_light(panel,response.light()*(.68 if mobile else .41),node.get_meta("tint"))
+	if response.age>=Impact.SPAN:node.remove_meta("response")
 
 func _process(delta: float) -> void:
 	elapsed+=delta
@@ -258,6 +286,7 @@ func _process(delta: float) -> void:
 				marcher.position.y=(.045+.04*sin(cycle*.42) if flight else .05*absf(sin(cycle))*rate)+.064*strike
 				marcher.rotation.z=cos(cycle)*rate*(.024 if flight else .047)
 				marcher.rotation.x=rate*.036+strike*(-.14 if flight or data.get("siege",false) else .2)
+		if node.visible and node.has_meta("surface"):_update_surface(node,delta)
 		var aura=node.get_node_or_null("Shield")
 		if aura!=null: aura.visible=float(data.get("shield",0))>0
 	_update_camera(delta)
@@ -802,6 +831,9 @@ func _accept_state(data: Dictionary) -> void:
 		next[id]=e
 		if not visuals.has(id): visuals[id]=_make_entity(e)
 		var node: Node3D=visuals[id]
+		if node.has_meta("surface"):
+			if node.visible!=(float(e.hp)>0.):_reset_surface(node)
+			if float(e.hp)>0.:node.get_meta("wear").health(e,elapsed)
 		node.visible=float(e.hp)>0
 		var rig=node.get_node_or_null("Rig")
 		if rig!=null:
@@ -811,7 +843,7 @@ func _accept_state(data: Dictionary) -> void:
 			var action:="idle"
 			if str(e.get("action",""))=="attack": action="shot" if e.get("ranged",false) else "melee"
 			if str(e.get("action","")).begins_with("cast"): action="cast"
-			rig.apply_state({"hp":e.hp,"lifeState":"ALIVE" if float(e.hp)>0 else "DEAD_WAIT","action":action,"actionSeq":e.get("actionSeq",0),"actionStartedAt":e.get("actionAt",0),"serverTime":data.time,"pitch":0,"grounded":true},"")
+			rig.apply_state({"hp":e.hp,"maxHp":e.get("maxHp"),"tier":"boss" if e.get("species") in ["archive","crab"] else "normal","lifeState":"ALIVE" if float(e.hp)>0 else "DEAD_WAIT","action":action,"actionSeq":e.get("actionSeq",0),"actionStartedAt":e.get("actionAt",0),"serverTime":data.time,"pitch":0,"grounded":true},"")
 	for id in visuals.keys():
 		if not next.has(id): visuals[id].queue_free();visuals.erase(id)
 	entities=next
@@ -844,6 +876,7 @@ func _make_entity(e: Dictionary, portrait:=false) -> Node3D:
 	var node:=Node3D.new()
 	add_child(node)
 	node.position=Vector3(float(e.x),0,float(e.z))
+	node.rotation.y=float(e.get("angle",0.))
 	var kind:=str(e.kind)
 	var tint:=MapView.BLUE if int(e.team)==0 else MapView.RED if int(e.team)==1 else Color("d8bb6c")
 	if kind=="hero":
@@ -1030,6 +1063,41 @@ func _material(name:String,at:Vector3,source:String,age:float,gain:float,pitch:=
 	var level:=gain*clampf(volume,0.,1.)*(1. if self_id==source else .57)*(1.-smoothstep(5.,24.,near))
 	return bool(bridge.material(name,level,pitch,clampf((at.x-camera_center.x)*camera_side/19.,-1.,1.),source))
 
+const CONTACT_HEIGHT:={"tower":2.72,"inhibitor":1.47,"core":2.18,"ward":.68,"hero":1.54,"monster":1.15,"minion":.82}
+
+func _contact(e:Dictionary,p:Vector3,actor:Dictionary,target:String,age:float,primary:bool) -> void:
+	# Source and target can be redacted independently by fog of war.
+	var victim:Dictionary=entities.get(target,{})
+	var kind:=str(victim.get("kind",""))
+	var heavy:=float(e.amount)>=220.
+	var blocked:=float(e.amount)<=0.
+	var travel:=Vector3.ZERO
+	if actor.has("x") and actor.has("z"):travel=HeroFX.point(actor).direction_to(p)
+	var tint:=Color("89dcff") if blocked else Color("ffe69f") if heavy else Color("ffbb72")
+	if not blocked and e.get("damageType")=="magic":tint=Color("e9b6ff")
+	var node:Node3D=visuals.get(target)
+	if not blocked and is_instance_valid(node) and node.visible:
+		var rig=node.get_node_or_null("Rig")
+		if rig!=null:
+			rig.play_action("hit",{"direction":travel,"age":age,"damage":e.amount,"heavy":heavy})
+		elif node.has_meta("surface"):
+			if not node.has_meta("response"):node.set_meta("response",Impact.new())
+			node.get_meta("response").trigger(Impact.local_push(node.global_basis,travel),1.06 if heavy else .77,age)
+			node.set_meta("tint",tint)
+	if age>=.30 or effects.size()>=(24 if Night.lite or Night.relief else 40):return
+	if not primary and effects.size()>=(10 if Night.lite or Night.relief else 19):return
+	var radius:=float(victim.get("radius",.55))
+	var height:=float(CONTACT_HEIGHT.get(kind,1.))
+	if kind=="minion" and victim.get("super",false):height*=1.32
+	if kind=="monster" and victim.get("species") in ["archive","crab"]:height*=1.67
+	var contact:=Node3D.new()
+	add_child(contact)
+	contact.position=p+Vector3.UP*float(victim.get("lift",0.))
+	var offset:=Vector3.UP*height-travel*clampf(radius*.87,.27,1.64)
+	var size:=.48 if blocked else .95 if heavy or primary else .61
+	Magic.sparks(contact,offset,tint,3 if blocked else 7 if primary else 4,size,.72 if primary else .57)
+	effects.append({"node":contact,"life":.30-age,"duration":.30,"sparks":true})
+
 func _effect(e: Dictionary,age:=.0) -> void:
 	var kind:=str(e.kind)
 	var source:=str(e.get("source",""))
@@ -1106,23 +1174,16 @@ func _effect(e: Dictionary,age:=.0) -> void:
 			effects.append({"node":glint,"life":.24-age,"duration":.24,"sparks":true})
 		"hit":
 			if age>.32:return
-			if visuals.has(target):
-				var rig=visuals[target].get_node_or_null("Rig")
-				if rig!=null:rig.play_action("hit")
 			var primary:=target==self_id or source==self_id
-			if primary or entities.get(target,{}).get("kind","")=="hero":
+			if float(e.amount)>0. and (primary or entities.get(target,{}).get("kind","")=="hero"):
 				var label_kind:="incoming" if target==self_id else "magic" if e.get("damageType","")=="magic" else "hit"
 				labels.floating(p,str(int(e.amount)),label_kind,primary,int(e.amount)>=220)
-			if elapsed-float(last_impact.get(target,-1.))<.073:return
-			last_impact[target]=elapsed
-			if str(e.get("style",""))!="attack" or hero.is_empty():
-				if primary or effects.size()<(12 if Night.lite else 22):
-					var contact:=Node3D.new()
-					add_child(contact)
-					contact.position=p
-					var color:=Color(str(config.heroes[hero].color)) if config.heroes.has(hero) else Color("ffc572")
-					Magic.sparks(contact,Vector3.UP*1.12,color,7 if primary else 4,1.04 if primary else .73)
-					effects.append({"node":contact,"life":.36-age,"duration":.36,"sparks":true})
+			var subject:=target if not target.is_empty() else str(p.snapped(Vector3.ONE))
+			if float(e.amount)<=0.:subject+="/shield"
+			if elapsed-float(last_impact.get(subject,-1.))<.073:return
+			last_impact[subject]=elapsed
+			_contact(e,p,actor,target,age,primary)
+			if float(e.amount)<=0.:return
 			var material:="hit"
 			match str(entities.get(target,{}).get("kind","")):
 				"tower","inhibitor","core":material="cabinet"
@@ -1162,7 +1223,7 @@ func _effect(e: Dictionary,age:=.0) -> void:
 		"level","victory","objective":
 			_batch("win",p,dir,p,.88,age)
 			cue="highfive"
-	if not cue.is_empty() and near<32. and age<.26:
+	if volume>0. and not cue.is_empty() and near<32. and age<.26:
 		var priority:=85 if kind=="cast" and str(e.get("skill",""))=="r" else 65 if kind in ["ability","execute","slam"] else 25 if kind=="hit" else -1
 		sounds.play(cue,volume*.5,clampf((p.x-camera_center.x)*camera_side/20,-1,1),priority,near>18.,source)
 

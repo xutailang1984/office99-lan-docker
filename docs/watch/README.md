@@ -1,6 +1,6 @@
 # 办公守夜 · 第一人称合作生存
 
-守夜已集成到 0.23.1 大厅。这里介绍另附的 Mac 启动包。Apple 芯片的 Mac 解压启动包，双击「开始办公守夜.command」本机游玩，或在可信网络里打开「局域网组队.command」。一个组队大厅也能开单人冒险。首次使用创建独立试玩账号，在普通 HTTP 环境里请用试玩专用密码。操作和存档位置详见[试玩说明](../../tools/watch/play-guide.txt)。
+守夜已集成到 0.24.0 大厅。这里介绍另附的 Mac 启动包。Apple 芯片的 Mac 解压启动包，双击「开始办公守夜.command」本机游玩，或在可信网络里打开「局域网组队.command」。一个组队大厅也能开单人冒险。首次使用创建独立试玩账号，在普通 HTTP 环境里请用试玩专用密码。操作和存档位置详见[试玩说明](../../tools/watch/play-guide.txt)。
 
 ## 并行试玩
 
@@ -20,7 +20,7 @@
 | 范围 | 入口 | 关键约束 |
 |---|---|---|
 | 建模 | [体素装配](../../art/watch/build.py)、[地标](../../art/watch/paths.py)、[格点](../../tools/lineup/gridwork.py) | 沿用天台花园四位同事的分件排布。按部位放置、挖空和着色，合并相邻同材质面。受损态共用外接尺寸和挂点。 |
-| 第一人称 | [装配与光照](../../client/watch/atelier.gd)、[守夜信息](../../client/watch/duty.gd) | 行走、奔跑、瞄准、翻找、救援按原有状态驱动。手套和同事护甲随生命值换件。五官与面罩保留。 |
+| 第一人称 | [装配与光照](../../client/watch/atelier.gd)、[守夜信息](../../client/watch/duty.gd) | 行走、奔跑、瞄准、翻找、救援按原有状态驱动。手套和同事护甲随生命值换件。手套的暖色受损光和青绿色修复光只落在手套上。五官与面罩保留。 |
 | 场景 | [园区](../../client/watch/park.gd)、[道路](../../client/watch/routes.gd) | 同一组路径驱动路面和脚步材质。路灯、浮标、花圃和悬牌只参与显示，原有通路、涨潮和碰撞由原世界决定。 |
 | 交互 | [动作提示](../../client/watch/attention.gd)、[入包确认](../../client/watch/receipt.gd)、[碎块](../../client/watch/burst.gd) | 伤害、工作和掉落仍由世界结算。反馈以受击点和实际背包为准。近景碎块最多 22 组，降载或远处 10 组，48 米以外跳过。 |
 | 声音 | [作曲](../../tools/watch/score.py)、[拟音](../../tools/watch/foley.py)、[网页混音](../../tools/watch/mix.js) | 白天、返程、夜晚三个 32 小节循环和一个 8 小节压力层，以 100 BPM 对齐。相近预警合并，重要反馈轻压背景音。最多 24 个音效声部。退出关卡释放缓冲。 |
@@ -60,6 +60,7 @@ node tools/watch/portable-check.mjs "$game" lane tools/nightshift/check-lane.mjs
 node tools/watch/portable-check.mjs "$game" duo tools/watch/check-duo.mjs
 node tools/watch/portable-check.mjs "$game" relay tools/watch/check-duo.mjs --relay
 node tools/watch/portable-check.mjs "$game" network tools/nightshift/check-coop.mjs --insecure-context
+node tools/watch/portable-check.mjs "$game" impact tools/nightshift/check-coop.mjs --friendly-hit
 node tools/watch/portable-check.mjs "$game" legacy tools/watch/play.mjs --adventure --from-release
 node tools/watch/portable-check.mjs "$game" wave tools/nightshift/check-coop.mjs --profile-wave
 node tools/watch/report-probe.mjs wave
@@ -67,6 +68,8 @@ node tools/watch/portable-check.mjs "$game" mobile tools/nightshift/check-touch.
 node tools/watch/portable-check.mjs "$game" twilight tools/nightshift/check-coop.mjs --first-night --watch-mix --watch-movie
 node tools/watch/portable-check.mjs "$game" defend tools/nightshift/check-coop.mjs --first-night --watch-mix --watch-movie --watch-stand
 ```
+
+`impact` 在临时空存档开双人房。房主用队伍菜单打开队友伤害，五次点射后逐次检查弹药、弹迹、对方扣血和受击音效次数。人物倒地后，走近按住 E 扶起，确认武器重新出现、瞄准角不变、旧命中不重播。保留两侧画面及 `impact.json`。这个用例单独运行。跨夜观察保持默认队伍设置。
 
 跨版本测试 `legacy` 要求 `OFFICE99_PREVIOUS_RELEASE` 指向仓库内 `.runtime` 下上一次部署时私下备份的 release 目录，且 ws 版本相同。在隔离目录核验清单。先在临时目录从该包新建冒险、关南门、退出，等原服务停止后再用新启动包选「继续」。核对同一世界、门状态与结算后的背包、装备、天数和余额。只会读写本测试的临时账号。
 

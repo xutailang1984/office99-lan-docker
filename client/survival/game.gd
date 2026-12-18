@@ -10,7 +10,7 @@ const SocialView = preload("res://survival/social_view.gd")
 var social_ui := SocialUI.new()
 var social_view
 var query_only_physics := false
-const CLIENT_BUILD := "0.23.1"
+const CLIENT_BUILD := "0.24.0"
 const SaleUI := preload("res://survival/sale_ui.gd")
 var sale_ui := SaleUI.new()
 const InventoryUI = preload("res://survival/inventory_ui.gd")
@@ -151,7 +151,7 @@ var hud_paint
 var ui_scrim: ColorRect
 var current_weapon := ""
 var last_shot_at := -10.0
-var last_hp := 100
+var last_hp := 100.
 var toast_until := 0.0
 var last_layout := ""
 var last_panel_signature := ""
@@ -186,10 +186,15 @@ var panel_navigation: VBoxContainer
 var panel_scroll: ScrollContainer
 var panel_content: VBoxContainer
 var panel_footer: VBoxContainer
-var health_flash: ColorRect
+var health_flash := 0.
+var hurt_origin := Vector2.ZERO
+var hurt_seq := -1
+var hurt_event_seq := -1
 var hurt_direction := Vector2(0,-1)
 var hurt_direction_until := 0
 var hurt_kick := 0.0
+var hurt_age := .22
+
 var sound: AudioStreamPlayer
 var cue_audio
 var auto_test := false
@@ -418,9 +423,6 @@ func _build_ui() -> void:
 	death_label = _text(records,"")
 	charge_progress = _bar(records,-130,MINT)
 	tension_progress = _bar(records,-108,GOLD)
-	health_flash = ColorRect.new()
-	records.add_child(health_flash)
-	health_flash.color = Color(0.7,0.12,0.06,0)
 	toast_label = _text(gui,"",14,GOLD)
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_label.max_lines_visible = 3
@@ -501,8 +503,10 @@ func _name(id: String) -> String:
 	return id
 
 func _v(data) -> Vector3:
-	if data is Array:
+	if data is Array and data.size()>=3:
 		return Vector3(float(data[0]), float(data[1]), float(data[2]))
+	if data is Vector3:return data
+	if not data is Dictionary:return Vector3.ZERO
 	return Vector3(float(data.get("x", 0)), float(data.get("y", 0)), float(data.get("z", 0)))
 
 func _find(values: Array, id: String) -> Dictionary:
@@ -802,10 +806,11 @@ func _receive(message: Dictionary) -> void:
 						last_grounded=true
 					yaw = float(player.get("yaw", 0))
 					pitch = float(player.get("pitch", -0.06))
-				var hp := int(player.get("hp", 100))
-				if hp < last_hp:
-					health_flash.color.a = maxf(health_flash.color.a,0.28)
-					if shake_enabled: hurt_kick = maxf(hurt_kick,clampf(.4+(last_hp-hp)*.015,.4,1))
+				var hp := float(player.get("hp", 100))
+				if previous_empty or mission_teleport or (previous_life!="ALIVE" and str(player.get("lifeState","ALIVE"))=="ALIVE"):
+					_clear_hurt()
+				elif hp < last_hp:
+					_incoming(last_hp-hp,int(player.get("hitSeq",-1)),_v(player.get("lastHitDirection")))
 				last_hp = hp
 				if Night.watch and watch_bag.ready(elapsed,str(player.get("backpackId",""))):
 					if watch_bag.confirm(elapsed,_items_in(str(player.backpackId))) and watch_audio:
@@ -884,6 +889,41 @@ func _finish_platform_loading() -> void:
 			_resume(false)
 		_publish_platform_ui()
 		transport.loaded()
+
+func _incoming(damage:float,sequence:=-1,travel:=Vector3.ZERO) -> void:
+	if damage<=0. or (sequence>=0 and sequence<=hurt_seq):return
+	hurt_seq=maxi(hurt_seq,sequence)
+	_aim_damage(travel)
+	health_flash=maxf(health_flash,clampf(.23+damage*.004,.23,.45))
+	if not shake_enabled:return
+	# Network hit + HP delta can arrive on adjacent frames.
+	if hurt_age>=.22:
+		hurt_age=0.
+		hurt_kick=0.
+	hurt_kick=maxf(hurt_kick,clampf(.35+damage*.014,.4,1.))
+
+func _clear_hurt() -> void:
+	health_flash=0.
+	hurt_kick=0.
+	hurt_age=.22
+	hurt_direction_until=0
+	hurt_origin=Vector2.ZERO
+	hurt_seq=int(player.get("hitSeq",-1))
+	hurt_event_seq=hurt_seq
+	if is_instance_valid(view):view.watch_damage=-1
+
+func _aim_damage(travel:Vector3) -> void:
+	hurt_origin=-Vector2(travel.x,travel.z)
+	if hurt_origin.length_squared()>.001:
+		hurt_origin=hurt_origin.normalized()
+		hurt_direction_until=Time.get_ticks_msec()+750
+		_face_damage()
+	else:hurt_direction_until=0
+
+func _face_damage() -> void:
+	if hurt_direction_until>Time.get_ticks_msec():
+		# Retain the world heading while the player turns, including ADS.
+		hurt_direction=hurt_origin.rotated(yaw)
 
 func _event(event: Dictionary) -> void:
 	var event_id := str(event.get("eventId",""))
@@ -974,7 +1014,9 @@ func _event(event: Dictionary) -> void:
 	elif kind == "Action":
 		var action := str(payload.get("action",""))
 		var action_key := action.to_lower()
-		if actors.has(actor_id):
+		# The server sends hurt before Hit. Only the receipt or its snapshot
+		# has a direction and hitSeq. Do not spend the recoil on the generic cue.
+		if actors.has(actor_id) and action_key not in ["hurt","hit"]:
 			actors[actor_id].get_node("Rig").play_action(action,payload)
 		var labor:=str(payload.get("workKind",""))
 		if watch_audio and action_key=="interact" and labor not in ["SearchArchive","Search"]:
@@ -1090,7 +1132,7 @@ func _event(event: Dictionary) -> void:
 		if not impact_cue.is_empty():
 			_cue_at(impact_cue,at,30.0,0.92,74 if mine else 52,str(payload.get("shotId",event_id)))
 	elif kind == "Hit":
-		if bool(payload.get("protected",false)) or int(payload.get("damage",0))<=0:
+		if bool(payload.get("protected",false)) or float(payload.get("damage",0))<=0.:
 			return
 		var at := _v(payload.get("position",{}))
 		var target_id := str(payload.get("targetId",event.get("entityId","")))
@@ -1099,20 +1141,23 @@ func _event(event: Dictionary) -> void:
 		var weak := bool(payload.get("weak",false))
 		if mine:
 			last_hit_killed = killed
-		view.confirm_hit(at,int(payload.get("damage",0)),killed,mine,weak,bool(payload.get("shielded",false)),target_id)
+		if target_id!=self_id:
+			view.confirm_hit(at,float(payload.damage),killed,mine,weak,bool(payload.get("shielded",false)),target_id,payload)
 		var target_node = enemies.get(target_id,actors.get(target_id))
 		if target_node != null:
 			target_node.get_node("Rig").play_action("hit",payload)
 			if killed and str(payload.get("targetKind",""))=="enemy":
 				target_node.get_node("Rig").play_action("death",payload)
 		if target_id==self_id:
-			health_flash.color.a=maxf(health_flash.color.a,clampf(.30+float(payload.get("damage",0))*.005,.30,.50))
-			var incoming := -_v(payload.get("direction",{}))
-			if incoming.length_squared()>.001:
-				var local_direction := incoming.rotated(Vector3.UP,-yaw)
-				hurt_direction=Vector2(local_direction.x,local_direction.z).normalized()
-				hurt_direction_until=Time.get_ticks_msec()+750
-			if shake_enabled: hurt_kick=maxf(hurt_kick,clampf(.4+float(payload.get("damage",0))*.015,.4,1))
+			var sequence:=int(payload.get("hitSeq",-1))
+			if sequence>=0 and (sequence<hurt_seq or sequence<=hurt_event_seq):return
+			hurt_event_seq=maxi(hurt_event_seq,sequence)
+			var travel:=_v(payload.get("direction"))
+			# A snapshot may have already applied this exact impact. In that
+			# case only fill a missing direction and play the sound once.
+			if sequence>=0 and sequence==hurt_seq:
+				if hurt_origin==Vector2.ZERO:_aim_damage(travel)
+			else:_incoming(float(payload.damage),sequence,travel)
 			_cue("hurt")
 		elif str(payload.get("targetKind","")) in ["enemy","player"]:
 			var body_cue := "impact_creature"
@@ -1124,9 +1169,11 @@ func _event(event: Dictionary) -> void:
 		if mine:
 			_cue("kill" if killed else ("weak" if weak else "hit"),0.76 if killed else (0.66 if weak else 0.42),0.0,78)
 		if destructibles.has(target_id):
-			destructibles[target_id].set_meta("hit_flash",0.2)
+			destructibles[target_id].react(_v(payload.get("direction",{})))
+		if deployables.has(target_id) and str(payload.get("targetKind",""))=="cover":
+			deployables[target_id].react()
 		if killed and turrets.has(target_id):
-			view.destruction(turrets[target_id].position+Vector3.UP*1.5,"barricade",int(state.get("serverTick",1)))
+			view.destruction(turrets[target_id].position+Vector3.UP*1.5,"turret",int(state.get("serverTick",1)))
 			_cue_at("break_metal",turrets[target_id].position,24.0,0.68,62,target_id)
 	elif kind == "Destroyed":
 		var at := _v(payload.get("position",{}))
@@ -1250,13 +1297,15 @@ func _watch_changes(values:Array) -> void:
 		var amount:=float(record.hp)-float(old.hp)
 		if is_zero_approx(amount) or local_pos.distance_squared_to(building.position)>32.*32.:continue
 		var at:=building.global_position
+		if float(record.hp)>0. and (amount<0. or amount>=5. or old.hp<=0.):
+			world.building_contact(id,amount>0.)
 		if float(record.hp)<=0. and old.hp>0:
 			view.destruction(at,str(record.get("definitionId","wall")),int(state.get("serverTick",1)))
 		elif amount>0. and (old.hp<=0. or amount>=5.):
 			var spot:=at+Vector3.UP*1.35+(camera.global_position-at).normalized()*(1.65 if id=="core" else .35)
 			view.Studs.emit(view,spot,Color("a7fcd8"),9,.46,view.Studs.MEND)
 		elif amount<0. and old.hp>float(old.maxHp)*.5 and float(record.hp)<=float(old.maxHp)*.5:
-			view.Studs.emit(view,at+Vector3.UP*1.6,Color("70aeb8"),10,.66,view.Studs.PAPER,Vector3.UP,true)
+			view.Studs.emit(view,at+Vector3.UP*1.6,Color("70aeb8"),7,.49,view.Studs.CHIP)
 
 func _sync_world(changed: Array) -> void:
 	world.show_training_area(state.get("world",{}).get("terminals",[]))
@@ -1458,6 +1507,7 @@ func _sync_deployables() -> void:
 				view.box(node,Vector3(0,0.2,0),Vector3(0.34,0.4,0.16),GOLD)
 				view.box(node,Vector3(0,0.21,-0.09),Vector3(0.25,0.27,0.025),CREAM)
 			deployables[id]=node
+		if str(data.kind)=="cover":deployables[id].health(data)
 		deployables[id].update_zone({"shape":"circle","x":data.x,"y":data.y,"z":data.z,"radius":float(data.radius) if str(data.kind)=="slow" else 0.65},str(data.kind)=="decoy")
 	_cleanup(deployables,ids)
 
@@ -1644,6 +1694,7 @@ func _reset_world_views() -> void:
 		entry.node.queue_free()
 	retiring.clear()
 	view.clear_effects()
+	_clear_hurt()
 	seen_shots.clear()
 	seen_events.clear()
 	aim_target={}
@@ -3520,8 +3571,9 @@ func _process(delta: float) -> void:
 		toast_label.visible = show_notice
 		_queue_panel_layout()
 	ui_scrim.visible = not overlay.is_empty() and not (overlay == "chat" and platform_previous_overlay.is_empty())
-	health_flash.color.a = maxf(0, health_flash.color.a - delta * 0.7)
-	hurt_kick = maxf(0,hurt_kick-delta*4.2) if shake_enabled else 0.0
+	health_flash = maxf(0, health_flash - delta*1.28)
+	hurt_age = minf(.22,hurt_age+delta)
+	if not shake_enabled or hurt_age>=.22:hurt_kick=0.
 	var active := joined and overlay.is_empty() and not player.is_empty() and str(player.get("lifeState", "")) == "ALIVE" and str(state.get("phase", "")) != "COMPLETE"
 	if platform_transport != null:
 		active = active and platform_game_entered and elapsed >= platform_input_after and not platform_controls_blocked
@@ -3596,7 +3648,11 @@ func _process(delta: float) -> void:
 				step="step_jetty" if local_pos.y<2. and not paved else "step" if paved else "step_lawn"
 			_cue(step,0.30 if sprint else 0.19)
 		camera.position = local_pos + Vector3(0,eye,0)
-		camera.rotation = Vector3(pitch+sin(elapsed*27)*hurt_kick*.018,yaw,cos(elapsed*21)*hurt_kick*.012)
+		_face_damage()
+		# Brief visual weight transfer without an oscillating aim offset.
+		var kick:=hurt_kick*smoothstep(0.,.04,hurt_age)*(1.-smoothstep(.04,.22,hurt_age))
+		var side:=hurt_direction.x if hurt_direction_until>Time.get_ticks_msec() else 0.
+		camera.rotation = Vector3(pitch,yaw,side*kick*(.002 if ads else .009))
 		var target_fov := AimProfile.target_fov(base_fov,_weapon_config(),ads) + (5 if sprint and not ads else 0)
 		if ads:
 			camera.fov = move_toward(camera.fov,target_fov,absf(base_fov-target_fov)*delta/float(_weapon_config().get("ads_seconds",0.15)))

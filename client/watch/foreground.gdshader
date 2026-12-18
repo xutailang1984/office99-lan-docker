@@ -5,6 +5,7 @@ render_mode shadows_disabled, specular_disabled, diffuse_lambert;
 // Computed from the camera's children only. Subtracting large world
 // coordinates in the vertex path moved the edges on browser GPUs.
 uniform mat4 eye_space;
+uniform float glove_contact=0.;
 varying vec3 ink;
 varying float sky;
 void vertex(){
@@ -22,4 +23,6 @@ void fragment(){
 	ALBEDO=base*.78;
 	ROUGHNESS=.88;
 	EMISSION=base*(.29+lit*.84)+vec3(.41,.69,.82)*edge*edge*(.052+.065*metal);
+	vec3 warmth=mix(vec3(.08,.42,.32),vec3(.48,.19,.065),step(0.,glove_contact));
+	EMISSION+=warmth*abs(glove_contact)*(.36+.64*edge);
 }

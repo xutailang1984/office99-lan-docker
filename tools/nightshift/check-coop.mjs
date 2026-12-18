@@ -28,6 +28,8 @@ assert(pack.profiles.includes('studio')&&pack.profiles.includes('light'));
 await Promise.all([out,metrics].map(dir=>mkdir(dir,{recursive:true})));
 const viewport=[{width:1440,height:900},{width:1280,height:720}];
 const clients=[],errors=[];
+const friendlyHit=process.argv.includes('--friendly-hit');
+if(friendlyHit)assert(process.argv.length===5,'Run the two-client damage check separately on a fresh test room');
 const httpFixture=process.argv.includes('--insecure-context');
 const frameProbe=process.argv.includes('--profile-wave')?await import('../watch/frame-probe.mjs'):null;
 if(frameProbe)assert(!httpFixture&&!process.argv.includes('--first-night')&&!process.argv.includes('--watch-movie'));
@@ -44,13 +46,22 @@ async function signIn(i){
       ...(httpFixture?['--no-proxy-server','--host-resolver-rules=MAP office99-preview.test 127.0.0.1']:[])]});
   clients[i]={browser};
   const page=await browser.newPage({viewport:viewport[i]});
+  if(friendlyHit)await page.addInitScript(()=>{
+    if(location.pathname!=='/play.html')return;
+    const data=window.impactProbe={links:0,inputs:[]};
+    const gl=WebGL2RenderingContext.prototype,link=gl.linkProgram;
+    gl.linkProgram=function(...args){data.links++;return link.apply(this,args);};
+    for(const kind of ['mousedown','mouseup'])addEventListener(kind,e=>{
+      data.inputs.push({kind,at:e.timeStamp,delay:Math.max(0,performance.now()-e.timeStamp)});
+    },true);
+  });
   if(watchMovie&&i===0)await watchMovie.prepareAudio(page);
   if(frameProbe)await frameProbe.prepare(page,url);
   const profile=i?'light':'studio';
   Object.assign(clients[i],{page,profile});
   page.on('pageerror',e=>errors.push(e.message.slice(0,180)));
   page.on('console',msg=>{if(/SCRIPT ERROR|SHADER ERROR|^ERROR:/.test(msg.text()))errors.push(msg.text().slice(0,180));});
-  await page.goto(httpFixture?'http://office99-preview.test:'+url.port+'/':url.href);
+  await page.goto(httpFixture?'http://office99-preview.test:'+url.port+'/':friendlyHit?url.href+'?ui_audit=1':url.href);
   if(httpFixture)assert(await page.evaluate(()=>!isSecureContext&&!crossOriginIsolated));
   await page.locator('#night-profile').selectOption(profile);
   await page.locator('#auth-toggle').click();
@@ -169,6 +180,121 @@ async function firstNight(){
   throw Error('No first-night outcome within the test window');
 }
 
+// The room and both accounts are disposable. Use the normal team menu,
+// never an injected hit, a modified transport or a saved player's settings.
+async function checkImpact(){
+  const [host,peer]=clients,page=host.page;
+  const snapshot=({frame})=>frame.evaluate(()=>{
+    const {hp,life,x,z,ammo,shots,trails,heldSlot,overlay,lifeDetail}=JSON.parse(document.body.dataset.gameState);
+    const {yaw,pitch,pointerLocked,controlsBlocked}=JSON.parse(document.body.dataset.controlsState);
+    return {hp,life,x,z,ammo,shots,trails,heldSlot,overlay,yaw,pitch,pointerLocked,controlsBlocked,
+      hands:lifeDetail.handsVisible,weapon:lifeDetail.weaponVisible,
+      visible:lifeDetail.peers.filter(p=>p.visible).length,hurt:window.office99Mix.audit().byMaterial.hurt||0,
+      links:window.impactProbe.links,inputs:window.impactProbe.inputs.slice(-2)};
+  });
+  const sample=()=>Promise.all(clients.map(snapshot));
+  const audit=()=>host.frame.evaluate(()=>JSON.parse(document.body.dataset.uiAudit));
+  await page.keyboard.press('Escape');
+  await host.frame.waitForFunction(()=>{
+    const d=document.body.dataset,c=JSON.parse(d.controlsState),ui=JSON.parse(d.uiAudit);
+    return !c.pointerLocked&&JSON.parse(d.gameState).overlay==='pause'&&ui.scroll?.h>0&&ui.buttons.some(b=>!b.text&&!b.disabled);
+  });
+  // The overlay becomes visible before the deferred Godot panel layout.
+  await delay(500);
+  const box=await (await host.frame.frameElement()).boundingBox();
+  const {viewport,scroll}=await audit();
+  const center=r=>[box.x+(r.x+r.w/2)*box.width/viewport.w,box.y+(r.y+r.h/2)*box.height/viewport.h];
+  await page.mouse.move(...center(scroll));
+  await page.mouse.wheel(0,620);
+  await host.frame.waitForFunction(()=>{
+    const {scroll,buttons}=JSON.parse(document.body.dataset.uiAudit);
+    return buttons.some(b=>!b.text&&!b.disabled&&b.y>=scroll.y&&b.y+b.h<=scroll.y+scroll.h+1);
+  });
+  const switches=(await audit()).buttons.filter(i=>!i.text&&!i.disabled);
+  assert.equal(switches.length,1,'Expected only the friendly-fire switch on the host team tab');
+  const toggle=switches[0];
+  assert(toggle.y>=scroll.y && toggle.y+toggle.h<=scroll.y+scroll.h+1,'Switch clipped by scroll area');
+  await page.mouse.click(...center(toggle));await delay(620);
+  await shot(page,'team-setting');
+  await page.keyboard.press('Escape');
+  await host.frame.waitForFunction(()=>{
+    const c=JSON.parse(document.body.dataset.controlsState);
+    return c.pointerLocked&&!c.controlsBlocked&&!JSON.parse(document.body.dataset.gameState).overlay;
+  });
+  // Turn by keyboard towards the peer's torso after the approach in the coop test.
+  for(let n=0;n<2;n++){
+    const [a,b]=await sample();
+    const angle=Math.atan2(a.x-b.x,a.z-b.z)-a.yaw;
+    const yaw=Math.atan2(Math.sin(angle),Math.cos(angle));
+    const pitch=-Math.atan2(.52,Math.hypot(a.x-b.x,a.z-b.z))-a.pitch;
+    if(Math.max(Math.abs(yaw),Math.abs(pitch))<.03)break;
+    await Promise.all([Math.abs(yaw)>.02&&hold(page,yaw>0?'ArrowLeft':'ArrowRight',Math.abs(yaw)*1000/1.8),
+      Math.abs(pitch)>.02&&hold(page,pitch>0?'ArrowUp':'ArrowDown',Math.abs(pitch)*1000)]);
+    await delay(350);
+  }
+  const rows=[await sample()];
+  const [shooter,target]=rows[0];
+  assert.equal(shooter.heldSlot,'weapon');
+  await shot(page,'impact-before');
+  for(const index of [1,2,3,4,5]){
+    // A move to the canvas center becomes a camera turn under pointer lock.
+    const pressAt=performance.now();
+    await page.mouse.down();
+    try{await delay(50);}finally{await page.mouse.up();}
+    const duration=Math.round(performance.now()-pressAt);
+    push({index,pressMs:duration});
+    await delay(54);
+    await Promise.all([shot(page,'impact-peer-'+index),shot(peer.page,'impact-self-'+index)]);
+    await delay(620);
+    const [a,b]=await sample();
+    rows.push([a,b]);
+    await writeFile(path.join(metrics,'impact.json'),JSON.stringify(rows,null,2)+'\n');
+    // Plate loss on the second hit used to compile the instanced material,
+    // blocking mouseup long enough for a tap to become a burst.
+    assert.deepEqual(a.inputs.map(e=>e.kind),['mousedown','mouseup']);
+    assert.equal(a.links,shooter.links,'Runtime shader link while drawing a confirmed hit');
+    assert.equal(b.links,target.links,'Runtime shader link while receiving a hit');
+    assert.equal(a.shots-shooter.shots,index);
+    assert.equal(a.trails-shooter.trails,index);
+    assert.equal(shooter.ammo-a.ammo,index);
+    assert.equal(a.hp,shooter.hp);
+    assert.equal(b.hp,target.hp-20*index);
+    assert.equal(b.life,index===5?'DOWNED':'ALIVE');
+    assert.equal(b.weapon,index!==5);
+    assert(b.hands);
+    assert(a.visible===1&&b.visible===1&&b.pointerLocked&&!b.controlsBlocked&&!b.overlay);
+    assert(Math.abs(b.pitch-target.pitch)<1e-5&&Math.abs(b.yaw-target.yaw)<1e-5,'Damage changed aim');
+    assert.equal(b.hurt-target.hurt,index,'One hurt cue per confirmed shot');
+  }
+  push('FIVE_HITS_OK '+rows.map(([,b])=>b.hp).join(' -> '));
+  // Approach normally. Facing and the interaction prompt must both come
+  // from the room. Moving during the hold would cancel first aid.
+  const [a,b]=rows.at(-1);
+  const distance=Math.hypot(a.x-b.x,a.z-b.z);
+  if(distance>2.)await hold(page,'w',Math.min(800,(distance-1.72)/4.5*1000));
+  await host.frame.waitForFunction(()=>JSON.parse(document.body.dataset.gameState).lifeDetail.target==='revive',undefined,{timeout:4500});
+  await delay(310);
+  await page.keyboard.down('e');
+  try{
+    await host.frame.waitForFunction(()=>JSON.parse(document.body.dataset.gameState).lifeDetail.work?.kind==='Revive',undefined,{timeout:4500});
+    await delay(1200);
+    await Promise.all([shot(page,'rescue'),shot(peer.page,'downed')]);
+    await peer.frame.waitForFunction(()=>JSON.parse(document.body.dataset.gameState).life==='ALIVE',undefined,{timeout:9500});
+  }finally{await page.keyboard.up('e');}
+  await delay(890);
+  await Promise.all([shot(page,'restored'),shot(peer.page,'revived')]);
+  const result=await sample();
+  rows.push(result);
+  await writeFile(path.join(metrics,'impact.json'),JSON.stringify(rows,null,2)+'\n');
+  const revived=result[1];
+  assert.equal(revived.hp,30);
+  assert(revived.hands&&revived.weapon&&revived.life==='ALIVE');
+  assert.equal(revived.hurt,b.hurt,'Revive must not replay the previous hit');
+  assert(Math.abs(revived.pitch-target.pitch)<1e-5&&Math.abs(revived.yaw-target.yaw)<1e-5);
+  assert.deepEqual(errors,[]);
+  push('REVIVE_OK '+revived.hp);
+}
+
 async function hold(page,key,ms){
   await page.keyboard.down(key);
   try{await delay(ms);}finally{await page.keyboard.up(key);}
@@ -231,6 +357,7 @@ try{
     assert.deepEqual(files,[['/'+tier.file,tier.bytes]]);
     downloads.push(files[0]);
   }
+  if(friendlyHit)await checkImpact();
   const save={httpFixture,pck:pack.sha256,activePack:pack.gamePacks.pve.sha256,packs:clients.map(c=>pack.catalog[c.profile].pve.sha256),downloads,viewport,before,moved,after,close,errors,passed:true};
   await writeFile(path.join(metrics,'cooperative.json'),JSON.stringify(save,null,2)+'\n');
   push('COOP_OK');

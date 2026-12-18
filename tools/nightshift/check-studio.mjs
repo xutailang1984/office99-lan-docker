@@ -55,6 +55,33 @@ const check=async(name,target)=>{
 };
 const shot=async name=>page.screenshot({path:path.join(out,name+'.png')});
 const tab=async view=>page.click('nav [data-scene="'+view+'"]');
+async function impact(label,view,rank){
+  await page.click(view==='staff'?'[data-move=repair]':'[data-move=hit]');
+  const action=view==='staff'?'repair':'hit';
+  await page.waitForFunction(action=>lastStudio?.action===action,action);
+  const voices=await page.evaluate(()=>officeFoley.inspect().played);
+  await page.click('#slow');
+  await page.click('#foley');
+  await page.waitForFunction(({view,rank})=>{
+    const s=window.lastStudio;
+    return s?.view===view&&s.rate===.5&&s.contact?.rank===rank&&Math.abs(s.contact.side)>.025;
+  },{view,rank});
+  const contact=await now();
+  assert(contact.contact.rigid && contact.contact.rank===rank,label+' impact');
+  await shot(label+'-contact');
+  await page.waitForFunction(n=>officeFoley.inspect().played>n,voices);
+  await page.click('#foley');
+  await page.click('#slow');
+  await page.waitForFunction(()=>lastStudio.rate===1&&!officeFoley.inspect().on);
+  await page.waitForFunction(t=>{
+    const s=window.lastStudio;
+    return s?.time>t+1 && s.contact?.rank===0 && !s.contact.glint && s.contact.rigid;
+  },contact.time);
+  await check(label+' recovery',{view,action});
+  assert.equal(await page.locator('#phase').textContent(),'完整');
+  await page.click('[data-move=idle]');
+  await check(label+' cancel',{view,action:'idle',effects:false});
+}
 async function sample(quality,slow=1){
   await page.waitForFunction(()=>window.lastStudio?.time>3.5&&window.lastStudio.fps>0);
   const profile=await page.evaluate(async({quality,length})=>{
@@ -172,8 +199,10 @@ try {
   }
   await page.click('[data-actor=guardian]');await page.click('[data-move=run]');
   await check('Hero movement',{selected:'guardian',action:'run'});
+  await impact('guardian','heroes',4);
   await tab('staff');
   await check('Watch uniform',{view:'staff',selected:'stapler',survival:true});
+  await impact('uniform','staff',2);
   await page.click('[data-move=repair]');
   await check('Watch wear',{view:'staff',action:'repair'});
   await shot('staff');
@@ -181,6 +210,7 @@ try {
   await check('Boss windup',{view:'bosses',selected:'auditor',action:'windup'});
   await page.waitForFunction(()=>window.lastStudio.effects===true && window.lastStudio.time>1.42);
   await shot('boss');
+  await impact('auditor','bosses',2);
   await page.click('[data-actor=overload]');await page.click('[data-move=weak]');
   await check('Boss variant',{selected:'overload',action:'weak'});
   await tab('camp');await page.click('[data-move=night]');

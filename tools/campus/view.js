@@ -7,6 +7,7 @@ import {painter} from '../lineup/paint.js';
 import {motifs} from '../lineup/signature.js';
 import {movePose,holdLight,cases,showEffect,windup} from '../lineup/field.js';
 import {hpStage,ids,teamInk,solid} from './battle.js';
+import {contact} from '../lineup/impact.mjs';
 import {wearActor} from './restore.js';
 import {Gardens} from './gardens.js';
 import {provision,playerModel,supporting,shell,chassis,crewPose,debris} from './blocks.js';
@@ -203,9 +204,8 @@ export class CampusView{
    if(u===p){
     const a=movePose(primary,model,s.id==='guardian'?.898:s.id==='custodian'?.927:1,dt,
      primary.npc?botFacing(model,primary,dt):undefined);
-    if(!p.hp)model.root.scale.multiplyScalar(1-.963*unit((t-p.died)/14));
-    d.shadow(u.x,u.z,2.42,1.56,.52-a.y*.2);
-    if(p.hit>t-8)d.halo(p.x,1.35,p.z,3.45,3.32,0xff8870,.39*unit(1-(t-p.hit)/9));
+    d.shadow(u.x,u.z,2.42,1.56,(.52-max(0,a.y)*.2)*(p.hp?1:unit(1-(t-p.died)/14)));
+    contact(d,p,t);
     if(!settled&&p.motion){
      const r=p.motion;
      fx.accent(p.x,p.z,r.d.x,r.d.z,2.45,c,1.25,now);
@@ -215,9 +215,8 @@ export class CampusView{
     const ctrl=frame?.controllers[u.id]||s.positionBots.get(u.id),ink=teamInk[u.side];
     const size=u.art==='guardian'?.818:u.art==='custodian'?.848:.908;
     const a=movePose(ctrl,rig,size,dt,botFacing(rig,ctrl,dt));
-    if(!u.hp)rig.root.scale.multiplyScalar(1-.963*unit((t-u.died)/14));
-    d.shadow(u.x,u.z,2.16,1.52,.5-a.y*.2);
-    if(u.hit>t-8)d.halo(u.x,1.26,u.z,2.47,2.18,0xffcf86,.44*unit(1-(t-u.hit)/8));
+    d.shadow(u.x,u.z,2.16,1.52,(.5-max(0,a.y)*.2)*(u.hp?1:unit(1-(t-u.died)/14)));
+    contact(d,u,t,1.26,.51);
     if(!settled){
      cases(d,ctrl,fx,ink,frame);
      if(ctrl.active)windup(d,ctrl,ctrl.active,fx,ink);
