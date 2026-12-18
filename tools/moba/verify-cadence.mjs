@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
-import {clips,showreel} from './showreel.mjs';
+import {clips,showreel,verifyShowreel} from './showreel.mjs';
 import {scores,sample} from '../lineup/choreography.mjs';
 import {bakeMotifs,verifyMotifs} from './motifs.mjs';
 import {trackScript} from './track-script.mjs';
@@ -13,7 +13,19 @@ import {plan,natural} from '../../server/moba/progression.mjs';
 
 const raw=file=>readFileSync(new URL('../../client/moba/'+file,import.meta.url));
 assert.equal(raw('combat_tracks.gd').toString(),trackScript);
-assert.equal(raw('rehearsal.json').toString(),showreel);
+verifyShowreel(raw('rehearsal.json').toString());
+// Exercise the cross-architecture path even on the exporting machine.
+const amended=edit=>{
+ const modified=JSON.parse(showreel);
+ edit(modified.stapler.attack);
+ return JSON.stringify(modified);
+};
+verifyShowreel(amended(c=>{c.actions[0].dir.x=1-Number.EPSILON/2}));
+for(const edit of [
+ c=>{c.actions[0].dir.x-=1e-10},c=>{c.actions[0].wind++},
+ c=>{c.hits[0].t++},c=>{c.hits[0].delta--},c=>{c.fx[0].duration+=Number.EPSILON},
+ c=>{c.actions[0].to.x+=1e-12},c=>{c.sounds.pop()}
+])assert.throws(()=>verifyShowreel(amended(edit)),/refresh showroom/);
 const list=Object.keys(clips);
 assert.equal(list.length,10);
 const report={heroes:list.length,clips:0,gestures:0,contacts:0,tracks:0,poses:0,tiers:[]};

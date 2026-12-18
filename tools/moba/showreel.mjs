@@ -167,3 +167,31 @@ function record(id,key){
 export const clips=Object.fromEntries(Object.keys(HEROES).map(id=>[id,Object.fromEntries(
  ['attack','q','e','r','chain'].map(k=>[k,record(id,k)]))]));
 export const showreel=JSON.stringify(clips);
+
+// x64 and arm64 may round normalized unit vectors one double apart.
+// Keep the checked-in export byte-stable. Reconcile only those components
+// on a private copy before the exact comparison of all fields and events.
+export function verifyShowreel(text){
+ if(text===showreel)return;
+ const saved=JSON.parse(text);
+ const stale='Run node tools/moba/sync-data.mjs to refresh showroom';
+ assert(JSON.stringify(saved)===text,stale);
+ const direction=(a,b)=>{
+  if(!a||!b)return;
+  for(const axis of ['x','z']){
+   const x=a[axis],y=b[axis];
+   if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>1||Math.abs(y)>1)continue;
+   if(Math.abs(x-y)<=Number.EPSILON*Math.max(Math.abs(x),Math.abs(y)))a[axis]=y;
+  }
+ };
+ for(const [id,group] of Object.entries(clips))for(const key of Object.keys(group)){
+  const a=saved[id]?.[key],b=group[key];
+  assert(a,stale+' ('+id+' '+key+')');
+  for(const which of ['actions','fx']){
+   b[which].forEach((e,i)=>direction(a[which]?.[i]?.dir,e.dir));
+  }
+  b.marks.forEach((m,i)=>m.items.forEach((e,j)=>direction(a.marks?.[i]?.items?.[j]?.dir,e.dir)));
+  assert(JSON.stringify(a)===JSON.stringify(b),stale+' ('+id+' '+key+')');
+ }
+ assert(JSON.stringify(saved)===showreel,stale);
+}
