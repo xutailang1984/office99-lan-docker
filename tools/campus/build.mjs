@@ -15,6 +15,7 @@ const helpers={name:'lineup-reuse',setup(b){
 }};
 export async function compile(file,includeSound=true,film=false){
  const files=['heroes','glyphs','pace','assets/models','assets/mobile'];
+ if(file==='app.js')files.push('rivals','teams');
  if(includeSound)files.push('assets/sound','foley');
  const code=await esbuild.build({entryPoints:[path.join(home,file)],nodePaths:[work+'/core/node_modules'],minify:true,
   bundle:true,write:false,target:'es2021',platform:'browser',format:'iife',plugins:[helpers],legalComments:'inline'});

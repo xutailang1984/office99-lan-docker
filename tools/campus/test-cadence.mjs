@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {local,uri,out,playable} from './chrome.mjs';
+import {natural} from '../../server/moba/progression.mjs';
+import {HZ} from '../../server/moba/kits.mjs';
 import {useClock} from './motion-harness.mjs';
 const report={clock:'synthetic (ms), WebGL and input handlers live',start:new Date(),cases:[]};
 const save=()=>fs.writeFileSync(out+'/cadence.json',JSON.stringify(report,null,2)+'\n');
@@ -116,7 +118,11 @@ for(const r of report.cases){
  assert.equal(r.gl,0);assert.equal(r.repeat,0);
  assert(r.rangeX<.01&&r.rangeY<.01);
  assert(r.left< -5&&r.right>5&&Math.abs(r.left+r.right)<.0001);
- assert(r.spread<.0001&&r.reverseSpread<.0001&&r.maxLag<.21&&r.tickAge<=1.000001);
+ // Limit interpolation to one fixed step, including heroes whose new
+ // movement speed exceeds the prototype's 6.3 cells per second.
+ const speed=natural('printer',4).speed;
+ assert(Math.abs(r.right-speed)<1e-6);
+ assert(r.spread<.0001&&r.reverseSpread<.0001&&r.maxLag<=speed/HZ+1e-6&&r.tickAge<=1.000001);
  assert(r.stopDrift<.001&&r.stopError<.001);
  assert.equal(r.ticks,66);
  assert(Math.abs(r.netX-r.left*.4)<1e-6,'same input must finish at the same position');

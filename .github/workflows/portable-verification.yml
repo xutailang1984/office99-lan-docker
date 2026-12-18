@@ -47,7 +47,12 @@ jobs:
         run: node tools/test-local-deploy.mjs
       - name: Verify game rules
         if: runner.os == 'macOS'
-        run: npm --prefix server test
+        run: |
+          npm --prefix server test
+          node tools/moba/verify-cadence.mjs
+          node tools/moba/numbers.mjs --check
+          node tools/moba/cue-sheet.mjs --check
+          node tools/campus/check-duels.mjs
       - name: Install pinned Godot and web export templates
         id: godot
         if: ${{ !cancelled() && matrix.arch == 'arm64' }}

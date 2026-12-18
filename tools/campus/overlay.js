@@ -1,3 +1,4 @@
+import {smiteDamage} from '../../server/moba/progression.mjs';
 import {clamp,dist,HZ,at} from '../lineup/practice.js';
 import {barrier} from '../../server/moba/combat.mjs';
 import {solid,teamInk} from './battle.js';
@@ -33,7 +34,7 @@ export function bars(c,v,s,{film=false,stats=true}={}){
    continue;
   }
   const barW=(self?87:u.boss?101:crew||gate?68:prop?39:35)*k,barH=(self?8:crew||gate||u.boss?6:4)*k;
-  const punish=s.jungle&&s.cooldown(4)===0&&u.kind==='camp'&&(u.site?.grant||u.boss)&&u.hp<=720&&!u.back&&dist(s.p,u)<=10&&s.visible(s.p,u);
+  const punish=s.jungle&&s.cooldown(4)===0&&u.kind==='camp'&&(u.site?.grant||u.boss)&&u.hp<=smiteDamage(s.level)&&!u.back&&dist(s.p,u)<=10&&s.visible(s.p,u);
   const health=clamp(u.hp/u.max,0,1),col=self?'#76fac0':punish?'#ffffff':team[u.side];
   const left=x-.5*barW,pad=1.91*k;
   bar(c,left-pad,y-pad,barW+pad*2,barH+pad*2,'#061d2fe6',3*k);

@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import '../../docs/lineup/pace.js';
+import {smiteDamage,WORLD_POINTS} from '../../server/moba/progression.mjs';
 import {at,HZ,dist,pos} from '../lineup/practice.js';
 import {League} from './match.js';
 import {Campus,ids,init} from './battle.js';
@@ -156,7 +157,7 @@ const sides=['ally','bot'];
   const cd=s.getCast(1).cd;
   Object.assign(p,approach(blue.site));assert(s.request(4,{target:blue.id}));
   close(s.cooldown(4),30);s.advance();
-  close(blue.hp,blue.max-720);clear(s,blue);close(s.getCast(1).cd,.8*cd);
+  close(blue.hp,blue.max-smiteDamage(p.level));clear(s,blue);close(s.getCast(1).cd,.8*cd);
   assert.equal(p.blueUntil,s.t+70*HZ);assert.equal(s.getCast(4).cd,30);
   s.mana=0;s.advance();assert(s.mana>.3);
   clear(s,red);assert.equal(p.redUntil,s.t+70*HZ);
@@ -164,7 +165,7 @@ const sides=['ally','bot'];
   assert(hurt>32&&victim.rate===.18&&victim.slow===s.t+48);
   const effects=[p.redUntil,p.blueUntil];
   clear(s,p,victim);assert.deepEqual([victim.redUntil,victim.blueUntil],effects);
-  results.push({id,cd,boost:.8*cd,smite:720,shared:effects});
+  results.push({id,cd,boost:.8*cd,smite:smiteDamage(1),shared:effects});
  }
  record('buffs',results);
 }
@@ -198,7 +199,7 @@ const sides=['ally','bot'];
   close(s.shelter(p),.25);Object.assign(next,pos(first));close(s.shelter(p),.2875);
   assert(s.locked(second)&&s.locked(high)&&s.protected(first));
   init(unit,s.t);Object.assign(unit,pos(first));
-  assert(!s.protected(first));s.harm(first,820,'true','普攻',p);
+  assert(!s.protected(first));s.harm(first,820*WORLD_POINTS,'true','普攻',p);
   assert(first.shield>0&&first.shields===1);
   const hp=first.hp,shield=first.shield;
   s.harm(first,55,'true','普攻',p);close(first.shield,shield-55);close(first.hp,hp);
@@ -228,7 +229,7 @@ const sides=['ally','bot'];
 }
 {
  const s=fixture(239);assert(s.pit.every(v=>!v.hp));
- ticks(s,HZ);assert(s.pit.every(v=>v.hp===4780));
+ ticks(s,HZ);assert(s.pit.every(v=>v.hp===4780*WORLD_POINTS));
  const crab=s.pit.find(q=>q.art==='crab');
  clear(s,crab);assert.equal(crab.resetAt,360*HZ);assert.equal(s.buff.ally.pushThrough,s.wave+2);
  for(const n of [1,2,3]){
@@ -237,12 +238,12 @@ const sides=['ally','bot'];
   assert.equal(s.troops.some(u=>u.side==='ally'&&u.hp&&u.escort),n<=2);
  }
  s.t=599*HZ;s.advance();clear(s,crab);assert.equal(crab.resetAt,600*HZ);
- ticks(s,HZ-1);assert(s.pit.every(q=>q.hp===7620));
+ ticks(s,HZ-1);assert(s.pit.every(q=>q.hp===7620*WORLD_POINTS));
  const boiler=s.pit.find(q=>q.art==='boiler');
  clear(s,boiler);assert.equal(boiler.resetAt,780*HZ);assert(s.buff.ally.boiler>s.t);
  s.t=1200*HZ-1;s.advance();
  const one=s.pit.filter(a=>a.hp);
- assert.equal(one.length,1);assert(one[0].final&&one[0].hp===10400);
+ assert.equal(one.length,1);assert(one[0].final&&one[0].hp===10400*WORLD_POINTS);
  clear(s,one[0]);assert(s.buff.ally.storm===s.t+90*HZ);
  record('bosses',{stages:[240,600,1200],escort:2,storm:s.buff.ally.storm-s.t});
 }
@@ -284,14 +285,14 @@ const sides=['ally','bot'];
    s.held=true;
    for(let j=0;j<720&&p.hp>0&&u.pack.some(a=>a.hp);j++){
     const a=u.pack.find(v=>v.hp);
-    if(s.t%4===0&&a.hp<=720&&!s.cooldown(4))s.request(4);
+    if(s.t%4===0&&a.hp<=smiteDamage(p.level)&&!s.cooldown(4))s.request(4);
     s.advance();
    }
    s.held=false;
    assert(u.pack.every(a=>!a.hp)&&dist(start,p)<.01&&p.hp>0,JSON.stringify([id,route,key]));
    groups.push({key,distances,at,end:s.seconds,xp:p.xp});
   }
-  assert(p.level===4&&p.xp===846&&s.seconds<115);
+  assert(p.level===4&&p.xp===846&&s.seconds<115,JSON.stringify({id,route,time:s.seconds,xp:p.xp,level:p.level,groups}));
   rows.push({id,route,groups,level:p.level,sec:s.seconds});
  }
  record('playerRoutes',rows);

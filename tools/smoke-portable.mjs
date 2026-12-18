@@ -24,7 +24,7 @@ const assets = [
   ['/moba/host-worker.mjs', 'web/moba/host-worker.mjs'],
   ['/moba/sim/world.mjs', 'web/moba/sim/world.mjs'],
   ['/moba/sim/map.mjs', 'web/moba/sim/map.mjs'],
-  ...['kits','combat','network-combat','lanes'].map(name=>['/moba/sim/'+name+'.mjs','web/moba/sim/'+name+'.mjs']),
+  ...['kits','progression','combat','network-combat','lanes'].map(name=>['/moba/sim/'+name+'.mjs','web/moba/sim/'+name+'.mjs']),
   ['/moba/sim/catalog.mjs', 'web/moba/sim/catalog.mjs'],
   ['/moba/sim/wire.mjs', 'web/moba/sim/wire.mjs'],
 ];

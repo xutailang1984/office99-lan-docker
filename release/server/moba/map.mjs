@@ -1,3 +1,4 @@
+import {WORLD_POINTS} from './progression.mjs';
 import {RULES} from './catalog.mjs';
 // All distances share hero movement units; do not scale attacks with the map.
 const top=[{x:-124,z:118},{x:-124,z:88},{x:-122,z:32},{x:-123,z:-42},{x:-117,z:-104},{x:-95,z:-121},{x:-30,z:-123},{x:48,z:-124},{x:118,z:-124}];
@@ -28,7 +29,7 @@ export const MAP={
  walls:[...blueWalls,...blueWalls.map(b=>({...b,...turn(b)})),...pitWalls,...pitWalls.map(b=>({...b,...turn(b)}))],
  brush:[...blueBrush,...blueBrush.map(b=>({...b,...turn(b)})),...pitBrush,...pitBrush.map(b=>({...b,...turn(b)}))],
  trails:[...jungleTrails,...jungleTrails.map(([x,z,tx,tz])=>[-z,-x,-tz,-tx])].flatMap(p=>[p,p.map(v=>-v)]),
- camps:[...[0,1].flatMap(team=>blueCamps.map((c,index)=>({...c,...(team?turn(c):{}),id:'camp-'+team+'-'+String.fromCharCode(97+index),team}))),{id:'epic-archive',x:-61,z:-61,kind:'archive',hp:4400,gold:220,spawnAt:RULES.objectiveStart},{id:'crab',x:61,z:61,kind:'crab',hp:3200,gold:180,spawnAt:RULES.objectiveStart}],
+ camps:[...[0,1].flatMap(team=>blueCamps.map((c,index)=>({...c,...(team?turn(c):{}),id:'camp-'+team+'-'+String.fromCharCode(97+index),team}))),{id:'epic-archive',x:-61,z:-61,kind:'archive',hp:4400,gold:220,spawnAt:RULES.objectiveStart},{id:'crab',x:61,z:61,kind:'crab',hp:3200,gold:180,spawnAt:RULES.objectiveStart}].map(c=>({...c,hp:c.hp*WORLD_POINTS})),
  structures,districts:[{text:'档案长廊',x:-132,z:-4},{text:'主会场',x:-33,z:39},{text:'茶水长廊',x:8,z:133},{text:'档案库',x:-61,z:-76},{text:'加单池',x:61,z:77}]
 };
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);

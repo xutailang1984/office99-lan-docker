@@ -40,14 +40,14 @@ function move(key) {
   for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
   const h=heroes[state.selected],skill=state.view==='heroes'&&h?.skills[key];
   const solo=state.view==='heroes'&&(key==='attack'||skill);
-  const a=key==='attack'?h?.basic:skill;
+
   $('hint').textContent=skill?skill.hint:state.view==='heroes'?
     key==='attack'?h.basic.gesture+' · 连续三次出手，看身体和道具的收势。':
     key==='chain'?window.officeChains[state.selected].hint:'按 Q、E、R 试招，选「连招」查看技能配合。':
     scenes[state.view].hint||'首领动作循环展示，印记按展台等比缩小。';
   $('beat').hidden=$('timing').hidden=!solo&&key!=='chain';
   $('phase').textContent='';
-  $('timing').textContent=solo?'出手 '+a.windup.toFixed(2)+' 秒　收势 '+a.recovery.toFixed(2)+' 秒':
+  $('timing').textContent=solo?'':
     key==='chain'?window.officeChains[state.selected].keys:'';
   push();
 }
@@ -158,6 +158,14 @@ window.officeStudio={
       const name=key==='attack'?heroes[state.selected].basic.gesture:heroes[state.selected].skills[key].name;
       $('phase').textContent=result.cue?name+' · '+result.cue:name;
       $('phase').dataset.hit=String(['命中','治疗'].includes(result.cue));
+      const g=result.gesture;
+      if(g?.key===key&&state.action!=='chain'){
+        const phase='出手 '+(g.wind/30).toFixed(2)+' 秒　收势 '+(g.recovery/30).toFixed(2)+' 秒';
+        const detail=g.repeat||(!g.rank?'普攻间隔 '+(Math.ceil(g.cd*30-1e-7)/30).toFixed(2)+' 秒　射程 '+g.reach+' 格':
+          key.toUpperCase()+' '+g.rank+' 阶　冷却 '+g.cd+' 秒'+(g.cost?'　法力 '+g.cost:''));
+        const line=phase+'\n'+g.level+' 级　'+detail;
+        if($('timing').textContent!==line)$('timing').textContent=line;
+      }
     }
     if(state.spinning&&!dirty)state.yaw=result.yaw;
     if(!ready){ready=true;$('splash').hidden=true}

@@ -114,33 +114,48 @@ func _sample(action:String,age:float) -> Dictionary:
 	for col in track.active.size():pose[track.active[col]]=lerpf(float(a[col+1]),float(b[col+1]),f)
 	return pose
 
-func animate(delta: float, velocity: Vector3) -> void:
+func animate(delta: float, velocity: Vector3, playback_tick:=false) -> void:
 	clock+=delta
-	server_clock=minf(sample_clock+.10,server_clock+delta)
+	# Only live snapshots need extrapolation. Gallery time is already exact.
+	server_clock=sample_clock if playback_tick else minf(sample_clock+.10,server_clock+delta)
 	hit_age+=delta
 	var run:=minf(1.,Vector2(velocity.x,velocity.z).length()/6.5)
 	var age:=maxf(0.,server_clock-float(state.get("actionAt",-10)))
 	var action:=str(state.get("action",""))
 	var signature:=action+"_"+str(state.get("actionSeq",state.get("actionAt",-1)))
 	if signature!=previous_action:
-		outgoing=offsets if delta>0. and delta<.1 else {}
+		outgoing=offsets if delta>0. and delta<.1 and not (playback_tick and server_clock<delta+.00001) else {}
 		previous_action=signature
 		changed_at=clock
 	offsets=_sample(action,age)
-	var fade:=pow(clampf(1.-(clock-changed_at)/.092,0.,1.),2.)
+	var wind:=maxf(.033,float(state.get("castWindup",.2)))
+	var fade_window:=minf(.092,.48*wind) if action=="attack" or action.begins_with("cast_") else .092
+	var fade:=pow(clampf(1.-(clock-changed_at)/fade_window,0.,1.),2.)
 	if fade>0.:
 		for k in outgoing:offsets[k]=lerpf(float(offsets.get(k,0)),float(outgoing[k]),fade)
 	var hit:=clampf(1.-hit_age*30./7.,0.,1.)
 	if hit>0. or hit_age-delta<.24:pigment.set_shader_parameter("hit_flash",hit)
 	var pose:Dictionary=Tracks.SCORES[hero].ready.duplicate()
 	for k in offsets:pose[k]=float(pose.get(k,0))+float(offsets[k])
-	var support:Dictionary=Tracks.STANCE.get(str(state.get("stance","")),{})
+	var stance_key:=str(state.get("stance",""))
+	var support:Dictionary=Tracks.STANCE.get(stance_key,{})
 	for k in support:pose[k]=float(pose.get(k,0))+float(support[k])
+	if stance_key=="spin" and action!="cast_r" and not offsets.is_empty():
+		var tail:=wind+float(state.get("recovery",.5))-age
+		var follow:=clampf(minf(age/.08,tail/.16),0.,1.)
+		pose.spread=float(pose.get("spread",0))-.88*follow
+		pose.drive=float(pose.get("drive",0))+.17*follow
+	elif stance_key=="show":
+		var beat:=sin(maxf(.0,server_clock-float(state.get("stanceAt",.0)))*TAU*4.)
+		pose.spring=float(pose.get("spring",0))+.37*beat
+		pose.lift=float(pose.get("lift",0))+.07*beat
 	_pose(run,hit,pose)
 	_status()
 
 func _pose(run:float,hit:float,pose:Dictionary) -> void:
 	var t:=clock
+	var sprung:=float(pose.get("spring",0))
+	var gaze:=float(pose.get("gaze",0))
 	var y:=.025+float(pose.get("y",0))
 	if hero=="custodian":run=0.
 	var lean:=.24*run-.17*hit+float(pose.get("lean",0))
@@ -166,8 +181,8 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 	if bool(state.get("stunned",false)):roll+=.17;down+=.22
 	match hero:
 		"printer":
-			j.Writ.rotation=Vector3(.1*wave-.46*lift+.21*down,.16*twist,.118*breath)
-			j.Slip.rotation.z=-.21*lift+.08*twist
+			j.Writ.rotation=Vector3(.1*wave-.46*lift+.21*down+.29*sprung,.16*twist,.118*breath)
+			j.Slip.rotation.z=-.21*lift+.08*twist+.42*sprung
 		"lecturer":
 			pan+=.07*sin(t*2.1)
 			j.Orrery.rotation=Vector3(-.08,t*.653+lift+.89*pan,.21+.1*breath)
@@ -175,38 +190,38 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 			j.Lens.rotation=Vector3(tool,pan,0)
 			j.StandL.rotation.z=-.23-.4*lift
 			j.StandR.rotation.z=.23+.4*lift
-			j.Reel.rotation.x=t*1.58+1.99*lift
+			j.Reel.rotation.x=t*1.58+1.99*lift+1.46*sprung
 			j.Pointer.rotation.x=-l-.09+lift*.18
 		"stapler":
 			var fire:=float(pose.get("fire",0))
-			j.Strip.rotation=Vector3(.044*wave+.31*fire,.1*breath,-.08*sin(t*13.)*run)
+			j.Strip.rotation=Vector3(.044*wave+.31*fire-.43*sprung,.1*breath,-.08*sin(t*13.)*run)
 			j.Lever.rotation.x=.27*(1.-fire)
-			j.Feeder.rotation.x=.11+.13*fire
+			j.Feeder.rotation.x=.11+.13*fire+.35*sprung
 		"archer":
-			j.Ribbon.rotation=Vector3(-l-lb+.1,0,.1+.24*lift)
-			j.Ribbon.position=Vector3(0,.24+.24*lift,-.226-.184*lift)
-			j.Fletch.rotation=Vector3(.13+.19*sin(t*13.)*run+.39*knee,.36*breath-.62*twist,-.1*wave)
+			j.Ribbon.rotation=Vector3(-l-lb+.1,0,.1+.24*lift-.39*sprung)
+			j.Ribbon.position=Vector3(0,.24+.24*lift,-.226-.184*lift+.14*sprung)
+			j.Fletch.rotation=Vector3(.13+.19*sin(t*13.)*run+.39*knee,.36*breath-.62*twist+.36*sprung,-.1*wave)
 		"courier":
-			j.Scarf.rotation=Vector3(.14+.19*wave-.45*run,.26*sin(t*13.)*run-.19*twist,.16*wave)
+			j.Scarf.rotation=Vector3(.14+.19*wave-.45*run-.48*sprung,.26*sin(t*13.)*run-.19*twist,.16*wave)
 			j.Roll.rotation.x=.38*run+.16*twist
 			for i in 3:
 				var tail:Node3D=j["Tail"+str(i)]
-				tail.rotation.y=.11*sin(t*7.-i*.6)-.2*twist
+				tail.rotation.y=.11*sin(t*7.-i*.6)-.2*twist-.18*sprung*(i+1)
 				tail.position.y=-.08-i*.12+run*i*.06+.055*sin(5.*t-i*.48)
 		"mechanic":
-			j.Gauge.rotation.x=.076-t*3.7-tool*1.3-1.31*twist
+			j.Gauge.rotation.x=.076-t*3.7-tool*1.3-1.31*twist+1.27*sprung
 			var fill:=.5*float(state.get("attackStacks",0))
 			for i in 3:j["Valve"+str(i)].position.y=.35+.22*clampf(fill-i,0.,1.)
 		"barista":
 			tool+=.08*sin(t*5.)
-			j.SteamPot.rotation=Vector3(.07*wave+.25*down,-.47*twist,.05*wave+.13*sin(t*13.)*run)
+			j.SteamPot.rotation=Vector3(.07*wave+.25*down-.31*sprung,-.47*twist,.05*wave+.13*sin(t*13.)*run)
 			j.Saucer.rotation=Vector3(-l-lb,0,wide)
 			j.Saucer.position=Vector3(-.147,.337,-.06)
 		"broadcaster":
 			var clean:=float(pose.get("clean",0))
 			var boost:=float(pose.get("boost",0))
 			y+=.05*sin(9.1*t)
-			j.Signal.rotation=Vector3(-.1*wave-.23*clean,.19*sin(t*13.)*run,.079*wave+.22*boost)
+			j.Signal.rotation=Vector3(-.1*wave-.23*clean,.19*sin(t*13.)*run,.079*wave+.22*boost-.31*sprung)
 			j.Headset.position.y=clean*.31
 			j.Headset.rotation.z=-.21*clean
 			j.Horn.rotation.y=boost*.51+.09
@@ -214,14 +229,14 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 			j.Horn.position.z=.29-.84*boost
 		"guardian":
 			var opened:=float(pose.get("open",0))
-			j.Index.rotation.x=.18+.26*opened
-			j.Index.position.y=.61+.19*opened+.034*breath
+			j.Index.rotation.x=.18+.26*opened+.4*sprung
+			j.Index.position.y=.61+.19*opened+.034*breath+.09*sprung
 			j.Archive.rotation=Vector3(-l-lb,pan,wide)
 			for side in [-1.,1.]:
 				var door:Node3D=j.FileL if side<0 else j.FileR
 				door.position.x=side*(.615+.33*opened)
 				door.position.z=.19-.37*opened
-				door.rotation.y=-side*(.13+.79*opened)
+				door.rotation.y=-side*(.13+.79*opened+.24*sprung)
 		"custodian":
 			var plow:=float(pose.get("plow",0))
 			j.Baffle.rotation=Vector3(-l-lb,pan,wide)
@@ -229,7 +244,7 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 			j.Skiff.rotation.y=pan
 			j.Skiff.position.y=-(.02+.014*breath-.06*down)
 			j.Brush.rotation.x=t*5.1+4.97*plow
-			j.MopWing.position.z=-.712-.55*plow
+			j.MopWing.position.z=-.712-.55*plow-.21*sprung
 			j.MopWing.scale.x=1.+.62*plow
 			run=0.
 	if bool(state.get("recalling",false)):
@@ -248,7 +263,7 @@ func _pose(run:float,hit:float,pose:Dictionary) -> void:
 	squash.scale=Vector3(1.+.04*down,1.-.09*down,1.+.04*down)
 	torso.rotation=Vector3(lean*.23+float(LEAN.get(hero,0.)),twist*.65,.03*step)
 	for k in sockets:j[k].position=torso.transform*sockets[k]
-	head.rotation=Vector3(.02*breath-look*.27-lean*.18,-twist*.3+.025*sin(3.4*t),.02*breath-.22*roll)
+	head.rotation=Vector3(.02*breath-look*.27-lean*.18,-twist*.3+.025*sin(3.4*t)+gaze,.02*breath-.22*roll)
 	left.rotation=Vector3(l-.31*step,lt,-wide-.035*breath)
 	right.rotation=Vector3(r+.31*step,rt,wide+float(OUTWARD.get(hero,0.))+.035*breath)
 	forearms[0].rotation.x=lb

@@ -60,7 +60,8 @@ function battery(d,a,f,open,t,ammo){
  b(2.14,1.24,0,.41,.78,.89,0xa94d22);
  b(2.36,1.24,0,.15,.56,.66,ink);
  b(2.45,1.24,0,.06,.23+.06*pulse,.38,paper,0,true);
- for(let i=0;i<(ammo||6);i++)b(-.95,.56,(i-2.5)*.26,.23,.42,.185,i%2?gold:paper);
+ const slots=ammo||6;
+ for(let i=0;i<slots;i++)b(-.95,.56,(i-(slots-1)*.5)*.225,.23,.42,.175,i%2?gold:paper);
  flare(d,shift(a,f,2.23),1.31,1.11,gold,.30+.14*pulse);
 }
 function sail(d,a,f,u,s=1){
@@ -176,16 +177,16 @@ export function cases(d,s,fx,c,frame=null){
  if(g.vortex){
   const q=g.vortex.a;
   for(let i=0;i<(low?8:16);i++){
-   const u=(i*.3125+now*1.1)%1,phi=now*4+i*2.4,r=.73+u*1.41,x=shift(q,unit(phi),r);
-   d.glow(x.x,.18+u*1.6,x.z,.32+.27*u,.31+.32*u,.37,i%2?hues[i%5]:plum,-phi,.83,u*3.1);
+   const u=(i*.3125+now*1.1)%1,phi=now*4.2+i*2.4,r=1.12+u*1.06,x=shift(q,unit(phi),r);
+   d.glow(x.x,.16+u*.91,x.z,.43+.23*u,.27+.32*u,.43,i%2?hues[i%5]:plum,-phi,.83,u*3.1);
   }
   floor(d,q,5.4,0x8b70fb,.48);
  }
  if(g.orbit){
   const u=(t-g.orbit.start)/HZ;
   for(let j=0;j<3;j++){
-   const phi=u*3.98+j*2.0944,q=shift(p,unit(phi),2.12);
-   fx.cab(q.x,q.z,1.43+.21*wave(u+j*.33),phi+.04,.85,0x327efb,.41+.33*sin(u*5));
+   const phi=u*3.98+j*2.0944,q=shift(p,unit(phi),2.43+.22*cos(u*6.28));
+   fx.cab(q.x,q.z,1.36+.37*wave(u+j*.33),phi+.04,.85,0x327efb,.41+.33*sin(u*5));
    flare(d,q,.76,1.26,ice,.42);
   }
  }
@@ -219,11 +220,131 @@ export function cases(d,s,fx,c,frame=null){
  }
  if(g.knock||g.redline){
   const q=shift(p,f,.48,.64);
+  if(g.redline){
+   const hot=mount(d,q,f,1.21,.9+.09*wave(now*2));
+   hot(.18,0,0,.42,.61,.57,0xe94d2a,.48,true,.37,.67);
+   hot(.27,.18,.07,.33,.28,.46,gold,.39,true,.68,.83);
+  }
   flare(d,q,1.24,1.13+.12*wave(now*2),g.redline?brass:gold,.43);
   for(let i=0;i<3;i++){
    const x=shift(q,unit(i*2.1+now*3.8),.28);
    d.glow(x.x,1.34+.088*wave(now+i*.3),x.z,.14,.17,.14,white,i+now);
   }
+ }
+}
+
+// Compact volumes, never a screen-space streak or a targeting boundary.
+// Stagger the debris by travel time so contact reads before the material.
+function chips(d,a,f,u,base,hot,size=1,pieces=8,flat=false){
+ const count=d.cheap?Math.ceil(pieces*.48):pieces;
+ const heading=angle(f);
+ for(let i=0;i<count;i++){
+  const t=k((u-.065-(i%3)*.046)*1.21);
+  if(t<=0||t>=1)continue;
+  const dir=unit(heading+(i%2?-1:1)*(.38+(i*1.61)%2.62));
+  const flight=1-(1-t)**2;
+  const q=shift(a,dir,(.12+flight*(.72+.42*(i%4)))*size);
+  const bounce=sin(PI*k(t/.74))+(t>.74?.15*sin(PI*k((t-.74)/.26)):0);
+  const y=.15+.52*(1-t)**3+size*(.61+.19*(i%5))*bounce;
+  const width=size*(.18+.046*(i%4))*k((1-t)*4);
+  const rot=heading+2.51*i+t*(i%2?-3.7:4.3);
+  const material=i%3?base:hot;
+  d.box(q.x,y,q.z,width*(flat?1.23:1),width*(flat?.24:.84),width*(flat?.81:1),
+    material,rot,1,(flat?1.31:.86)*sin(t*6+i*3));
+  if(!d.cheap&&i<4)floor(d,q,width*2.2,base,.21*(1-t));
+ }
+}
+function receiptFold(d,a,f,u,height,scale,col){
+ const b=mount(d,a,f,height,scale);
+ // Two hinged leaves and a stamped corner, opening in opposite directions.
+ for(const sign of plus){
+  b(0,0,sign*.24,.82,.11,.53,white,sign*.22,false,sign*.76*(1-u));
+  b(.11,.085,sign*.23,.39,.076,.21,col,sign*.16,true,sign*.7*(1-u));
+ }
+ b(-.38,.1,.05,.21,.23,.23,gold,.23);
+}
+function contact(d,fx,a,f,art,u,heavy){
+ const col=({courier:volt,guardian:gold,mechanic:0xff9044,custodian:mint,barista:0xffcb88,
+   archer:lime,printer:rose,broadcaster:0xe8b6ff,lecturer:0xb2dfff})[art]||0xffd561;
+ const s=heavy?1.24:.89,t=k(u*3.3),e=1-(1-u)**3,sink=1-u*u;
+ const q=shift(a,f,-.39+.46*t);
+ const b=mount(d,q,f,.96,s);
+ // Squash into the target first. Debris then rolls off along the incoming axis.
+ b(0,0,0,.51-.28*t,(.45+1.01*t)*(1-t),(.48+.63*t)*(1-t),white,0,true,.36,.86);
+ flare(d,q,1.03,1.87*s,col,.64*(1-u)**3);
+ switch(art){
+  case 'stapler':
+   for(const i of plus)b(.16,-.49*e,i*(.17+.33*e),.28*sink,.39*sink,.23*sink,brass,i*u,true,i*1.43*e);
+   chips(d,q,f,u,steel,gold,s*.87,heavy?9:5);break;
+  case 'archer':
+   for(const j of plus){
+    const v=shift(q,f,.75*e,j*e);
+    fx.clasp(v.x,.87+.58*sin(PI*u),v.z,angle(f)+j*(.69+u),lime,.69*s*sink);
+   }
+   if(heavy)chips(d,q,f,u,lime,white,s*.72,5);break;
+  case 'printer':
+   receiptFold(d,q,f,e,.88-.71*e,.9*s*sink,rose);
+   chips(d,q,f,u,paper,rose,s*.79,6,true);break;
+  case 'lecturer':
+   for(const i of plus){
+    const v=shift(q,f,e*.51,i*.78*e);
+    flake(d,v,f,1.07+i*.43*sin(PI*u),.61*s*sink,i<0?plum:ice,u+i);
+   }break;
+  case 'courier':{
+   const v=shift(q,f,.52*e,.81*e);
+   fx.bill(v.x,1.06+.37*sin(PI*u),v.z,angle(f)+1.47*e,u,.72*sink);
+   chips(d,q,f,u,volt,white,s,5,true);break;
+  }
+  case 'guardian':
+   receiptFold(d,q,f,u,1.41-1.1*u,.86*s*sink,0x4281de);
+   chips(d,q,f,u,0x3d71c4,paper,s,8,true);break;
+  case 'mechanic':
+   b(.03,.09,0,.44*sink,.46*sink,.61*sink,brass,e,true,e*2);
+   chips(d,q,f,u,0x85432b,0xffaf44,s,heavy?12:7);break;
+  case 'custodian':
+   fx.spill(q.x,q.z,u,1.1*s,mint);
+   chips(d,q,f,u,0x4fcbd9,ice,s*.88,6);break;
+  case 'barista':
+   for(const i of plus){
+    const v=shift(q,f,.37*e,i*.67*e);
+    d.glow(v.x,1.37+.42*sin(u*PI),v.z,.42*sink,.44*e*sink,.49*sink,paper,i,.47,1.6*u);
+   }
+   chips(d,q,f,u,paper,0xd7674a,s*.83,6,true);break;
+  default:
+   fx.riff(q.x,q.z,u,col);
+   petal(d,q,f,u,.91+.67*e,.64*s*sink,mint);
+ }
+}
+function prime(d,fx,p,f,id,u){
+ const side=shift(p,f,.78,.42);
+ const a=angle(f),h=sin(u*PI);
+ switch(id){
+  case 'stapler':{
+   const b=mount(d,side,f,1.37,.96*u);
+   b(.63*u,.18,0,.42,.26,.28,brass,0,false,-1.2+1.2*u);
+   b(.73*u,.18,0,.29,.21,.32,paper,0,true);
+   flare(d,shift(side,f,.68*u),1.53,.91,gold,.59*u*u);break;
+  }
+  case 'archer':
+   for(const j of plus){
+    const v=shift(p,f,1.51-.76*u,j*(.71-.53*u));
+    fx.clasp(v.x,1.14+.24*u,v.z,a+j*.38,lime,(.34+.25*h)*u);
+   }
+   break;
+  case 'printer':receiptFold(d,shift(p,f,.74-.27*h),f,u,1.37+.65*h,u,rose);break;
+  case 'lecturer':flake(d,side,f,1.39+.17*h,.63*u,ice,u);break;
+  case 'guardian':{
+   const v=shift(p,f,.53,-.85+.38*u);
+   fx.receipt(v.x,1.08+.45*h,v.z,a+u,paper,.93*u);break;
+  }
+  case 'mechanic':hydraulic(d,shift(p,f,-.43+.84*u,.66),f,1.51+.86*h,.65*u,1.43-u);break;
+  case 'courier':fx.bill(side.x,1.3-.27*h,side.z,a-.6+1.3*u,u*.64,.83*u);break;
+  case 'barista':porcelain(d,side,f,1.17+.32*h,1,.67*u);break;
+  case 'custodian':{
+   const v=shift(p,f,.75+.28*u,-.84*h);
+   fx.spill(v.x,v.z,.68*u,.82*u,ice);break;
+  }
+  case 'broadcaster':petal(d,side,f,u,.98+.38*h,.57*u,plum);break;
  }
 }
 
@@ -269,16 +390,7 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    }
    break;
   }
-  case 'contact':{
-   const col=({courier:volt,guardian:gold,mechanic:0xff9044,custodian:mint,barista:0xffcb88,
-     archer:lime,printer:rose,broadcaster:0xe8b6ff,lecturer:0xb2dfff})[v.style]||0xffd561;
-   const weight=(j===3||v.heavy)?1.19:.81;
-   flare(d,a,1.02,1.7*weight,col,.71*left**3);
-   if(['stapler','printer','courier'].includes(v.style))fx.paper(a.x,a.z,u,col,weight*.49);
-   else if(v.style==='broadcaster')fx.riff(a.x,a.z,u,col);
-   else fx.burst(a.x,.76,a.z,u,col,weight,j===3?11:6);
-   break;
-  }
+  case 'contact':contact(d,fx,a,f,v.style,u,j===3||v.heavy);break;
   case 'strike':case 'foe':case 'bind':{
    if(type==='bind')fx.lock(p.x,1.16+.42*h,p.z);
    else if(v.style==='stapler')fx.bill(p.x,1.27+.18*h,p.z,r,u,1.02);
@@ -301,12 +413,14 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    fx.clasp(p.x,1.04+1.44*h-.83*u,p.z,r+u*PI*1.75,gold,1.13);
    flare(d,p,1.24+1.22*h-.79*u,1.04,brass);break;
   case 'minePop':
+   chips(d,a,f,u,brass,ice,1.11,8);
    for(const j of plus){
     const q=shift(a,f,.15,j*(.51*e+.63*h));
     fx.clasp(q.x,.18+1.56*h,q.z,r+j*(PI*u+.24),brass,1.05*left);
    }
    burst(gold,1.41);fx.paper(a.x,a.z,u,brass,.66);break;
   case 'deploy':
+   chips(d,a,f,u,steel,gold,1.19,7);
    for(const i of plus)for(const j of plus){
     const q=shift(a,f,i*.94,j*1.18);
     dust(0xffc469,.61,6,q,.13);floor(d,q,1.56,gold,.64*left);
@@ -314,6 +428,12 @@ export function showEffect(d,fx,v,t,c,cheap=false){
   case 'breech':{
    const q=shift(a,f,2.1+.47*e);
    burst(0xffbd58,1.18,9,q,1.32);
+   for(const i of plus){
+    const vent=shift(a,f,.84-.75*e,i*(.76+e*.54));
+    const puff=mount(d,vent,f,.91+u,.35+.58*h);
+    puff(.07,0,0,.58,.48,.41,paper,0,true,i*u,.69*left);
+    puff(-.37,.22,.04,.59,.37,.52,gold,.33,true,i*u,.47*left);
+   }
    const x=shift(a,f,.34,-1.18-.49*u);
    B(x.x,1.24+1.16*h-.86*u,x.z,.27,.46,.24,brass,-r,1,u*8);break;
   }
@@ -325,6 +445,7 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    flare(d,p,1.24+1.62*h,1.66,gold,.74);break;
   }
   case 'burstBox':
+   chips(d,a,f,u,steel,brass,1.58,12);
    floor(d,a,6.6,brass,.62*left);burst(gold,1.85,13);fx.paper(a.x,a.z,u,0xff8852,1.16);
    for(let i=0;i<7;i++){
     const phi=i*2.4,q=shift(a,unit(phi),e*(1.15+i%4*.47));
@@ -344,13 +465,18 @@ export function showEffect(d,fx,v,t,c,cheap=false){
     G(q.x,.25+3.46*(1-x*x),q.z,.31*x,.57*x,.31*x,i%3?lime:gold,i,1,x*.47);
    }
    break;
-  case 'rain':
+  case 'rain':{
+   const stomp=k(u*3.4);
+   const core=mount(d,a,f,.27+.41*(1-stomp),1-u*u);
+   core(0,0,0,.81+.76*stomp,.93-.76*stomp,.83+.83*stomp,0x469753,.42);
+   core(.04,.23,0,.76+.57*stomp,.77-.62*stomp,.76+.56*stomp,lime,.42,true);
    floor(d,a,5.8,lime,.6*left);burst(lime,1.39);
    for(let i=0;i<(cheap?5:11);i++){
     const phi=i*2.4,q=shift(a,unit(phi),(.56+i%4*.52)*(1+.38*u));
     fx.clasp(q.x,.21+.86*h,q.z,phi,i%2?lime:gold,.5*left);
    }
    break;
+  }
   case 'skiff':sail(d,p,f,u,.86);break;
   case 'sail':
    for(const i of plus){
@@ -390,12 +516,13 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    }
    flare(d,a,1.6,2.2,rose,.38*left);break;
   case 'seal':{
-   const q=shift(p,f,.24*h,(j-2)*.686*h);
+   const q=shift(p,f,.24*h,(j-2)*.84*h);
    fx.press(q.x,q.z,1.08+(1.34-.13*abs(j-2))*h,.29,rose);
    flare(d,q,1.3+1.24*h,1.32,rose,.57);break;
   }
   case 'imprint':{
-   const q=shift(a,unit(2.4*j),.51);
+   const q=shift(a,unit(2.4*j),.72);
+   receiptFold(d,q,f,u,.13+.41*left**3,1.06*(1-u**3),rose);
    fx.press(q.x,q.z,.43+1.38*left**6,.41*(1-u**3),rose);fx.paper(q.x,q.z,u,rose,.47);
    floor(d,q,2.24,rose,.51*left);break;
   }
@@ -416,6 +543,17 @@ export function showEffect(d,fx,v,t,c,cheap=false){
     const q=shift(a,unit(i*PI*.5+e*2),.82+.94*u);
     flake(d,q,f,.23+u,.56*left,0xc494ff,u);
    }break;
+  case 'lampBreak':{
+   // The guard is gone. Only a later control effect can still the lamp.
+   for(let i=0;i<(cheap?4:7);i++){
+    const phi=i*2.4,dir=unit(phi),q=shift(a,dir,1.08+e*(.68+.22*(i%3)));
+    const b=mount(d,q,dir,.21+(.8+i%3*.29)*(1-u*u)+.41*h,1-u*u);
+    b(0,0,0,.28,.79,.43,ice,0,true,.31+u*3.8,.81);
+    b(.16,.13,.1,.18,.41,.31,0x5d77d3,0,false,.65+u*3.6);
+   }
+   flare(d,a,1.52,2.4,white,.48*left**4);
+   floor(d,a,3.4,plum,.38*left);break;
+  }
   case 'iris':
    for(let i=0;i<5;i++){
     const q=shift(a,f,1.01+.83*e,(i-2)*.27);
@@ -430,9 +568,11 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    flare(d,a,1.3,1.36,tone,.27*left**3);break;
   }
   case 'thrust':{
-   const l=(v.n||4.6)*(.35+.58*k(u*4.1)-.27*u),q=shift(a,f,l,(j%2?-.48:.48)*left);
+   const l=(v.n||4.6)*(.49+.41*k(u*5.4)-.48*k((u-.34)/.66)),q=shift(a,f,l,(j%2?-.48:.48)*left);
    const b=mount(d,q,f,.79+.15*(j%3),1-u*u);
-   b(-.51,0,0,1.32,.19,.22,0x137685,.13);
+   b(-.48,0,0,.96,.32,.36,0x137685,.13);
+   const tag=shift(q,f,-.24,(j%2?1:-1)*h*.61);
+   receiptFold(d,tag,f,u,.94+.32*h,.67*left,volt);
    b(.16,0,0,.78,.29,.27,volt,.08,true);
    b(.58,0,0,.41,.13,.18,white,0,true);
    flare(d,q,1,1.28,volt,.51*left);break;
@@ -444,6 +584,7 @@ export function showEffect(d,fx,v,t,c,cheap=false){
     flare(d,q,.7,1.18,volt,.57*left);
    }break;
   case 'voltaic':
+   chips(d,a,f,u,0x277e95,paper,1.39,9,true);
    floor(d,a,6.85,0x58f2ea,.64*left);
    for(let i=0;i<(cheap?5:9);i++){
     const phi=i*2.4,q=shift(a,unit(phi),(.84+i%4*.61)*e),up=sin(PI*k(u*1.2+i%3*.047)),b=mount(d,q,unit(phi),0,up);
@@ -466,6 +607,7 @@ export function showEffect(d,fx,v,t,c,cheap=false){
   }
   case 'stomp':case 'piston':{
    const hard=type==='piston',w=hard?2.38:3.38;
+   chips(d,a,f,u,0x74383a,brass,hard?1.43:1.11,hard?11:8);
    floor(d,a,w*2,brass,.43*left);
    for(let i=0;i<(cheap?5:9);i++){
     const phi=i*2.4,dir=unit(phi),q=shift(a,dir,w*(.33+.49*e)*(i%3?.95:.67));
@@ -507,7 +649,11 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    }
    fx.paper(a.x,a.z,u,gold,1.42);floor(d,a,6.3,gold,.45*left);break;
   }
-  case 'sealFloor':dust(gold,2.13,11);break;
+  case 'sealFloor':
+   for(const i of plus){
+    const q=shift(a,f,.24,i*(1.16+e*.53));receiptFold(d,q,f,u,.17+.49*h,.87*(1-u**4),gold);
+   }
+   dust(gold,2.13,7);break;
   case 'sweep':{
    const phi=r+PI*2*e,q=shift(a,unit(phi),2.39);
    fx.wave(q.x,q.z,phi,2.41,now,.67*(1-u*u),lagoon);
@@ -521,8 +667,10 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    if(type==='ignition')fx.spill(a.x,a.z,u,2.21);break;
   case 'flotilla':
    for(let i=-2;i<=2;i++){
-    const q=shift(p,f,.52-.39*abs(i),i*1.62);
-    scrubber(d,q,f,.92,.26+.076*abs(sin(i+u*8)));
+    const fan=k(5*u-abs(i)*.33);
+    if(!fan)continue;
+    const q=shift(p,f,.52-.39*abs(i),i*(.97+.65*fan));
+    scrubber(d,q,f,.92*fan,.26+.13*abs(sin(i+u*8)));
     const x=shift(q,f,-.89);
     flare(d,x,.47,1.46,mint,.47);
    }
@@ -546,11 +694,12 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    break;
   case 'vice':
    for(const j of plus){
-    const q=shift(a,f,1.9+1.16*h,j*(.35+1.65*left**4));
+    const q=shift(a,f,1.91+.79*h,j*(.37+1.41*left**9+.46*k((u-.45)/.51)));
     porcelain(d,q,unit(r-j*.81*e),1.16-.33*u,j,1.09*(1-u**3));
    }
    burst(0xff866f,1.14,10,shift(a,f,2.67),1.14);break;
   case 'cupSlam':
+   chips(d,a,f,u,paper,0xe27254,1.21,9,true);
    for(const j of plus){
     const q=shift(a,f,.11,j*.87);
     porcelain(d,q,f,.49+1.76*left**5,j,1.12*(1-u*u));
@@ -572,6 +721,14 @@ export function showEffect(d,fx,v,t,c,cheap=false){
    }
    break;
   case 'quiet':case 'dome':
+   if(type==='dome'){
+    const gain=k(6*u)*k(5*left);
+    for(const j of plus){
+     const q=shift(a,f,-.07,j*(.84+.32*gain));
+     petal(d,q,f,u+j,1.61+.13*sin(7*u),.79*gain,j<0?ice:mint);
+     flare(d,q,1.17,.99,mint,.41*gain);
+    }
+   }
    for(let i=0;i<5;i++){
     const phi=2.4*i+u*PI,q=shift(a,unit(phi),1.12+.29*h);
     const b=mount(d,q,unit(phi),1.14+.46*sin(phi*2),1-u**3);
@@ -582,6 +739,7 @@ export function showEffect(d,fx,v,t,c,cheap=false){
   case 'petal':petal(d,p,f,u,.95+.29*h,.89,0xc483ff);break;
   case 'hush':case 'chime':{
    const ultimate=type==='hush',radius=ultimate?5.27:3.6;
+   if(!ultimate&&j)fx.riff(a.x,a.z,u,gold);
    floor(d,a,radius*2,mint,.42*left);
    for(let i=0;i<(cheap?4:ultimate?8:6);i++){
     const phi=i*2.4+u*(ultimate?.78:-1.17),dir=unit(phi);
@@ -612,13 +770,7 @@ export function windup(d,s,act,fx,c){
  if(slot===4)return;
  const pt=shift(p,f,.88,slot===0?.21:0);
  if(slot===0){
-  if(['stapler','archer','lecturer','printer'].includes(id)){
-   flare(d,pt,1.41,.96,c,.57*u*u);
-   for(let i=-1;i<=1;i++){
-    const q=shift(pt,f,i*.24*(1-u),sin(i*2.1+u)*.33*(1-u));
-    d.glow(q.x,1.39+i*.17*(1-u),q.z,.16*u,.18*u,.15*u,i?c:gold,.37*i+u);
-   }
-  }else fx.accent(p.x,p.z,f.x,f.z,.76*u,c,1.59,time);
+  prime(d,fx,p,f,id,u);
   return;
  }
  if(slot===3){
@@ -638,13 +790,58 @@ export function windup(d,s,act,fx,c){
   if(id==='guardian')fx.cab(pt.x,pt.z,1.66*u,angle(f),.87,0x4189fe,.24*u);
   if(id==='barista')for(const j of plus)porcelain(d,shift(p,f,0,j*.83),f,1.18,j,u*.73);
   if(id==='broadcaster')petal(d,pt,f,u,1.28,.92*u,mint);
- }else if(id==='lecturer'&&slot===1){
-  for(let i=-2;i<=2;i++)flake(d,shift(p,f,.14,i*u*1.12),f,1.12,.45*u,hues[i+2],u);
- }else if(id==='printer')fx.receipt(pt.x,1.12+.61*u,pt.z,angle(f),rose,u);
- else if(id==='barista'&&slot===2)for(const j of plus)porcelain(d,shift(p,f,.67,j*(.61+.72*u)),f,1.22,j,.83*u);
- else if(id==='archer'&&slot===2)fx.clasp(pt.x,1.38+.74*u,pt.z,angle(f),lime,u);
- else if(id==='mechanic')fx.jet(p.x,p.z,time,.75*u,f.x,f.z);
- else if(id==='broadcaster')petal(d,pt,f,u,1.13,u*.7,mint);
+ }else{
+  // Prop-specific preparation. Only the player's held aim gets a floor cue.
+  const q=shift(p,f,.5*u);
+  switch(id){
+   case 'lecturer':
+    if(slot===1)for(let i=-2;i<=2;i++)flake(d,shift(p,f,.14,i*u*1.12),f,1.12,.45*u,hues[i+2],u);
+    else for(let j=0;j<4;j++){
+     const phi=j*PI/2+u*2,v=shift(q,f,.42*cos(phi),.44*sin(phi));
+     flake(d,v,f,1.29+.44*cos(phi),.43*u,hues[j],u+j);
+    }
+    break;
+   case 'printer':
+    if(slot===1)receiptFold(d,pt,f,u,.96+.72*u,1.23*u,rose);
+    else fx.receipt(pt.x,1.32+.68*u,pt.z,angle(f)+.87*u,rose,u);break;
+   case 'barista':
+    for(const j of plus)porcelain(d,shift(p,f,.67,j*(slot===2?.61+.72*u:.56)),f,slot===2?1.22:.93+u*.49,j,.83*u);
+    break;
+   case 'archer':
+    if(slot===2)fx.clasp(pt.x,1.38+.74*u,pt.z,angle(f),lime,u);
+    else for(const j of plus){
+     const v=shift(p,f,.79,j*.77*u);fx.clasp(v.x,1.23,v.z,angle(f)+j*u*.64,lime,.81*u);
+    }
+    break;
+   case 'mechanic':
+    if(slot===2){
+     const foot=shift(p,f,.51,-.32);hydraulic(d,foot,f,.29+.43*sin(PI*u),.64*u,-1.31);
+    }else fx.jet(p.x,p.z,time,.75*u,f.x,f.z);
+    break;
+   case 'broadcaster':
+    if(slot===1)petal(d,pt,f,u,1.13,u*.7,mint);
+    else fx.drum(pt.x,.42+.74*u,pt.z,1-u*.91,plum);
+    break;
+   case 'stapler':
+    if(slot===1)fx.bill(pt.x,1.4,pt.z,angle(f)+u,u*.6,.88*u);
+    else fx.clasp(q.x,1.22+.61*u,q.z,angle(f)-u,gold,.91*u);
+    break;
+   case 'guardian':
+    if(slot===1)fx.receipt(pt.x,1.15+.26*u,pt.z,angle(f),gold,.8*u);
+    else for(const j of plus){
+     const v=shift(p,f,-.22,j*(.72+.52*u));fx.cab(v.x,v.z,1.11*u,angle(f)+j*.77,u*.69,0x427ffe,u);
+    }
+    break;
+   case 'custodian':
+    if(slot===2)dustWake(d,p,f,u,ice);
+    else scrubber(d,pt,f,.72*u,.33);break;
+   case 'courier':
+    if(slot===1)dustWake(d,p,f,u,volt);
+    else for(const j of plus){
+     const v=shift(p,f,.73,j*(.94-.57*u));receiptFold(d,v,f,u,1.16+.13*j,.63*u,volt);
+    }
+  }
+ }
  flare(d,pt,1.18,1.16+.15*slot,c,.41*u);
 }
 function dustWake(d,p,f,u,c){

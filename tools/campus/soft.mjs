@@ -27,7 +27,7 @@ await local(async(p,ctx,errors)=>{
    while(performance.now()-measured<term){
     if(s.t-last>54&&s.t>=5){
      if(s.batch){
-      if(s.batch.objects===4&&s.batch.damage===186&&s.batch.indirect===520)complete++;else throw Error('Chain did not settle');
+      if(s.batch.objects===4&&s.batch.damage===558&&s.batch.indirect===1560)complete++;else throw Error('Chain did not settle');
      }
      s.resetLocal();last=s.t;attempts++;s.request(1,null);
     }

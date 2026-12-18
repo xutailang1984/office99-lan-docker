@@ -8,9 +8,12 @@ import {lanes,lengths,bases,jumps,sites,lineAt,open,safe,hiding,door} from './pl
 import {limit,trace,route} from './navigation.js';
 import {towerSlow} from '../../server/moba/lanes.mjs';
 import {initialCombat,bankHeal} from '../../server/moba/combat.mjs';
+import {ITEMS,upgradePrice,equipmentOrder,stats,RULES} from '../../server/moba/catalog.mjs';
+import {WORLD_POINTS,plan,smiteDamage,mitigation} from '../../server/moba/progression.mjs';
 import * as team from './shared-actions.js';
 const {min,max,round,floor,abs}=Math;
 const roleLanes=[1,2,-1,2,0];
+const minPrice=Math.min(...Object.values(ITEMS).map(v=>v.price));
 const living=u=>u?.hp>0;
 const forward=(u,n,off=0)=>lineAt(u.side,u.l,n,off);
 const dir=(u,target,n)=>shift(u,towards(u,target),n);
@@ -34,23 +37,26 @@ export class League extends Campus{
   this.access=new Map();this.buff={ally:{},bot:{}};
   this.guide=[];this.recall=0;
   for(const u of this.forts){
-   u.max=u.kind==='core'?8900:[5660,4290,3240][u.j];u.hp=u.max;u.stats.health=u.max;
-   u.stats.attack=u.kind==='core'?156:132+8*(2-u.j);
+   u.max=WORLD_POINTS*(u.kind==='core'?8900:[5660,4290,3240][u.j]);u.hp=u.max;u.stats.health=u.max;
+   u.stats.attack=WORLD_POINTS*(u.kind==='core'?156:132+8*(2-u.j));
   }
   for(const a of this.wild){
    a.hp=0;a.resetAt=ticks(a.boss?O99_PACE.c.crab:a.site.start);
-   if(a.boss){a.max=a.stats.health=4780;a.stats.attack=120}
+   if(a.boss){a.max=a.stats.health=4780*WORLD_POINTS;a.stats.attack=120*WORLD_POINTS}
    for(const m of Object.values(this.forecast))m.set(a.id,a.resetAt);
   }
+  // Offline paired trials swap the two teams without also changing the
+  // minion formation seed, jungle opening or river side.
+  const selection=this.test?(opt.draft??this.seed):this.seed;
   for(const side of ['ally','bot']){
    const pal=side==='ally';
    for(const [k,r]of O99_ROSTER.roles.entries()){
     const pair=r.pair;
-    const i=pair.includes(id)?pair.indexOf(id):((this.seed>>(k%5))&1);
+    const i=pair.includes(id)?pair.indexOf(id):((selection>>(k%5))&1);
     const art=pair[pal?i:1-i],l=roleLanes[k];
     const a=flip(at(-54.8+k%3*1.72,54.8-floor(k/3)*1.68),side);
     const u=art===id?this.p:this.add('hero',art,a,side,unitHero(art,1));
-    u.home=a;u.l=l;u.role=k;u.level=1;u.exitBoost=true;u.gold=500;u.xp=0;u.gear=0;u.kills=0;u.deaths=0;u.farm=0;
+    u.home=a;u.l=l;u.role=k;u.level=1;u.skillRanks=plan(1);u.exitBoost=true;u.gold=RULES.startingGold;u.xp=0;u.gear=0;u.items=[];u.itemRanks={};u.spent=0;u.recentDamage=[];u.kills=0;u.deaths=0;u.farm=0;
     u.stats=unitHero(art,1);u.max=u.stats.health;init(u,-60);u.d=towards(u,at(0,0));this.teams[side].push(u);
     if(u!==this.p)this.rivals.push(u);
    }
@@ -63,7 +69,7 @@ export class League extends Campus{
   for(const side of ['ally','bot'])for(const zone of ['blue','red']){
    const p=this.teamCamps[side].filter(u=>u.site.zone===zone&&!u.site.minor).map(u=>u.home);
    const bay=flip(at(zone==='blue'?-23.4:19.5,zone==='blue'?-23.8:24.6),side);
-   const loop=zone==='blue'?[p[0],p[2],bay,p[3],p[1]]:[p[0],p[1],p[3],bay,p[2]],bird=this.add('scout','gull',loop[0],side,unitStats(3),{title:'巡园鸥',zone,loop});
+   const loop=zone==='blue'?[p[0],p[2],bay,p[3],p[1]]:[p[0],p[1],p[3],bay,p[2]],bird=this.add('scout','gull',loop[0],side,unitStats(3/WORLD_POINTS),{title:'巡园鸥',zone,loop});
    bird.hp=0;bird.expires=0;this.scouts.push(bird);
   }
   this.mana=this.self.mana;this.foesByTeam={ally:this.faction.bot,bot:this.faction.ally};
@@ -72,6 +78,7 @@ export class League extends Campus{
   if(this.test)this.captains.push(new Driver(this,this.p));
   this.positionBots=new Map(this.captains.map(c=>[c.p.id,c]));
   this.roles=Object.fromEntries([...this.teams.ally,...this.teams.bot].map(u=>[u.art,this.positionBots.get(u.id)||this]));
+  for(const u of [...this.teams.ally,...this.teams.bot])this.refresh(u);
   this.mark('入场',id);this.startT=0;this.info('沿兵线推进，摧毁敌方核心',3.5);
  }
  // Publish the site on its exact simulation tick, before commands, the HUD
@@ -199,7 +206,6 @@ export class League extends Campus{
  cancel(u,reason,kind){team.stopCast(this,u,reason,kind)}
  persistent(){if(!this.test)team.persistent(this)}
  progressMotion(u){team.advanceMotion(this,u)}
- learned(slot){return +unlocked(this.p,slot)}
  mark(what,who){this.scenes.push({t:+this.seconds.toFixed(2),what,who});if(this.scenes.length>240)this.scenes.shift()}
  auto(list=this.live,range=Infinity){
   if(this.selected&&this.selected.kind==='prop'&&!list.includes(this.selected)&&this.aimSlot!==0&&!(this.id==='courier'&&this.aimSlot===3)&&list.every(u=>u.kind==='hero'))return;
@@ -238,7 +244,7 @@ export class League extends Campus{
    }
   }else if(u.site){
    if(u===this.bell)this.shuttle=null;
-   if(u.boss&&!u.final&&this.seconds>=O99_PACE.c.upgrade){u.max=u.stats.health=7620;u.stats.attack=159}
+   if(u.boss&&!u.final&&this.seconds>=O99_PACE.c.upgrade){u.max=u.stats.health=7620*WORLD_POINTS;u.stats.attack=159*WORLD_POINTS}
    init(u,this.t);if(u.boss&&!u.final&&u.art==='crab')this.info('巨蟹与锅炉开放争夺',2.6);
   }else if(u.kind==='prop')super.nextWave(u);
  }
@@ -249,21 +255,47 @@ export class League extends Campus{
   return false;
  }
  protected(u){return this.locked(u)||!this.faction[other(u.side)].some(v=>v.kind==='minion'&&v.hp>0&&dist(u,v)<10.9)}
+ // The scoreboard keeps total earnings. Purchases spend from that
+ // ledger exactly once and never refund on a respawn or a level change.
+ equip(u){
+  let cash=u.gold-u.spent;
+  if(cash<minPrice||u.allUpgraded)return;
+  if(u.gear<RULES.itemSlots){
+   const magic=u.recentDamage.reduce((n,r)=>r.t>this.t-60*HZ?n+r.amount:n,0)>0;
+   for(const key of equipmentOrder(u.art,magic)){
+    if(u.gear>=RULES.itemSlots)break;
+    if(u.items.includes(key))continue;
+    if(cash<ITEMS[key].price)break;
+    u.items.push(key);u.gear++;u.spent+=ITEMS[key].price;cash-=ITEMS[key].price;
+   }
+  }
+  if(u.gear<RULES.itemSlots)return;
+  u.recentDamage.length=0;
+  for(const key of u.items){
+   if(u.itemRanks[key])continue;
+   if(cash<upgradePrice(key))return;
+   u.itemRanks[key]=1;u.spent+=upgradePrice(key);cash-=upgradePrice(key);
+  }
+  u.allUpgraded=true;
+ }
  refresh(u){
-  const rank=O99_PACE.gates.filter(n=>u.xp>=n).length,gear=min(6,floor(u.gold/945));
-  if(u.level===rank&&u.gear===gear)return;
-  const old=u.level;u.level=rank;u.gear=gear;
-  const next=unitHero(u.art,rank);
-  next.attack+=gear*(u.role===1?16:u.role===2?13:8);
-  next.power+=gear*(u.role===0?32:u.role===3?24:10);
-  next.health+=gear*(u.role===4?136:u.role===3?87:48);
-  next.armor+=gear*(u.role===4?7:2);next.mr+=gear*(u.role===4?4:2);
-  next.interval*=1-gear*(u.role===1?.049:.018);
-  if(u.hp>0)u.hp+=next.health-u.max;
-  u.max=next.health;u.stats=next;
+  const rank=O99_PACE.gates.filter(n=>u.xp>=n).length,spent=u.spent;
+  this.equip(u);
+  if(u.level===rank&&spent===u.spent)return;
+  const old=u.level;
+  const load=level=>stats({heroId:u.art,level,items:u.items,itemRanks:u.itemRanks});
+  // Level growth grants the difference. Buying capacity in the field
+  // does not heal the buyer, consistent with the authoritative shop.
+  const next=load(rank);
+  if(old!==rank){
+   const before=load(old),ctrl=this.positionBots.get(u.id)||this;
+   if(u.hp>0)u.hp+=next.hp-before.hp;
+   ctrl.mana=Math.min(ctrl.mana+next.mana-before.mana,next.mana);
+   u.level=rank;u.skillRanks=plan(rank);
+  }
+  u.max=next.hp;u.stats={...next,health:next.hp,mr:next.magicResist};
   if(old<4&&rank>=4)this.first.push([u.art,+this.seconds.toFixed(1)]);
   if(u===this.p&&old!==rank){
-   this.mana=Math.min(this.mana+47,this.self.mana);
    if(rank===2||rank===4)this.info(rank+' 级 · 已解锁'+this.h.skills[rank===2?2:3].name,2);
   }
  }
@@ -352,7 +384,7 @@ export class League extends Campus{
    if(u.kind==='core'&&this.t<ticks(720))raw*=.85;
    if(source.kind==='minion')raw*=this.seconds<1200?.68:1.28;
    if(u.kind==='tower'&&u.shield>0&&this.t<ticks(240)){
-    const resist=type==='ap'?u.stats.mr:u.stats.armor,ratio=type==='true'?1:100/(100+resist);
+    const resist=type==='ap'?u.stats.mr:u.stats.armor,ratio=type==='true'?1:mitigation(resist);
     const spent=min(raw*ratio,u.shield);u.shield-=spent;raw-=spent/ratio;
     if(spent>0){u.hit=t;u.combat=t}
     if(raw<.001)return 0;
@@ -360,7 +392,6 @@ export class League extends Campus{
    if(this.buff[source.side]?.crab>t)raw*=1.37;
   }
   if(u.kind!=='prop'&&hero){
-   if(type!=='true'&&(type==='ap'||why!=='普攻'))raw*=1+.036*max(0,source.level-4);
    if(type!=='true'&&!solid(u)){
     if(this.buff[source.side]?.boiler>t)raw*=1.13;
     if(this.buff[source.side]?.storm>t)raw*=1.32;
@@ -375,6 +406,11 @@ export class League extends Campus{
   if(solid(u)&&this.seconds<1200&&this.protected(u))raw=min(u.hp-1,raw);
   const count=this.stats.knocks,act=super.harm(u,raw,type,why,source);
   if(!act)return 0;
+  if(u.kind==='hero'&&u.gear<RULES.itemSlots&&type!=='true'&&hero){
+   const log=u.recentDamage;
+   while(log.length&&log[0].t<=t-60*HZ)log.shift();
+   log.push({t,amount:type==='ap'?act:-act});
+  }
   if(source===this.p&&u.kind==='prop')this.stats.knocks=count;
   if(u.hp&&u.kind==='tower'&&t<ticks(240)){
    const phase=floor(4*(1-u.hp/u.max));
@@ -479,14 +515,14 @@ export class League extends Campus{
   if(t===ticks(600)){
    this.bell.hp=0;this.shuttle=null;
    for(const u of this.wild)if(u.boss&&u.hp){
-    u.hp=7620*Math.min(1,u.hp/u.max);u.max=u.stats.health=7620;u.stats.attack=159;
+    u.hp=7620*WORLD_POINTS*Math.min(1,u.hp/u.max);u.max=u.stats.health=7620*WORLD_POINTS;u.stats.attack=159*WORLD_POINTS;
    }
    this.info('河道首领强化 · 兵线提速',2.5);
   }
   if(t===ticks(1200)){
    const boss=this.pit[this.seed%2];
    for(const q of this.pit){q.hp=0;q.resetAt=0}
-   boss.max=boss.stats.health=10400;boss.stats.attack=186;boss.final=true;init(boss,t);
+   boss.max=boss.stats.health=10400*WORLD_POINTS;boss.stats.attack=186*WORLD_POINTS;boss.final=true;init(boss,t);
    boss.title='风暴'+boss.title;
    this.info('风暴首领降临 · 兵线增强，解除无兵保护',3.2);
   }
@@ -495,7 +531,7 @@ export class League extends Campus{
 
 // A Driver holds one hero's action queue and uses the exact same skill definitions
 // and release windows as Drill. Hit points belong to League, never to a projection.
-class Driver extends Drill{
+export class Driver extends Drill{
  constructor(world,u){
   super(u.art);
   this.world=world;this.p=u;
@@ -535,7 +571,6 @@ class Driver extends Drill{
  win(name){if(!this.stats.badges.includes(name))this.stats.badges.push(name)}
  info(){}
  end(){}
- learned(slot){return +unlocked(this.p,slot)}
  getCast(slot){return castWithBoon(this,slot,super.getCast(slot))}
  visible(a,b){return !!(a&&b&&this.free(a,b)&&this.world.known(b,a.side?a:this.p))}
  free(a,b,r=0){return this.world.free(a,b,r)}
@@ -551,7 +586,7 @@ class Driver extends Drill{
  }
  heal(u,raw){
   if(!living(u))return 0;
-  const value=bankHeal(u,raw);u.hp+=value;
+  const value=bankHeal(u,raw*(1+this.self.healing));u.hp+=value;
   if(value>0)this.fx('heal',.57,{a:pos(u),target:u});return value;
  }
  lock(u,type,seconds,rate=0){
@@ -567,7 +602,7 @@ class Driver extends Drill{
   const p=this.p;
   this.selected=u;
   if(!living(u)||!this.visible(p,u))u=null;
-  if(u?.kind==='camp'&&this.jungle&&u.hp<=720&&dist(p,u)<=10&&this.cooldown(4)===0&&this.request(4,{target:u.id},true))return;
+  if(u?.kind==='camp'&&this.jungle&&u.hp<=smiteDamage(p.level)&&dist(p,u)<=10&&this.cooldown(4)===0&&this.request(4,{target:u.id},true))return;
   for(const slot of this.choices(u,this.retreat)){
    if(!unlocked(p,slot)||this.cooldown(slot)>0)continue;
    if(slot===0&&!u)continue;
@@ -718,7 +753,7 @@ class Driver extends Drill{
     // Check an unobserved nest at its last known location. A nearby
     // invader takes priority unless a monster is in smite range.
     const live=next.pack.find(v=>w.known(v,p)&&v.hp&&!v.back);
-    const secure=live&&live.hp<=720&&this.cooldown(4)===0&&dist(p,live)<10&&this.free(p,live);
+    const secure=live&&live.hp<=smiteDamage(p.level)&&this.cooldown(4)===0&&dist(p,live)<10&&this.free(p,live);
     if(secure||enemy?.kind!=='hero'||dist(p,enemy)>6.5){
      camp=live;goal=camp||next.home;enemy=null;
     }
@@ -818,7 +853,8 @@ class Driver extends Drill{
   this.persistent();this.pulse();
   const due=this.timer.filter(q=>q.n<=t);this.timer=this.timer.filter(q=>q.n>t);
   for(const r of due)if(!r.actor||r.actor.hp>0)r.fn();
-  this.mana=min(this.self.mana,this.mana+(6.65+(p.blueUntil>t?this.self.mana*.022:0))/HZ);
+  p.hp+=bankHeal(p,p.stats.regen/HZ);
+  this.mana=min(this.self.mana,this.mana+(this.self.manaRegen+(p.blueUntil>t?this.self.mana*.022:0))/HZ);
   if(this.marks.show&&living(this.target))this.steer(towards(p,this.target));
   if(t>=this.nextBrain){
    this.nextBrain=t+6;

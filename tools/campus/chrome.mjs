@@ -6,9 +6,9 @@ export const base=path.resolve(process.env.CAMPUS_DIR||'.runtime/campus-20261214
 export const playable=process.env.CAMPUS_DIR?base+'/deliverables/Office99-campus.html':path.resolve('docs/campus/index.html');
 export const getCore=createRequire(work+'/core/package.json');
 const {chromium}=createRequire(work+'/browser/package.json')('playwright');
-export async function local(f,tag){
+export async function local(f,tag,{hasTouch=false}={}){
  const chrome=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:process.env.CAMPUS_SOFTWARE==='1'?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]});
- const ctx=await chrome.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',deviceScaleFactor:1,offline:true});
+ const ctx=await chrome.newContext({hasTouch,isMobile:hasTouch,viewport:{width:1440,height:1000},locale:'zh-CN',deviceScaleFactor:1,offline:true});
  const p=await ctx.newPage(),errors=[];
  p.on('pageerror',err=>errors.push((err.stack||String(err)).slice(0,1800)));
  p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});

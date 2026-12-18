@@ -1,15 +1,15 @@
 // Standalone laboratory and local player adapter. All hero rules live in
 // the same combat module as network play. Offline practice needs no server.
-import {KITS} from '../../server/moba/kits.mjs';
-import {Combat,interruptMotion,windSound,initialCombat,canPurge,mobileCast,resistance,reduceHit,absorb,bankHeal,immune,pace,HZ,ticks,dist,at,pos,shift,clamp,dot,angle,unit,turn,norm,
+import {natural,plan,CHARGE_DISTANCE,mitigation,smiteDamage,WORLD_POINTS,DEFENSE} from '../../server/moba/progression.mjs';
+import {Combat,heatLayers,interruptMotion,windSound,initialCombat,canPurge,mobileCast,resistance,reduceHit,absorb,bankHeal,immune,pace,HZ,ticks,dist,at,pos,shift,clamp,dot,angle,unit,turn,norm,
  towards,side,depth,strip,square,onSegment} from '../../server/moba/combat.mjs';
 export {HZ,ticks,dist,at,pos,shift,clamp,dot,angle,unit,turn,norm,towards,side,depth,strip,square,onSegment};
 const abs=Math.abs,eps=1e-6;
 const sub=(a,b)=>at(a.x-b.x,a.z-b.z);
 const between=(a,b,f)=>at(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f);
 export function practiceStats(id,v=4){
- const [health,mana,speed,attack,range,interval,armor,mr]=KITS[id].stats,delta=v-1;
- return {health:health+70*delta,mana:mana+22*delta,attack:attack+4*delta,range,speed,interval,armor:armor+2.4*delta,mr:mr+1.5*delta,power:4*delta};
+ const s=natural(id,v);
+ return {...s,health:s.hp,mr:s.magicResist};
 }
 export const field={w:11.8,h:6.8};
 function slab(a,b,l,r,u,v){
@@ -36,14 +36,14 @@ const cc=(u,t)=>['root','stun','silence','slow'].some(tag=>u[tag]>t);
 export const drills={
  printer:['五枚追印','挂号 → 终审 → 推印','找一位落单的对手。人越少，飞章越集中。','五印'],
  lecturer:['转向追光','片盘 → 聚焦 → 高亮放映','放映时移动摇杆转向，盾破后会被打断，再按大招停机。','放映'],
- stapler:['架台换靶','夹雷 → 架台 → 选人普攻 → 快拆','换一个目标，观察炮弹落地的范围。第六发后自动撤台。','重炮'],
+ stapler:['架台换靶','夹雷 → 架台 → 选人普攻 → 快拆','换一个目标，观察炮弹落地的范围。大招升级后从六发增加到八发。','重炮'],
  archer:['三弦齐发','普攻三次 → 分射 → 普攻 → 飞梭','满弦后再分射，三路都可连发。','三连'],
  courier:['落地五刺','瞄准中心空投 → 五刺 → 闪送追击','正对敌人落地，连刺五次，血量换档时多一次闪送。','五刺'],
  mechanic:['逆压破拆','受控时超频 → 跃砸 → 跺地 → 普攻','解掉硬控叠两层逆压。跺地要踩中人才有满额攻速。','过载'],
  barista:['跃砸开团','开盾 → 普攻跳砸 → 夹击 → 开转','贴身时夹住对手，旋转时仍可以出招。','夹击'],
  broadcaster:['救场合拍','等搭档被控 → 全台静默 → 飞片 → 合拍','站在搭档六格内救场。静音结束时会自动再拍一次。','救场'],
  guardian:['跳砸封口','上门催办 → 普攻跳砸 → 柜门 → 裁决','加速后记得普攻，沉默来自下一次跳砸。','沉默'],
- custodian:['冲阵推人','跑满蓄势 → 车队 → 再跑动 → 滚刷','持续跑动九格。开大后只需跑四分之一的距离就能再次冲锋。','冲锋']
+ custodian:['冲阵推人','跑满蓄势 → 车队 → 再跑动 → 滚刷','跑满约 24.24 格，小舞台入场已跑 15.24 格。开大后只需跑四分之一的距离就能再次冲锋。','冲锋']
 };
 function person(id,side,x,z,stats,ratio=1,kind='hero'){
  const max=stats.health;
@@ -63,7 +63,7 @@ export class Drill extends Combat {
   const p=this.p=person(0,'ally',-4,0,U(id),id==='mechanic'?.82:id==='custodian'?.74:1);
   this.everyone=[p];this.allies=[p];this.foes=[];this.walls=[];
   const add=(side,x,z,hp=1,kind='hero')=>{
-   const stats=kind==='camp'?{health:650,armor:8,mr:8,attack:35,interval:1.1,range:2.8,speed:0}:U('stapler');
+   const stats=kind==='camp'?{health:650*WORLD_POINTS,armor:.08*DEFENSE,mr:.08*DEFENSE,attack:35*WORLD_POINTS,interval:1.1,range:2.8,speed:0}:U('stapler');
    const v=person(this.everyone.length,side,x,z,stats,hp,kind);
    this.everyone.push(v);(side==='ally'?this.allies:this.foes).push(v);return v;
   };
@@ -80,11 +80,20 @@ export class Drill extends Combat {
    case 'guardian':p.x=-5.73;enemy(-.49,0);enemy(1.1,-2.11);enemy(.76,2.12);break;
    case 'custodian':p.x=-10.26;enemy(2.26,.34);enemy(1.58,-2.58);break;
   }
-  p.art=id;p.home=pos(p);this.mana=p.stats.mana;this.ready=[0,0,0,0,0];this.timer=[];this.serial=0;
+  p.level=4;p.skillRanks=plan(p.level);p.art=id;p.home=pos(p);this.mana=p.stats.mana;this.ready=[0,0,0,0,0];this.timer=[];this.serial=0;
   this.marks={};this.gauge=0;this.meter=0;this.stockTime=0;this.lastStrike=-100;
   this.aura=[];this.stats=fresh();this.dir=at(0,0);this.goal=null;this.held=false;
   this.aim=null;this.selected=null;this.active=null;this.note='';this.noteEnd=0;this.ended=false;
   this.botNext=0;this.started=false;this.startT=0;this.nextShot=0;
+  // Only the compact studio stage starts mid-run. The maps start cold.
+  if(new.target===Drill&&id==='custodian')this.runIn(CHARGE_DISTANCE-9);
+ }
+ runIn(length){
+  this.meter=0;
+  for(let i=length;i>0;i-=.25){
+   const a=at(this.p.x-i,this.p.z);
+   this.buildMomentum(a,at(a.x+Math.min(.25,i),a.z));
+  }
  }
  get actor(){return this.id}
  entity(id){return this.everyone[id]}
@@ -125,7 +134,9 @@ export class Drill extends Combat {
  }
  getCast(slot){
   if(slot===4)return this.jungle?{name:'惩戒',cost:0,cd:75,wind:0}:{name:'闪现',cost:0,cd:300,wind:0};
-  const def=super.getCast(slot);return slot===0?def:{...this.h.skills[slot],...def};
+  const def=super.getCast(slot);
+  if(!slot)return def;
+  return {...this.h.skills[slot],...def,cd:def.cd*(1-this.self.haste)};
  }
  start(){
   if(this.started)return;
@@ -170,7 +181,7 @@ export class Drill extends Combat {
   if(u.perks?.file>this.t)return '催办';
   if(u.perks?.plate>this.t)return '破甲';
   if(u.perks?.ink>this.t)return '渗透 ×'+u.perks.inkN;
-  if(u.perks?.heat>this.t)return '热量 ×'+u.perks.heatN;
+  const heat=heatLayers(u.perks,this.t);if(heat)return '热量 ×'+heat;
   if(u.shieldEnd>this.t&&u.shield>0)return '护盾';
   if(u.immune>this.t)return '保护';
   return '';
@@ -222,11 +233,13 @@ export class Drill extends Combat {
   if(!alive(u)||raw<=0)return 0;
   const {p,id,stats,marks:m,t}=this;
   const resist=resistance(u,type,type==='ap'?u.stats.mr:u.stats.armor,t);
-  let value=type==='true'?raw:reduceHit(u,raw*100/(100+resist),t);
+  let value=type==='true'?raw:reduceHit(u,raw*mitigation(resist),t);
   if(u.kind==='camp'&&source===p&&this.jungle&&type!=='true')value*=1.3;
   if(hero(u)){
    const before=value;
+   const protectedLamp=u.perks?.lamp>t&&u.perks.lampHp>0;
    value=absorb(u,value,t);
+   if(protectedLamp&&u.perks.lampHp<=0)this.fx('lampBreak',.6,{a:pos(u),d:towards(u,source,u.d),style:'lecturer'});
    if(u.shieldEnd>t&&u.shield>0){
     const n=Math.min(u.shield,value);u.shield-=n;value-=n;
    }
@@ -252,7 +265,7 @@ export class Drill extends Combat {
  }
  heal(u,amount){
   if(!alive(u))return 0;
-  const gain=bankHeal(u,amount);
+  const gain=bankHeal(u,amount*(1+this.self.healing));
   if(gain<=0)return 0;
   u.hp+=gain;
   this.stats.restored+=gain;
@@ -340,6 +353,8 @@ export class Drill extends Combat {
   const purge=canPurge(id,slot);
   if((p.stun>t||p.motion?.forced)&&!purge)return fail('暂时无法行动');
   if(p.silence>t&&slot>0&&!purge)return fail('沉默中');
+  if(slot>0&&slot<4&&!this.learned(slot))return fail('等级不足');
+  if(slot===3&&m.show&&!this.reCast(slot))return fail('放映半秒后可停机');
   if(slot===3&&(m.belt||m.show)){this.stopMode();this.held=false;this.goal=null;return true}
   if(this.active||p.motion&&!(purge&&p.motion.forced)||m.show||this.combat.lockUntil>t&&slot!==4&&!(purge&&cc(p,t))){
    const ready=Math.max(this.active?.until||0,this.combat.lockUntil,
@@ -381,7 +396,7 @@ export class Drill extends Combat {
    return this.attack(p,u);
   }
   if(slot===4){
-   if(this.jungle&&alive(u)){this.harm(u,720,'true','惩戒');this.heal(p,100);this.fx('break',.32,{a:pos(u),d:v.d})}
+   if(this.jungle&&alive(u)){this.harm(u,smiteDamage(this.level),'true','惩戒');this.heal(p,100*WORLD_POINTS);this.fx('break',.32,{a:pos(u),d:v.d})}
    else if(!this.jungle){
     this.fx('flash',.37,{a:pos(p),b});this.moveUnit(p,b,false);this.sound('bulb',b);
    }
@@ -412,7 +427,7 @@ export class Drill extends Combat {
    }else if(id==='guardian'&&a){
     if(a.stun<=t&&dist(a,p)<=10&&this.visible(a,p)){
      this.fx('foe',.28,{a:pos(a),b:pos(p)});this.sound('gear',a,.34,.78);
-     this.after(.17,()=>this.harm(p,110,'ad','陪练直击',a),a);
+     this.after(.17,()=>this.harm(p,110*WORLD_POINTS,'ad','陪练直击',a),a);
     }
     this.botNext=t+ticks(.73);
    }else this.botNext=t+ticks(3);
@@ -423,7 +438,7 @@ export class Drill extends Combat {
     const victim=this.closest(u,this.allies,10);
     if(victim){
      this.fx('foe',.3,{a:pos(u),b:pos(victim)});
-     this.after(.18,()=>this.harm(victim,58,'ad','陪练反击',u),u);
+     this.after(.18,()=>this.harm(victim,58*WORLD_POINTS,'ad','陪练反击',u),u);
     }
    }
    this.nextShot=t+ticks(1.36);
@@ -486,8 +501,8 @@ export class Drill extends Combat {
   }
   if(this.held&&!this.buffer)this.request(0,null,true);
   if(this.assist)this.mana=this.self.mana;
-  else this.mana=Math.min(this.self.mana,this.mana+4/HZ);
-  if(p.hp>0)p.hp+=bankHeal(p,2/HZ);
+  else this.mana=Math.min(this.self.mana,this.mana+this.self.manaRegen/HZ);
+  if(p.hp>0&&!this.test)p.hp+=bankHeal(p,this.self.regen/HZ);
   if(!this.live.some(hero)&&!p.motion&&!this.active&&!this.ended&&!m.show&&this.t-this.foes.filter(hero).reduce((v,u)=>Math.max(v,u.died),0)>38)this.end('已清场');
  }
  snapshot(){

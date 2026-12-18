@@ -56,7 +56,10 @@ test('a shielded beam rotates without walking and stops at the first silence aft
  assert(p.perks.lampHp>0);assert.equal(w.control(q,p,'stun',1),0);
  assert(w.input(p,{type:'move',x:0,z:9}).steering);advance(w,27);
  assert(r.hp<r.maxHp&&q.hp>=start);assert.equal(p.x,0);assert.equal(p.z,0);
- w.damage(q,p,350,'attack','true');assert.equal(p.perks.lampHp,0);
+ assert.equal(p.perks.lampHp,850);
+ w.damage(q,p,849,'attack','true');assert.equal(p.perks.lampHp,1);
+ assert.equal(w.control(q,p,'stun',.5),0);
+ w.damage(q,p,1,'attack','true');assert.equal(p.perks.lampHp,0);
  assert(w.control(q,p,'silence',.45)>0);assert(!p.combat.marks.show);
  const count=w.events.filter(e=>e.shape==='radiance').length;
  advance(w,60);assert.equal(w.events.filter(e=>e.shape==='radiance').length,count);
@@ -101,12 +104,12 @@ test('skill purges cannot be spent through an invalid target or with no mana, ha
  p.mana=mp;cast(w,p,'q',p);assert.equal(a.gauge,2);assert.equal(p.rootUntil,0);advance(w,7);
  assert(a.attackRange()>5);a.p.slow=90;cast(w,p,'e',q);assert.equal(a.gauge,3);assert(!p.slowUntil);
  advance(w,10);assert.equal(a.marks.overdrive.rate,2);
- advance(w,185);assert.equal(a.gauge,0);assert.equal(a.attackRange(),2.7);
+ advance(w,185);assert.equal(a.gauge,0);assert.equal(a.attackRange(),225/82.5);
 });
 test('running charges three distinct followups, slowing or stopping drains charge',()=>{
  for(const key of ['q','e','r']){
-  const {world:w,hero}=fixture(),p=position(hero('custodian'),-10,0),u=position(hero('printer'),4,0);
-  const a=w.fighter(p.id);w.input(p,{type:'move',x:3,z:0});advance(w,41);assert(a.charged);
+  const {world:w,hero}=fixture(),p=position(hero('custodian'),-25.8,0),u=position(hero('printer'),4,0);
+  const a=w.fighter(p.id);w.input(p,{type:'move',x:3,z:0});while(!a.charged&&w.tick<120)advance(w,1);assert(a.charged);
   w.input(p,{type:'stop'});const before=p.x;cast(w,p,key,u);advance(w,45);
   assert(!a.charged);
   if(key==='r'){assert.equal(p.x,before);assert(u.x>5);assert(a.marks.fleet)}
@@ -114,10 +117,10 @@ test('running charges three distinct followups, slowing or stopping drains charg
   if(key==='e'){assert(p.x>before+2);assert(a.marks.haste)}
   assert(MobaWorld.validate(w.serialize()));
  }
- const {world:w,hero}=fixture(),p=position(hero('custodian'),-10,0),a=w.fighter(p.id);
- w.input(p,{type:'move',x:3,z:0});advance(w,41);assert(a.charged);
- p.slowUntil=w.time+.5;p.slow=.25;advance(w,1);assert.equal(a.meter,0);
- w.input(p,{type:'stop'});advance(w,16);assert(!a.charged);
+ const {world:w,hero}=fixture(),p=position(hero('custodian'),-25.8,0),a=w.fighter(p.id);
+ w.input(p,{type:'move',x:3,z:0});while(!a.charged&&w.tick<120)advance(w,1);assert(a.charged);
+ p.slowUntil=w.time+.5;p.slow=.25;advance(w,3);assert.equal(a.meter,.85);
+ w.input(p,{type:'stop'});advance(w,28);assert.equal(a.meter,0);
 });
 test('turret retargets in a different direction, then automatically folds at six shells',()=>{
  const {world:w,hero}=fixture(),p=position(hero('stapler'),0,0),u=position(hero('archer'),13,0),v=position(hero('broadcaster'),2,12);
@@ -218,7 +221,7 @@ test('turret attack bonus increases on activation and ends at exactly 45 ticks w
  const hot=f.self.attack;
  cast(w,p,'r',q);advance(w,21);assert.equal(f.marks.belt.ammo,6);
  assert(f.self.attack>hot);assert(p.cooldowns.q<=w.time);
- advance(w,23);assert.equal(f.gauge,1);advance(w,1);assert.equal(f.gauge,0);
+ advance(w,44-(w.tick-f.lastStrike));assert.equal(f.gauge,1);advance(w,1);assert.equal(f.gauge,0);
  cast(w,p,'q',p);assert(!f.marks.belt);assert(!p.perks.fortified);
 });
 test('a targeted leap outside reach does not break a stun, start a path or consume mana',()=>{
@@ -235,9 +238,9 @@ test('healing, chill and allied haste expire separately from the guardian orbit 
  assert(q.silenceUntil>w.time);assert.equal(q.perks.fileBy,p.id);assert(a.perks.chase>w.tick);
  cast(w,p,'e',p);advance(w,37);
  const hp=p.hp;w.step();const heal=p.hp-hp;
- advance(w,59);const hp2=p.hp;p.slowUntil=w.time+.3;p.slow=.25;w.step();
- assert(heal>0&&p.hp-hp2>heal*1.9);
- advance(w,64);assert(!p.combat.marks.orbit);
+ advance(w,14);const hp2=p.hp;p.slowUntil=w.time+.3;p.slow=.25;w.step();
+ assert(heal>135&&heal<137);assert(Math.abs(p.hp-hp2-heal)<1e-5);
+ advance(w,109);assert(!p.combat.marks.orbit);
  assert.equal(w.events.filter(e=>e.shape==='orbit').length,5);
  assert(a.perks.chase<=w.tick);
 });

@@ -116,6 +116,12 @@ func _ink() -> void:
 		var status:String=cast.cue
 		if status!="":
 			label(x,819,status,25,ICE if status=="治疗" else HONEY if status=="命中" else accent,true)
+		var detail:String="出手间隔  %.2f 秒   射程  %.2f 格" % [ceilf(moment.cd*fps-.00001)/fps,moment.reach]
+		if moment.key!="attack":
+			detail="%s  %d 阶   冷却  %s 秒" % [moment.key.to_upper(),moment.rank,String.num(moment.cd,2)]
+			if moment.cost:detail+="   法力  %d" % moment.cost
+			if moment.repeat!="":detail=moment.repeat+"   再次释放"
+		label(428,817,"%d 级    " % moment.level+detail,22,MILK)
 		label(1002,817,"前摇  %.2f 秒       收势  %.2f 秒" % [float(moment.wind)/fps,float(moment.recovery)/fps],23,MILK)
 		label(1432,817,"1.0×",23,WHITE,true)
 	block(70,850,1451,5,Color("cde5ff22"),2)
@@ -148,6 +154,9 @@ func _run() -> void:
 				zoom=1.03
 				shift=.94
 			if id=="broadcaster":zoom-=.14
+			if key in ["chain","r"] and id=="courier":
+				zoom=.97
+				shift=.55
 			if id=="archer" or id=="lecturer":
 				shift=.56
 				yaw=-.24
@@ -176,10 +185,15 @@ func _run() -> void:
 				cast.t=(float(j)-.95)/fps
 				cast._process(1./fps)
 				cast.cam.position.x-=shift
-				cast.cam.position.y+=.31 if id=="broadcaster" else .16
+				cast.cam.position.y+=.34 if id=="broadcaster" or key in ["chain","r"] and id=="courier" else .16
 				if sample:
 					var strike:=int(clip.actions[0].wind)
-					var peaks:Array=BEATS[i] if section=="chain" else [2,strike-1,strike+3,strike+10,roundi(n*.54),n-5]
+					var contact:=strike+3
+					for hit in clip.hits:
+						if not hit.heal and hit.t>=strike:
+							contact=int(hit.t)
+							break
+					var peaks:Array=BEATS[i] if section=="chain" else [mini(2,strike-2),strike-1,strike+1,maxi(strike+3,contact+1),maxi(contact+5,roundi(n*.54)),n-5]
 					if not (j in peaks):continue
 				cover.queue_redraw()
 				await RenderingServer.frame_post_draw

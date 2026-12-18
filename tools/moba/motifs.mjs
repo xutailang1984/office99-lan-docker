@@ -47,7 +47,7 @@ const sets={
  stapler:'unwind foldout clipMine minePop deploy breech shell burstBox win',
  archer:'splitBow skylight rain sail skiff unfurl',
  printer:'inkWave inkHit wax writ stack seal imprint',
- lecturer:'lens shard film develop eddy iris radiance glint',
+ lecturer:'lens shard film develop eddy lampBreak iris radiance glint',
  courier:'thrust cut rush voltaic shift',
  mechanic:'ratchet wrench stomp piston steam break out',
  guardian:'file gag unlockCab orbit verdict sealFloor shield',
@@ -55,12 +55,12 @@ const sets={
  barista:'kettle tray vice cupSlam rotate jam',
  broadcaster:'quiet petal dome hush chime heal unlock updraft deny'
 };
-const lengths={clipMine:.42,skiff:.41,shell:.58,thrust:.31,seal:.4,lens:.43,develop:.56,
+const lengths={lampBreak:.6,clipMine:.42,skiff:.41,shell:.58,thrust:.31,seal:.4,lens:.43,develop:.56,
  radiance:.38,glint:.37,rain:.7,unfurl:.87,verdict:.93,stomp:.85,voltaic:.86,
  stamp:.69,slip:.43,hush:1.24,dome:1.5,jam:1.2,shield:.57,orbit:.94,deploy:.88};
 for(const [id,keys] of Object.entries(sets)){
  for(const key of keys.split(' ')){
-  const count=['lens','shard','seal','imprint','thrust','glint'].includes(key)?5:key==='shift'?3:1;
+  const count=['lens','shard','seal','imprint','thrust','glint'].includes(key)?5:key==='shift'?3:key==='chime'?2:1;
   for(let j=0;j<count;j++)items[key+(j?j:'')]=[id,lengths[key]||.68,{type:key,j:key==='shift'?j+1:j}];
  }
 }
@@ -106,7 +106,7 @@ export function bakeMotifs(low=false){
   }
   for(const j of [1,3]){
    add('contact_'+id+j,.42,({fx,painter},u)=>
-    showEffect(painter,fx,{type:'contact',a,d,style:id,j,from:0,to:1},u,c,low));
+    showEffect(painter,fx,{type:'contact',a,d,style:id,j,heavy:j===3,from:0,to:1},u,c,low));
   }
   if(!melee)for(let j=0;j<(id==='archer'?3:1);j++){
    add('shot_'+id+(j?j:''),.32,({fx,painter},u)=>
@@ -123,9 +123,9 @@ export function bakeMotifs(low=false){
     dream:'broadcaster',fleet:'custodian',knock:'guardian',redline:'mechanic'})){
   const period=kind==='spin'?1:kind==='orbit'?Math.PI*2/3.98:1.5;
   const p={...a,hp:1,d};
-  const variants=kind==='belt'?6:kind==='show'?2:1;
+  const variants=kind==='belt'?8:kind==='show'?2:1;
   for(let v=0;v<variants;v++){
-   const mark={a,d,start:kind==='spin'||kind==='orbit'?0:-45,end:4000,ammo:6-v};
+   const mark={a,d,start:kind==='spin'||kind==='orbit'?0:-45,end:4000,ammo:8-v};
    const marks={[kind]:kind==='traps'?[mark]:mark};
    add('zone_'+kind+(v?v:''),period,({fx,painter},u)=>{
     cases(painter,{id,offline:!v,marks,t:u*period*HZ,p},fx,tint(id));

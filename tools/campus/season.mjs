@@ -22,7 +22,9 @@ for(let i=0;i<count;i++){
    for(const v of s.everyone)assert(Number.isFinite(v.hp+v.x+v.z)&&Math.abs(v.x)<=65&&Math.abs(v.z)<=65,v.title+' invalid');
   }
  }
- const summary={id,sec:Math.round(s.seconds),result:s.result,first:s.first,scenes:s.scenes,tally:s.tally,elapsed:+((performance.now()-start)/1e3).toFixed(3),actors:s.captains.map(c=>[c.id,c.stats.acts,c.stats.hurt|0]),rows};
+ const summary={id,sec:Math.round(s.seconds),result:s.result,first:s.first,scenes:s.scenes,tally:s.tally,elapsed:+((performance.now()-start)/1e3).toFixed(3),actors:s.captains.map(c=>[c.id,c.stats.acts,c.stats.hurt|0]),
+  heroes:key.map(u=>({id:u.art,side:u.side,kills:u.kills,deaths:u.deaths,level:u.level,gear:u.gear,
+   ranks:u.skillRanks,won:s.result===u.side})),rows};
  total+=summary.elapsed;results.push(summary);
  fs.writeFileSync(out+'/'+(process.env.REPORT||'season')+'.json',JSON.stringify({count,until,total,results},null,2));
  console.log('Done',i+1,'/',count,id,summary.sec,summary.result,summary.elapsed,new Date().toISOString());

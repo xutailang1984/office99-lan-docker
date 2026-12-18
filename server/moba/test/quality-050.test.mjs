@@ -55,7 +55,7 @@ test('physical and magic defenses are independent, smite ignores both',()=>{
  const sample=(item,kind)=>{const w=make(),source=w.heroes[2],target=w.heroes[5];place(source,0,0);place(target,3,0);target.items=item?[item]:[];w.refreshStats(target);target.hp=target.maxHp;return w.damage(source,target,100,kind);};
  assert(sample('vest','attack')<sample(null,'attack'));assert.equal(sample('flask','attack'),sample(null,'attack'));
  assert(sample('flask','spell')<sample(null,'spell'));assert.equal(sample('vest','spell'),sample(null,'spell'));assert.equal(sample('flask','smite'),100);
- assert.equal(Object.keys(ITEMS).length,8);assert.equal(stats({heroId:'guardian',level:6,items:['flask']}).magicResist,65.5);
+ assert.equal(Object.keys(ITEMS).length,8);assert.equal(stats({heroId:'guardian',level:6,items:['flask']}).magicResist,247);
 });
 test('selling equipment does not manufacture total-earned-gold statistics',()=>{
  const w=make(),h=w.heroes[0];h.gold=1000;const earned=h.totalGold;assert(w.buy(h,'boots').ok);assert(w.sell(h,'boots').ok);assert.equal(h.totalGold,earned);advance(w,.1);assert(h.totalGold>earned&&h.totalGold<earned+1);

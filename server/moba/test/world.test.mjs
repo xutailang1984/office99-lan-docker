@@ -13,7 +13,7 @@ test('exactly five different heroes per team and ten stable seats',()=>{assert.t
 test('fresh matches ignore PVE balances and inventories',()=>{const r=roster();r[0].gold=999999;r[0].items=['stapler'];const w=new MobaWorld({roster:r});assert.equal(w.heroes[0].gold,500);assert.deepEqual(w.heroes[0].items,[]);assert.equal(w.heroes[0].level,1);assert.deepEqual(w.heroes[0].skillRanks,{q:0,e:0,r:0});assert.equal(skillPoints(w.heroes[0]),1);});
 test('right click move and stale input rejection',()=>{const w=world(),h=w.heroes[0];place(h,-5,5);assert(cmd(w,h,{type:'move',x:2,z:5}).ok);const before=h.x;advance(w,.5);assert(h.x>before);assert.equal(w.command(h.id,{seq:h.lastSeq,type:'move',x:50,z:50}).code,'STALE_INPUT');assert.equal(cmd(w,h,{type:'move',x:NaN,z:0}).code,'INVALID_POINT');});
 test('paths avoid every visible office wall',()=>{for(const wall of MAP.walls){const pairs=[3,6,10].flatMap(gap=>[[{x:wall.x-wall.w/2-gap,z:wall.z},{x:wall.x+wall.w/2+gap,z:wall.z}],[{x:wall.x,z:wall.z-wall.d/2-gap},{x:wall.x,z:wall.z+wall.d/2+gap}]]).map(pair=>pair.map(p=>nearestOpen(p)));const pair=pairs.find(([a,b])=>a&&b&&!clearLine(a,b,.65));assert(pair,'no valid cross-wall fixture');const[a,b]=pair,route=findPath(a,b);assert(route.length>1);let prev=a;for(const p of route){assert(clearLine(prev,p,.65));assert(!blocked(p.x,p.z,.65));prev=p;}assert(distance(prev,b)<.01);}});
-test('skill preview is client-only; casting consumes once and rejects cooldown',()=>{const w=world(),h=w.heroes[0];place(h,0,0);const mana=h.mana;assert(cmd(w,h,{type:'cast',skill:'q',x:10,z:0}).ok);assert.equal(h.mana,mana-32);assert.equal(cmd(w,h,{type:'cast',skill:'q',x:10,z:0}).code,'COOLDOWN');advance(w,.05);assert(!h.combat.marks.haste);advance(w,.1);assert(h.combat.marks.haste);});
+test('skill preview is client-only; casting consumes once and rejects cooldown',()=>{const w=world(),h=w.heroes[0];place(h,0,0);const mana=h.mana;assert(cmd(w,h,{type:'cast',skill:'q',x:10,z:0}).ok);assert.equal(h.mana,mana-40);assert.equal(cmd(w,h,{type:'cast',skill:'q',x:10,z:0}).code,'COOLDOWN');advance(w,.05);assert(!h.combat.marks.haste);advance(w,.1);assert(h.combat.marks.haste);});
 test('ultimate requires level four and an explicitly spent skill point',()=>{const w=world(false),h=w.heroes[0];assert.equal(cmd(w,h,{type:'cast',skill:'r'}).code,'LEVEL_REQUIRED');h.level=3;assert.equal(cmd(w,h,{type:'learn',skill:'r'}).code,'INVALID_SKILL_RANK');h.level=4;assert.equal(cmd(w,h,{type:'cast',skill:'r'}).code,'LEVEL_REQUIRED');assert(cmd(w,h,{type:'learn',skill:'r'}).ok);assert.equal(h.skillRanks.r,1);place(h,0,0);
  assert(cmd(w,h,{type:'cast',skill:'r',x:4,z:0}).ok);
  advance(w,.7);assert.equal(h.skillRanks.q,0);assert(h.combat.marks.belt.end>w.time*30);});
@@ -22,7 +22,7 @@ test('orbiting doors move with the tank and only the front line support receives
  const w=world(),tank=w.heroes[3],support=w.heroes[4],ally=w.heroes[0];place(tank,0,0);place(support,0,2);place(ally,2,2);ally.hp-=250;place(w.heroes[5],3,0);
  assert(cmd(w,tank,{type:'cast',skill:'e',x:4,z:0}).ok);advance(w,.3);
  assert(w.heroes[5].hp<w.heroes[5].maxHp);const hp=ally.hp;assert(cmd(w,support,{type:'cast',skill:'q'}).ok);advance(w,.5);
- assert(support.shield>0&&support.combat.marks.knock);assert(!ally.shield&&ally.hp<hp+2);
+ assert(support.shield>0&&support.combat.marks.knock);assert(!ally.shield&&Math.abs(ally.hp-hp-stats(ally).regen*.5)<1e-6);
 });
 test('auto attacks have windup and projectile travel before damage',()=>{const w=world(),a=w.heroes[0],b=w.heroes[5];place(a,0,0);place(b,7,0);const hp=b.hp;assert(cmd(w,a,{type:'attack',target:b.id}).ok);w.step();assert.equal(b.hp,hp);advance(w,.12);assert.equal(b.hp,hp);advance(w,.35);assert(b.hp<hp);});
 test('team attacks and hidden targeted skills are rejected',()=>{const w=world(),h=w.heroes[1];assert.equal(cmd(w,h,{type:'attack',target:w.heroes[0].id}).code,'INVALID_TARGET');h.level=6;assert.equal(cmd(w,h,{type:'cast',skill:'r',target:w.heroes[5].id}).code,'INVALID_TARGET');});
@@ -62,7 +62,7 @@ test('batched team snapshots preserve per-player state and team visibility exact
 test('courier landing uses the point, lifts the center and electrifies the outer band',()=>{
  const w=world(),h=w.heroes[1],target=w.heroes[5],other=w.heroes[7];place(h,0,0);place(target,4.5,0);place(other,4.5,2.4);
  assert(cmd(w,h,{type:'cast',skill:'r',x:4.5,z:0}).ok);
- advance(w,.3);assert.equal(h.x,0);advance(w,.55);assert(distance(h,target)<1.5);
+ advance(w,8/30);assert.equal(h.x,0);advance(w,.55);assert(distance(h,target)<1.5);
  assert(w.events.some(e=>e.kind==='ability'&&e.shape==='voltaic'));
  assert(w.snapshot(0,h.id).entities.find(e=>e.id===target.id).lift>0);
  assert(!other.stunUntil&&other.perks.volt>0);
@@ -77,7 +77,7 @@ test('barista may clamp and attack while spinning without sending a heal to an a
  const w=world(),h=w.heroes[4],ally=w.heroes[0],enemy=w.heroes[5];place(h,0,0);place(ally,0,3);place(enemy,2,0);ally.hp-=350;
  assert(cmd(w,h,{type:'cast',skill:'r'}).ok);advance(w,.4);assert(h.combat.marks.spin);
  assert(cmd(w,h,{type:'cast',skill:'e',x:3,z:0}).ok);advance(w,.5);assert(enemy.stunUntil>w.time);
- w.attack(h,enemy);advance(w,.5);assert(w.events.some(e=>e.kind==='hit'&&e.style==='attack'));assert(h.combat.marks.spin);assert(ally.maxHp-ally.hp>345);
+ w.attack(h,enemy);advance(w,.5);assert(w.events.some(e=>e.kind==='hit'&&e.style==='attack'));assert(h.combat.marks.spin);assert(Math.abs(ally.maxHp-ally.hp-(350-1.4*stats(ally).regen))<1e-5);
 });
 test('five terminal seals have travel and separate impacts on a single target',()=>{
  const w=world(),h=w.heroes[2],enemy=w.heroes[5];place(h,0,0);place(enemy,5,0);const hp=enemy.hp;
@@ -85,4 +85,4 @@ test('five terminal seals have travel and separate impacts on a single target',(
  advance(w,.28);assert.equal(w.events.filter(e=>e.shape==='imprint').length,1);assert(enemy.hp<hp);
  advance(w,.6);assert.equal(w.events.filter(e=>e.shape==='imprint').length,5);assert.equal(enemy.perks.inkN,3);
 });
-test('manual skill points and level cap retain legal ranks through checkpoints',()=>{const w=world(false),h=w.heroes[0];assert(cmd(w,h,{type:'learn',skill:'q'}).ok);assert.equal(cmd(w,h,{type:'learn',skill:'e'}).code,'NO_SKILL_POINT');h.level=3;assert(cmd(w,h,{type:'learn',skill:'q'}).ok);assert.equal(cmd(w,h,{type:'learn',skill:'q'}).code,'INVALID_SKILL_RANK');assert(cmd(w,h,{type:'learn',skill:'e'}).ok);h.level=4;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);h.level=7;assert.equal(cmd(w,h,{type:'learn',skill:'r'}).code,'INVALID_SKILL_RANK');h.level=8;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);h.level=11;assert.equal(cmd(w,h,{type:'learn',skill:'r'}).code,'INVALID_SKILL_RANK');h.level=12;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);w.reward(h,0,999999);assert.equal(h.level,18);assert.equal(h.skillRanks.r,3);assert(MobaWorld.validate(w.serialize()));});
+test('manual skill points and level cap retain legal ranks through checkpoints',()=>{const w=world(false),h=w.heroes[0];assert(cmd(w,h,{type:'learn',skill:'q'}).ok);assert.equal(cmd(w,h,{type:'learn',skill:'e'}).code,'NO_SKILL_POINT');h.level=3;assert(cmd(w,h,{type:'learn',skill:'q'}).ok);assert.equal(cmd(w,h,{type:'learn',skill:'q'}).code,'INVALID_SKILL_RANK');assert(cmd(w,h,{type:'learn',skill:'e'}).ok);h.level=4;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);h.level=7;assert.equal(cmd(w,h,{type:'learn',skill:'r'}).code,'INVALID_SKILL_RANK');h.level=8;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);h.level=11;assert.equal(cmd(w,h,{type:'learn',skill:'r'}).code,'INVALID_SKILL_RANK');h.level=12;assert(cmd(w,h,{type:'learn',skill:'r'}).ok);w.reward(h,0,999999);assert.equal(h.level,15);assert.equal(h.skillRanks.r,3);assert(MobaWorld.validate(w.serialize()));});

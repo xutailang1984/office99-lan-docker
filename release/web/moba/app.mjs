@@ -1,3 +1,5 @@
+import {skillLine} from './sim/progression.mjs';
+import {rankedCast} from './sim/kits.mjs';
 import {HEROES,HERO_IDS,KEYS,ITEMS,RECOMMENDED,VERSION,LANES,ROLE_IDS,ROLE_HEROES,TACTICS,upgradePrice,RULES} from './sim/catalog.mjs';
 import {MAP,clearLine} from './sim/map.mjs';
 import {canPurge} from './sim/combat.mjs';
@@ -213,11 +215,11 @@ function updateSkills(){
  if(!lastState?.self)return;
  const mine=lastState.self,hero=HEROES[mine.heroId],status=mine.combat??{};
  $('passive-label').textContent=status.label||hero.passiveName;
- $('passive').title='被动 · '+hero.passiveName+'　'+hero.passive+(status.label?'\n'+status.label:'');
+ $('passive').title='被动 · '+hero.passiveName+'　'+hero.passive+'\n'+skillLine(mine.heroId,0,0,mine.level)+(status.label?'\n'+status.label:'');
  $('passive').classList.toggle('active',!!status.label);
  for(const k of KEYS){
   const b=$('skill-'+k);if(!b)continue;
-  const skill=hero.skills[k],rank=mine.skills[k],recast=status.recast?.[k];
+  const rank=mine.skills[k],skill=rankedCast(mine.heroId,k,rank),recast=status.recast?.[k];
   const cd=recast?0:Math.max(0,mine.cooldowns[k]-lastState.time);
   b.classList.toggle('aiming',aiming===k);
   b.classList.toggle('recast',!!recast);
@@ -227,7 +229,7 @@ function updateSkills(){
   timer.textContent=!rank?'未学':cd>0&&cd<1?cd.toFixed(1):Math.ceil(cd);
   b.parentElement.querySelector('.learn').hidden=!mine.learnable?.includes(k);
   b.parentElement.querySelector('.rank').textContent='●'.repeat(rank);
-  b.title=skill.name+' · '+rank+'级\n'+skill.hint+'\n出手 '+skill.windup.toFixed(2)+' 秒 · 收势 '+skill.recovery.toFixed(2)+' 秒\n冷却 '+(skill.cooldown*(1-mine.stats.haste)).toFixed(1)+' 秒 · 法力 '+skill.mana+((status.shapes?.[k]?.[0]??skill.shape)==='self'?' · 自身':skill.shape==='global'?' · 跨图':' · 射程 '+Number((status.shapes?.[k]?.[1]??skill.range).toFixed(2)))+(mine.learnable?.includes(k)?'\n可升级，提升招式效果':'');
+  b.title=skill.name+' · '+(rank?rank+' 级':'未学 · 预览 1 级')+'\n'+skill.hint+'\n'+skillLine(mine.heroId,KEYS.indexOf(k)+1,rank,mine.level)+'\n出手 '+skill.windup.toFixed(2)+' 秒 · 收势 '+skill.recovery.toFixed(2)+' 秒\n冷却 '+Number((skill.cooldown*(1-mine.stats.haste)).toFixed(2))+' 秒'+(skill.mana?' · 法力 '+skill.mana:' · 无消耗')+((status.shapes?.[k]?.[0]??skill.shape)==='self'?' · 自身':skill.shape==='global'?' · 跨图':' · 射程 '+Number((status.shapes?.[k]?.[1]??skill.range).toFixed(2)))+(mine.learnable?.includes(k)?'\n可升级，提升招式效果':'');
   b.classList.toggle('locked',!rank);
   b.classList.toggle('unavailable',!rank||(!recast&&mine.mana<skill.mana)||(mine.silenced&&!canPurge(mine.heroId,KEYS.indexOf(k)+1))||mine.hp<=0);
   b.setAttribute('aria-label',k.toUpperCase()+' '+(recast||skill.name)+'　'+skill.hint);
@@ -245,7 +247,10 @@ function renderHUD(){
  if(hudHero!==m.heroId){hudHero=m.heroId;$('self-icon').dataset.hero=m.heroId;$('self-name').textContent=h.name;const box=$('skill-buttons');box.dataset.presenting=$('passive').dataset.presenting=m.heroId;box.replaceChildren();for(const k of KEYS){const b=button('',null,'skill');wireSkill(b,k);b.id='skill-'+k;b.title=h.skills[k].name+' · '+h.skills[k].hint;b.innerHTML=`<span class="key">${k.toUpperCase()}</span><span class="skill-symbol">${icon(h.skills[k].icon,h.color)}</span><b>${h.skills[k].name}</b><span class="cooldown" hidden></span>`;const cell=text('div','','skill-cell'),learn=button('+',()=>{command({type:'learn',skill:k});focusGame();},'learn');learn.title='升级 '+k.toUpperCase()+'（Ctrl+'+k.toUpperCase()+'）';learn.setAttribute('aria-label','升级 '+k.toUpperCase());cell.append(learn,b,text('small','','rank'));box.append(cell);}}
  $('clock').textContent=String(Math.floor(s.time/60)).padStart(2,'0')+':'+String(Math.floor(s.time%60)).padStart(2,'0');const kills=[0,1].map(t=>s.score.filter(h=>h.team===t).reduce((sum,h)=>sum+h.kills,0));$('score').textContent=kills[0]+' : '+kills[1];
  $('net').textContent=hosting()?'本地主机':(peers.get(room.hostPeerId)?.mode==='direct'?'直连 ':'中转 ')+Math.round(rtt)+'ms';$('self-level').textContent='Lv.'+m.level+' · '+h.role+' · 补刀 '+(m.cs??0);$('economy-note').textContent=h.roleId==='support'?'协作收入 '+Math.floor(m.supportGold??0)+' 金':'末击得金币 · 附近共享经验';$('self-card').title='累计收入 '+Math.floor(m.totalGold??m.gold)+' 金 · 护甲 '+Math.round(m.stats.armor)+' · 魔抗 '+Math.round(m.stats.magicResist??0);
- $('hp-fill').style.width=(m.hp/m.maxHp*100)+'%';$('hp-label').textContent=Math.ceil(m.hp)+' / '+m.maxHp;$('mana-fill').style.width=(m.mana/m.maxMana*100)+'%';$('mana-label').textContent=Math.floor(m.mana)+' / '+m.maxMana;$('xp-fill').style.width=(m.level===RULES.maxLevel?100:m.xp/m.nextXp*100)+'%';$('gold').textContent=m.gold+' 金';updateSkills();
+ $('hp-fill').style.width=(m.hp/m.maxHp*100)+'%';$('hp-label').textContent=Math.ceil(m.hp)+' / '+m.maxHp;
+ const energy=m.heroId==='custodian',mp=energy?Math.floor((m.combat?.charge||0)*100):Math.floor(m.mana),cap=energy?100:m.maxMana;
+ $('mana-fill').style.width=(cap?mp/cap*100:0)+'%';$('mana-label').textContent=energy?'蓄势 '+mp+'%':cap?mp+' / '+cap:'无消耗';
+ $('xp-fill').style.width=(m.level===RULES.maxLevel?100:m.xp/m.nextXp*100)+'%';$('gold').textContent=m.gold+' 金';updateSkills();
  const equipment=$('equipped'),equipmentKey=JSON.stringify([m.items,m.itemRanks]);if(equipment.dataset.key!==equipmentKey){equipment.dataset.key=equipmentKey;equipment.replaceChildren();for(let i=0;i<RULES.itemSlots;i++){const id=m.items[i],slot=text('span','','equipped-slot');if(id){slot.innerHTML=icon(ITEMS[id].icon);slot.title=ITEMS[id].name+(m.itemRanks?.[id]?' · 强化':'');if(m.itemRanks?.[id])slot.classList.add('upgraded');}else slot.title='空装备位';equipment.append(slot);}}
  const objective=s.objective;$('objective-status').textContent=(s.objectives??[]).map(o=>{const secs=Math.max(0,Math.ceil(o.nextAt-s.time));return o.name+' '+(o.alive?'可争夺':Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'));}).join(' · ');
  $('lane-hint').textContent=m.combat?.channel?'移动指令转向 · 再按 R 停机':m.combat?.deployed?'点击敌人换靶 · Q 或 R 撤台':s.time<35?LANES[m.heroId]:(m.skillPoints>0?'有技能点 · 点技能上方＋':m.level<RULES.ultimateEvery?'发育到'+RULES.ultimateEvery+'级，解锁大招':'推塔破基地 · G集合 V撤退');

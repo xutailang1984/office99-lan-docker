@@ -24,7 +24,7 @@ const pauseGlyph=`<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z" f
 const companion=()=>roleOf(id).pair.find(x=>x!==id);
 const pressed=(btn,on)=>btn.setAttribute('aria-pressed',String(on));
 const panelLead=(eyebrow,title,desc)=>`<div class="panel-lead"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div>`;
-const statGrid=h=>`<div class="stats">${h.stats.map((v,i)=>`<div><dt>${stats[i]}</dt><dd>${v}${i===5?' 秒':''}</dd></div>`).join('')}</div>`;
+const statGrid=h=>`<div class="stats">${h.stats.map((v,i)=>`<div><dt>${stats[i]}</dt><dd>${Number(v.toFixed(2))}${i===5?' 秒':i===4?' 格':''}</dd></div>`).join('')}</div>`;
 const note=(key,val)=>`<div class="textrow"><b>${key}</b><p>${val}</p></div>`;
 function laneView(){
  $('#screens').classList.toggle('close',view==='close');
@@ -69,7 +69,8 @@ function readout(){
    ${note('对手能看到',s.tell)}${note('怎么破解',s.counter)}
    ${match(id,selected)}
    <details class="fold"><summary>判定、动作与音效</summary>
-     ${note('范围',s.reach)}${note('判定',s.rule)}<p class="fine">距离按场内格数计算。出手后可在短暂锁定结束时走位或衔接下一招。</p>
+     ${note('范围',s.reach)}${note('判定',s.rule)}
+     ${s.ranks.map(([cd,line],j)=>note((i?j+1:j?15:1)+' 级', (i?cd+' 秒 · ':'')+line)).join('')}<p class="fine">距离按场内格数计算。出手后可在短暂锁定结束时走位或衔接下一招。</p>
      ${note('动作',s.art)}${note('拟音',s.sound)}
    </details></div>`:
    `<div class="summary"><h2>${h.motto}</h2>
@@ -109,6 +110,49 @@ document.addEventListener('input',ev=>{
  }
 });
 let levelTest=4,withItems=false;
+let versus='',rangeTest=1;
+function compareRivals(){
+ const {openings,record,ids,counterplay:cp,runIn,n}=O99_RIVALS;
+ if(!versus||versus===id)versus=companion();
+ const group=record[levelTest+'-'+Number(withItems)];
+ const row=group[id+'/'+versus],mirror=!row;
+ const data=(row||group[versus+'/'+id])[rangeTest];
+ const side=Number(mirror),foe=1-side,us=H[id],them=H[versus];
+ const all=4,live=all-data[0]-data[1];
+ const score=(unit,i)=>`<div class="rival-person">${img(unit)}<div><b>${H[unit].name}</b><strong>${data[i]} <small>次击倒</small></strong>
+ <span>先手 ${data[4+i]} / 2　后手 ${data[i]-data[4+i]} / 2</span>
+ <span>前三秒伤害　${data[2+i]}</span></div></div>`;
+ const {duel,n:games,byHero}=O99_TEAM;
+ const [victories,meetings]=duel[id][versus];
+ const summary=k=>H[k].short+'入队时赢了 '+byHero[k].wins+' 场';
+ const notes=[];
+ if([id,versus].includes('custodian')){
+  const target=id==='custodian'?versus:id,[cold,hot]=runIn[target];
+  notes.push('队长另测 · 8 级裸装，隔 7 格先手对 '+H[target].name+'。站定起跑前三秒造成 '+cold[0]+' 点，提前蓄满进场造成 '+hot[0]+' 点。');
+ }
+ const {beam:b,anger:g,stamps:s,rescue:r}=cp;
+ const checks=[
+  ['对付投影放映','起手横移',b.direct.n+' → '+b.dodge.n+' 段','第 14 帧离开正面，讲师固定朝向。提前眩晕撞盾会吃到 '+b.stun.n+' 段。'],
+  ['中断持续施法','先打盾再控',b.direct.n+' → '+b.broken.n+' 段','落雨和推印打掉投影盾，挂号急件接眩晕，放映中止。'],
+  ['化解追踪控制','保留踏板',g.waste.range+' → '+g.clean.range+' 格','检修斗士受控后再跺地，解除眩晕并叠 '+g.clean.layers+' 层。提前用掉只比较这一个技能。'],
+  ['避开集中爆发','靠近己方小兵',s.solo.n+' → '+s.split.n+' 枚','同样的飞章抽取顺序，主目标所受伤害从 '+s.solo.lost+' 降到 '+s.split.lost+'。'],
+  ['团队保护','靠近广播搭子',r.far.shield+' → '+r.near.shield+' 护盾','隔 7 格没有救到，隔 4 格解除眩晕并获得护盾。']
+ ];
+ return `<section class="panel matchlab" id="rivals">
+  <div class="eyebrow">十人对位　 /　45 组交手</div><h2>${us.name} 对 ${them.name}</h2>
+  <div class="matchpick" role="group" aria-label="选择对手">${ids.filter(k=>k!==id).map(k=>`<button data-vs="${k}" aria-pressed="${k===versus}">${img(k)} ${H[k].short}</button>`).join('')}</div>
+  <div class="experiments"><div><b>间隔</b><div class="plain-tabs">${openings.map((d,i)=>`<button data-gap="${i}" aria-pressed="${i===rangeTest}">${d} 格</button>`).join('')}</div></div>
+  <div><b>双方</b><div class="plain-tabs">${[4,8,12,15].map(v=>`<button data-rlevel="${v}" aria-pressed="${v===levelTest}">${v} 级</button>`).join('')}</div><div class="plain-tabs">${['裸装','前三件'].map((label,i)=>`<button data-rgear="${i}" aria-pressed="${i===Number(withItems)}">${label}</button>`).join('')}</div></div></div>
+  <div class="faceoff">${score(id,side)}${score(versus,foe)}</div>
+  <p class="match-end">四局平均观察 ${(data[6]/30).toFixed(1)} 秒　·　${live} 局未分胜负</p>
+  ${notes.map(text=>'<p>'+text+'</p>').join('')}
+  <p class="fine">联机规则的 ${n.toLocaleString('zh-CN')} 次固定指令演练。每项互换左右与先手，先手提前 0.3 秒。直线接近，不躲技能，开场无蓄势、野怪与兵线。出现击倒或到 18 秒结束。伤害取四局实际扣血均值。结果只适用于这套输入，不能推算玩家胜率。等级和装备与上方同路对照联动。</p>
+  <div class="teampair"><div class="eyebrow">5V5 人机　 /　换边对局</div>
+  <h3>${us.short}所在队 ${victories} 胜　·　${them.short}所在队 ${meetings-victories} 胜</h3>
+  <p>两人分属对手的 ${meetings} 场。双方阵容换边再打，胜负以摧毁核心为准。</p>
+  <p class="fine">全部 ${games} 场里，${summary(id)}，${summary(versus)}。各场从一级开局，包含发育、推塔、野区和支援，不随上方单挑选项改变。</p></div>
+  <details><summary>看五种反制操作 · 四级裸装</summary><div class="readouts">${checks.map(([context,move,value,text])=>`<div><small>${context}</small><b>${move}</b><strong>${value}</strong><p>${text}</p></div>`).join('')}</div></details></section>`;
+}
 function compareNums(){
  const role=roleOf(id),x=O99_BALANCE.compare(levelTest,withItems);
  const t=x.target,[title,rows,why]=x.metrics[role.id];
@@ -117,8 +161,8 @@ function compareNums(){
  <div><b>购买</b><div class="plain-tabs">${['裸装','各自前三件'].map((n,i)=>`<button data-buy="${i}" aria-pressed="${withItems===!!i}">${n}</button>`).join('')}</div></div></div>
  <div class="outcomes">${rows.map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>
  <p>${why}</p>
- <p class="fine">只切换这一栏。为单独比较属性和装备，技能固定为 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 目标静止且不反击。每组独立开局，伤害按实际扣血累计。</p>
- </section>`;
+ <p class="fine">和下方对位同步。按当前等级加点，技能等级为 ${x.rank.join(' / ')}。${role.id==='clash'?'':'伤害目标为速印弩手，生命 '+t.health+'，护甲 '+Number(t.armor.toFixed(1))+'，法抗 '+t.mr+'。'}${withItems?'按各自推荐三件基础装计算，不升级。此处允许提前买齐，以便隔离装备差异。':'无装备。'} 目标静止且不反击。每组独立开局，伤害按实际扣血累计。</p>
+ </section>`+compareRivals();
 }
 
 function details(){
@@ -135,7 +179,8 @@ function details(){
  const skills=h.skills.map((s,i)=>`<details class="fold big">
    <summary aria-label="${names[i]} · ${s.name}"><b>${O99_GLYPHS.glyph(id,i)}</b><strong>${s.name}</strong><span>${s.summary}</span></summary>
    <div class="fullmove">
-    <div>${note('操作',s.gesture)}${note('范围',s.reach)}${i?note('消耗',`${s.cost} 法力，冷却 ${s.cd} 秒，前摇 ${s.wind.toFixed(2)} 秒</span><span>收势 ${s.recovery.toFixed(2)} 秒。`):''}${note('判定',s.rule)}</div>
+    <div>${note('操作',s.gesture)}${note('范围',s.reach)}${i?note('消耗',`${s.cost} 法力，冷却 ${s.cd} 秒，前摇 ${s.wind.toFixed(2)} 秒</span><span>收势 ${s.recovery.toFixed(2)} 秒。`):''}${note('判定',s.rule)}
+     ${s.ranks.map(([cd,line],j)=>note((i?j+1:j?15:1)+' 级', (i?cd+' 秒 · ':'')+line)).join('')}</div>
     <div>${note('前兆',s.tell)}${note('反制',s.counter)}${note('动作',s.art)}${note('拟音',s.sound)}${match(id,i)}</div>
    </div><button class="textlink" data-jump="${i}">看这一拍 ↗</button>
   </details>`).join('');
@@ -143,7 +188,7 @@ function details(){
  $('#detail').innerHTML=`<section class="panel" id="every">
    <div class="above"><div><div class="eyebrow">${h.name}　 /　技能卡</div><h2>“${h.headline}”</h2></div><button data-hero="${other}" class="textlink">切到${H[other].name} →</button></div>
    ${skills}
-   <p class="fine">每项技能均可展开。技能和训练场共用同一套规则。冷却按基础值显示。分镜默认静音。喇叭控制动作音效，配乐可以独立开关。</p>
+   <p class="fine">普攻前摇 ${h.basic.wind.toFixed(2)} 秒，收势 ${h.basic.recovery.toFixed(2)} 秒。展开技能查看每级冷却与减免前数值。分镜默认静音。喇叭控制动作音效，配乐可以独立开关。</p>
   </section>
   <section class="panel halves">
    <div><div class="eyebrow">成长曲线　 /　一级裸装</div><h2>${h.name}的取舍</h2>
@@ -457,6 +502,17 @@ document.addEventListener('click',ev=>{
  if($('#dojo').open)return;
  const btn=ev.target.closest('button');if(!btn)return;
  const a=btn.dataset,key=btn.id;
+ const testKey=['vs','gap','rlevel','rgear'].find(k=>k in a);
+ if(testKey){
+  if(testKey==='vs')versus=a.vs;
+  if(testKey==='gap')rangeTest=+a.gap;
+  if(testKey==='rlevel')levelTest=+a.rlevel;
+  if(testKey==='rgear')withItems=!!(+a.rgear);
+  const top=btn.getBoundingClientRect().top;
+  compareNums();
+  const anchor=$('#rivals [data-'+testKey+'="'+a[testKey]+'"]');
+  anchor.focus({preventScroll:true});window.scrollBy(0,anchor.getBoundingClientRect().top-top);return;
+ }
  if('lane'in a){
   const r=roles.find(v=>v.id===a.lane);if(r===roleOf(id))return;
   id=r.pair[0];bad=false;selected=-1;draw();remember();

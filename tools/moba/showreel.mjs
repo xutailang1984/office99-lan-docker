@@ -12,7 +12,7 @@ function record(id,key){
  const hero=HEROES[id];
  const combo=key==='chain',attack=key==='attack',slot=['attack','q','e','r'].indexOf(key);
  const sounds=[];
- const sim=new Drill(id,{assist:true,emit:({name,t,volume,pitch})=>sounds.push([t,name,volume,pitch])});
+ const sim=new Drill(id,{assist:false,emit:({name,t,volume,pitch})=>sounds.push([t,name,volume,pitch])});
  const {p,marks:m,foes,allies}=sim;
  const main=foes.find(u=>u.kind==='hero');
  if(!combo){
@@ -32,23 +32,33 @@ function record(id,key){
   if(id==='broadcaster'&&slot===3){allies[1].stun=90;allies[1].z=1.6}
   if(id==='mechanic'&&slot===1)p.root=45;
   if(id==='mechanic'&&slot===2)main.x=2.32;
-  if(id==='printer'&&slot===3)foes[1].x=9.5;
+  if(id==='printer'&&slot===3){foes[1].x=9.5;main.x=5.94}
+  if(id==='printer'&&slot===2)main.x=5.39;
+  if(id==='stapler'&&slot===2)main.x=5.9;
+  if(id==='lecturer'&&slot===1)main.x=6.38;
+  if(id==='courier'&&slot===2)main.x=4.02;
+  if(id==='courier'&&slot===1)main.x=2.41;
+  if(id==='custodian'&&slot===3){main.x=5.13;foes[1].x=6.78}
+  if(id==='barista'&&slot===2)main.x=2.69;
+  if(id==='barista'&&slot===3)main.x=2.49;
   if(id==='lecturer'&&slot===3){main.x=5.1;foes[1].x=7.4;foes[2].x=7.2}
   if(id==='stapler'&&slot===3){main.x=7;foes[1].x=7.1;foes[2].x=8.8}
   if(id==='archer'&&slot===3)main.x=8.5;
-  if(id==='guardian'&&slot===2)main.x=2.83;
+  if(id==='guardian'&&slot===2)main.x=2.62;
   if(id==='courier'&&slot===3)main.x=5.15;
   if(id==='custodian'&&!attack){
    // Walk up to the podium, keeping a charged start under the actual rules.
-   p.x=-9.25;
-   for(let k=0;k<25;k++)sim.walk(p,at(1,0),HZ*.37);
+   sim.runIn(24.25);
   }
  }
- const plan=combo?combos[id]:attack?Array.from({length:3},()=>[0,Math.ceil(hero.interval*HZ)]):
+ const plan=combo?combos[id]:attack?Array.from({length:3},()=>[0,Math.ceil(sim.getCast(0).cd*HZ)]):
+   slot===1&&id==='courier'?[[1,17],[0,37]]:
+   slot===2&&id==='guardian'?[[2,24],[0,36],[0,36],[0,59]]:
+   slot===3&&id==='barista'?[[3,27],[0,80]]:
    slot===1&&['mechanic','guardian','barista','stapler','archer'].includes(id)?[[1,15],[0,37]]:
    slot===3&&id==='stapler'?[[3,25],[0,34],[0,42]]:
    slot===2&&id==='mechanic'?[[2,14],[0,16],[0,29]]:
-   [[slot,slot===3&&['lecturer','barista'].includes(id)?107:slot===2&&id==='guardian'?151:
+   [[slot,slot===3&&id==='lecturer'?107:
      slot===2&&id==='lecturer'?117:slot===1&&id==='broadcaster'?86:slot===3&&id==='guardian'?157:64]];
  const fx=[],hits=[],motion=[],marks=[],actions=[],targets=[];
  // Leave room for an impact silhouette when several opponents overlap.
@@ -89,10 +99,11 @@ function record(id,key){
  }
  const oldRequest=sim.request.bind(sim);
  sim.request=(slot,aim,quiet)=>{
-  const before=sim.recent,ok=oldRequest(slot,aim,quiet),act=sim.recent;
+  const def=sim.getCast(slot),before=sim.recent,ok=oldRequest(slot,aim,quiet),act=sim.recent;
   if(ok&&act&&act!==before){
    const key=['attack','q','e','r'][slot],wind=act.until-act.start;
-   const event={t:act.start,key,at:point(act.a),to:point(act.b),dir:pos(act.d),combo:act.combo,wind,recovery:act.recovery,charged:act.charged,accent:act.accent};
+   const event={t:act.start,key,at:point(act.a),to:point(act.b),dir:pos(act.d),combo:act.combo,wind,recovery:act.recovery,charged:act.charged,accent:act.accent,
+    level:sim.level,rank:slot?act.rank:0,reach:+act.n.toFixed(2),cd:act.rec?0:def.cd,cost:act.rec?0:def.cost,repeat:act.rec};
    actions.push(event);
   }
   return ok;
@@ -128,7 +139,7 @@ function record(id,key){
   for(let i=0;i<wait;i++){
    if(combo)performDemo(sim);
    else if(m.show)sim.steer(unit(.31*Math.sin((i-13)*.073)));
-   else if(m.spin)sim.dir=unit(-1.04+.132*i);
+   else if(m.spin)sim.dir=sim.t<28?at(0,0):unit(-1.04+.132*i);
    tick();
   }
   if(id==='stapler'&&slot===0&&m.belt)sim.selected=foes[1];

@@ -86,7 +86,7 @@ test('courier gains a stored dash at a health notch, banks healing and consumes 
 });
 test('a death retires delayed seals and temporary statuses before respawn',()=>{
  const {w,h,enemy}=arena('printer');cast(w,h,'r',enemy);advance(w,.31);assert(h.combat.beats.length>0);
- h.perks={ink:100,inkN:3};h.rootUntil=1;
+ h.perks={ink:100,inkN:3,inkAmount:36};h.rootUntil=1;
  const restored=new MobaWorld({state:w.serialize()});assert.deepEqual(h.combat,restored.entity(h.id).combat);
  w.damage(enemy,h,99999);h.respawnAt=w.time+.1;advance(w,.2);
  assert.equal(h.rootUntil,0);assert.deepEqual(h.perks,{});assert.deepEqual(h.combat.beats,[]);
@@ -100,7 +100,7 @@ test('fountain immunity blocks displacement before position changes, while shiel
 
 
 for(const id of HERO_IDS)test(id+' basic attacks reach contact after their own release and travel, never twice during recovery',()=>{
- const {w,h,enemy}=arena(id),def=HEROES[id].basic;
+ const {w,h,enemy}=arena(id),def=w.fighter(h.id).getCast(0);
  enemy.x=def.speed?6:2;const hp=enemy.hp,wind=Math.round(def.wind*30);
  w.attack(h,enemy);
  assert.equal(h.castWindup,def.wind);assert.equal(h.recovery,def.recovery);

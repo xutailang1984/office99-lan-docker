@@ -9,6 +9,7 @@ import {createRequire} from 'node:module';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {HEROES,HERO_IDS,KEYS} from '../../server/moba/catalog.mjs';
+import {parameters} from '../../server/moba/progression.mjs';
 const [address,flag,...only]=process.argv.slice(2);
 const url=new URL(address);
 assert(flag==='--isolated'&&url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.port&&!['8080','8199'].includes(url.port)&&url.pathname==='/');
@@ -75,7 +76,7 @@ function status(){
  const {state:s}=mobaDiagnostics(),v=mobaRenderDiagnostics;
  const me=s.entities.find(e=>e.id===s.selfId);
  return {id:me.heroId,t:s.time,step:s.tick,x:me.x,z:me.z,angle:me.angle,aim:v.aim,guide:v.guide,guard:me.shield,
-  fields:s.zones.filter(q=>q.source===me.id),combat:s.self.combat,mp:s.self.mana,
+  fields:s.zones.filter(q=>q.source===me.id),combat:s.self.combat,mp:s.self.mana,regen:s.self.stats.manaRegen,ranks:s.self.skills,cd:s.self.cooldowns,
   foes:s.entities.filter(e=>e.kind==='hero'&&e.team!==s.team).sort((a,b)=>b.maxHp-a.maxHp).map(e=>{
    const hit=v.screenHeroes.find(k=>k.id===e.id);
    return {id:e.id,hp:e.hp,x:e.x,z:e.z,px:hit?.x/v.viewport.w*1440,py:hit?.y/v.viewport.h*900}
@@ -108,7 +109,15 @@ async function cast(key,recast=false){
  assert.equal(start.wind,HEROES[current].skills[key].wind);
  await wait(t=>mobaDiagnostics().state.time>=t,start.t+start.wind+.15);
  const after=await read();assert(!after.aim&&!after.guide,current+' '+key+' aim residue');
- assert(after.mp<s.mp,current+' '+key+' unpaid');
+ const {cost,cd}=parameters(current,key,s.ranks[key]);
+ const label=current+' '+key;
+ assert.equal(s.ranks[key],1,label+' rank');
+ assert(Math.abs(after.cd[key]-start.t-cd)<1e-6,label+' cooldown');
+ if(cost===0)assert.equal(after.mp,s.mp,label+' free cast');
+ else{
+  const paid=s.mp-after.mp;
+  assert(paid<=cost+1e-6&&paid>=cost-(after.t-s.t)*s.regen-1e-6,label+' mana '+paid+' vs '+cost);
+ }
  await screenshot(key);
 }
 async function basic(i){

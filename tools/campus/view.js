@@ -112,7 +112,12 @@ export class CampusView{
   let span=max(min(27.6,ar*16.4),ar*10.8,ar<1.1?16.8:21.3)*this.zoom;
   const padX=ar<1.1?1.9:Math.min(3.54,ar*1.89);
   let x=p.x+padX,z=p.z+(ar<1.1?1.1:1.18);
-  if(this.look&&!held&&!this.fixed){
+  if(s.duel&&!held&&s.partner.p.hp){
+   const b=frame?frame.get(s.partner.p):s.partner.p;
+   // Keep both visible on a portrait display even at the longest opening.
+   x=mix(p.x,b.x,.42);z=mix(p.z,b.z,.4)+1;
+   span=max(span,Math.min(32,abs(b.x-p.x)*1.32+5.5),Math.min(32,(abs(b.z-p.z)*1.27+6)*ar*.81));
+  }else if(this.look&&!held&&!this.fixed){
    x+=this.look.x*span*.23;
    z+=this.look.z*span/ar*.26;
   }

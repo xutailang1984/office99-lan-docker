@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {playable,out,base,uri,local} from './chrome.mjs';
-import {combos} from '../lineup/inputs.mjs';
+import {courtCombos as combos} from '../lineup/inputs.mjs';
 import {drills} from '../lineup/practice.js';
 import {preview,released} from './phone.mjs';
 const stages=process.env.STAGES?.split(',')??['desktop','visual','touch','http'];
@@ -63,22 +63,22 @@ await local(async(p,ctx,errors)=>{
   await p.keyboard.press('q');const release=await run(25);assert(!release.aim&&release.acts[1]===1);
   await screenshot('burst');
   const stats=()=>get(()=>{const b=office99.sim.batch;return {direct:b?.damage,targets:b?.directTargets.size,hits:b?.count,indirect:b?.indirect,broken:b?.objects,chain:b?.links,report:document.querySelector('#report').innerText,toast:document.querySelector('#toast').innerText}});
-  const direct=await stats();assert(direct.targets>=3&&direct.direct>=525);assert(direct.report&&!direct.report.includes('伤害'));
+  const direct=await stats();assert(direct.targets>=3&&direct.direct>=1905);assert(direct.report&&!direct.report.includes('伤害'));
   record('mouseAim',{held:hold.aim,after:release.aim,direct});
   await click('#report');assert.equal((await get(()=>office99.app.menu)),'log');
   await screenshot('record');await click('#close');await run(53);assert(!(await stats()).report);
   await hero('lecturer');await jump(10);await p.keyboard.press('q');const chain=await run(41);
   const relay=await stats();
-  assert.deepEqual([relay.hits,relay.targets,relay.direct,relay.chain,relay.indirect,relay.broken],[4,1,186,3,520,4]);
-  assert(!relay.report.includes('186')&&!relay.report.includes('520')&&relay.report.includes('4'));
+  assert.deepEqual([relay.hits,relay.targets,relay.direct,relay.chain,relay.indirect,relay.broken],[4,1,558,3,1560,4]);
+  assert(!relay.report.includes('558')&&!relay.report.includes('1560')&&relay.report.includes('4'));
   await screenshot('chain');
   await click('#report');const details=await p.locator('#content').innerText();
-  assert(details.includes('186')&&details.includes('520')&&details.includes('3 次'));
+  assert(details.includes('558')&&details.includes('1560')&&details.includes('3 次'));
   await screenshot('chain-expanded');await click('#close');
   record('relay',{...relay,audio:chain.audio,expanded:details.slice(0,170)});
   await p.keyboard.press('t');const reset=await run(25);assert.equal(reset.selected,'联动分拣机');
   await settings('feedback',1);await p.keyboard.press('q');await run(40);assert(!(await stats()).report);
-  await settings('feedback',2);await run(82);assert((await stats()).report.includes('186'));
+  await settings('feedback',2);await run(82);assert((await stats()).report.includes('558'));
   await settings('feedback',0);assert(!(await stats()).report);
   await click('#log');await click('[data-clean]');await click('#close');
   assert.equal((await run(0)).log.length,0);record('feedback',{actionsOnly:true,extended:true,cleared:true});
@@ -110,10 +110,12 @@ await local(async(p,ctx,errors)=>{
   for(const id of Object.keys(combos)){
    await hero(id);const enacted=[];
    for(const [slot,n] of combos[id]){
-    if(slot<0)await p.keyboard.down('d');
+    const direction=slot===-2?'a':'d';
+    if(id==='custodian'&&slot===3)assert(await get(()=>office99.sim.charged));
+    if(slot<0)await p.keyboard.down(direction);
     else await p.keyboard.press(key[slot]);
     const frame=await run(n);
-    if(slot<0)await p.keyboard.up('d');
+    if(slot<0)await p.keyboard.up(direction);
     assert(!frame.aim);enacted.push(frame.acts.slice());
    }
    const row=await get(()=>({id:office99.sim.id,acts:office99.sim.stats.acts,badges:office99.sim.stats.badges,render:office99.view.inspect().hero,life:office99.sim.p.hp}));
@@ -155,7 +157,7 @@ await local(async(p,ctx,errors)=>{
     const sim=office99.sim,v=office99.view,a=sim.batch;
     return {hit:[a.damage,a.count,a.links,a.indirect,a.objects],mesh:v.model.kit.code,ratio:v.ratio};
    });
-   assert.deepEqual(result.hit,[186,4,3,520,4]);
+   assert.deepEqual(result.hit,[558,4,3,1560,4]);
    const scan=await get(()=>{
     const sim=office99.sim,v=office99.view,go=n=>{for(let j=0;j<n;j++)office99.step(1)};
     sim.activeBots=false;sim.jump(0,false);sim.resetLocal();go(2);
@@ -233,7 +235,7 @@ await local(async(p,ctx,errors)=>{
   await screenshot('phone');
   await tap('#report');await p.waitForFunction(()=>office99.app.menu==='log',null,{timeout:2800});
   const detail=await get(()=>{const c=document.querySelector('#content');return {w:c.clientWidth,flow:c.scrollWidth,summary:c.querySelector('.totals').innerText,damage:c.querySelector('.substats').innerText}});
-  assert(detail.w+1>=detail.flow&&detail.damage.includes(520)&&detail.summary.includes(186),JSON.stringify(detail));
+  assert(detail.w+1>=detail.flow&&detail.damage.includes(1560)&&detail.summary.includes(558),JSON.stringify(detail));
   await screenshot('phone-log');
   await tap('#close');await tap('#reset');await run(28);
   const stick=await center('#stick'),s1=finger(stick,1,22,-7),s2=finger(skill,2);

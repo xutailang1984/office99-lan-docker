@@ -5,6 +5,7 @@ import {hitMap} from './cartography.js';
 import {approach} from './connections.js';
 import {localLink,visit,restart,sightPoint} from './visits.js';
 import {closeup} from './closeup.js';
+import {Sparring,comparison} from './duels.js';
 import {League,unlocked} from './match.js';
 import {Campus,ids,solid} from './battle.js';
 import {at,norm,clamp,dist,pos,HZ,shift,towards} from '../lineup/practice.js';
@@ -81,8 +82,30 @@ async function setHero(id,where=0,ranked=false){
  if(!ids().includes(id))throw Error('Unknown colleague');
  if(app.busy)return;
  stop();app.busy=true;
- if(!s?.match&&s)app.training={bots:s.activeBots,assist:s.assist};
+ if(!s?.match&&s&&!s.duel)app.training={bots:s.activeBots,assist:s.assist,level:s.p.level};
  const next=ranked?new League(id,{emit,seed:Math.floor(Math.random()*32)}):new Campus(id,{...app.training,scores:app.scores,emit,place:where});
+ app.comparison=null;
+ await adopt(next);
+}
+async function spar(action){
+ if(app.busy||s.match)return;
+ if(!s.duel&&!['still','fight'].includes(action))return;
+ stop(true);app.busy=true;
+ if(!s.duel)app.garden=s;
+ if(action==='back'){
+  await adopt(app.garden);
+  app.garden=null;
+  if(app.comparison?.id!==s.id)app.comparison=null;
+ }else{
+  const fresh=['still','fight'].includes(action);
+  const cfg=fresh?app.comparison:s.duel;
+  const duel=action==='switch'?{...cfg,id:cfg.foe,foe:cfg.id}:cfg;
+  app.comparison={...duel};
+  await adopt(new Sparring(duel,fresh?action==='fight':s.returnFire,emit));
+ }
+ menu('');
+}
+async function adopt(next){
  app.settled=false;
  const tier=conf.tier<0?(v.model?v.tier:startTier()):conf.tier;
  await v.prepare(next,tier);
@@ -92,6 +115,11 @@ async function setHero(id,where=0,ranked=false){
  app.busy=false;app.lastTick=-1;resize();repaint();
 }
 function menu(name,refresh=false){
+ if(s?.duel){
+  if(name==='map')name='duel';
+  if(name==='pick')name='book';
+  if(name==='match')name='result';
+ }
  if(!refresh&&name){pointer?.unlock();stop(true)}
  app.menu=name;app.paused=!!name;
  aid.run(!name&&!document.hidden);
@@ -144,6 +172,16 @@ async function action(e){
  }
  if(!button)return;
  const data=button.dataset;
+ if(app.busy)return;
+ if(data.compare){
+  const changed={...app.comparison,[data.compare]:data.compare==='foe'?data.value:Number(data.value)};
+  app.comparison=comparison(s.id,s.p.level,changed);
+  menu('duel',true);
+  $('content').querySelector('[data-compare="'+data.compare+'"].on')?.focus({preventScroll:true});
+  return;
+ }
+ if(data.practice){await spar(data.practice);return}
+ if(s.duel&&!data.open&&['jump','trial','goto','hero','camp','enter','level','cd','bots'].some(k=>data[k]!=null))return;
  if(data.layer&&Object.hasOwn(layers,data.layer)){
   s.mapLayer=data.layer;menu('map',true);$('content').scrollTop=0;
   document.querySelector('[data-layer].on').focus({preventScroll:true});return;
@@ -177,6 +215,7 @@ async function action(e){
  if(data.zoom!=null){conf.zoom=+data.zoom;resize()}
  if(data.feedback!=null)conf.feedback=+data.feedback;
  if(data.capture!=null)conf.capture=!!+data.capture;
+ if(!s.match&&data.level!=null){s.trainAt([1,4,8,12,15][+data.level]);app.lastTick=-1}
  if(!s.match&&data.cd!=null){s.assist=+data.cd===0;s.ready.fill(0);s.mana=s.self.mana}
  if(data.audio!=null)audio(+data.audio);
  if(data.perf!=null){conf.perf=!!+data.perf;$('perf').hidden=!conf.perf}
@@ -287,11 +326,11 @@ function down(e){
  e.preventDefault();captureFinger(e);
  activate(+e.currentTarget.dataset.slot,e.pointerId,false,e.clientX,e.clientY);
 }
-function reset(){stop();if(s.match)s.recallHome();else {restart(s);motion.reset()}}
+function reset(){if(s.duel){spar('again').catch(notify);return}stop();if(s.match)s.recallHome();else {restart(s);motion.reset()}}
 function keydown(e){
  if(e.metaKey||e.altKey||e.ctrlKey||!s)return;
  if(e.code==='Escape'){e.preventDefault();if(app.menu)menu('');else if(app.aim)stopAim();else stop();return}
- if(e.code==='KeyM'){if(!e.repeat)menu(app.menu==='map'?'':'map');return}
+ if(e.code==='KeyM'){if(!e.repeat&&!app.busy)menu(app.menu===(s.duel?'duel':'map')?'':'map');return}
  if(freeze())return;
  const action=bindings[e.code];
  if(action!=null){
@@ -405,6 +444,9 @@ function loop(now){
  }
  if(app.aim?.key&&app.aim.slot&&!app.aim.point&&isFinite(view.x)&&now-app.aim.started>145)moveAim({clientX:view.x,clientY:view.y});
  repaint(motion.sample(s,acc/step,seconds));
+ if(s.outcome&&!app.settled){
+  app.settled=true;releaseAttack();if(app.aim)stopAim();menu('result');
+ }
  if(s.result&&!app.settled&&s.t>=s.finishAt+30){app.settled=true;menu('match')}
  }catch(e){notify(e);return}
  if(seconds>0&&seconds<1.2){
@@ -436,6 +478,10 @@ async function start(){
  else if(visit(s,params.get('shot'))){app.lastTick=-1;repaint()}
  if(['red','blue'].includes(params.get('route')))s.track=params.get('route');
  if(Object.hasOwn(layers,params.get('layer'))){s.mapLayer=params.get('layer');menu('map')}
+ if(ids().includes(params.get('duel'))&&params.get('duel')!==hero){
+  app.comparison=comparison(hero,s.p.level,{foe:params.get('duel'),level:Number(params.get('level')),gap:Number(params.get('gap')),gear:Number(params.get('gear'))});
+  menu('duel');
+ }
  $('load').hidden=true;
  if(!s.match&&!isTouch())$('guidebtn').querySelector('span').textContent='点地移动　空格普攻　Q E R 施法　点这里看连招';
  nextAdapt=performance.now()+4600;

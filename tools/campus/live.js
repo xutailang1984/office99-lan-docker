@@ -1,6 +1,6 @@
 // One simulated tick per frame, no edits to health, targets or cooldowns.
 // Use the same button events and drill as the playable web candidate.
-import {combos,input,performDemo} from '../lineup/inputs.mjs';
+import {courtCombos as combos,input,performDemo} from '../lineup/inputs.mjs';
 import {drills,clamp,HZ} from '../lineup/practice.js';
 import {Campus,ids} from './battle.js';
 import {CampusView} from './view.js';
@@ -12,7 +12,8 @@ const shots=[
  [-38.3,9.4,17.7,.614,.938],[-36.67,7.18,16.64,-.214,.83],[-34.32,7.78,17.9,.13,.982],
  [-39.32,9.4,16.13,-.28,.949],[-38.65,8.98,16.84,.16,.927],[-35.97,7.11,18.53,-.14,.785],[-36.71,6.94,18.74,.036,.91]
 ];
-export const orders=id=>combos[id];
+export const orders=id=>id==='custodian'?
+ [...combos[id].slice(0,4),[3,16],[-1,25],[1,18],[2,12]]:combos[id];
 export async function filmLive(){
  const gl=document.getElementById('gl'),c=document.getElementById('screen').getContext('2d',{alpha:false});
  const v=new CampusView(gl,true),{rect,text,mark,gradient}=lettering(c);

@@ -137,6 +137,7 @@ try {
           await page.click('#slow');await page.waitForFunction(()=>lastStudio.rate===1);
         }
         assert(timing.includes(k==='chain'?'→':'出手'),id+' '+timing);
+        if(k==='attack')assert(timing.includes('4 级')&&timing.includes('间隔')&&timing.includes('射程'),id+' '+timing);
         if(k==='chain')combos.push({id,timing});
       }
       for(const k of 'qer'){
@@ -146,6 +147,10 @@ try {
           const s=window.lastStudio;
           return s?.view==='heroes'&&s.selected===id&&s.action===k&&s.effects;
         },{id,k});
+        const timing=await page.locator('#timing').textContent();
+        const gesture=await page.evaluate(()=>lastStudio.gesture);
+        assert(gesture.level===4&&gesture.rank===(k==='q'?2:1)&&gesture.key===k,id+' '+timing);
+        assert(timing.includes('出手')&&timing.includes('冷却 '+gesture.cd+' 秒'),id+' '+timing);
         const result=await page.locator(selector).evaluate((el,{id,k})=>{
           const style=getComputedStyle(el,'::before'),name=el.querySelector('span');
           return {id,key:k,label:name.textContent,expected:window.officeHeroes[id].skills[k].name,

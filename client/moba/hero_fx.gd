@@ -112,6 +112,7 @@ static func key_for(e:Dictionary) -> String:
 		"strike":return "shot_"+str(e.style)+(str(j) if str(e.style)=="archer" and j in [1,2] else "")
 		"step":return "step_"+str(e.style)
 		"glint","shard","seal","lens","imprint","thrust":return shape+(str(j%5) if j%5!=0 else "")
+		"chime":return "chime1" if j else "chime"
 		"shift":return shape+(str(j-1) if j in [2,3] else "")
 	return shape
 
@@ -138,7 +139,7 @@ static func projectile(root:Node3D,kind:String,width:float,edge:Color,j:=0) -> b
 static func zone_key(z:Dictionary) -> String:
 	var kind:=str(z.kind)
 	var index:=0
-	if kind=="belt":index=clampi(6-int(z.get("ammo",6)),0,5)
+	if kind=="belt":index=clampi(8-int(z.get("ammo",6)),0,7)
 	if kind=="show" and not z.get("guarding",true):index=1
 	return "zone_"+kind+(str(index) if index else "")
 

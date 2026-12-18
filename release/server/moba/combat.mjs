@@ -1,7 +1,8 @@
 // Each action, delayed beat and motion is plain data. Save a match between
 // any two ticks and resume without replaying its release or losing its landing.
 // The adapters own map queries, health, presentation, orders and progression.
-import {HZ,KEYS,KITS,ticks,attackTiming} from './kits.mjs';
+import {HZ,KEYS,KITS,VOLLEYS,ticks,attackTiming,rankedCast} from './kits.mjs';
+import {parameters,baseHit,period,growth,DISTANCE,CHARGE_DISTANCE,RAMP_RATE,WALK,WORLD_POINTS} from './progression.mjs';
 export {HZ,ticks};
 // Only the windup is audible on an interrupted action. Impacts are produced
 // by the actual hits, so an early cancel cannot play a full confirmation.
@@ -73,11 +74,18 @@ export const actionShape=(id,slot)=>{
 export function resistance(u,type,base,t){
  const f=u.perks;
  if(!f)return base;
- if(f.fortified>t)base+=45;
+ if(f.fortified>t)base+=f.fortifyArmor;
  if(type==='ap'||type==='magic'){
-  if(f.ink>t)base-=f.inkN*9;
- }else if(f.plate>t)base*=1-.10*f.plateN;
- return Math.max(-30,base);
+  if(f.ink>t)base-=f.inkN*f.inkAmount;
+ }else if(f.plate>t)base*=1-f.plateRate*f.plateN;
+ return Math.max(0,base);
+}
+// The target keeps its own last-hit deadline. A late hit can refresh
+// remaining stacks after a reconnect without a timer per target.
+export const HEAT_STEP=ticks(.25);
+export function heatLayers(f,t){
+ if(!f?.heatN)return 0;
+ return t<f.heat?f.heatN:Math.max(0,f.heatN-1-Math.floor((t-f.heat)/HEAT_STEP));
 }
 export function reduceHit(u,v,t){
  const f=u.perks;
@@ -119,13 +127,20 @@ export function pace(u,t){
 }
 export class Combat{
  constructor(){this.combat=initialCombat()}
+ get level(){return this.p.level||4}
+ value(key,rank=this.rank||this.learned(KEYS.indexOf(key)+1)){
+  return parameters(this.id,key,rank);
+ }
+ bonus(s){return Math.max(0,s.attack-s.baseAttack)}
  get self(){
   const s=this.p.stats;
   // Passive attack bonuses also feed skill scaling, not just basic hits.
-  if(this.id==='mechanic')return {...s,attack:s.attack+6*this.gauge};
+  if(this.id==='mechanic')return {...s,attack:s.attack+(14+this.level)*this.gauge};
   if(this.id==='stapler'){
    const k=this.marks.belt?2:1;
-   return {...s,attack:s.attack+this.gauge*3*k+(this.learned(1)?this.marks.haste?16:8:0)};
+   const gain=this.learned(1)?this.value('q',this.learned(1)).attack*(this.marks.haste?2:1):0;
+   return {...s,attack:s.attack+this.gauge*growth(this.level,6,12)*k+gain,
+    crit:s.crit+this.gauge*growth(this.level,.0075,.015)*k};
   }
   return s;
  }
@@ -143,7 +158,7 @@ export class Combat{
  get distantTargets(){return this.foes.filter(u=>alive(u)&&hero(u))}
  get tier(){return tier(this.p.hp,this.p.max)}
  get charged(){return this.id==='custodian'&&this.meter>=1-eps}
- get extraHP(){return Math.max(0,this.p.max-KITS[this.id].stats[0])}
+ get extraHP(){return Math.max(0,this.p.max-this.p.stats.baseHp)}
  learned(slot){return this.p.skillRanks?.[KEYS[slot-1]]??1}
  refund(slot,ratio=1){this.ready[slot]-=Math.round(Math.max(0,this.ready[slot]-this.t)*ratio)}
  rand(){
@@ -151,18 +166,22 @@ export class Combat{
   return this.combat.seed/4294967296;
  }
  getCast(slot){
-  if(slot>0)return KITS[this.id].skills[KEYS[slot-1]];
+  if(slot>0)return rankedCast(this.id,KEYS[slot-1],this.learned(slot));
   const {id,marks:m}=this;
-  const speed=(id==='archer'?this.gauge*.02:0)+(m.overdrive?.rate||0);
-  const def=attackTiming(id,this.self.interval/(1+speed));
-  if(m.belt)return {...def,wind:10/HZ,recovery:18/HZ,cd:Math.max(def.cd,.76),speed:20};
-  if(m.knock||this.charged)return {...def,wind:6/HZ,recovery:19/HZ};
+  const base=this.self;
+  const extra=(id==='archer'?this.gauge*growth(this.level,.02,.04):0)+(m.overdrive?.rate||0);
+  const def=attackTiming(id,period(base.attackSpeed+extra));
+  if(m.belt)return {...def,wind:10/HZ,recovery:19/HZ,cd:Math.max(def.cd,.76),speed:23};
+  if(m.knock||this.charged){
+   const wind=Math.min(({guardian:7,mechanic:8,barista:8,courier:5,custodian:6}[id]||6)/HZ,def.cd*.65);
+   return {...def,wind,windup:wind,recovery:19/HZ};
+  }
   return def;
  }
  attackRange(){
   const {id,marks:m}=this;
-  const reach=this.self.range+(id==='mechanic'?this.gauge*.19:0);
-  return m.belt?15:m.knock?reach+({guardian:2.9,mechanic:2.5,barista:1.65,courier:.7}[id]||0):this.charged?reach+1.6:reach;
+  const reach=this.self.range+(id==='mechanic'?(m.knock?6:this.gauge)*35/DISTANCE:0);
+  return m.belt?15:m.knock?reach+({guardian:2.9,barista:1.65,courier:350/DISTANCE-reach}[id]||0):this.charged?reach+1.6:reach;
  }
  speedBonus(dir){
   const {t,marks:m,p}=this;
@@ -181,22 +200,21 @@ export class Combat{
   if(slot===0)return ['aa',this.attackRange()];
   if(this.id==='custodian'&&!this.charged)return ['self',0,[0,7.4,2,2][slot]];
   const shape=actionShape(this.id,slot);
-  if(this.id==='courier'&&slot===1)shape[1]+=(this.tier-1)*.68+.105*Math.max(0,this.learned(1)-1);
-  if(this.id==='courier'&&slot===2)shape[1]+=(this.tier-1)*.32;
+  if(this.id==='courier'&&slot===1)shape[1]=this.value('q',this.learned(1)).dash/DISTANCE;
   return shape;
  }
  reCast(slot){
   if(slot===1&&this.marks.reserve)return '再闪送';
   if(slot===3&&this.marks.belt)return '撤台';
-  if(slot===3&&this.marks.show)return '停机';
+  if(slot===3&&this.marks.show&&this.t>=this.marks.show.start+ticks(.5))return '停机';
   return '';
  }
  stopMode(){
   if(this.marks.show){
-   this.marks.show=null;perks(this.p).lamp=0;this.sound('film',this.p,.45,.81);
+   this.marks.show=null;perks(this.p).lamp=0;perks(this.p).lampHp=0;this.sound('film',this.p,.45,.81);
   }
   if(this.marks.belt){
-   this.marks.belt=null;perks(this.p).fortified=0;
+   this.marks.belt=null;perks(this.p).fortified=0;this.lastStrike=this.t;
    this.sound('unfold',this.p,.67);this.fx('foldout',.46,{a:pos(this.p),d:this.p.d});
   }
  }
@@ -240,6 +258,7 @@ export class Combat{
   v.accent=c.accent=slot===0?!!(m.knock||m.belt||this.charged||id==='archer'&&this.gauge===3):
     id==='custodian'&&!!v.charged;
   if(slot===0)c.combo=t-this.lastStrike>ticks(2)?1:c.combo%3+1;
+  v.rank=slot>=1&&slot<=3?this.learned(slot)||1:1;
   v.name=rec||def.name;v.start=t;v.until=t+ticks(def.wind);
   v.recovery=ticks(def.recovery||.32);v.lock=ticks(def.lock||0);v.combo=c.combo;
   v.moves=mobileCast(id,slot)&&v.type!=='self'||v.type==='blink';
@@ -250,9 +269,10 @@ export class Combat{
   if(type==='pick'&&(!alive(u)||!this.visible(this.p,u)||dist(this.p,u)>n+eps)){
    this.info('目标离开，'+name+'落空');return;
   }
-  this[this.id](v);
+  this.withRank(v.rank||this.rank||1,()=>this[this.id](v));
  }
  beat(type,delay,data){
+  data={rank:this.rank||1,...data};
   if(delay<=0)return this.resolveBeat({type,...data});
   this.combat.beats.push({...data,type,due:this.t+delay});
  }
@@ -261,7 +281,7 @@ export class Combat{
   const due=c.beats.filter(b=>b.due<=t);
   if(!due.length)return;
   c.beats=c.beats.filter(b=>b.due>t);
-  for(const v of due)if(alive(this.p))this.resolveBeat(v);
+  for(const v of due)if(alive(this.p))this.withRank(v.rank,()=>this.resolveBeat(v));
  }
  structure(u){return ['tower','core','inhibitor','ward','scout'].includes(u.kind)}
  canHit(u){return !this.structure(u)||this.id==='barista'&&u.kind==='tower'}
@@ -293,18 +313,21 @@ export class Combat{
  skill(u,raw,type,why){
   if(!alive(u)||!this.canHit(u))return 0;
   const {p,t,id,self:s,marks:m}=this,f=perks(u);
-  if(id==='lecturer'&&f.heat>t)raw+=f.heatN*(3+.012*s.power);
+  const heat=id==='lecturer'?heatLayers(f,t):0;
+  if(heat)raw+=heat*(growth(this.level,10,20)+.02*s.power);
   const amount=this.harm(u,raw,type,why);
   if(!alive(u))return amount;
-  if(id==='printer')this.tag(u,'ink',3,3);
+  if(id==='printer'){this.tag(u,'ink',3,3);f.inkAmount=growth(this.level,36,72)}
   if(id==='lecturer'){
-   const n=this.tag(u,'heat',3,10);
-   m.heat=span(t,3,{n:Math.min(10,(m.heat?.n||0)+1)});this.gauge=n;this.stockTime=t+ticks(3);
+   const n=f.heatN=Math.min(10,heat+1);f.heat=t+ticks(3);
+   m.heat=span(t,3,{n:Math.min(10,(m.heat?.n||0)+1)});this.gauge=m.heat.n;this.stockTime=f.heat;
    if(n===10)this.win('满热');
   }
-  if(id==='mechanic'&&m.redline)this.harm(u,Math.min(u.max*.025,hero(u)?Infinity:115),'true','逆压');
-  if(id==='courier'&&f.volt>t&&f.voltBy===p.id)this.harm(u,12+.10*s.attack,'ap','感电');
-  if(id==='guardian'&&f.file>t&&f.fileBy===p.id)this.harm(u,Math.min(85,u.max*.01),'ap','催办');
+  if(id==='mechanic'&&m.redline)this.harm(u,Math.min(u.max*this.value('r',m.redline.rank).maxHealth,hero(u)?Infinity:115*WORLD_POINTS),'true','逆压');
+  if(id==='courier'&&f.volt>t&&f.voltBy===p.id){
+   const r=this.value('r',f.voltRank);this.harm(u,r.volt+r.shock*this.bonus(s),'ap','感电');
+  }
+  if(id==='guardian'&&f.file>t&&f.fileBy===p.id)this.harm(u,Math.min(85*WORLD_POINTS,u.max*this.value('q').maxHealth),'ap','催办');
   return amount;
  }
 
@@ -317,13 +340,12 @@ export class Combat{
   if(own){
    this.lastStrike=t;
    if(id==='stapler'){
-    const k=m.belt?2:1;
-    shot.crit=this.rand()<this.gauge*.0075*k;
-    if(shot.crit)shot.hit*=1.7;
+    shot.crit=this.rand()<s.crit;
+    if(shot.crit)shot.hit*=s.critScale;
     this.gauge=Math.min(5,this.gauge+1);
     if(m.belt){
      this.fx('breech',.44,{a,d});this.sound('pressure',p,.67,1.19);
-     speed=20;shot.belt=true;shot.hit+=80+.42*s.attack;
+     speed=23;shot.belt=true;shot.hit+=this.value('r',m.belt.rank).hit;
      if(--m.belt.ammo<=0)this.stopMode();
     }
    }
@@ -334,18 +356,20 @@ export class Combat{
       dot(d,towards(p,v))>.45&&this.visible(p,v)).sort(byDistance(u)).slice(0,2));
     if(triple)this.win('三连');
     if(victims.length>1)this.win('分射');
-    const hit=(m.fan?35+.86*s.attack:s.attack)*(triple?.4:1);
+    const qRank=this.value('q',m.fan?.rank);
+    const hit=(m.fan?baseHit(qRank,s):s.attack)*(triple?.4:1);
     for(const v of victims){
-     for(let j=0;j<(triple?3:1);j++){
-      const q={...shot,d:towards(a,v),hit:v===u?hit:hit*.5,primary:v===u&&j===0,j,fan:!!m.fan};
-      if(j)this.beat('nock',2*j,{target:v.id,born:v.born,shot:q,speed});
+     for(let j=0;j<(triple?VOLLEYS.nock.length:1);j++){
+      const q={...shot,d:towards(a,v),hit:v===u?hit:hit*qRank.side,primary:v===u&&j===0,j,fan:!!m.fan};
+      if(j)this.beat('nock',VOLLEYS.nock[j],{target:v.id,born:v.born,shot:q,speed});
       else this.launchAttack(actor,v,q,speed);
      }
     }
     return;
    }
    if(m.knock||this.charged){
-    shot.heavy=true;
+    shot.heavy=true;shot.rank=m.knock?.rank||1;
+    if(id==='guardian'&&!this.structure(u))shot.hit=baseHit(this.value('q',shot.rank),s);
     if(id==='custodian'){this.meter=0;shot.push=true}
     if(id==='guardian')m.haste=null;
     m.knock=null;
@@ -374,39 +398,41 @@ export class Combat{
  land(actor,u,shot){
   const {p,id,marks:m,t,self:s}=this,{d,hit,heavy,belt}=shot;
   const b=pos(u),own=actor===p,reason=own?'普攻':'同事普攻',tower=this.structure(u);
-  const actual=this.harm(u,belt&&tower?hit*.5:hit,'ad',reason,actor);
+  const q=this.value('q',shot.rank||1),shell=belt?this.value('r'):null;
+  const actual=this.harm(u,belt&&tower?hit*shell.tower:hit,'ad',reason,actor);
   this.fx('contact',.41,{a:b,d,style:shot.art,j:shot.combo,heavy:!!(belt||heavy||shot.crit)});
   if(!own||!alive(actor))return;
   if(belt){
    this.fx('burstBox',.7,{a:b,d});this.sound('crush',u,.78,1.13);this.win('重炮');
-   for(const v of this.around(b,3.2))if(v!==u)this.harm(v,hit*(dist(v,b)<1.55?1:.60),'ad','重型装订台');
+   for(const v of this.around(b,3.2))if(v!==u)this.harm(v,hit*(dist(v,b)<1.55?1:shell.edge),'ad','重型装订台');
   }else if(id==='archer'){
    if(shot.primary)this.gauge=Math.min(3,this.gauge+1);
    if(this.gauge)this.stockTime=t+ticks(3);
   }else if(id==='mechanic'){
-   if(m.overdrive&&!tower)this.heal(p,(actual*.20+13)*m.overdrive.rate/2);
-   if(!tower&&m.redline&&alive(u))this.harm(u,Math.min(u.max*.025,hero(u)?Infinity:115),'true','逆压');
+   if(m.overdrive&&!tower){
+    const e=this.value('e',m.overdrive.rank);this.heal(p,(actual*e.drain+e.heal)*m.overdrive.rate/e.rate);
+   }
+   if(!tower&&m.redline&&alive(u))this.harm(u,Math.min(u.max*this.value('r',m.redline.rank).maxHealth,hero(u)?Infinity:115*WORLD_POINTS),'true','逆压');
    if(heavy){
     this.fx('wrench',.53,{a:pos(p),d});this.sound('socket',p,.83);
-    for(const v of this.around(p,3.55))this.skill(v,53+.42*s.attack,'ad','扳手超频');
+    for(const v of this.around(p,3.55))this.skill(v,baseHit(q,s),'ad','扳手超频');
    }
   }else if(id==='courier'&&heavy&&!tower){
-   this.skill(u,34+.4*s.attack,'ad','闪送追击');this.lock(u,'slow',2,.25);this.fx('cut',.5,{a:b,d});
+   this.skill(u,q.extra+q.follow*this.bonus(s),'ad','闪送追击');this.lock(u,'slow',2,q.slow);this.fx('cut',.5,{a:b,d});
   }else if(id==='guardian'&&!tower){
    if(heavy&&alive(u)){
-    this.skill(u,78+.64*s.attack,'ad','上门催办');
     if(this.lock(u,'silence',1.25))this.win('沉默');
     Object.assign(perks(u),{file:t+ticks(5),fileBy:p.id});
     this.fx('gag',.86,{a:b,d});this.sound('latch',u,.89);
-   }else if(u.perks?.file>t&&u.perks.fileBy===p.id)this.harm(u,Math.min(85,u.max*.01),'ap','催办');
+   }else if(u.perks?.file>t&&u.perks.fileBy===p.id)this.harm(u,Math.min(85*WORLD_POINTS,u.max*this.value('q').maxHealth),'ap','催办');
   }else if(id==='barista'&&heavy){
    this.fx('cupSlam',.75,{a:b,d});this.sound('porcelain',u,.96,.84);
    for(const v of this.around(b,2.85)){
-    this.crash(v,(v===u?0:s.attack)+this.crushPower(v),'压力壶冲锋',true);
+    this.crash(v,(v===u?0:s.attack)+this.crushPower(v,'q'),'压力壶冲锋',true);
     if(v.kind!=='tower'&&this.rise(v,1))this.win('跃砸');
    }
   }else if(id==='custodian'&&shot.push&&!tower){
-   this.skill(u,84+.8*s.attack,'ad','飞轮蓄势');this.slide(u,d,2.7,.25,'plow');this.fx('buffet',.61,{a:b,d});
+   this.skill(u,growth(this.level,400,800)+1.25*this.bonus(s),'ad','飞轮蓄势');this.slide(u,d,2.7,.25,'plow');this.fx('buffet',.61,{a:b,d});
   }
  }
  slide(u,d,n,seconds,kind,extra={},end=null){
@@ -423,15 +449,18 @@ export class Combat{
   if(forced)u.lastPush={a,t:this.t};
  }
  advanceSlide(u,prev,r,done){
+  return this.withRank(r.rank,()=>this.slideTick(u,prev,r,done));
+ }
+ slideTick(u,prev,r,done){
   const {p,t,marks:m,self:s}=this,{kind,d,seen}=r;
   if(!alive(p)){u.motion=null;return}
   if(kind==='rush'||kind==='plunge'){
    for(const v of this.live){
     if(seen.includes(v.id)||!this.canHit(v)||onSegment(prev,u,v)>(kind==='rush'?1.05:1.85))continue;
     seen.push(v.id);
-    if(kind==='rush')this.skill(v,79+.68*s.attack+13*(this.tier-1),'ad','闪送');
+    if(kind==='rush')this.skill(v,baseHit(this.value('q'),s),'ad','闪送');
     else{
-     this.skill(v,74+.54*s.attack,'ad','滚刷冲刺');
+     this.skill(v,this.value('q').push+this.value('q').ram*this.bonus(s),'ad','滚刷冲刺');
      this.slide(v,d,3.2,.24,'plow');this.win('冲锋');
     }
    }
@@ -445,30 +474,31 @@ export class Combat{
     if(alive(target)&&target.born===r.born&&dist(u,target)<=3.4&&this.visible(u,target))this.melee(u,target,r.shot);
     break;
    case 'deploy':
-    m.belt=span(t,15,{ammo:6});perks(p).fortified=m.belt.end;this.refund(1);
+    m.belt=span(t,15,{ammo:this.value('r').ammo,rank:r.rank});this.lastStrike=t;
+    Object.assign(perks(p),{fortified:m.belt.end,fortifyArmor:this.value('r').armor});this.refund(1);
     this.fx('deploy',.88,{a,d});this.sound('latch',p,.85,.87);this.win('架台');break;
    case 'drop':{
     let found=false;
     this.fx('voltaic',.86,{a,d});this.sound('express',p,.93,.88);
     for(const v of this.around(a,3.3)){
-     this.skill(v,128+1.03*s.attack,'ad','空投加急');
+     this.skill(v,baseHit(this.value('r'),s),'ad','空投加急');
      if(hero(v))found=true;
      if(dist(a,v)<=1.7&&this.rise(v,1))this.win('震飞');
-     Object.assign(perks(v),{volt:t+ticks(5),voltBy:p.id});
+     Object.assign(perks(v),{volt:t+ticks(5),voltBy:p.id,voltRank:r.rank});
     }
     if(!found)this.refund(3,.5);break;
    }
    case 'hammer':
     this.fx('piston',.71,{a,d});this.sound('crush',p,.91,.82);
     for(const v of this.around(a,2.55)){
-     this.skill(v,100+.83*s.attack,'true','液压破拆');
+     this.skill(v,baseHit(this.value('r'),s),'true','液压破拆');
      if(hero(v))this.rage(1);
-     this.lock(v,'slow',3,.3);
+     this.lock(v,'slow',3,this.value('r').slow);
     }
-    m.redline=span(t,5);this.win('破拆');break;
+    m.redline=span(t,5,{rank:r.rank});this.win('破拆');break;
    case 'verdict':{
     const center=target&&alive(target)&&dist(a,target)<3.2?pos(target):a;
-    if(alive(target)&&dist(a,target)<3.2)this.skill(target,target.max*.16,'ap','档案裁决');
+    if(alive(target)&&dist(a,target)<3.2)this.skill(target,target.max*this.value('r').maxHealth,'ap','档案裁决');
     for(const v of this.around(center,3.1))this.rise(v,.5);
     this.fx('verdict',.93,{a:center,d});this.sound('crush',p,.87);
     m.seal=span(t,5,{a:center,rank:r.rank});
@@ -476,12 +506,12 @@ export class Combat{
    }
    case 'plunge':
     this.fx('broom',.78,{a,d});this.sound('squeegee',p,.82);
-    for(const v of this.live)if(strip(a,d,v,4,4.8,-1.6))this.skill(v,104+1.25*s.attack,'ad','滚刷重拍');
+    for(const v of this.live)if(strip(a,d,v,4,4.8,-1.6))this.skill(v,this.value('q').slam+this.value('q').drop*this.bonus(s),'ad','滚刷重拍');
     break;
    case 'hurdle':
     this.fx('landing',.77,{a,d});this.sound('wake',p,.84);
     for(const v of this.around(a,3.3)){
-     this.skill(v,126+1.2*s.attack,'ad','越障起跳');
+     this.skill(v,baseHit(this.value('e'),s),'ad','越障起跳');
      this.slide(v,towards(a,v,d),2.35,.25,'plow');
     }
     break;
@@ -514,14 +544,14 @@ export class Combat{
     onSegment(from,to,u)<=radius&&(!(global||key==='clipMine')||hero(u)||key==='clipMine'&&u.kind==='prop'&&u.art==='cart')).sort(byDistance(from));
   for(const u of hits){
    const x=pos(u);
-   if(v.flight!=null)this.intercept(v.flight,x);
+   if(v.flight!=null&&(key!=='lens'||hero(u)||u.kind==='prop'))this.intercept(v.flight,x);
    switch(key){
     case 'clipMine':
      this.detonate(x);this.slide(u,d,1.65,1/3,'blast');return;
     case 'skiff':
      this.fx('unfurl',.87,{a:x,d});this.sound('snap',u,.94,.84);
      for(const q of this.around(x,3.4,this.nearRemote(x))){
-      this.skill(q,183+1.24*s.attack,'ad','信天梭');this.lock(q,'slow',1,.30);
+      const r=this.value('r');this.skill(q,baseHit(r,s),'ad','信天梭');this.lock(q,'slow',1,r.slow);
      }
      if(this.lock(u,'stun',Math.min(3,1+dist(a,x)/60)))this.win('远晕');
      return;
@@ -531,18 +561,20 @@ export class Combat{
      const repeated=m.focus?.start===v.start&&m.focus.seen.includes(u.id);
      if(m.focus?.start===v.start)m.focus.seen.push(u.id);
      if(!repeated)this.sound('frame',u,.52);
-     this.skill(u,(88+.34*s.power)*(repeated?.30:1),'ap','五色聚焦');
-     this.fx('shard',.43,{a:x,d,j});return;
+     const q=this.value('q');this.skill(u,baseHit(q,s)*(repeated?q.repeat:1),'ap','五色聚焦');
+     this.fx('shard',.52,{a:x,d,j});
+     if(hero(u)||u.kind==='prop')return;
+     break;
     }
     case 'inkWave':
-     this.skill(u,161+1.18*s.power,'ap','整页推印');
+     this.skill(u,baseHit(this.value('q'),s),'ap','整页推印');
      this.fx('inkHit',.49,{a:x,d});this.sound('imprint',u,.55);break;
     case 'petal':
      if(m.song?.start===v.start&&m.song.seen.includes(u.id))break;
      if(m.song?.start===v.start)m.song.seen.push(u.id);
-     this.skill(u,104+.72*s.power,'ap','降噪飞片');this.lock(u,'slow',2,.30);break;
+     this.skill(u,baseHit(this.value('q'),s),'ap','降噪飞片');this.lock(u,'slow',2,this.value('q').slow);break;
     case 'flotilla':
-     this.skill(u,151+1.48*s.attack,'ad','清场车队');
+     this.skill(u,baseHit(this.value('r'),s),'ad','清场车队');
      this.slide(u,d,3.5,.29,'plow');this.win('冲锋');break;
    }
    seen.push(u.id);
@@ -586,12 +618,12 @@ export class Combat{
      this.beat('seek',n,{key:v.key,a:b,b:next,j,target:u.id,born:u.born,start:v.start});break;
     }
     if(v.key==='writ'){
-     this.skill(u,86+.63*s.power,'ap','挂号急件');this.lock(u,'stun',1.5);
+     this.skill(u,baseHit(this.value('e'),s),'ap','挂号急件');this.lock(u,'stun',1.5);
      this.fx('wax',.88,{a:pos(u),d:towards(a,u)});this.sound('seal',u,.89);this.win('挂号');
     }else{
      const old=m.edition?.start===v.start?m.edition:null;
      const repeat=old?.seen.includes(u.id);
-     this.skill(u,(96+.65*s.power)*(repeat?.50:1),'ap','五枚终审');
+     const r=this.value('r');this.skill(u,baseHit(r,s)*(repeat?r.repeat:1),'ap','五枚终审');
      if(old){old.seen.push(u.id);if(old.seen.length===5)this.win('五印')}
      this.fx('imprint',.54,{a:pos(u),j});this.sound('imprint',u,.65,.88+.06*j);
     }
@@ -607,16 +639,17 @@ export class Combat{
    case 'rain':
     this.fx('rain',.7,{a:b});this.sound('snap',b,.88);
     for(const q of this.around(b,3.2)){
-     const k=dist(b,q)<=1.65?1:.5;
-     this.skill(q,(127+s.attack)*k,'ap','天窗落雨');this.lock(q,'slow',2,.25*k);this.reveal(q,2);
+     const e=this.value('e'),k=dist(b,q)<=1.65?1:e.edge;
+     this.skill(q,baseHit(e,s)*k,'ap','天窗落雨');this.lock(q,'slow',2,e.slow*k);this.reveal(q,2);
     }
     break;
    case 'thrust':
     if(locked(p,t))break;
     this.fx('thrust',.31,{a:pos(p),d,n:v.n,j});this.sound('cut',p,.49,1+j*.047);
     for(const q of this.live)if(this.canHit(q)&&strip(p,d,q,v.n,2.5,-.3)&&this.free(p,q,.05)){
-     this.skill(q,(44+.36*s.attack+7*(this.tier-1))*(1-.08*j),'ad','五联签收');
-     this.heal(p,(23+.01*this.extraHP)*(1-.08*j));
+     const e=this.value('e'),factor=1-e.decay*j;
+     this.skill(q,baseHit(e,s)*factor,'ad','五联签收');
+     this.heal(p,(e.heal+e.health*this.extraHP)*factor);
      if(j===4)this.win('五刺');
     }
     break;
@@ -626,17 +659,18 @@ export class Combat{
  reveal(u,seconds){u.spotted=Math.max(u.spotted||0,this.t+ticks(seconds))}
  detonate(a){
   this.fx('minePop',.67,{a});this.sound('snap',a,.93,.88);
-  let hit=false;
+  let hit=false;const e=this.value('e');
   for(const u of this.around(a,2.2,this.nearRemote(a))){
-   this.skill(u,96+.62*this.self.attack,'ad','弹簧夹雷');
-   this.tag(u,'plate',1.5,2);this.lock(u,'slow',1.5,.25);this.reveal(u,2);hit=true;
+   this.skill(u,baseHit(e,this.self),'ad','弹簧夹雷');
+   const stacks=this.tag(u,'plate',1.5,2);u.perks.plateRate=e.shred;
+   this.lock(u,'slow',1.5,stacks*e.slow);this.reveal(u,3);hit=true;
   }
-  if(hit){this.shield(this.p,103+.055*this.extraHP,3);this.win('夹雷')}
+  if(hit){this.shield(this.p,e.shield+e.health*this.extraHP,3);this.win('夹雷')}
  }
  stapler({slot,a,b,d}){
   const {marks:m,t,p}=this;
   if(slot===1){
-   m.haste=span(t,3.5,{rate:.30,fade:true});
+   m.haste=span(t,3.5,{rate:this.value('q').speed,fade:true});
    this.fx('unwind',.73,{a,d});this.sound('unfold',p,.65);
   }else if(slot===2){this.sound('tray',a,.51,1.09);this.missile('clipMine',a,b,20,.83)}
   else this.slide(p,d,2.3,.23,'deploy',{},b);
@@ -644,13 +678,13 @@ export class Combat{
  archer({slot,a,b,d}){
   const {marks:m,t}=this;
   if(slot===1){
-   m.fan=span(t,4);this.fx('splitBow',.72,{a,d});this.sound('snap',a,.6,1.14);
+   m.fan=span(t,4,{rank:this.rank});this.fx('splitBow',.72,{a,d});this.sound('snap',a,.6,1.14);
   }else if(slot===2){
    this.fx('skylight',.56,{a:b});
    for(const q of this.around(b,3.2))this.reveal(q,2);
    this.beat('rain',16,{b});
   }else{
-   m.haste=span(t,5,{rate:.10});
+   m.haste=span(t,5,{rate:this.value('r').speed});
    this.missile('skiff',a,shift(a,d,416),37,.95);
    this.fx('sail',.76,{a,d});this.sound('express',a,.88);
   }
@@ -659,10 +693,10 @@ export class Combat{
   const {marks:m,p,t}=this;
   if(slot===1){
    this.sound('rush',p,.71);this.slide(p,d,n,.23,'rush',{},b);
-   m.knock=span(t,4);this.fx('rush',.49,{a,b,d});
+   m.knock=span(t,4,{rank:this.rank});this.fx('rush',.49,{a,b,d});
   }else if(slot===2){
-   this.combat.lockUntil=t+20;
-   for(let j=0;j<5;j++)this.beat('thrust',j*5,{d,n,j});
+   this.combat.lockUntil=t+VOLLEYS.thrust.at(-1);
+   VOLLEYS.thrust.forEach((offset,j)=>this.beat('thrust',offset,{d,n,j}));
   }else this.slide(p,d,n,.36,'drop',{},b);
  }
  rage(n){
@@ -672,12 +706,12 @@ export class Combat{
  mechanic({slot,a,d,target}){
   const {marks:m,p,t,self:s}=this;
   if(slot===1){
-   m.haste=span(t,3,{rate:.60});m.knock=span(t,4);this.fx('ratchet',.76,{a,d});this.sound('vent',p,.58,.91);
+   m.haste=span(t,3,{rate:this.value('q').speed,fade:true});m.knock=span(t,4,{rank:this.rank});this.fx('ratchet',.76,{a,d});this.sound('vent',p,.58,.91);
   }else if(slot===2){
-   const foes=this.around(a,3.7);
-   for(const u of foes){this.skill(u,90+.78*s.attack,'ad','踏板到底');this.lock(u,'slow',2,.25)}
+   const foes=this.around(a,3.7),e=this.value('e');
+   for(const u of foes){this.skill(u,baseHit(e,s),'ad','踏板到底');this.lock(u,'slow',2,e.slow)}
    this.fx('stomp',.85,{a,d});this.sound('pressure',p,.87);
-   m.overdrive=span(t,3,{rate:foes.length?2:1});if(foes.length)this.win('过载');
+   m.overdrive=span(t,3,{rate:foes.length?e.rate:e.rate/2,rank:this.rank});if(foes.length)this.win('过载');
   }else this.slide(p,d,Math.max(.1,dist(a,target)-.74),.29,'hammer');
  }
  printer({slot,a,d,b,target}){
@@ -686,7 +720,7 @@ export class Combat{
   else if(slot===2){this.sound('tear',a,.48,1.13);this.launchHoming('writ',target)}
   else{
    this.sound('stamp',a,.51,.84);m.edition=span(t,3,{seen:[]});this.fx('stack',.88,{a,d});
-   for(let j=0;j<5;j++)this.beat('seal',j*4,{j,start:t});
+   VOLLEYS.seal.forEach((offset,j)=>this.beat('seal',offset,{j,start:t}));
   }
  }
  vortex(a,d){
@@ -707,7 +741,7 @@ export class Combat{
   }else if(slot===2){this.sound('gear',a,.54,1.16);this.missile('film',a,b,16,1)}
   else{
    m.show=span(t,3,{d,goal:d,rank:this.rank||1,j:0});
-   Object.assign(perks(p),{lamp:m.show.end,lampHp:235+.88*s.power});
+   Object.assign(perks(p),{lamp:m.show.end,lampHp:this.value('r').shield+this.value('r').barrier*s.power});
    this.fx('iris',.64,{a,d});this.sound('bulb',p,.77);
    this.project();
   }
@@ -724,24 +758,29 @@ export class Combat{
   this.fx('radiance',.38,{a,d,n:13,j});
   if(j%3===0)this.sound('sweep'+Math.min(2,Math.floor(j/4)),a,.55,.96+.021*j);
   for(const u of this.live)if(this.canHit(u)&&strip(a,d,u,13,2.65)){
-   this.skill(u,44+.21*s.power,'ap','高亮放映');this.fx('glint',.37,{a:pos(u),d,j});
+   this.skill(u,baseHit(this.value('r'),s),'ap','高亮放映');this.fx('glint',.37,{a:pos(u),d,j});
    if(j>=3)this.win('放映');
   }
  }
  guardian({slot,a,d,target}){
   const {marks:m,t,p}=this;
   if(slot===1){
-   m.haste=span(t,3,{rate:.30});m.knock=span(t,3);this.fx('file',.68,{a,d});this.sound('shoulder',p,.57);
+   m.haste=span(t,3,{rate:this.value('q').speed});m.knock=span(t,3,{rank:this.rank});this.fx('file',.68,{a,d});this.sound('shoulder',p,.57);
   }else if(slot===2){
    m.orbit=span(t,5,{rank:this.rank||1});this.fx('unlockCab',.63,{a,d});
    this.sound('drawer',a,.83);
   }else this.slide(p,d,Math.max(.1,dist(a,target)-.81),.29,'verdict',{target:target.id});
  }
  buildMomentum(prev,to){
-  if(this.id!=='custodian'||this.p.motion||this.p.slow>this.t)return;
+  if(this.id!=='custodian'||this.p.motion||this.belowPace())return;
   const n=dist(prev,to);if(n<.003||n>1.1)return;
   this.combat.lastMove=this.t;
-  this.charge(n/(this.marks.fleet?2.25:9));
+  this.charge(n/(CHARGE_DISTANCE*(this.marks.fleet?.25:1)));
+ }
+ belowPace(){
+  const {p,t}=this;
+  const rate=p.slow>t?(p.rate??p.raw?.slow??0):0;
+  return !!(p.stun>t||p.root>t||p.motion?.forced||p.stats.speed*WALK*this.speedBonus()*(1-rate)<375);
  }
  charge(r){
   const before=this.charged;
@@ -757,10 +796,10 @@ export class Combat{
    if(charged)this.slide(p,d,6.4,.31,'plunge',{},b);
    else{
     this.fx('sweep',.78,{a,d});this.sound('squeegee',p,.87);
-    for(const u of this.around(a,3.7))this.skill(u,99+1.20*s.attack,'ad','滚刷开道');
+    for(const u of this.around(a,3.7))this.skill(u,baseHit(this.value('q'),s),'ad','滚刷开道');
    }
   }else if(slot===2){
-   m.haste=span(t,2,{rate:.30});
+   m.haste=span(t,2,{rate:this.value('e').speed});
    if(charged)this.slide(p,d,5.7,.35,'hurdle',{},b);
    else{this.fx('wash',.7,{a,d});this.sound('wake',p,.52,1.12)}
   }else{
@@ -768,17 +807,18 @@ export class Combat{
    if(charged)this.missile('flotilla',a,b,14,4.3);
   }
  }
- dream(){
+ dream(passive=false){
   const {p,t,marks:m}=this;
   this.cleanse(p);m.dream=span(t,2);
   p.cleanUntil=Math.max(p.cleanUntil||0,m.dream.end);perks(p).dream=m.dream.end;
-  this.heal(p,18+.006*this.extraHP);this.fx('quiet',.71,{a:pos(p),d:p.d});this.sound('station',p,.52);
+  if(passive)this.heal(p,growth(this.level,40,80)+.006*this.extraHP);
+  this.fx('quiet',.71,{a:pos(p),d:p.d});this.sound('station',p,.52);
  }
  echo(auto=false){
   const {p,self:s}=this;
   for(const u of this.around(p,4.2)){
    const k=this.tag(u,'harmony',5,5);
-   this.skill(u,(75+.4*s.power)*(1+(k-1)*.5),'ap','同频合拍');
+   const e=this.value('e',this.learned(2));this.skill(u,baseHit(e,s)*(1+(k-1)*e.repeat),'ap','同频合拍');
   }
   for(const u of this.allies)if(alive(u)&&dist(u,p)<=4.2){
    this.tag(u,'echo',5,5);this.assistAlly(u);
@@ -800,18 +840,18 @@ export class Combat{
    for(const u of this.allies)if(alive(u)&&hero(u)&&dist(a,u)<=6){
     if(this.cleanse(u))this.win('救场');
     u.cleanUntil=Math.max(u.cleanUntil||0,t+ticks(1.5));
-    this.shield(u,142+.12*this.extraHP,1.5);this.assistAlly(u);
+    this.shield(u,this.value('r').shield+this.value('r').health*this.extraHP,1.5);this.assistAlly(u);
     this.fx('dome',1.5,{a:pos(u),d:u.d});
    }
   }
  }
- crushPower(u){return (hero(u)?u.max:this.p.max)*.10}
+ crushPower(u,key){return (hero(u)?u.max:this.p.max)*this.value(key).maxHealth}
  crash(u,raw,name,cc=false){
   if(!alive(u))return;
   const hp=u.hp,plating=u.shield;
   const amount=this.skill(u,raw,'ad',name);
   if(u.kind!=='tower'||!(amount>0||u.hp<hp||u.shield<plating))return;
-  this.heal(this.p,61+.045*this.extraHP);this.win('拆件');
+  this.heal(this.p,growth(this.level,225,450)+.045*this.extraHP);this.win('拆件');
   if(cc&&alive(u)){
    this.jam(u);
    this.fx('jam',1.2,{a:pos(u)});this.sound('latch',u,.82,.79);this.win('停火');
@@ -823,13 +863,13 @@ export class Combat{
  barista({slot,a,d}){
   const {t,p,marks:m,self:s}=this;
   if(slot===1){
-   this.shield(p,167+.14*this.extraHP,3);
-   m.haste=span(t,3,{rate:.50,fade:true});m.knock=span(t,3);
+   const q=this.value('q');this.shield(p,q.shield+q.health*this.extraHP,3);
+   m.haste=span(t,3,{rate:q.speed,fade:true});m.knock=span(t,3,{rank:this.rank});
    this.fx('kettle',.88,{a,d});this.sound('cup0',p,.72,.92);
   }else if(slot===2){
    this.fx('vice',.71,{a,d});this.sound('cup1',p,.83,.88);
    for(const u of this.live)if(strip(a,d,u,4,4.1,-.25)&&this.free(a,u,.03)){
-    this.crash(u,38+.38*s.attack+this.crushPower(u),'双钳合杯',true);
+    this.crash(u,baseHit(this.value('e'),s)+this.crushPower(u,'e'),'双钳合杯',true);
     if(!this.structure(u)&&this.lock(u,'stun',1))this.win('夹击');
    }
   }else{
@@ -841,6 +881,9 @@ export class Combat{
   for(const key in m){
    const v=m[key];
    if(!v||!v.end||v.end>t)continue;
+   if(key==='heat'&&v.n>1){
+    v.n--;v.end=t+HEAT_STEP;this.gauge=v.n;this.stockTime=v.end;continue;
+   }
    if(key==='show'||key==='belt')this.stopMode();
    if(key==='dream'&&this.learned(2)>0)this.echo(true);
    m[key]=null;
@@ -865,52 +908,55 @@ export class Combat{
   if(id==='courier'){
    const next=this.tier;
    if(c.gauge&&next!==c.gauge){
-    m.reserve={};this.fx('shift',.72,{a:pos(p),d:p.d,j:next});
+    m.reserve=span(t,4);this.fx('shift',.72,{a:pos(p),d:p.d,j:next});
     this.win('换档');this.sound('return',p,.65);
    }
    c.gauge=next;
   }
   if(id==='custodian'){
-   if(p.stun>t||p.root>t||p.motion?.forced||p.slow>t)this.meter=0;
-   else if(t-c.lastMove>9&&!p.motion){
+   if(this.belowPace()){
+    if(t%3===0)this.charge(-RAMP_RATE);
+   }else if(t-c.lastMove>9&&!p.motion){
     if(this.nearBrush()){
-     if(t%15===0){this.heal(p,(16+.006*this.extraHP)*(2-this.meter));this.charge(.1)}
-    }else this.meter=0;
+     if(t%15===0){this.heal(p,(growth(this.level,40,80)+.006*this.extraHP)*(2-this.meter));this.charge(.1)}
+    }else if(t%3===0)this.charge(-RAMP_RATE);
    }
   }
   if(id==='guardian'){
-   if(t%60===0&&p.hp<p.max)this.heal(p,(35+.025*this.extraHP)*(p.slow>t?2:1));
+   const regen=growth(this.level,100,200)+.025*this.extraHP;
+   if(t%60===0&&p.hp<p.max)this.heal(p,regen);
+   if(p.slow>t&&t%75===0&&p.hp<p.max)this.heal(p,regen);
    const mark=this.live.find(v=>v.perks?.file>t&&v.perks.fileBy===p.id);
    if(mark)for(const u of this.allies)if(alive(u)&&dist(mark,u)<=6)perks(u).chase=t+5;
   }
-  if(id==='broadcaster'&&t%180===0)this.dream();
+  if(id==='broadcaster'&&t%180===0)this.dream(true);
   if(m.show)this.withRank(m.show.rank,()=>this.project());
   if(m.vortex){
    const x=m.vortex;
    x.a=shift(x.a,x.d,.037);
    if((t-x.start-1)%15===0)this.withRank(x.rank,()=>{
     this.fx('eddy',.63,{a:pos(x.a),d:x.d});
-    for(const u of this.around(x.a,2.5)){this.skill(u,38+.20*s.power,'ap','失控片盘');this.lock(u,'slow',1.5,.30)}
+    for(const u of this.around(x.a,2.5)){this.skill(u,baseHit(this.value('e'),s),'ap','失控片盘');this.lock(u,'slow',1.5,this.value('e').slow)}
    });
   }
   if(m.orbit&&(t-m.orbit.start-1)%30===0)this.withRank(m.orbit.rank,()=>{
    this.fx('orbit',.94,{a:pos(p),d:p.d});
-   for(const u of this.around(p,3.8))this.skill(u,45+.68*s.attack,'ad','流转柜门');
+   for(const u of this.around(p,3.8))this.skill(u,baseHit(this.value('e'),s),'ad','流转柜门');
   });
   if(m.seal&&(t-m.seal.start-1)%30===0)this.withRank(m.seal.rank,()=>{
    this.fx('sealFloor',.99,{a:m.seal.a});
-   for(const u of this.around(m.seal.a,3.1,this.nearRemote(m.seal.a)))this.skill(u,38+.10*s.power,'ap','档案裁决');
+   for(const u of this.around(m.seal.a,3.1,this.nearRemote(m.seal.a)))this.skill(u,this.value('r').field,'ap','档案裁决');
   });
   if(m.spin&&(t-m.spin.start-1)%15===0)this.withRank(m.spin.rank,()=>{
    const j=Math.floor((t-m.spin.start)/15);
    this.fx('rotate',.58,{a:pos(p),d:p.d,j});this.sound('porcelain',p,.38,.89+j*.035);
    for(const u of this.around(p,4)){
-    this.crash(u,62+.71*s.attack,'旋转茶盘');
-    if(!(j%2)&&!this.structure(u))this.lock(u,'slow',.5,.15);
+    this.crash(u,baseHit(this.value('r'),s),'旋转茶盘');
+    if(!(j%2)&&!this.structure(u))this.lock(u,'slow',.5,this.value('r').slow);
    }
   });
  }
- withRank(rank,fn){const prev=this.rank;this.rank=rank;try{fn()}finally{this.rank=prev}}
+ withRank(rank,fn){const prev=this.rank;this.rank=rank;try{return fn()}finally{this.rank=prev}}
  // Shared priorities. Each controller still owns sight, navigation,
  // rank/cost checks and the decision to chase or withdraw.
  choices(u,retreat=false){
@@ -957,7 +1003,7 @@ export class Combat{
   const parts=({
    stapler:['增压 '+this.gauge+'/5',m.belt?'架台 '+m.belt.ammo+' 发':m.traps?.length?'夹雷 ×'+m.traps.length:''],
    archer:[this.gauge>=3?'三连射':'绞弦 '+this.gauge+'/3',timer('fan','分射')],
-   courier:[this.tier+' 档',m.reserve?'存有闪送':m.knock?'追击就绪':''],
+   courier:[this.tier+' 档',m.reserve?timer('reserve','再闪送'):m.knock?'追击就绪':''],
    mechanic:['逆压 '+this.gauge+'/6',timer('redline','破拆')||timer('overdrive','过载')],
    printer:[timer('edition','连印')||'锁敌连印'],
    lecturer:[timer('show',p.perks?.lampHp>0?'放映 · 免控':'放映')||timer('vortex','片盘'),'热量 '+this.gauge+'/10'],

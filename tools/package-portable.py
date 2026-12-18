@@ -27,8 +27,20 @@ extras = [
     "tools/smoke-portable-browser.mjs", "art/watch/CC0-sources.txt",
     "third-party-licenses/GODOT_COPYRIGHT.txt", "third-party-licenses/THREE-LICENSE.txt",
     "third-party-licenses/OFL.txt", "third-party-licenses/GAME-ICONS-ATTRIBUTION.md",
-    "release/release-manifest.json",
+    "release/release-manifest.json", "docs/MOBA-REVIEW.md", "docs/MOBA-NUMBERS.md",
+    "tools/icon.svg",
 ]
+# The offline comparison room is a self-contained viewer. Keep an explicit
+# list so a developer's local footage and test results can never be zipped.
+extras += ["docs/lineup/" + key for key in (
+    "index.html", "room.css", "training.css", "heroes.js", "glyphs.js", "sources.js",
+    "matchups.js", "pace.js", "tests.js", "balance.js", "rivals.js", "teams.js",
+    "decisions.js", "foley.js", "listening.js", "training.js", "room.js",
+    "assets/THREE-LICENSE.txt", "assets/stills.js", "assets/models.js",
+    "assets/mobile.js", "assets/stage.js", "assets/sound.js", "SPEC.md",
+    "README.md", "RULES.md", "RESEARCH.md", "SOUND.md", "baseline.json",
+    "checks.json", "geometry.json", "kpl.json",
+)]
 for key in extras:
     if not (repo / key).is_file() or (repo / key).is_symlink():
         raise SystemExit("Missing file or symlink: " + key)
@@ -42,6 +54,16 @@ for key in manifest["files"]:
 with ZipFile(dest, "x", compression=ZIP_DEFLATED) as archive:
     for key, source in sorted(sources.items()):
         raw = (repo / source).read_bytes()
+        if source.startswith("docs/lineup/") and source.endswith(".md"):
+            # Point developer-only references at this release's source tree.
+            prefix = "https://github.com/xutailang1984/office99-lan-docker/blob/v" + manifest["version"]
+            md = raw.decode("utf-8").replace("](../../tools/", "](" + prefix + "/tools/")
+            md = md.replace("](../campus/index.html)", "](../../release/web/campus.html)")
+            md = "".join(
+                "- 手机分享脚本随完整源码提供。通用包请按[启动指南](../../START.md)部署局域网游戏。\n"
+                if "](手机试玩.command)" in line else line for line in md.splitlines(keepends=True)
+            )
+            raw = md.encode("utf-8")
         rel = source.removeprefix("release/")
         if rel in manifest["files"]:
             if hashlib.sha256(raw).hexdigest() != manifest["files"][rel]["sha256"]:

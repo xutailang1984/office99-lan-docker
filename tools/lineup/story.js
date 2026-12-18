@@ -38,7 +38,7 @@ function mistake(s,slot,t){
  if(id==='courier'&&slot===3)return s.request(slot,at(1.2,2.34));
  if(id==='lecturer'&&slot===3)s.after(.82,()=>{
   s.fx('foe',.34,{a:at(foes[1].x,foes[1].z),b:at(p.x,p.z)});
-  s.harm(p,320,'ad','侧翼反击',foes[1]);s.lock(p,'silence',1);
+  s.harm(p,1450,'ad','侧翼反击',foes[1]);s.lock(p,'silence',1);
  });
  if(id==='custodian'&&t===0)s.after(.97,()=>s.lock(p,'slow',2,.49));
  return input(s,slot);

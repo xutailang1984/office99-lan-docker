@@ -2,6 +2,7 @@
 // Hand-authored sections describe decisions, readability and counterplay.
 import {writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {parameters,skillLine} from '../../server/moba/progression.mjs';
 import {KITS,KEYS} from '../../server/moba/kits.mjs';
 import {HEROES,ITEMS,RECOMMENDED} from '../../server/moba/catalog.mjs';
 import {benchmarkScripts} from './benchmarks.mjs';
@@ -27,8 +28,9 @@ for(const id of ids){
  const skills=[{name:h.passiveName,summary:h.passive,cd:0,cost:0,wind:0,recovery:0},...KEYS.map(key=>k.skills[key])].map((s,i)=>{
   const [origin,tell,art,sound,avoid]=cues[i];
   const reach=!i?'自动':s.shape==='global'?'跨图':s.shape==='self'?s.width<=2?'自身':'半径 '+s.width/2:
-   '距离 '+s.range+' · 宽 '+s.width;
+   '距离 '+Number(s.range.toFixed(2))+' · 宽 '+s.width;
   return {name:s.name,gesture:i?terms[s.shape]:'自动触发',cd:s.cd,cost:s.cost,reach,wind:s.wind,recovery:s.recovery,
+   ranks:Array.from({length:i===0?2:i===3?3:6},(_,j)=>[i?parameters(id,KEYS[i-1],j+1).cd:0,skillLine(id,i,j+1,i?1:j?15:1)]),
    summary:s.summary,rule:origin+'。'+s.summary,tell,counter:avoid,art,sound};
  });
  const labels=[h.style,notes.resource,focus];
@@ -36,7 +38,7 @@ for(const id of ids){
  cases[tag]=[reference,url,focus+'。',contrast,'中文技能资料 · 非官方'];
  beats[id]=phases; fail[id]=miss;
  heroes[id]={name:h.name,short,role,color:h.color,difficulty:level,headline:focus,motto:practice[0],
-  resource:notes.resource,verb:practice[3],pattern:practice[1],labels,stats:k.stats,build:RECOMMENDED[id].map(key=>ITEMS[key].name),
+  resource:notes.resource,verb:practice[3],pattern:practice[1],labels,stats:k.stats,basic:k.attack,build:RECOMMENDED[id].map(key=>ITEMS[key].name),
   body,shape:notes.form,read:cues[3][1],low:notes.low,answer,counter,bad:miss[2],ally,enemy:miss[0]+'，'+miss[1]+'。',start:phases[0],late:phases[3],moment:contrast,
   credit:practice[3]+' · '+contrast,combo:command,choice:ask,demo,result,ref:[tag],origin:focus+'。'+contrast,skills};
 }

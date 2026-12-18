@@ -1,9 +1,9 @@
 // Original local-space performance tracks for both renderers. Negative keys
 // cover anticipation (-1 to 0). Positive keys use seconds after the release.
 // Body and prop reach their accent independently. Do not change combat time.
-import {KITS,KEYS} from '../../server/moba/kits.mjs';
+import {KITS,KEYS,VOLLEYS,HZ} from '../../server/moba/kits.mjs';
 export const channels=['lean','twist','roll','down','knee','left','right','spread','lTurn','rTurn','lBend','rBend','prop','toolRoll',
- 'pan','lift','reach','fire','clean','boost','open','plow','y','look','step','drive','sway'];
+ 'pan','lift','reach','fire','clean','boost','open','plow','y','look','step','drive','sway','spring','gaze'];
 // Deltas from each colleague's own rest stance. 'drive' rocks the body
 // forward inside the footprint. A lunge never displaces the hit capsule.
 const frame=(time,pose)=>[time,pose];
@@ -80,11 +80,15 @@ function jump(draw,release,air,slam,duration){
   frame(duration,slam),frame(duration+.085,scale(slam,.63))];
 }
 function jab(){
- const stab=i=>({lean:.87+.06*i,twist:i%2?-.78:.78,down:.47,drive:.33,right:.93,left:.36,rBend:.061,step:.51,
-  toolRoll:1.22*(i%2?-1:1),prop:-.06,roll:.107*(i%2?1:-1)});
- const ready=i=>({lean:-.21,twist:i%2?.62:-.62,down:.72,drive:-.11,right:.26,left:.65,rBend:.83,knee:.41,step:.31});
+ const stab=i=>({lean:.83+.105*i,twist:i%2?-.82:.84,down:.44+.045*i,drive:.31+.05*i,right:1.11,left:.23,rBend:.045,step:.52,
+  sway:i%2?-.13:.13,toolRoll:1.22*(i%2?-1:1),prop:-.06,roll:.107*(i%2?1:-1),spring:1,gaze:i%2?.2:-.2});
+ const ready=i=>({lean:-.34,twist:i%2?.66:-.66,down:.77,drive:-.16,right:.16,left:.85,rBend:1.02,knee:.46,step:.31,spring:-.57});
  const result=[frame(-1,{}),frame(-.47,ready(0))];
- for(let i=0;i<5;i++){result.push(frame(i/6,stab(i)));if(i<4)result.push(frame((i+.56)/6,ready(i+1)))}
+ for(const [i,t] of VOLLEYS.thrust.entries()){
+  result.push(frame(t/HZ,stab(i)));
+  if(i<VOLLEYS.thrust.length-1)result.push(frame((t+3)/HZ,ready(i+1)));
+ }
+ result.push(frame(27/HZ,{right:.55,lBend:.53,step:.31,lean:.71,down:.58,twist:.46,prop:-.25,spring:-.4}));
  return result;
 }
 const skill={
@@ -149,9 +153,10 @@ const skill={
    {lift:.85,reach:.48,lean:-.43,twist:-.77,roll:-.18,drive:-.12,step:.44},
    [frame(.34,{lift:.22,lean:.43,down:.51,step:.21})],.12),
   [frame(-1,{}),frame(-.38,{lift:1.11,down:.83,knee:.51,twist:-.83,look:.67}),
-   ...Array.from({length:5},(_,j)=>[frame(j*4/30,{lift:.41+.12*j,reach:.92,lean:.74,twist:(j-2)*.36,drive:.25,y:.17}),
-    frame((j*4+2)/30,{lift:.78+.1*j,lean:-.36,twist:(j-2)*.31,step:.47,look:.51,y:.12})]).flat(),
-   frame(.7,{lift:-.22,down:.53,knee:.39,reach:.43})]
+   ...VOLLEYS.seal.flatMap((t,j)=>[frame(t/HZ,{lift:.26+.115*j,reach:1.04,lean:.89,twist:(j-2)*.39,drive:.28,y:.09,
+     sway:(j-2)*.06,spring:1,gaze:(2-j)*.14}),
+    frame((t+2.4)/HZ,{lift:.86+.075*j,lean:-.44,twist:(j-2)*.31,step:.42,look:.51,y:.13,spring:-.46})]),
+   frame(.84,{lift:-.22,down:.59,knee:.39,reach:.43})]
  ],
  lecturer:[
   arc({left:1.02,lBend:.41,right:.69,lift:1.16,prop:.45,pan:-.63,twist:-.64,down:.51,look:.55},
@@ -233,9 +238,9 @@ const accent={
  archer:[arc({left:.97,right:-.68,rBend:1.31,lTurn:.32,rTurn:-.98,twist:-1.09,lean:-.42,lift:.74,step:.48,roll:-.21,drive:-.19},
   {left:.9,right:.72,lift:.65,twist:-.46,lean:.51,drive:.23,step:.5,toolRoll:-.12},
   {left:.74,right:.05,rTurn:.79,twist:.16,lift:.31,spread:.56,roll:.19},
-  [frame(2/30,{left:.89,right:.6,lift:.61,twist:-.31,lean:.37,toolRoll:.26}),
+  [frame(VOLLEYS.nock[1]/HZ,{left:.89,right:.6,lift:.61,twist:-.31,lean:.37,toolRoll:.26}),
    frame(.104,{left:.69,right:.17,rTurn:.73,twist:.13,roll:-.16,lift:.3}),
-   frame(4/30,{left:.92,right:.71,lift:.67,twist:-.33,drive:.26,step:.54,toolRoll:-.19}),
+   frame(VOLLEYS.nock[2]/HZ,{left:.92,right:.71,lift:.67,twist:-.33,drive:.26,step:.54,toolRoll:-.19}),
    frame(.238,{twist:.62,spread:.75,lift:.25,left:.59,right:.35,y:.12,roll:.16})],.039)],
  courier:[arc({left:.48,right:-.76,twist:-1.05,knee:.73,lean:-.59,toolRoll:-.55,prop:-.71,rBend:.81,drive:-.24},
   {right:1.05,prop:.31,twist:.94,step:.79,drive:.61,lean:1.13,spread:.11,toolRoll:.26},
@@ -305,11 +310,122 @@ function compile(keys,def){
   throw Error('Check keys for '+def.name);
  return {wind:def.wind,recovery:def.recovery,active,rows};
 }
+// Shoulder, grip and weight shift do not stop on the same frame. Each cell
+// is the last loaded pose, release, secondary movement and carried recovery.
+// 'spring' drives a real attachment (reel, receipt, lever, valve...) on the
+// rig. 'gaze' is a separate head turn so the eyes can lead the next act.
+const pass=(draw,release,echo,rest)=>({draw,release,echo,rest});
+const secondary={
+ stapler:[
+  pass({lBend:.25,sway:-.1,look:.23},{lTurn:.21,fire:.16},{prop:.17,spring:1,drive:-.08},{rBend:.56,left:.45,prop:-.25,spring:-.34,look:-.33}),
+  pass({rBend:.46,prop:.65,gaze:.36},{rTurn:-.48,spread:.26},{spring:-.66,roll:-.14},{right:.47,twist:-.36,step:-.24,lean:.35,fire:.3}),
+  pass({lTurn:-.71,sway:-.16,gaze:.27},{rTurn:-.6,toolRoll:.58},{lTurn:.47,spring:.66,look:.25},{left:.31,lBend:.81,sway:.13,twist:-.45,lean:.21}),
+  pass({sway:.12,lift:.32,look:-.41},{lTurn:-.25,rTurn:.25},{spread:.34,spring:-.55},{step:.44,fire:.49,down:.29,left:.48,rBend:.34,prop:-.19,lean:.37,spring:.43})
+ ],
+ archer:[
+  pass({lTurn:.22,rTurn:-.18,look:.32,spring:-1},{lBend:-.08,spring:1},{sway:.14,spring:-.44},{right:-.48,rBend:.69,twist:-.35,lift:.31,spring:.17}),
+  pass({lBend:.42,spring:-.53},{rTurn:.42,lTurn:-.42,spring:.62},{lean:-.26,gaze:-.41},{lift:.51,twist:-.46,spread:.35,right:.44,look:.16}),
+  pass({drive:-.15,spring:-.68,look:.29},{spring:.82,lTurn:-.31},{rBend:.52,roll:.14},{lean:.51,twist:-.31,step:.36,look:-.52,rTurn:.34}),
+  pass({sway:-.2,gaze:.44,spring:-1.32},{spring:1,look:.31},{right:-.28,rTurn:.52,spring:-.56},{right:.57,rBend:.42,lift:.33,step:.41,twist:-.44,down:.26})
+ ],
+ courier:[
+  pass({sway:-.21,lBend:.45,gaze:.39},{spring:.73},{sway:.09,look:.27},{spring:-.41,twist:-.44,toolRoll:.38,drive:-.15,step:-.21}),
+  pass({drive:-.18,spring:-.41},{gaze:-.23,spring:.94},{sway:-.17,spring:1.05},{look:.37,rBend:.47,toolRoll:-.48,twist:.7,step:.37,knee:.29}),
+  pass({drive:-.07,look:.27},{},{},{step:.25,rBend:.48,look:.3,toolRoll:.33}),
+  pass({sway:-.22,gaze:.53},{spring:.71},{lBend:.83,sway:-.14},{lean:.55,twist:-.62,down:.36,knee:.4,spring:-.71,rBend:.57,step:.38})
+ ],
+ mechanic:[
+  pass({lTurn:-.38,sway:-.16,look:.37},{spring:.9,rBend:.13},{sway:.21,toolRoll:-.34},{prop:.67,twist:-.29,rBend:.57,lBend:.29,spring:-.39}),
+  pass({prop:.29,drive:-.21},{spring:1,look:.25},{rBend:.43,sway:.17},{right:.68,prop:.74,toolRoll:.68,lean:-.44,step:.62,spring:-.28}),
+  pass({step:-.64,y:.28,lTurn:-.43,drive:-.16},{spring:1.2,down:.28},{sway:.16,prop:-.43},{lean:-.49,rBend:.41,toolRoll:.77,spread:.48,step:.38,spring:-.44}),
+  pass({drive:-.23,look:.78},{lTurn:-.55},{rTurn:.45,spring:-.61},{lean:.53,knee:.37,step:.53,down:.37,twist:.67,right:.31,prop:-.33,spring:.54})
+ ],
+ printer:[
+  pass({sway:-.12,gaze:.25},{spring:1},{look:-.24},{lean:-.43,lift:.41,twist:-.31,look:.28,spring:-.49}),
+  pass({drive:-.24,lift:.16,spring:-.61},{spring:1.12,look:.44},{sway:.14,gaze:-.38},{reach:.81,drive:.21,lean:.56,down:.52,step:.42,lift:-.19,spring:-.53}),
+  pass({gaze:-.49,step:-.28},{roll:-.21,spring:1},{sway:-.21},{reach:.37,twist:.58,lift:.61,step:.22,gaze:-.37,spring:.32}),
+  pass({gaze:.43,drive:-.17},{},{},{lift:.37,twist:.34,look:.37,spring:-.36})
+ ],
+ lecturer:[
+  pass({rBend:.35,spring:-.33},{spring:.8},{lTurn:-.37,sway:-.11},{pan:.38,lift:.32,twist:.28,spring:-.27}),
+  pass({lTurn:-.56,rTurn:.42,drive:-.19},{spring:1,roll:.11},{rTurn:-.48,look:.47},{spread:.67,twist:-.32,left:.29,right:.31,lean:.36,lift:.24,spring:-.38}),
+  pass({sway:.19,lBend:.52,gaze:-.48},{spring:-.81,rTurn:-.56},{sway:-.18,pan:-.24},{right:.59,pan:.62,twist:.42,roll:.16,spring:.62}),
+  pass({drive:-.23,gaze:-.34,spring:-.79},{spring:1.22,look:.27},{lBend:.34,spring:-.46},{step:.19,left:.23,rBend:.29,lean:.22,spring:.32})
+ ],
+ guardian:[
+  pass({sway:-.19,open:.43,gaze:-.37},{drive:.08,spring:1},{open:.29},{pan:-.48,open:.57,twist:.44,step:-.31,spring:-.46}),
+  pass({rBend:.47,lTurn:-.31},{spring:.67,roll:-.16},{sway:.15},{pan:-.84,open:.59,left:.45,lean:.46,step:.47,spring:-.38}),
+  pass({lBend:.47,rBend:.32,gaze:.58},{spring:-.63},{pan:.49,spring:.83},{twist:-.55,spread:.67,open:.21,knee:.29,right:.31,spring:-.42}),
+  pass({drive:-.22,look:.71},{spring:.51},{rBend:.49,lTurn:-.42},{step:.49,down:.57,pan:.44,knee:.41,lean:.55,open:.87,spring:-.71})
+ ],
+ custodian:[
+  pass({sway:-.16,gaze:.53},{spring:.86},{rTurn:-.31},{twist:-.39,right:.49,pan:-.38,spring:-.42}),
+  pass({sway:-.21,gaze:.56},{rTurn:-.47,spring:.76},{drive:.16,spring:1},{pan:-.38,twist:-.52,prop:.34,lBend:.28,spring:-.32}),
+  pass({rBend:.46,gaze:-.47},{spring:.51},{roll:-.13},{right:.44,plow:.62,twist:.33,pan:.43,lean:-.4,spring:-.64}),
+  pass({look:.58,lTurn:-.41},{spring:1.04},{sway:.13,rBend:.41},{plow:.64,down:.38,lean:.51,left:.47,look:.27,roll:-.12,spring:-.42})
+ ],
+ barista:[
+  pass({sway:-.18,lTurn:-.31,gaze:.47},{spring:.93,rTurn:.35},{step:.13},{spread:.36,twist:-.48,toolRoll:-.46,rBend:.47,spring:-.54}),
+  pass({look:-.46,rTurn:.64},{spring:1,spread:.29},{rBend:.43},{left:.58,lean:.43,rBend:.54,step:.39,prop:.61,spring:-.37}),
+  pass({drive:-.17,rTurn:-.57,lTurn:.57},{spring:1.15,look:.36},{sway:.14},{rBend:.52,lBend:.52,spread:-.19,down:.37,reach:.42,spring:-.43}),
+  pass({sway:-.16,gaze:.54},{spring:.86},{rTurn:-.24},{roll:-.19,left:.29,right:.28,knee:.41,spring:-.64})
+ ],
+ broadcaster:[
+  pass({drive:-.19,gaze:.38},{spring:.75},{lTurn:-.57},{right:.36,lBend:.52,boost:.44,twist:-.37,spring:-.28}),
+  pass({rTurn:.54,step:-.22},{spring:.89,lTurn:-.39},{sway:.16},{spread:.56,lean:.33,boost:.43,twist:-.61,left:.47,spring:-.36}),
+  pass({lBend:.57,rBend:.62,down:.27},{spring:-.81,look:.26},{y:.1,twist:.22},{boost:.65,left:.39,right:.54,step:.32,clean:.31,spring:.65}),
+  pass({lean:-.42,drive:-.18},{spring:1,look:.41},{sway:.13},{spread:.96,y:.19,left:.4,right:.47,boost:.61,clean:.69,spring:-.65})
+ ]
+};
+const lateral=new Set(['sway','roll','gaze','twist','pan','toolRoll']);
+function articulate(id,slot,keys,def,side=1,powered=false){
+ const motion=secondary[id][slot];
+ const phase=(p,part,gain=1)=>{
+  const result={...p};
+  for(const [k,x] of Object.entries(part))result[k]=(result[k]||0)+x*gain*(lateral.has(k)?side:1);
+  return result;
+ };
+ const curve=keys.map(([t,p])=>[t,{...p}]);
+ const at=curve.findIndex(([t])=>t===0);
+ const apply=(i,part,n)=>curve[i][1]=phase(curve[i][1],part,n);
+ apply(at-1,motion.draw);
+ apply(at,motion.release);
+ apply(at+1,motion.echo);
+ // The head finds the target first, while the shoulders are still loading.
+ if(at>1)apply(at-2,{gaze:(motion.draw.gaze||.24)*.97,sway:(motion.draw.sway||0)*.77});
+ if((id==='courier'&&slot===2)||(id==='printer'&&slot===3)){
+  // All five hand accents are authored in the same ticks as their hits.
+ }else if(powered&&id==='archer'){
+  for(const [t,p] of curve)if(t>0&&t<.15)p.spring=VOLLEYS.nock.some(q=>Math.abs(q/HZ-t)<1e-6)?.86:-.51;
+ }else{
+  // Hold the point of maximum compression for a frame before rebounding.
+  // On a dive this is the *landing*, never the take-off key.
+  const leap=slot===3&&['courier','mechanic','guardian'].includes(id)||powered&&(id==='custodian'&&slot===2||!slot&&['guardian','barista'].includes(id));
+  const i=leap?at+3:at;
+  const [t]=curve[i];
+  const dt=curve[i+1][0]-t;
+  if(leap)apply(i,{spring:1.23,gaze:.2,roll:.085});
+  if(dt>.054){
+   const press=scale(curve[i][1],.98);
+   if(leap)press.down+=.08;
+   curve.splice(i+1,0,frame(t+Math.min(1.05/HZ,.43*dt),press));
+  }
+ }
+ // A secondary hand or mechanism finishes before the feet return to rest.
+ const [t,p]=curve.at(-1),remaining=def.recovery-t;
+ if(remaining>2.5/HZ){
+  const rest=phase(scale(p,.29),motion.rest,powered?1.12:1);
+  curve.push(frame(t+remaining*.39,rest));
+  if(remaining>7/HZ)curve.push(frame(t+remaining*.74,{...scale(rest,.32),spring:-(rest.spring||0)*.24,look:.086}));
+ }
+ return compile(curve,def);
+}
+
 export const scores=Object.fromEntries(Object.entries(KITS).map(([id,h])=>[id,{ready:ready[id],
- accents:(accent[id]||[]).map((keys,slot)=>compile(keys,slot?h.skills[KEYS[slot-1]]:
-  {...h.attack,recovery:id==='stapler'?.6:id==='archer'?h.attack.recovery:19/30})),tracks:[
- ...[1,-1,1].map((side,i)=>compile(basic[id](side,i===2),h.attack)),
- ...KEYS.map((key,i)=>compile(skill[id][i],h.skills[key]))
+ accents:(accent[id]||[]).map((keys,slot)=>articulate(id,slot,keys,slot?h.skills[KEYS[slot-1]]:
+  {...h.attack,recovery:id==='archer'?h.attack.recovery:19/HZ},1,true)),tracks:[
+ ...[1,-1,1].map((side,i)=>articulate(id,0,basic[id](side,i===2),h.attack,side)),
+ ...KEYS.map((key,i)=>articulate(id,i+1,skill[id][i],h.skills[key]))
 ]}]));
 export function sample(track,age,wind=track.wind,recovery=track.recovery){
  const value={};
@@ -328,7 +444,7 @@ export function sample(track,age,wind=track.wind,recovery=track.recovery){
 function add(a,b,gain=1){for(const k in b)a[k]+=gain*b[k]}
 export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
  const score=scores[id];
- a.step=a.drive=a.sway=0;a.left=a.right=0;
+ a.spring=a.gaze=a.step=a.drive=a.sway=0;a.left=a.right=0;
  add(a,score.ready);
  const active=act&&act.slot>=0&&act.slot<=3;
  const index=active?(act.slot?act.slot+2:Math.max(0,(act.combo||1)-1)):-1;
@@ -341,7 +457,9 @@ export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
  if(rig.clip!==serial){
   rig.outgoing=rig.offsets;rig.clip=serial;rig.change=time;
  }
- const q=(time-rig.change)/.092;
+ // Keep a 3-tick buff or a fast basic readable even when it interrupts
+ // another gesture. No residual previous pose at the new release.
+ const q=(time-rig.change)/(active?Math.min(.092,.48*wind):.092);
  if(q>=0&&q<1&&rig.outgoing&&time-rig.performedAt<.1&&time>=rig.performedAt){
   const fade=(1-q)**2;
   for(const k in rig.outgoing)state[k]=(state[k]||0)*(1-fade)+rig.outgoing[k]*fade;
@@ -351,9 +469,16 @@ export function perform(a,rig,id,time,act,g,stacks,run,hit,stunned,current){
  if(stance[current])add(a,stance[current]);
  if(id==='barista'&&g.spin){
   const turn=(time-g.spin.start/30)*Math.PI*2;
+  // During the spin a punch still brings the leading cup forward.
+  const close=active&&act.slot!==3&&age>=0&&age<wind+recovery?
+    Math.min(1,age/.08,(wind+recovery-age)/.16):0;
+  a.spread-=close*.88;a.drive+=.17*close;
   a.yaw-=turn;a.roll+=.093*Math.sin(turn);
  }
- if(id==='lecturer'&&g.show)a.lean+=.16*Math.sin((time-g.show.start/30)*Math.PI*8);
+ if(id==='lecturer'&&g.show){
+  const pulse=Math.sin((time-g.show.start/HZ)*Math.PI*8);
+  a.lean+=.16*pulse;a.spring+=.37*pulse;a.lift+=.07*pulse;
+ }
  if(id==='mechanic')a.fill=stacks*.5;
  if(id==='barista')a.prop+=.08*Math.sin(time*5);
  if(id==='broadcaster')a.y+=.05*Math.sin(9.1*time);

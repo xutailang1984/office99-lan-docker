@@ -252,7 +252,7 @@ test('a full opening clear earns the first ultimate and later XP costs match the
  assert.equal(b.level,4);assert.equal(b.xp,0);
  assert(w.playerState(b.id).learnable.includes('r'));
  assert.equal(w.playerState(b.id).nextXp,445);
- for(let level=4;level<18;level++){
+ for(let level=4;level<15;level++){
   const cost=w.playerState(b.id).nextXp;
   w.reward(b,0,cost-1);assert.equal(b.level,level);
   w.reward(b,0,1);assert.equal(b.level,level+1);assert.equal(b.xp,0);
@@ -274,7 +274,7 @@ test('a nearby support helps finish a public river fight after the jungler gets 
   const w=new MobaWorld({roster:HERO_IDS.map((heroId,i)=>({id:'pair-'+i,heroId,team:i<5?1:0,connected:true}))});
   const ally=w.heroes[6],support=w.heroes[9],boss=w.entity('epic-archive');
   w.time=454;
-  Object.assign(ally,{x:-58,z:-66,hp:480,order:{type:'attack',target:boss.id}});
+  Object.assign(ally,{x:-58,z:-66,hp:ally.maxHp*.48,order:{type:'attack',target:boss.id}});
   Object.assign(support,{x:-58,z:-63,level:6,wardAt:900});
   return {w,ally,support,boss};
  };
@@ -283,7 +283,7 @@ test('a nearby support helps finish a public river fight after the jungler gets 
  w.bot(support);
  assert(w.casts.some(c=>c.source===support.id&&c.action.type==='self'&&c.key==='r'));
  assert.equal(boss.focus,ally.id);
- for(let i=0;i<22;i++)w.step();
+ for(let i=0;i<27;i++)w.step();
  assert(boss.contributors[support.id]>454);
  assert(ally.cleanUntil>454*30&&ally.hp>ally.maxHp*.35);
  w.bot(support);
@@ -293,6 +293,10 @@ test('a nearby support helps finish a public river fight after the jungler gets 
  w.bot(support);
  assert(w.casts.some(c=>c.source===support.id&&c.key==='e'));
  for(let i=0;i<22;i++)w.step();
+ assert.equal(support.summoners.f,0);
+ // Trigger emergency first aid with a real hit, independently of attack speed.
+ w.damage(boss,ally,ally.maxHp*.16,'attack','true');
+ assert(ally.hp>0&&ally.hp<ally.maxHp*.35);
  w.bot(support);
  assert(support.summoners.f>w.time);
  for(let i=0;i<22;i++)w.step();

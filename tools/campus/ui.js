@@ -1,4 +1,7 @@
-import {drills,dist,at,HZ,clamp} from '../lineup/practice.js';
+import {ITEMS} from '../../server/moba/catalog.mjs';
+import {comparePanel,resultPanel} from './opponents.js';
+import {skillLine,parameters} from '../../server/moba/progression.mjs';
+import {drills,dist,at,HZ,ticks,clamp} from '../lineup/practice.js';
 import {page} from './atlas.js';
 import {chart,countdown} from './cartography.js';
 import {activeGate} from './connections.js';
@@ -43,6 +46,13 @@ export function barFor(s){
  $('match').setAttribute('aria-label',flag?'查看对局战绩':'5 对 5 人机对局');
  $('match').title=flag?'查看对局战绩':'5 对 5 人机对局';
  $('match').innerHTML=flag?'<b></b><small></small>':'<b>5v5</b><span>开局</span>';
+ if(s.duel){
+  for(const [key,text]of [['map','对位条件'],['pick','技能说明'],['reset','重练 T'],['match','对位成绩与返回']]){
+   $(key).title=text;$(key).setAttribute('aria-label',text);
+  }
+  $('match').innerHTML='<b>对位</b><span>成绩</span>';
+  $('reset').querySelector('span').textContent='重练';
+ }
  $('avatar').src=O99_FACES[id];$('pname').textContent=h.name;$('profession').textContent=lane(id)+' · '+h.role;
  $('guidebtn').querySelector('span').textContent=h.combo;
  document.documentElement.style.setProperty('--hero',h.color);
@@ -61,20 +71,44 @@ function personal(s){
    ${rows.map(r=>`<tr><td>${heroes()[r.id].name} · ${r.assist?'练习':'正常'}</td><td>${r.targets}</td><td>${r.chain}</td><td>${r.push.toFixed(1)}</td><td>${r.objects}</td></tr>`).join('')}</tbody></table>`:''}
   ${tip('点挑战切换对应英雄并前往。两次命中间隔超过 2.5 秒算下一轮。各项分别取最高值，换人保留，刷新页面清空。连锁仅影响附近道具。')}`;
 }
+const equipment=u=>u.items.map(k=>ITEMS[k].name+(u.itemRanks[k]?'★':'')).join(' · ')||'裸装';
+const fmt=v=>Number(v.toFixed(2));
+function liveBook(s){
+ const {h,id,self,p}=s,level=p.level,aa=s.getCast(0);
+ const rows=h.skills.map((sk,j)=>{
+  const rank=j?s.learned(j):0,cast=j?s.getCast(j):null;
+  const [type,n,w]=j?s.shape(j):[];
+  const range=!j?'':type==='self'?w>2?'半径 '+fmt(w/2)+' 格':'自身':type==='global'?'跨图':fmt(n)+' 格';
+  const cd=cast?fmt(cast.cd):0,raw=cast?parameters(id,'qer'[j-1],rank||1).cd:0;
+  const practice=s.assist&&cd>3.3;
+  const timing=cast?(practice?'练习 3.3 秒 · 正常 ':'冷却 ')+cd+' 秒'+(cd!==raw?'（基础 '+raw+'）':'')+
+   (cast.cost?' · '+cast.cost+' 法力':' · 无消耗')+' · 前摇 '+fmt(cast.wind)+' 秒 · 收势 '+fmt(cast.recovery)+' 秒':'';
+  return '<div class="skill"><i>'+O99_GLYPHS.glyph(id,j)+'</i><div><b>'+sk.name+'</b><small>'+tags[j]+
+   (j?'　'+(rank?rank+' 级':'未解锁 · 预览 1 级')+'　'+sk.gesture+' · '+range:'')+'</small>'+
+   '<p>'+sk.summary+'</p><div class="formula">'+skillLine(id,j,rank,level)+'</div>'+
+   (timing?'<div class="timing">'+timing+'</div>':'')+'</div></div>';
+ }).join('');
+ return '<div class="book-title"><p class="kicker">'+h.combo+'</p><button data-open="duel">对位练习</button></div><div class="statsheet">'+
+  '<b>'+level+' 级</b>　生命 '+p.max+' · 攻击 '+Math.round(self.attack)+' · 法强 '+Math.round(self.power)+' · 物防 '+Math.round(self.armor)+' · 法防 '+Math.round(self.mr)+
+  '<div>普攻 '+fmt(s.attackRange())+' 格 · 间隔 '+fmt(ticks(aa.cd)/HZ)+' 秒 · 前摇 '+fmt(aa.wind)+' 秒 · 收势 '+fmt(aa.recovery)+' 秒</div></div>'+
+  (s.match?'<p class="timing">当前装备　'+equipment(p)+' · 剩余 '+(p.gold-p.spent)+' 金币</p>':'')+
+  rows+'<p class="timing">伤害按减免前显示。收势为完整动作时长中的回位部分，走位或连招可提前接入。</p>';
+}
 function detail(s,what){
  const {h,id}=s;
+ if(what==='result'&&s.duel)return resultPanel(s);
  if(what==='leave')return ['结束本局？','<p>当前对局的进度会清除，你将回到试验花园。</p><div class="menu"><button data-open="match">返回战绩</button><button data-leave="1">结束本局</button></div>'];
  if(what==='match'&&s.match){
   const ended=s.result,team=(so,n)=>{
    const counts=s.forts.filter(u=>u.kind==='tower'&&u.side===so&&u.hp>0).length;
    const clocks=Object.entries(s.buff[so]).filter(([k,v])=>k!=='pushThrough'&&v>s.t).map(([k,v])=>(k==='crab'?'巨蟹':k==='storm'?'风暴':'锅炉')+Math.ceil((v-s.t)/HZ)+'秒');
    return `<div class="squad ${so}"><h2>${n}方　${s.tally[so]} 击败　·　剩 ${counts} 塔</h2>
-   ${s.teams[so].map(u=>`<div class="who ${u===s.p?'mine':''}"><img src="${O99_FACES[u.art]}" alt=""><div><b>${u.title}</b><small>${lane(u.art)}　${u.level} 级</small></div><div><b>${u.kills}  /  ${u.deaths}</b><small>${u.gold} 金币</small></div></div>`).join('')}<p>${clocks.join('　')}</p></div>`;
+   ${s.teams[so].map(u=>`<div class="who ${u===s.p?'mine':''}"><img src="${O99_FACES[u.art]}" alt=""><div><b>${u.title}</b><small>${lane(u.art)}　${u.level} 级</small></div><div><b>${u.kills}  /  ${u.deaths}</b><small>${u.gold} 总金币</small></div><small class="loadout">${equipment(u)}</small></div>`).join('')}<p>${clocks.join('　')}</p></div>`;
   };
   const text=ended?ended==='ally'?'胜利 · 红方核心已摧毁':'惜败 · 蓝方核心已摧毁':'5 对 5 · 本局已暂停';
   return [text,`<div class="kicker">${clockLabel(s.finishAt||s.t)}　·　第 ${s.wave} 波　·　装备 ${s.p.gear} / 6　·　${s.p.farm} 补刀</div>
    <div class="teams">${team('ally','蓝')+team('bot','红')}</div>
-   ${ended?'':tip('击败 / 倒下。靠近兵线获取经验，金币自动换购装备。回城需要 5 秒，受击、移动或施法都会打断。')}
+   ${ended?'':tip('击败 / 倒下。按顺序自动购装，星号表示升级。金币显示整场累计收入。回城需要 5 秒，受击、移动或施法都会打断。')}
    <div class="menu">${ended?`<button data-enter="${id}" class="on">再来一局</button><button data-leave="1">返回试验花园</button>`:'<button data-open="map">全图导航</button><button data-open="book">查看技能</button><button data-open="leave">退出本局</button>'}</div>`];
  }
  if(what==='match'){
@@ -87,7 +121,7 @@ function detail(s,what){
   return ['换一位同事',`<div class="heroes">${O99_ROSTER.roles.map(r=>`<div class="hero"><h3>${r.name}</h3>${r.pair.map(k=>`<button data-hero="${k}" style="--tint:${heroes()[k].color}" class="${id===k?'on':''}"><img alt="" src="${O99_FACES[k]}">${heroes()[k].name}<small>${heroes()[k].role}</small></button>`).join('')}</div>`).join('')}</div><p>点头像就能换人。保留当前地点，重置双方状态和本轮记录。</p>`];
  }
  if(what==='book'){
-  return [h.name+' · '+h.role,`<p class="kicker">${h.combo}</p>${h.skills.map((sk,j)=>`<div class="skill"><i>${O99_GLYPHS.glyph(id,j)}</i><div><b>${sk.name}</b><small>${tags[j]}${j?'　'+sk.gesture+'　冷却 '+(s.assist?Math.min(3.3,sk.cd):sk.cd)+' 秒':''}</small><p>${sk.summary}</p></div></div>`).join('')}${tip('连招提示　'+drills[id][2])}<div class="menu">${s.match?'<button data-open="match">查看战绩</button>':'<button data-open="pick">切换英雄</button><button data-clinic="1">受击近景 ↗</button>'}<button data-open="map">选择地点</button><button data-open="settings">操作与画质</button></div>`];
+  return [h.name+' · '+h.role,liveBook(s)+`${tip('连招提示　'+(id==='custodian'?'跑满约 24.24 格蓄势，花园陪练区可横向往返两趟。开车队后只需四分之一的距离。':drills[id][2]))}<div class="menu">${s.match?'<button data-open="match">查看战绩</button>':'<button data-open="pick">切换英雄</button><button data-clinic="1">受击近景 ↗</button>'}<button data-open="map">选择地点</button><button data-open="settings">操作与画质</button></div>`];
  }
  if(what==='map')return [s.match?'天台花园 · 全图导航':'天台花园 · 快速抵达',page(s)];
  if(what==='log'){
@@ -105,23 +139,29 @@ export function panel(app,what){
  const {s,v,options:o}=app;
  $('dialog').hidden=false;
  let title='',body='';
- if(what==='settings'){
+ if(what==='duel')[title,body]=comparePanel(app);
+ else if(what==='settings'){
   title='画质与操作';
   body=row('画质',list(['自动',...modes],o.tier+1,'tier'))+`<p>当前${modes[v.tier]}。装饰、阴影与碎块数量随画质变化，命中范围相同。自动档会按实际帧率调整。</p>`+
    row('视野',list(['近看','标准','远看'],o.zoom,'zoom'))+
    row('受击反馈',list(['简短','仅动作','详细'],o.feedback,'feedback'))+
-   (s.match?'':row('技能冷却',list(['练习','正常'],s.assist?0:1,'cd'))+
+   (s.match||s.duel?'':row('练习等级',list(['1','4','8','12','15'],[1,4,8,12,15].indexOf(s.p.level),'level'))+
+   row('技能冷却',list(['练习','正常'],s.assist?0:1,'cd'))+
    row('场上对手',list(['行动','静止'],s.activeBots?0:1,'bots')))+
    row('声音',list(['关闭','音效','音效与音乐'],o.audio,'audio'))+
    row('帧率显示',list(['关闭','开启'],+o.perf,'perf'))+
    (matchMedia('(any-pointer:fine)').matches?row('点击战场锁定鼠标',list(['关闭','开启'],+o.capture,'capture'))+tip('靠近边缘看远处，移回跟随英雄。Esc 释放鼠标，再点战场恢复。'):'')+
-   tip(s.match?'本局使用正常冷却。2 级开放二技能，4 级开放大招。点击上方比分查看战绩或退出本局。':'练习时法力自动补满，主动技能冷却最多 3.3 秒。普通道具 7 秒后复原，不阻挡通行，不提供金币或经验。')+
+   tip(s.duel?'对位练习使用正常冷却，按 T 或点重练恢复本轮的初始条件。点对位成绩回到原来的花园。':s.match?'本局使用正常冷却。2 级开放二技能，4 级开放大招。点击上方比分查看战绩或退出本局。':'练习时法力自动补满，主动技能冷却最多 3.3 秒。普通道具 7 秒后复原，不阻挡通行，不提供金币或经验。')+
    line('点地面自动绕墙，点敌人或金色标记选中目标，按住普攻连续攻击。点技能自动瞄准，按住拖动可选落点，松手施放。队友可以接治疗、加速与解控。','鼠标与触屏')+
    line('W A S D 或方向键移动，空格普攻。Q、E、R 按顺序释放技能，F 闪现或惩戒。按住技能键用鼠标瞄准，按 Esc 取消。M 打开全图，T 在试验花园复原道具或在对局中回城，滚轮调整视野。','键盘')+
    `<div class="menu"><button data-open="book">技能说明</button><button data-open="map">查看地图</button></div>`;
  }else [title,body]=detail(s,what);
  $('title').textContent=title;$('content').innerHTML=body;
  $('card').classList.toggle('atlas-open',what==='map');
+ if(s.duel&&['settings','book','log'].includes(what)){
+  $('content').querySelectorAll('[data-open="pick"],[data-open="map"],[data-trial],[data-clinic]').forEach(el=>el.remove());
+  $('content').insertAdjacentHTML('afterbegin','<div class="menu"><button class="on" data-open="result">本轮成绩</button><button data-practice="back">返回原练习</button></div>');
+ }
  if(what==='map')drawRadar($('atlas'),s,true);
 }
 // Avoid rebuilding unchanged HUD text nodes at the simulation rate.
@@ -132,9 +172,13 @@ function writeText(el,value){
 export function sync(app){
  const {s,v,options:o,buttons,aim}=app;
  const t=s.t;
- writeText($('zone'),region(s.p));writeText($('resource'),(s.match?(s.p.level+' 级 · '):'')+s.label()+(s.objective?' · '+s.objective.name:''));
+ writeText($('zone'),s.duel?'对位条件':region(s.p));writeText($('resource'),s.p.level+' 级 · '+s.label()+(s.objective?' · '+s.objective.name:''));
  let prompt=s.noteEnd>t?s.note:'';
  const pill=[];
+ if(s.duel){
+  writeText($('profession'),s.liveRound?(s.returnFire?'还击':'静止')+' · '+(s.t/HZ).toFixed(1)+' 秒':'移动或出手开始');
+  if(s.outcome)prompt=s.outcome+' · 查看对位成绩';
+ }
  for(const k of ['blue','red'])if(s.p.hp&&s.p[k+'Until']>t)pill.push((k==='blue'?'冷萃 ':'烘焙 ')+Math.ceil((s.p[k+'Until']-t)/HZ)+'秒');
  const g=activeGate(s,s.p);
  if(g&&dist(g.entry,s.p)<4.3)pill.push('向右穿过员工通道');
@@ -155,12 +199,12 @@ export function sync(app){
   if(s.recall>t)prompt='回城中　'+((s.recall-t)/HZ).toFixed(1)+' 秒';
   if(!s.p.hp)prompt='等待重组　'+Math.ceil((s.p.resetAt-t)/HZ)+' 秒';
   if(s.result)prompt=s.result==='ally'?'胜利 · 红方核心已摧毁':'惜败 · 蓝方核心已摧毁';
-  writeText($('profession'),lane(s.id)+' · '+Math.floor(s.mana)+' 法力');
+  writeText($('profession'),lane(s.id)+' · '+(s.self.mana?Math.floor(s.mana)+' 法力':s.id==='custodian'?'蓄势 '+Math.floor(s.meter*100)+'%':'无消耗'));
  }
  let toast=aim?.hint||prompt;
  for(let j=0;j<5;j++){
   const node=buttons[j],remain=s.cooldown(j),name=s.reCast(j)||s.getCast(j).name;
-  const lock=s.match&&!unlocked(s.p,j);node.classList.toggle('locked',lock);
+  const lock=!unlocked(s.p,j);node.classList.toggle('locked',lock);
   const on=remain>.05&&(j!==0||remain>.67);
   node.classList.toggle('wait',on);
   if(on)node.style.setProperty('--leftCD',min100(remain/Math.max(.1,s.assist?Math.min(s.getCast(j).cd,3.3):s.getCast(j).cd))+'%');

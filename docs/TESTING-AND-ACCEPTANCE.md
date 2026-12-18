@@ -2,7 +2,16 @@
 
 ## 当前发布检查
 
-本版改动和核对结果见[十位英雄](MOBA-COMBAT.md)与[验收记录](ACCEPTANCE-0.21.0.md)。动作和规则变更时先运行 `node tools/lineup/duel.mjs`、`node tools/lineup/verify.mjs --check` 和 `npm --prefix server run test:moba`。导出前运行 `node tools/moba/sync-data.mjs`。重新制作花园和浏览器共享模块后再冻结发布目录。联机交接需在空的本机测试端口验证 `node tools/nightshift/check-team.mjs http://127.0.0.1:18992/ --isolated`，再用全新数据目录加 `--relay --drop` 检查中转和异常断开。
+### 十人参数和动作
+
+- [录像观察](MOBA-REVIEW.md)区分画面时点和输入帧。[实战数值](MOBA-NUMBERS.md)区分公开字段、公告勘误、本作估算和场景测量。线上资料更新时不要静默刷新基线。
+- 完整源码下执行 `node tools/moba/verify-cadence.mjs`、`node tools/moba/cue-sheet.mjs --check` 和 `node tools/moba/numbers.mjs --check`。第二条可追加本轮导出的 `reel.json`，核对五十段。持有十份同批公开数据时，执行 `node tools/moba/verify-numbers.mjs 目录`。文件按英雄数字编号命名，哈希不一致时先核对来源。
+- `node tools/campus/check-duels.mjs` 验证两人练习与联机的开局面板、出手、装备、护盾和结果。`npm --prefix server test` 中的 `impact-values.test.mjs` 另外写出预期公式，按每次命中核对实际扣血。
+- 策略或数值改变时跑 `node tools/moba/rivals.mjs --check`，再用独立的 `CAMPUS_DIR` 运行 `node tools/moba/paired.mjs` 与 `node tools/moba/team-summary.mjs --check`。预期变动需核对原因，确认后重新生成两组统计、文档和花园包。浏览器再跑 `node tools/campus/test-duels.mjs`，检查静止、还击、交换、重置和回到原局。
+
+### 发布候选
+
+本版改动和核对结果见[十位英雄](MOBA-COMBAT.md)与[验收记录](ACCEPTANCE-0.22.0.md)。动作和规则变更时先运行 `node tools/lineup/duel.mjs`、`node tools/lineup/verify.mjs --check` 和 `npm --prefix server run test:moba`。导出前运行 `node tools/moba/sync-data.mjs`。重新制作花园和浏览器共享模块后再冻结发布目录。联机交接需在空的本机测试端口验证 `node tools/nightshift/check-team.mjs http://127.0.0.1:18992/ --isolated`，再用全新数据目录加 `--relay --drop` 检查中转和异常断开。
 
 十位英雄的网页检查用 `node tools/nightshift/check-casts.mjs http://127.0.0.1:18992/ --isolated`。仅在空的回环测试服务运行。测试浏览器将一场新对局布置为六级河道对练，冻结双方电脑的自主移动。随后的施法、命中、转向、主动收招和截图走正式交互。另用正常房间检查升级、兵线与主机交接。展示厅的五十段动作、花园连招和联机截图需要分别核对。
 
@@ -261,7 +270,7 @@ A0A属于中型改动，完成后才进入S3A档案柜。它不改变账号、�
 - 网页专用的 `client/platform/frame-state-cache.mjs` 仅用于Godot拥有的canvas。升级Godot导出模板后，重新检查裁剪及帧缓冲操作经上下文自身方法执行，并运行 `.work/v080/perf-gl-state/review/run-frame-state-contract.mjs`；原型或捕获原生mutator的绕过不受镜像支持。还须验证模块失败/超时不会阻塞加载或在引擎启动后迟到安装。
 - 性能采样使用正式候选；网络全字段oracle、CPU采样器、截图及其他渲染实例不能与正式帧率窗口重叠。指明完整Godot画面数、其余机器人类型、GPU、分辨率、正常怪物上限及夜袭夹具，不称为多台物理设备测试。
 - 新动作须保留连续姿态或帧序列及实际查看的证据。带人工赋予状态的动画展示不能代替真实联机攻击和伤害验证，PNG读回帧间隔不能用作游戏性能。
-- 入口、结果与未验证范围见[本版验收记录](ACCEPTANCE-0.21.0.md)。
+- 入口、结果与未验证范围见[本版验收记录](ACCEPTANCE-0.22.0.md)。
 
 
 ## v0.8.1：站点、第四道具格与仇恨

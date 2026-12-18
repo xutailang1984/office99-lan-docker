@@ -1,6 +1,7 @@
 // Follow the visible six stops with actual UI clicks and key events. Only the
 // animation clock is stepped. Never place the player, select a victim in the
 // simulation, change the monsters, pause the other nine players or grant XP.
+import {smiteDamage} from '../../server/moba/progression.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {local,uri,out,playable} from './chrome.mjs';
@@ -37,7 +38,7 @@ await local(async(p,ctx,errors)=>{
    await p.keyboard.down('Space');
    try{
     for(let k=0;k<104&&r.hp>0&&r.health.some(Number);k++){
-     if(r.health.some(v=>v>0&&v<=720)&&r.ready){
+     if(r.health.some(v=>v>0&&v<=smiteDamage(r.level))&&r.ready){
       await p.keyboard.up('Space');await p.keyboard.press('f');await p.keyboard.down('Space');
      }
      r=await state(key,7);

@@ -1,7 +1,8 @@
 import {KITS,KEYS} from './kits.mjs';
+import {natural,LEVEL_CAP,period} from './progression.mjs';
 export {KEYS};
-export const VERSION='moba-0.7.0';
-export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:18,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
+export const VERSION='moba-0.8.0';
+export const RULES=Object.freeze({players:10,teamSize:5,hz:30,snapshotHz:20,waveSeconds:33,firstWave:10,waveMeet:30,jungleStart:30,objectiveStart:240,ultimateEvery:4,exitUntil:26,exitBoost:1.6,maxUnits:180,maxLevel:LEVEL_CAP,vision:24,brushVision:3,startingGold:500,passiveGold:2.5,checkpointSeconds:2,itemSlots:6,recallSeconds:8});
 export const HEROES={
  stapler:{name:'速印弩手',role:'射手',roleId:'marksman',lane:2,icon:'crossbow',color:'#ffac39',weapon:'crossbow'},
  courier:{name:'外勤影客',role:'打野',roleId:'jungle',lane:-1,icon:'blades',color:'#1ccbb4',weapon:'knife'},
@@ -31,29 +32,37 @@ export const ROLE_HEROES=Object.fromEntries(ROLE_IDS.map(role=>[role,HERO_IDS.fi
 export const defaultTeam=team=>ROLE_IDS.map(role=>ROLE_HEROES[role][team%2]);
 export const ITEMS={
  boots:{name:'轻便鞋',icon:'boot',price:450,speed:1,branch:'utility',hint:'走位、追击和支援更快。'},
- stapler:{name:'强力钉',icon:'bolt',price:600,attack:22,branch:'output',hint:'强化普攻与物理技能。'},
- battery:{name:'备用电',icon:'battery',price:650,power:45,mana:100,branch:'output',hint:'强化法术与治疗。'},
- vest:{name:'防护衣',icon:'shield',price:650,armor:22,hp:100,branch:'survival',hint:'抵挡普攻与物理技能。'},
- flask:{name:'保温杯',icon:'cup',price:650,magicResist:22,hp:100,branch:'survival',hint:'抵挡法师与辅助的技能伤害。'},
+ stapler:{name:'强力钉',icon:'bolt',price:600,attack:66,branch:'output',hint:'强化普攻与物理技能。'},
+ battery:{name:'备用电',icon:'battery',price:650,power:135,mana:100,branch:'output',hint:'强化法术与治疗。'},
+ vest:{name:'防护衣',icon:'shield',price:650,armor:132,hp:300,branch:'survival',hint:'抵挡普攻与物理技能。'},
+ flask:{name:'保温杯',icon:'cup',price:650,magicResist:132,hp:300,branch:'survival',hint:'抵挡法师与辅助的技能伤害。'},
  timer:{name:'计时器',icon:'clock',price:700,haste:.15,mana:100,branch:'utility',hint:'更频繁地使用技能。'},
- belt:{name:'连发器',icon:'crosshair',price:750,attack:12,attackSpeed:.2,branch:'output',hint:'持续普攻更快。'},
- badge:{name:'协作章',icon:'heart',price:650,power:25,hp:120,healing:.15,branch:'utility',hint:'提高治疗，保护队友。'}
+ belt:{name:'连发器',icon:'crosshair',price:750,attack:36,attackSpeed:.2,branch:'output',hint:'持续普攻更快。'},
+ badge:{name:'协作章',icon:'heart',price:650,power:75,hp:360,healing:.15,branch:'utility',hint:'提高治疗，保护队友。'}
 };
 export const RECOMMENDED={stapler:['boots','stapler','belt'],courier:['boots','stapler','vest'],printer:['battery','boots','timer'],guardian:['vest','boots','flask'],barista:['boots','vest','timer']};
 export const LANES={stapler:'下路 · 持续输出',courier:'野区 · 游走支援',printer:'中路 · 清线控场',guardian:'上路 · 扛伤开团',barista:'下路 · 保护队友'};
 Object.assign(RECOMMENDED,{archer:['boots','stapler','timer'],mechanic:['boots','stapler','flask'],lecturer:['battery','boots','timer'],custodian:['vest','boots','flask'],broadcaster:['badge','boots','timer']});
 for(const id of HERO_IDS)LANES[id]=({marksman:'下路',jungle:'野区',mage:'中路',tank:'上路',support:'游走'})[HEROES[id].roleId]+' · '+HEROES[id].style;
+// The first three slots are the named build. Additional protection
+// follows recent incoming damage. Fill remaining slots without duplicates.
+export function equipmentOrder(id,magic=false){
+ const role=HEROES[id].roleId,defense=magic?'flask':'vest';
+ const output=role==='mage'?['battery','timer','badge']:role==='support'?['badge','timer',id==='barista'?'stapler':'battery']:['stapler','belt'];
+ return [...new Set([...RECOMMENDED[id],defense,...output,'boots',magic?'vest':'flask','timer','badge','battery'])];
+}
 export const upgradePrice=id=>Math.ceil(ITEMS[id].price*1.5);
 export const skillRank=(hero,key)=>hero.skillRanks?.[key]??0;
 export const skillPoints=hero=>Math.max(0,hero.level-Object.values(hero.skillRanks??{}).reduce((a,b)=>a+b,0));
 // UI, upgrades and restored matches must agree on the same rank cap.
-export const rankLimit=(level,key)=>key==='r'?Math.min(3,Math.floor(level/RULES.ultimateEvery)):Math.min(8,Math.ceil(level/2));
+export const rankLimit=(level,key)=>key==='r'?Math.min(3,Math.floor(level/RULES.ultimateEvery)):Math.min(6,Math.ceil(level/2));
 export const canLearn=(hero,key)=>KEYS.includes(key)&&skillPoints(hero)>0&&skillRank(hero,key)<rankLimit(hero.level,key);
-// Match the garden's early experience curve and extend it through the PC levels.
+// Match the garden's early experience curve through level 15.
 export const xpForNext=level=>level<4?level*135:445+35*(level-4);
 export function stats(hero){
- const base=HEROES[hero.heroId],level=hero.level-1;
- const out={hp:base.hp+level*70,mana:base.mana+level*22,attack:base.attack+level*4,power:level*4,armor:base.armor+level*2.4,magicResist:base.magicResist+level*1.5,speed:base.speed,range:base.range,interval:base.interval,haste:0,attackSpeed:0,regen:2,healing:0};
+ const out=natural(hero.heroId,hero.level);
+ const hasMana=out.mana>0;
  for(const id of hero.items??[])for(const [key,value]of Object.entries(ITEMS[id]??{}))if(key in out&&typeof value==='number')out[key]+=value*(hero.itemRanks?.[id]===1?1.5:1);
- out.interval/=1+out.attackSpeed;out.haste=Math.min(.35,out.haste);return out;
+ if(!hasMana)out.mana=0;
+ out.interval=period(out.attackSpeed);out.haste=Math.min(.35,out.haste);return out;
 }

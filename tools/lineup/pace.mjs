@@ -1,6 +1,7 @@
 // Analytic timing model and isolated opening-route rehearsal, independent from the playable game.
 import assert from 'node:assert/strict';
 import {writeFileSync,readFileSync} from 'node:fs';
+import {STUDY,plan,WORLD_POINTS,smiteDamage} from '../../server/moba/progression.mjs';
 import {HEROES,RULES,MINION_REWARDS} from '../../server/moba/catalog.mjs';
 import {MAP,distance,pathPoint,findPath} from '../../server/moba/map.mjs';
 import '../../docs/lineup/heroes.js';
@@ -12,7 +13,7 @@ const round=x=>Math.round(x*100)/100, tick=x=>Math.ceil(x*30-1e-6)/30;
 const gates=[0,135,405,810];
 while(gates.length<15)gates.push(gates.at(-1)+445+35*(gates.length-4));
 const level=xp=>gates.filter(n=>xp>=n).length;
-const ranks=[1,2,1,3,1,2,1,3,1,2,1,3,2,2,2];
+const ranks=STUDY;
 // Each basic upgrade respects the odd-level cap. The ultimate is learned at 4/8/12.
 const rank=(v,k)=>ranks.slice(0,v).filter(x=>x===k).length;
 for(let i=1;i<=15;i++){
@@ -52,8 +53,9 @@ function routeTrial(id,side,reverse,delay=0,travel=c.travel){
  const speed=heroes[id].stats[2],steps=[];
  let xp=0,v=1,move=0,minimum=heroes[id].stats[0];
  function levelUp(){
-  p.stats=practiceStats(id,v);p.max=p.stats.health;
-  p.skillRanks={q:rank(v,1),e:rank(v,2),r:rank(v,3)};
+  const hp=p.max,mp=p.stats.mana;
+  p.stats=practiceStats(id,v);p.max=p.stats.health;p.level=v;p.skillRanks=plan(v);
+  p.hp+=p.max-hp;sim.mana+=p.stats.mana-mp;
  }
  levelUp();p.hp=p.max;sim.mana=p.stats.mana;
  sim.walls=[];sim.start();sim.botNext=Infinity;
@@ -79,7 +81,7 @@ function routeTrial(id,side,reverse,delay=0,travel=c.travel){
   Object.assign(monster,at(1,0),{max:camp.hp,hp:camp.hp,attackT:sim.t+5});
   sim.selected=monster;
   const start=sim.t,attacks=sim.stats.acts[0];
-  if(!i){sim.harm(monster,600+30*v,'true','惩戒');sim.heal(p,100)}
+  if(!i){sim.harm(monster,smiteDamage(v),'true','惩戒');sim.heal(p,100*WORLD_POINTS)}
   while(monster.hp>0){
    assert(sim.t-start<1800,id+' stuck at '+camp.id);
    if(!sim.active&&!p.motion&&sim.t>=sim.combat.lockUntil){
@@ -94,7 +96,7 @@ function routeTrial(id,side,reverse,delay=0,travel=c.travel){
   }
   sim.dir=at(0,0);
   xp+=c.jungleXP;
-  if(level(xp)>v){v=level(xp);levelUp();p.hp+=70;sim.mana+=22}
+  if(level(xp)>v){v=level(xp);levelUp()}
   if(camp.kind==='printer')sim.mana=Math.min(p.stats.mana,sim.mana+150);
   steps.push({id:camp.id,distance:round(d),arrive:round(start/HZ),end:round(sim.t/HZ),level:v,
    mana:Math.round(sim.mana),hp:Math.round(p.hp),aa:sim.stats.acts[0]-attacks});

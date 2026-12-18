@@ -198,7 +198,7 @@ body:not([data-scene=arena]) #measure{display:none}
  nav button{padding-inline:8px}
 }
 
-#timing{color:#ffe0a3;font-size:13px;margin:12px 0 0;font-variant-numeric:tabular-nums;letter-spacing:.025em}
+#timing{white-space:pre-line;line-height:1.65;min-height:3.3em;color:#ffe0a3;font-size:13px;margin:12px 0 0;font-variant-numeric:tabular-nums;letter-spacing:.025em}
 #timing:not([hidden])+#hint{margin-top:4px}
 [data-scene=heroes] #detail::before{content:"";display:inline-block;vertical-align:middle;margin:0 6px 2px 0;width:21px;height:21px;background:var(--emblems) var(--move-passive) / var(--tiles) no-repeat;image-rendering:pixelated}
 @media(min-width:741px) and (orientation:landscape){

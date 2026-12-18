@@ -21,7 +21,7 @@ const unique=a=>assert.equal(new Set(a).size,a.length);
 // A historical reference must not drift with the live simulation.
 assert.equal(old.version,'moba-0.5.0');
 assert.equal(createHash('sha256').update(read(new URL('baseline.json',dir))).digest('hex'),'9d7b2e3b0fb9a11b02cef81e1f1b42e579ac6000416a1eddd1fa992522761a78');
-assert.equal(VERSION,'moba-0.7.0');
+assert.equal(VERSION,'moba-0.8.0');
 assert.deepEqual(KEYS,['q','e','r']);
 assert.deepEqual(old.counts,{slots:40,labels:24,duplicateSlots:24});
 assert.equal(old.grouped.guard.length,6);
@@ -80,9 +80,9 @@ for(const id of ids){
   const actual=k?HEROES[id].skills[KEYS[k-1]]:{name:HEROES[id].passiveName,summary:HEROES[id].passive};
   for(const key of k?['name','summary','wind','recovery','cd','cost']:['name','summary'])assert.equal(s[key],actual[key],id+' '+key);
   for(const key of names)assert(typeof s[key]==='string'&&s[key].trim(),[id,key]);
-  for(const key of ['cd','cost','wind'])assert(k?s[key]>0:s[key]===0,[id,key]);
+  for(const key of ['cd','cost','wind'])assert(k&&!(key==='cost'&&h.stats[1]===0)?s[key]>0:s[key]===0,[id,key]);
  });
- assert(h.skills.reduce((sum,s)=>s.cost+sum,0)<h.stats[1]);
+ assert(h.skills.reduce((sum,s)=>s.cost+sum,0)<=h.stats[1]);
  assert(mesh.studio.byId[id].triangles>mesh.light.byId[id].triangles);
  assert.equal(mesh.studio.byId[id].parts,mesh.light.byId[id].parts);
  const q=Q[id],[p,c]=q.inputs;
@@ -130,7 +130,7 @@ for(const [key,r] of Object.entries(P.chart.paths))for(const obj of ['archive','
 const ok=(id,a,b)=>Q[id].solve(a,b).ok,n=(id,a,b)=>+Q[id].solve(a,b).n;
 assert.equal(n('printer',8.5,0),5);assert.equal(n('printer',8.75,0),0);
 assert(n('printer',4,1)<n('printer',4,0));
-assert.equal(n('lecturer',245,0),12);assert(n('lecturer',250,0)<12);assert.equal(n('lecturer',400,1),12);
+assert.equal(n('lecturer',840,0),12);assert(n('lecturer',850,0)<12);assert.equal(n('lecturer',1200,1),12);
 assert(ok('stapler',15,0)&&!ok('stapler',15.5,0)&&!ok('stapler',10,1));
 assert.deepEqual([0,1,2,3].map(i=>n('archer',i,0)),[3,3,3,9]);assert.equal(n('archer',3,1),3);
 assert(ok('courier',1.7,0)&&!ok('courier',1.8,0)&&!ok('courier',1,1));
@@ -138,7 +138,7 @@ assert(n('courier',3.3,0)>0);assert.equal(n('courier',3.4,0),0);
 assert(ok('mechanic',3.7,0)&&!ok('mechanic',3.8,0)&&!ok('mechanic',3.7,1));
 assert(n('mechanic',3.7,0)<n('mechanic',3.8,0));
 assert(ok('guardian',6,0)&&!ok('guardian',6.25,0)&&!ok('guardian',6,1));
-assert(ok('custodian',9,0)&&!ok('custodian',8.75,0)&&ok('custodian',2.25,1)&&!ok('custodian',2,1));
+assert(ok('custodian',24.25,0)&&!ok('custodian',24,0)&&ok('custodian',6.25,1)&&!ok('custodian',6,1));
 assert.equal(n('barista',4,0),1.2);assert.equal(n('barista',4,1),1);assert.equal(n('barista',4.1,0),0);
 assert(ok('broadcaster',6,0)&&!ok('broadcaster',6.25,0)&&!ok('broadcaster',2,1));
 const comparison=[4,8,12,15].flatMap(v=>[false,true].map(b=>A.compare(v,b)));
@@ -151,7 +151,9 @@ for(const x of comparison){
  }
  const sample=(k,i)=>parseFloat(x.metrics[k][1][i][1]);
  assert(sample('mid',0)>sample('mid',1)&&sample('mid',2)<sample('mid',3));
- assert(sample('farm',1)>sample('farm',0)&&sample('jungle',1)>sample('jungle',0));
+ assert(sample('farm',1)>sample('farm',0)&&sample('jungle',1)===sample('jungle',0));
+ const reach=i=>+x.metrics.jungle[1][i][1].match(/([\d.]+) 格/)[1];
+ assert(reach(1)===reach(0));
  assert(sample('jungle',2)>sample('jungle',3)&&sample('clash',3)>sample('clash',2));
 }
 assert.equal(parseFloat(comparison[0].metrics.roam[1][3][1]),n('broadcaster',5,0));

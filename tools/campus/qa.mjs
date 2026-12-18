@@ -7,7 +7,7 @@ import '../../docs/lineup/heroes.js';
 import '../../docs/lineup/tests.js';
 import '../../docs/lineup/pace.js';
 import {at,dist,pos,drills,HZ,shift,towards} from '../lineup/practice.js';
-import {combos,input} from '../lineup/inputs.mjs';
+import {courtCombos as combos,input} from '../lineup/inputs.mjs';
 import {Campus,ids,wound,unitHero,hpStage,solid} from './battle.js';
 import {League,unlocked} from './match.js';
 import {bases,grass,walls,jumps,lanes,lineAt,lengths,sites,turrets,props,safe,open,rotate,door,region} from './plan.js';
@@ -73,7 +73,10 @@ const rows=[];
 for(const id of ids()){
  const s=new Campus(id),h=s.h;
  assert.equal(h.skills.length,4);
- for(const [slot,n] of combos[id]){assert(input(s,slot),id+" "+s.note);tick(s,n)}
+ for(const [slot,n] of combos[id]){
+  if(id==='custodian'&&slot===3)assert(s.charged,'Charge the cart by moving');
+  assert(input(s,slot),id+' '+s.note);tick(s,n);
+ }
  assert(s.stats.badges.includes(drills[id][3]),id);
  assert(s.everyone.every((u,i)=>u.id===i&&u.hp>=0&&u.hp<=u.max));
  assert.equal(s.ended,false);
@@ -91,7 +94,7 @@ for(const place of [10,11]){
  for(let trial=1;trial<=2;trial++){
   assert.equal(s.selected?.art,'relay');assert(s.request(1,null));tick(s,46);
   const a=s.batch;
-  assert.deepEqual([a.count,a.directTargets.size,a.damage,a.links,a.indirect,a.objects],[4,1,186,3,520,4]);
+  assert.deepEqual([a.count,a.directTargets.size,a.damage,a.links,a.indirect,a.objects],[4,1,558,3,1560,4]);
   assert.deepEqual(s.everyone.filter(u=>u.kind!=='prop').map(u=>u.hp),intact);
   assert.equal(s.stats.knocks,0);
   assert.deepEqual(route(pre,bases[1]),compare);assert.equal(fixed(),layout);
@@ -110,7 +113,7 @@ for(const place of [10,11]){
  const caster=new Campus('printer',{place,bots:false});
  assert(caster.request(2,null));tick(caster,15);
  assert(caster.request(1,null));tick(caster,50);
- assert.deepEqual([caster.batch.damage,caster.batch.links,caster.batch.objects],[186,3,4]);
+ assert.deepEqual([caster.batch.damage,caster.batch.links,caster.batch.objects],[558,3,4]);
 }
 save('relay',stations);
 const sandbox=[];
@@ -119,7 +122,7 @@ for(const side of [1,-1]){
  const s=new Campus('printer',{place,bots:false});
  assert(s.request(1,at(34.3*side,-5*side)));tick(s,46);
  const b=s.batch;
- assert.deepEqual([b.damage,b.count,b.direct.size,b.objects],side===1?[525,3,3,0]:[689,4,3,0]);
+ assert.deepEqual([b.damage,b.count,b.direct.size,b.objects],side===1?[1905,3,3,0]:[2498,4,3,0]);
  assert(s.request(3,null));tick(s,45);
  if(side===1)assert(b.objects>0&&b.direct.size>=3);
  else{

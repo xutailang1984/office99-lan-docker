@@ -44,6 +44,7 @@ var last_cycle:=-1
 var last_beat:=-1
 var playback:=1.
 var beat:=""
+var gesture:Dictionary={}
 var cue:=""
 var target_count:=0
 var audio_tick:=-1.
@@ -107,6 +108,7 @@ func accept(data:Dictionary) -> void:
 		last_cycle=-1
 		last_beat=-1
 		beat=""
+		gesture={}
 		cue=""
 		target_count=0
 		if is_instance_valid(effect):effect.free()
@@ -148,7 +150,7 @@ func _process(delta:float) -> void:
 			"fps":Engine.get_frames_per_second(),"draw":Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			"faces":Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),"yaw":yaw,"zoom":zoom,"closeup":closeup,
 			"flights":arena.projectile_nodes.size() if arena else 0,"cast":actors.size(),"minions":runners.size(),"zones":arena.zone_nodes.size() if arena else 0,
-			"time":t,"rate":playback,"beat":beat,"cue":cue,"targets":target_count,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
+			"time":t,"rate":playback,"beat":beat,"cue":cue,"gesture":gesture,"targets":target_count,"effects":is_instance_valid(effect),"msaa":get_viewport().msaa_3d,"renderScale":get_viewport().scaling_3d_scale,"loaded":Night.active,"survival":Night.watch,"lite":Night.lite,"modelTier":Night.Grade.ID,"gridMm":Night.Grade.HEAD,"relief":Night.relief}))
 
 func _staff(delta:float) -> void:
 	var h=model.subject
@@ -185,7 +187,7 @@ func _actor_frame(clip:Dictionary,tick:float,h,delta:float) -> Dictionary:
 		pose.merge({"action":"attack" if k=="attack" else "cast_"+k,"combo":act.combo,"accent":act.get("accent",false),"actionAt":float(act.t)/30.,
 			"castWindup":float(act.wind)/30.,"recovery":float(act.recovery)/30.,"actionSeq":last_cycle*10000+int(act.t)})
 	h.apply_state(pose,tick/30.)
-	h.animate(delta,(next-here)*30.)
+	h.animate(delta,(next-here)*30.,true)
 	return act
 
 func _exhibit(code:String,key:String,at:Vector3,to:Vector3,dir:Vector3,f:float,move:="",scale:=.52) -> void:
@@ -219,6 +221,9 @@ func _exhibit(code:String,key:String,at:Vector3,to:Vector3,dir:Vector3,f:float,m
 	elif key.begins_with("melee_") or key.begins_with("contact_") or key.begins_with("thrust"):
 		root.position.y=.57
 		root.scale.y=.78
+		if key.begins_with("thrust"):
+			root.scale.x=.46
+			root.scale.z=.60
 	elif key.begins_with("wind_") or key in ["vice","tray","file","wrench","radiance","iris","breech"]:
 		root.position.y=.55
 	elif move!="" and not move in ["flotilla","rush","clipMine"]:
@@ -274,6 +279,7 @@ func _hero(delta:float) -> void:
 		h.apply_state({},t)
 		h.animate(delta,Vector3(6.4,0.,0.) if action=="run" else Vector3.ZERO)
 		beat=""
+		gesture={}
 		cue=""
 		target_count=0
 		return
@@ -283,6 +289,7 @@ func _hero(delta:float) -> void:
 	var margin:=1.19 if screen.y>0. and screen.y<=540. and not portrait else 1.
 	var scene_size:=6.12 if action=="chain" or action=="r" else 5.48
 	if selected=="archer":scene_size+=.56
+	if selected=="courier" and action in ["r","chain"]:scene_size+=.57
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	cam.size=scene_size*margin*maxf(1.,.94/maxf(.36,screen.aspect()) if portrait else 1.)/zoom
 	var center:=Vector3(.38 if portrait else -.49,1.47 if portrait else .98,0.)
@@ -315,10 +322,11 @@ func _hero(delta:float) -> void:
 	var act:=_actor_frame(clip,tick,h,delta)
 	target_count=clip.targets.size()
 	for actor in clip.targets:_training_partner(actor,clip,tick)
+	gesture=act
 	beat=str(act.get("key",""))
 	cue="助跑" if act.is_empty() else "蓄势" if tick<float(act.t)+float(act.wind) else "收势" if tick<float(act.t)+float(act.wind)+float(act.recovery) else ""
 	for hit in clip.hits:
-		if hit.id!=0. and tick>=float(hit.t) and tick<float(hit.t)+6.:
+		if hit.id!=0. and tick>=float(hit.t) and tick<float(hit.t)+4.:
 			cue="治疗" if hit.heal else "命中"
 	var stance:=str(clip.motion[floori(tick)][3])
 	if not cue in ["命中","治疗","蓄势"]:
@@ -349,7 +357,9 @@ func _hero(delta:float) -> void:
 		var dir:=FX.point(event.dir).rotated(Vector3.UP,PI*.5) if event.get("dir") is Dictionary else pos.direction_to(dest)
 		var key:=FX.key_for(event)
 		var move:=str(event.shape) if event.shape in FX.MOVER else ""
-		var size:=.51 if move=="flotilla" else .79 if move!="" else .55 if key in ["verdict","broom","hush","sweep","unfurl","voltaic"] else .68
+		var size:=.46 if move=="flotilla" else .79 if move!="" else .55 if key in ["verdict","broom","hush","sweep","unfurl","voltaic"] else .68
+		if key in ["vice","cupSlam","imprint","breech","minePop","rain","burstBox","unfurl","piston","stomp","voltaic","verdict","broom","hush","landing","buffet","sweep"]:
+			size=.46
 		_exhibit("Beat"+str(i),key,pos,dest,dir,f,move,size)
 
 func _boss(delta:float) -> void:
@@ -423,7 +433,7 @@ func _crowd(delta:float) -> void:
 		var casting:=action=="cast" and age<2.64
 		h.apply_state({"action":"cast_"+key if casting else "idle","actionAt":t-age,
 			"castWindup":float(heroes[h.hero].skills[key].windup),"recovery":float(heroes[h.hero].skills[key].recovery)},t)
-		h.animate(delta,Vector3(0,0,0 if casting else 4.3))
+		h.animate(delta,Vector3(0,0,0 if casting else 4.3),true)
 	for i in runners.size():
 		var bot:Node3D=runners[i]
 		var side:=1. if i%2==1 else -1.

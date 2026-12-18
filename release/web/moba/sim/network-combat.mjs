@@ -12,6 +12,7 @@ class Unit{
  get d(){return at(-Math.sin(this.raw.angle),-Math.cos(this.raw.angle))}
  set d(v){this.raw.angle=Math.atan2(-v.x,-v.z)}
  get max(){return this.raw.maxHp}
+ get rate(){return this.raw.slow}
  get stats(){return stats(this.raw)}
  get art(){return this.raw.heroId}
  get born(){return this.raw.deaths||0}
@@ -80,7 +81,7 @@ export class NetworkCombat extends Combat{
  refund(slot,ratio=1){
   const key=KEYS[slot-1];this.h.cooldowns[key]-=Math.max(0,this.h.cooldowns[key]-this.world.time)*ratio;
  }
- shield(u,raw,seconds){this.world.shield(this.h,u.raw,raw*this.multiplier(),seconds)}
+ shield(u,raw,seconds){this.world.shield(this.h,u.raw,raw,seconds)}
  jam(u){
   super.jam(u);
   this.world.casts=this.world.casts.filter(c=>!(c.source===u.id&&c.auto));
@@ -149,18 +150,12 @@ export class NetworkCombat extends Combat{
  heal(u,raw){
   if(!u.hp)return 0;
   const hp=u.hp;
-  this.world.heal(this.h,u.raw,raw*this.multiplier());
+  this.world.heal(this.h,u.raw,raw);
   return u.hp-hp;
- }
- multiplier(){return 1+.055*Math.max(0,(this.rank||1)-1)}
- beat(type,delay,data){super.beat(type,delay,{...data,rank:this.rank||1})}
- resolveBeat(data){
-  const rank=this.rank;this.rank=data.rank;
-  super.resolveBeat(data);this.rank=rank;
  }
  harm(u,raw,type='ad',why='普攻',source=this.p){
   const hit=why==='普攻'||why==='同事普攻';
-  const factor=hit?(source.raw.buffUntil>this.world.time?1.15:1):this.multiplier();
+  const factor=hit&&source.raw.buffUntil>this.world.time?1.15:1;
   return this.world.damage(source.raw,u.raw,raw*factor,hit?'attack':why,type==='ap'?'magic':type==='true'?'true':'physical');
  }
  launchAttack(actor,u,shot,speed){
@@ -168,9 +163,7 @@ export class NetworkCombat extends Combat{
   this.world.projectile(actor.raw,u,{damage:shot.hit,speed,width:.26,kind:shot.belt?'shell':bullets[this.id],target:u.id,shot});
  }
  resolve(c){
-  this.rank=c.rank;
-  const action={...c.action,target:this.entity(c.target)};
-  this.finish(action);this.rank=0;
+  this.finish({...c.action,rank:c.rank,target:this.entity(c.target)});
  }
  step(){
   if(!this.p.hp)return;
@@ -185,7 +178,7 @@ export function advanceMotion(w,e){
  const next=at(r.a.x+(r.b.x-r.a.x)*k,r.a.z+(r.b.z-r.a.z)*k);
  Object.assign(e,next);
  if(!r.forced)reportMotion(w,e,here);
- actor.rank=r.rank;actor.advanceSlide(u,here,r,k>=1);actor.rank=0;
+ actor.advanceSlide(u,here,r,k>=1);
  if(!e.motion)e.separationUntil=w.time+.15;
 }
 export function reportMotion(w,e,from){
@@ -247,27 +240,28 @@ const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.max(Math.abs(
 const direction=d=>point(d)&&Math.hypot(d.x,d.z)<1.001;
 const id=s=>typeof s==='string'&&s.length<=64;
 const list=(a,max=260)=>Array.isArray(a)&&a.length<=max&&a.every(id);
-const rank=n=>integer(n,8)&&n>0;
+const rank=(n,cap=6)=>integer(n,cap)&&n>0;
 const record=o=>o&&typeof o==='object'&&!Array.isArray(o);
 
 function validMark(k,m){
  if(m==null)return true;
  if(k==='traps')return Array.isArray(m)&&m.length<=2&&m.every(x=>validMark('mine',x));
  if(!record(m))return false;
- if(k==='reserve')return !Object.keys(m).length;
+ if(k==='reserve')return integer(m.start)&&m.end===m.start+4*HZ;
  if(!integer(m.end)||!integer(m.start)||m.end<m.start)return false;
  if(['mine','seal','vortex'].includes(k)&&!point(m.a))return false;
  if(['mine','show','vortex'].includes(k)&&!direction(m.d))return false;
- if(['mine','show','vortex','seal','orbit','spin'].includes(k)&&!rank(m.rank))return false;
+ if(['mine','vortex','orbit','knock','overdrive','fan'].includes(k)&&!rank(m.rank))return false;
+ if(['show','seal','spin','belt','redline'].includes(k)&&!rank(m.rank,3))return false;
  if(['edition','focus','song'].includes(k)&&!list(m.seen))return false;
  if(k==='show'&&(!integer(m.j,12)||!direction(m.goal)))return false;
- if(k==='belt'&&(!integer(m.ammo,6)||!m.ammo))return false;
+ if(k==='belt'&&(!integer(m.ammo,5+m.rank)||!m.ammo))return false;
  if(k==='heat'&&!integer(m.n,10))return false;
  if(['overdrive','haste'].includes(k)&&!number(m.rate,2))return false;
  return true;
 }
 function validShot(hero,s){
- return record(s)&&s.art===hero&&point(s.a)&&direction(s.d)&&number(s.hit,2000)&&integer(s.combo,3)
+ return record(s)&&s.art===hero&&point(s.a)&&direction(s.d)&&number(s.hit,2400)&&(s.rank==null||rank(s.rank))&&integer(s.combo,3)
   &&typeof s.primary==='boolean'&&(s.j==null||integer(s.j,2))&&(!s.belt||hero==='stapler');
 }
 function validBeat(hero,b){
@@ -306,12 +300,17 @@ export function validateCombat(s){
    const caps={inkN:3,plateN:2,heatN:10,harmonyN:5,echoN:5};
    for(const [key,value] of Object.entries(f)){
     const valid=Object.hasOwn(caps,key)?integer(value,caps[key]):
+      key==='fortifyArmor'?[200,300,400].includes(value):
+      key==='inkAmount'?number(value,72)&&value>=36:
+      key==='plateRate'?number(value,.2)&&value>=.1:
+      key==='voltRank'?rank(value,3):
       ['voltBy','fileBy'].includes(key)?id(value)&&players.has(value):
       ['reserve','lampHp'].includes(key)?number(value,20000):
       ['ink','plate','heat','harmony','echo','dream','chase','file','volt','lamp','fortified'].includes(key)&&integer(value);
     if(!valid)throw Error('附加状态无效');
    }
    for(const k of ['ink','plate','heat','harmony','echo'])if(f[k]&&!f[k+'N'])throw Error('附加层数无效');
+   if(f.ink&&!f.inkAmount||f.plate&&!f.plateRate||f.fortified&&!f.fortifyArmor||f.volt&&!f.voltRank)throw Error('附加数值无效');
    if(f.lamp&&!number(f.lampHp,20000))throw Error('投影护盾无效');
   }
   for(const key of ['liftUntil','jammedUntil','cleanUntil','liftTicks']){
@@ -329,7 +328,7 @@ export function validateCombat(s){
   if(!id(c.source)||!number(c.at)||c.target!=null&&!id(c.target))throw Error('出手状态无效');
   if(c.auto===true){if(!number(c.damage,20000)||players.has(c.source)&&!integer(c.comboBefore,3))throw Error('普攻状态无效');continue}
   const h=players.get(c.source),a=c.action,def=h&&HEROES[h.heroId].skills[c.key];
-  if(!h||!KEYS.includes(c.key)||!rank(c.rank)||!record(a)||c.hero!==h.heroId||
+  if(!h||!KEYS.includes(c.key)||!rank(c.rank,h.skillRanks[c.key])||!record(a)||a.rank!==c.rank||c.hero!==h.heroId||
     a.id!==c.hero||KEYS[a.slot-1]!==c.key||!(a.type===def.shape||h.heroId==='custodian'&&a.type==='self'&&!a.charged)||!point(a.a)||!point(a.b)||!direction(a.d)||
     !number(a.w,18)||!number(a.n,18)||!integer(a.start)||!integer(a.until)||a.until<a.start||
     !integer(a.lock,10)||!integer(a.recovery,90)||a.paid!=null&&!integer(a.paid,3)||

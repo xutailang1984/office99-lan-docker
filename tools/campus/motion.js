@@ -36,12 +36,21 @@ export function botFacing(rig,c,dt){
  rig.life=p.born;rig.actor=p.id;rig.poseTick=t;
  if(!reset&&(!p.hp||p.stun>t||p.motion?.forced))return rig.angle;
  const lock=marks.show?.d;
+ // A self buff has no aim. Keep the displayed bearing through the start
+ // lock, instead of snapping back to the last shot while choosing a route.
+ const own=cast||c.recent;
+ if(!reset&&!lock&&!p.motion&&own?.type==='self'&&
+   (cast||t<c.combat.lockUntil))return rig.angle;
  const aim=lock||cast?.d||p.d;
  let yaw=Math.atan2(-aim.x,-aim.z);
  const target=c.target&&c.everyone[c.target.id];
  // A planted ranged actor follows through on the shot, not every tentative
  // target between attacks. A cast, movement or withdrawal releases the hold.
- const held=p.stats.range>6&&!c.dest&&!c.kiting&&c.recent?.target?.boss&&t-c.recent.until<HZ;
+ const shot=c.recent;
+ const planted=p.stats.range>6&&!c.dest&&!c.kiting&&!c.retreat&&!c.defending;
+ // Do not track a runner during recoil, then reverse as they leave reach.
+ // Target selection and the next cast still use the live position.
+ const held=planted&&shot?.target&&t-shot.until<(shot.target.boss?HZ:shot.slot===0?6:0);
  if(!lock&&!p.motion&&!c.retreat&&!c.defending&&target?.hp>0&&(!cast||cast.slot===0)){
   const n=dist(p,target);
   rig.close=n<(rig.close ? .92 : .62);

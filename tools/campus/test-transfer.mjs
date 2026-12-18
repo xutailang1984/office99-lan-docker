@@ -22,7 +22,8 @@ await local(async(p,ctx)=>{
    const s=office99.sim;
    s.captains=[];s.spawnNext=Infinity;s.t=1799;office99.step(1);
    Object.assign(s.p,{x:-49.2,z:-46.28,exitBoost:false});
-   s.harm(s.bell,3000,'true','普攻',s.p);office99.step(1);
+   s.harm(s.bell,s.bell.max,'true','普攻',s.p);office99.step(1);
+   if(s.bell.hp||!s.canRide())throw Error('Transfer not awarded after claiming the objective');
   });
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>{office99.step(0);r()}))));
   const row=await p.evaluate(()=>{

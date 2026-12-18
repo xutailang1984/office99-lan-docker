@@ -131,7 +131,7 @@ await local(async (p,ctx,errors)=>{
    }
    if(k===12)assert.equal(trial.count,3);
    if(k===13)assert(trial.log.some(x=>JSON.stringify(x).includes('推移'))&&trial.log.some(x=>JSON.stringify(x).includes('减速')));
-   if(k===14)assert.deepEqual([trial.objects,trial.links,trial.count,trial.indirect,trial.damage],[4,3,4,520,186]);
+   if(k===14)assert.deepEqual([trial.objects,trial.links,trial.count,trial.indirect,trial.damage],[4,3,4,1560,558]);
   }
   if(k===16||k===17)assert.equal(scene.selected,k===16?'审计巨蟹':'咖啡锅炉');
  }

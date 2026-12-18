@@ -10,10 +10,15 @@ export const combos={
  barista:[[1,13],[0,35],[2,20],[3,27],[0,71]],
  broadcaster:[[0,47],[3,20],[1,15],[2,64]],
  guardian:[[1,9],[0,19],[2,13],[3,75]],
- custodian:[[-1,41],[3,31],[-1,12],[1,37],[2,26]]
+ custodian:[[-1,41],[3,31],[-1,25],[1,37],[2,26]]
 };
+// In the garden there is no run-up before spawning. Two short laps in the
+// training court give the cart a real charged opener without a free buff.
+export const courtCombos={...combos,custodian:[
+ [-1,27],[-2,27],[-1,27],[-2,27],...combos.custodian.slice(1)
+]};
 export function input(s,slot){
- if(slot<0){s.start();s.dir={x:1,z:0};return true}
+ if(slot<0){s.start();s.dir={x:slot===-2?-1:1,z:0};return true}
  s.dir={x:0,z:0};
  return s.request(slot,null);
 }

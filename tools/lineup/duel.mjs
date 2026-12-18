@@ -51,13 +51,14 @@ match('lecturer','Windup silence leaves neither shield nor beam',(x,u,m,p)=>{
  step(x,3,12);x.lock(p,'silence',.5);wait(x,48);check(!m.show&&!x.stats.hurt&&!p.perks.lamp);
 });
 match('lecturer','A shield absorbs CC but a broken lamp can be silenced',(x,u,m,p)=>{
- step(x,3,17);equal(x.lock(p,'stun',.6),0);check(m.show);x.harm(p,320,'true','counter',u);
+ step(x,3,17);equal(x.lock(p,'stun',.6),0);check(m.show);x.harm(p,849,'true','counter',u);
+ equal(p.perks.lampHp,1);equal(x.lock(p,'silence',.6),0);x.harm(p,1,'true','counter',u);
  check(x.lock(p,'silence',.6)>0);check(!m.show);
 });
 match('lecturer','Steering rotates instead of walking; stopping is free',(x,u,m,p)=>{
- step(x,3,15);const start=at(p.x,p.z),mana=x.mana;x.dir=at(0,1);wait(x,9);
+ step(x,3,15);const start=at(p.x,p.z),mana=x.mana;x.dir=at(0,1);wait(x,14);
  check(m.show.d.z>.05&&m.show.d.z<1);near(dist(p,start),0);
- check(x.request(3));check(!m.show&&x.mana>=mana&&x.cooldown(3)>30);
+ check(x.request(3));check(!m.show&&x.mana>=mana&&x.cooldown(3)>19);
 });
 match('stapler','Attacks switch targets and the sixth shell packs up',(x,u,m,p)=>{
  step(x,1,10);step(x,3,25);check(x.cooldown(1)===0&&m.belt.ammo===6);const base=at(p.x,p.z);
@@ -70,7 +71,7 @@ match('stapler','Attacks switch targets and the sixth shell packs up',(x,u,m,p)=
  wait(x,51);equal(x.gauge,0);check(dist(p,base)>.5);
 });
 match('stapler','Recast and quick disassembly both leave a cooldown',(x,u,m)=>{
- step(x,3,20);step(x,3,1);check(!m.belt&&x.cooldown(3)>20);free(x,3);
+ step(x,3,20);step(x,3,1);check(!m.belt&&x.cooldown(3)>14);free(x,3);
 });
 match('stapler','Remote clips never exceed two and expire',(x,u,m)=>{
  x.assist=true;
@@ -89,7 +90,7 @@ match('archer','Rain reveals before it damages',(x,u)=>{
  step(x,2,8);check(u.spotted>x.t);near(u.hp,u.max);wait(x,18);check(u.slow>x.t&&u.hp<u.max);
 });
 match('courier','Strike lands exactly at the declared forward edge',(x,u,m,p)=>{
- const n=x.shape(2)[1];x.moveUnit(u,at(p.x+n,0));step(x,2,28,at(4,0));check(x.stats.finished);
+ const n=x.shape(2)[1];x.moveUnit(u,at(p.x+n,0));step(x,2,30,at(4,0));check(x.stats.finished);
 });
 match('courier','A control after the first stab ends the sequence',(x,u,m,p)=>{
  x.moveUnit(u,at(p.x+4,0));step(x,2,8);const before=u.hp;check(u.hp<u.max);
@@ -131,8 +132,8 @@ match('broadcaster','Area rescue frees an ally but never an enemy',(x,u,m)=>{
  check(friend.stun<=x.t&&friend.shield&&u.stun>x.t);equal(x.lock(friend,'root',.5),0);
 });
 match('custodian','Stopping or being slowed empties momentum',(x,u,m,p)=>{
- input(x,-1);wait(x,41);check(x.charged);x.dir=at(0,0);wait(x,10);check(!x.charged);
- x.charge(1);x.lock(p,'slow',.45,.3);wait(x,1);check(!x.charged);
+ input(x,-1);wait(x,41);check(x.charged);x.dir=at(0,0);wait(x,12);check(!x.charged);
+ x.charge(1);x.lock(p,'slow',.45,.3);wait(x,3);check(!x.charged);
 });
 match('custodian','A charge changes all three aim shapes',(x,u,m,p)=>{
  const shapes=()=>[1,2,3].map(i=>x.shape(i)[0]);

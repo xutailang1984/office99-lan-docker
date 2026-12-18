@@ -11,9 +11,9 @@ const dir=process.env.CAMPUS_DIR+'/evidence',set=JSON.parse(fs.readFileSync(dir+
 // Release timings and passives shift these encounters. Pin both
 // actual opponents so a generic turn elsewhere cannot satisfy the test.
 for(const [seed,art,time,boss,opponent] of [
- [14,'stapler',35813,'boiler','barista'],
- [8,'printer',19860,'crab','mechanic'],
- [13,'archer',18700,'crab','mechanic']
+ [8,'stapler',25026,'crab','archer'],
+ [22,'printer',22276,'crab','mechanic'],
+ [14,'archer',18640,'crab','custodian']
 ]){
  const orig=set[seed-8],s=new League(orig.id,{autoplay:true,seed}),c=s.roles[art],p=c.p;
  assert.equal(c.p.art,art);
@@ -28,7 +28,8 @@ for(const [seed,art,time,boss,opponent] of [
    const dt=1/r.hz;
    for(let k=0;k<r.hz/30;k++){
     const f=mo.sample(s,k*30/r.hz,dt);
-    const q=f.controllers[p.id];
+    // Match the renderer's fallback on a camera cut or a player respawn.
+    const q=f?.controllers[p.id]||s.positionBots.get(p.id);
     r.rig.angle=botFacing(r.rig,q,dt);
     r.frames.push([q.t,r.rig.angle,q.target?.art,q.active?.slot,q.recent?.target?.art]);
    }

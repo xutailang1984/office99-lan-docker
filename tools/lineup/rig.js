@@ -161,6 +161,7 @@ export async function actor(id,light=false){
     j.Press.position.lerpVectors(j.ArmL.position,j.ArmR.position,.5).add(wrist).sub(grip);
   }
   function pose(p,t) {
+    const sprung=p.spring||0,gaze=p.gaze||0;
     const breath=sin(t*3),step=sin(t*13)*p.run,wide=p.spread;
     root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;root.scale.setScalar(p.size);
     axis.position.set(p.sway||0,(.02+.014*breath+.055*Math.abs(step))-p.down*.19,-(p.drive||0));
@@ -169,7 +170,7 @@ export async function actor(id,light=false){
     const set=p.flat?0:1;
     j.Torso.rotation.set(p.lean*.23+lean*set,p.twist*.65,.03*step);
     seat('Head',headSeat);seat('ArmL',leftSeat);seat('ArmR',rightSeat);
-    j.Head.rotation.set(.02*breath-p.look*.27-p.lean*.18,-p.twist*.3+.025*sin(3.4*t),.02*breath-.22*p.roll);
+    j.Head.rotation.set(.02*breath-p.look*.27-p.lean*.18,-p.twist*.3+.025*sin(3.4*t)+gaze,.02*breath-.22*p.roll);
     j.ArmL.rotation.set(p.left-.31*step,p.lTurn,-wide-.035*breath);
     j.ArmR.rotation.set(p.right+.31*step,p.rTurn,wide+outward+.035*breath);
     j.ForearmL.rotation.x=p.lBend;j.ForearmR.rotation.x=p.rBend;
@@ -187,15 +188,15 @@ export async function actor(id,light=false){
     j.KneeL.rotation.x=-Math.max(0,-step)*.93-p.knee*.9;
     j.KneeR.rotation.x=-Math.max(0,step)*.93-p.knee*1.16;
     const wave=sin(t*4.8);
-    if(j.Writ)j.Writ.rotation.set(.1*wave-.46*p.lift+.21*p.down,.16*p.twist,.118*breath);
+    if(j.Writ)j.Writ.rotation.set(.1*wave-.46*p.lift+.21*p.down+.29*sprung,.16*p.twist,.118*breath);
     if(j.Orrery)j.Orrery.rotation.set(-.08,t*.653+p.lift+.89*p.pan,.21+.1*breath);
-    if(j.Strip)j.Strip.rotation.set(.044*wave+.31*p.fire,.1*breath,-.08*step);
-    if(j.Fletch)j.Fletch.rotation.set(.13+.19*step+.39*p.knee,.36*breath-.62*p.twist,-.1*wave);
-    if(j.Scarf)j.Scarf.rotation.set(.14+.19*wave-.45*p.run,.26*step-.19*p.twist,.16*wave);
-    if(j.Gauge)j.Gauge.rotation.x=.076-t*3.7-p.prop*1.3-1.31*p.twist;
-    if(j.SteamPot)j.SteamPot.rotation.set(.07*wave+.25*p.down,-.47*p.twist,.05*wave+.13*step);
-    if(j.Signal)j.Signal.rotation.set(-.1*wave-.23*p.clean,.19*step,.079*wave+.22*p.boost);
-    if(j.Index){j.Index.rotation.x=.18+.26*p.open;j.Index.position.y=.61+.19*p.open+.034*breath}
+    if(j.Strip)j.Strip.rotation.set(.044*wave+.31*p.fire-.43*sprung,.1*breath,-.08*step);
+    if(j.Fletch)j.Fletch.rotation.set(.13+.19*step+.39*p.knee,.36*breath-.62*p.twist+.36*sprung,-.1*wave);
+    if(j.Scarf)j.Scarf.rotation.set(.14+.19*wave-.45*p.run-.48*sprung,.26*step-.19*p.twist,.16*wave);
+    if(j.Gauge)j.Gauge.rotation.x=.076-t*3.7-p.prop*1.3-1.31*p.twist+1.27*sprung;
+    if(j.SteamPot)j.SteamPot.rotation.set(.07*wave+.25*p.down-.31*sprung,-.47*p.twist,.05*wave+.13*step);
+    if(j.Signal)j.Signal.rotation.set(-.1*wave-.23*p.clean,.19*step,.079*wave+.22*p.boost-.31*sprung);
+    if(j.Index){j.Index.rotation.x=.18+.26*p.open+.4*sprung;j.Index.position.y=.61+.19*p.open+.034*breath+.09*sprung}
     if(j.Brush)j.Brush.rotation.x=t*5.1+4.97*p.plow;
     if(j.Press&&!p.flat)stampPose(p,breath);
     if(j.Lens){
@@ -204,9 +205,9 @@ export async function actor(id,light=false){
       j.StandL.rotation.z=-.23-.4*p.lift;j.StandR.rotation.z=.23+.4*p.lift;
     }
     if(j.Ribbon){
-      j.Ribbon.rotation.set(-p.left-p.lBend+.1,0,.1+.24*p.lift);
+      j.Ribbon.rotation.set(-p.left-p.lBend+.1,0,.1+.24*p.lift-.39*sprung);
       j.Ribbon.position.y=.24+.24*p.lift;
-      j.Ribbon.position.z=-.226-.184*p.lift;
+      j.Ribbon.position.z=-.226-.184*p.lift+.14*sprung;
     }
     if(j.Saucer){
       j.Saucer.rotation.set(-p.left-p.lBend,0,wide);
@@ -218,12 +219,12 @@ export async function actor(id,light=false){
       j.Skiff.rotation.y=p.pan;
       j.Skiff.position.y=-(.02+.014*breath-.06*p.down);
     }
-    if(j.Slip)j.Slip.rotation.z=-.21*p.lift+.08*p.twist;
+    if(j.Slip)j.Slip.rotation.z=-.21*p.lift+.08*p.twist+.42*sprung;
     if(j.Reel){
-      j.Reel.rotation.x=t*1.58+1.99*p.lift;
+      j.Reel.rotation.x=t*1.58+1.99*p.lift+1.46*sprung;
       j.Pointer.rotation.x=-p.left-.09+p.lift*.18;
     }
-    if(j.Lever){j.Lever.rotation.x=.27*(1-p.fire);j.Feeder.rotation.x=.11+.13*p.fire}
+    if(j.Lever){j.Lever.rotation.x=.27*(1-p.fire);j.Feeder.rotation.x=.11+.13*p.fire+.35*sprung}
     if(j.Roll)j.Roll.rotation.x=.38*p.run+.16*p.twist;
     if(j.Boiler)for(let i=0;i<3;i++)j['Valve'+i].position.y=.35+.22*Math.max(0,Math.min(1,p.fill-i));
     if(j.Headset){
@@ -237,16 +238,16 @@ export async function actor(id,light=false){
       const door=dir<0?j.FileL:j.FileR;
       door.position.x=dir*(.615+.33*p.open);
       door.position.z=.19-.37*p.open;
-      door.rotation.y=-dir*(.13+.79*p.open);
+      door.rotation.y=-dir*(.13+.79*p.open+.24*sprung);
     }
-    if(j.TrackL){j.MopWing.position.z=-.712-.55*p.plow;j.MopWing.scale.x=1+.62*p.plow}
+    if(j.TrackL){j.MopWing.position.z=-.712-.55*p.plow-.21*sprung;j.MopWing.scale.x=1+.62*p.plow}
     if(j.Tail0)for(let i=0;i<3;i++){
-      j['Tail'+i].rotation.y=.11*sin(t*7-i*.6)-.2*p.twist;
+      j['Tail'+i].rotation.y=.11*sin(t*7-i*.6)-.2*p.twist-.18*sprung*(i+1);
       j['Tail'+i].position.y=-.08-i*.12+p.run*i*.06+.055*sin(5*t-i*.48);
     }
   }
   return {id,root,pose,light};
 }
 export function initial(){
- return {x:-3.75,y:.02,z:.36,yaw:-2.26,size:1.16,look:0,lean:0,twist:0,roll:0,down:0,knee:0,run:0,left:.24,right:.46,spread:.06,lTurn:0,rTurn:0,lBend:.05,rBend:.07,prop:0,toolRoll:0,pan:0,lift:0,reach:0,fire:0,fill:0,clean:0,boost:0,open:0,plow:0};
+ return {x:-3.75,y:.02,z:.36,yaw:-2.26,size:1.16,look:0,gaze:0,spring:0,lean:0,twist:0,roll:0,down:0,knee:0,run:0,left:.24,right:.46,spread:.06,lTurn:0,rTurn:0,lBend:.05,rBend:.07,prop:0,toolRoll:0,pan:0,lift:0,reach:0,fire:0,fill:0,clean:0,boost:0,open:0,plow:0};
 }
