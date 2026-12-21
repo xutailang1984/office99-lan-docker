@@ -71,13 +71,36 @@ function leave(){
  oldWorker.postMessage({type:'drain',epoch});
  return done;
 }
-function renderRooms(rows){const box=$('room-list');box.replaceChildren();if(!rows.length){box.append(text('div','还没有房间，来创建第一场团建吧。','empty'));return;}for(const r of rows){const row=text('div','','room-row');row.append(text('strong',r.title),text('span',r.players+'/10','muted'),text('small',r.status==='waiting'?'等待中':r.status==='finished'?'已结束':'对战中','muted'),button('加入',()=>send({type:'join',roomId:r.id})));box.append(row);}}
+function renderRooms(rows){$('room-count').textContent=rows.length;const box=$('room-list');box.replaceChildren();if(!rows.length){box.append(text('div','还没有房间，来创建第一场团建吧。','empty'));return;}for(const r of rows){const row=text('div','','room-row');row.append(text('strong',r.title),text('span',r.players+'/10','muted'),text('small',r.status==='waiting'?'等待中':r.status==='finished'?'已结束':'对战中','muted'),button('加入',()=>send({type:'join',roomId:r.id}),'action tool'));box.append(row);}}
 function renderRoom(){
  $('lobby').hidden=!!room;$('room').hidden=!room||room.status!=='waiting';$('chat').hidden=!room;
+ const chatParent=room&&room.status!=='waiting'?document.body:$('chat-slot');
+ if($('chat').parentNode!==chatParent){
+  chatParent.append($('chat'));
+  if(chatParent===$('chat-slot')&&chatCollapsed)$('chat-toggle').click();
+ }
  if(!room)return;const mine=seat();if(!mine)return;
- $('room-title').textContent=room.title;$('room-hint').textContent='每队各定位一位，双方可用相同英雄。空位由电脑补齐。';
- for(let team=0;team<2;team++){const box=$('team-'+team);box.replaceChildren();const rows=room.roster.filter(s=>s.team===team);for(let i=0;i<5;i++){const s=rows[i],row=text('div','',s?'seat':'seat empty-seat');if(s){const mark=text('span','','mini');mark.dataset.portrait=s.heroId;mark.title=HEROES[s.heroId].name;row.append(mark,text('b',s.name+(s.id===mine.id?' · 你':'')),text('small',s.ready?'已准备':HEROES[s.heroId].role));}else row.textContent='空位 · 开始后电脑补齐';box.append(row);}}
- const heroes=$('heroes');heroes.replaceChildren();for(const role of ROLE_IDS){const column=text('div','','hero-role');column.append(text('h3',HEROES[ROLE_HEROES[role][0]].role));for(const id of ROLE_HEROES[role]){const h=HEROES[id],b=button('',()=>send({type:'select',heroId:id,team:mine.team}),'hero-choice'+(mine.heroId===id?' selected':''));b.dataset.hero=id;b.append(text('b',h.name),text('small',h.style));b.disabled=room.roster.some(s=>s.id!==mine.id&&s.team===mine.team&&HEROES[s.heroId].roleId===role);b.title=b.disabled?'同队已有这个定位':h.weakness;column.append(b);}heroes.append(column);}
+ $('room-title').title=$('room-title').textContent=room.title;$('room-hint').textContent='每队各定位一位，双方可用相同英雄。空位由电脑补齐。';
+ $('seat-count').textContent=room.roster.length+' / 10 人';
+ for(let team=0;team<2;team++){
+  const box=$('team-'+team),rows=room.roster.filter(s=>s.team===team);
+  const join=document.querySelector('[data-team="'+team+'"]');
+  join.disabled=mine.team===team||rows.length>=5;
+  join.textContent=mine.team===team?'当前队伍':team?'加入橙队':'加入蓝队';
+  $('count-'+team).textContent=rows.length+' / 5';
+  box.replaceChildren();
+  if(!rows.length)box.append(text('small','等待加入'));
+  for(const s of rows){
+   const row=text('div','','seat'),mark=text('span','','mini');
+   mark.dataset.portrait=s.heroId;mark.title=HEROES[s.heroId].name;
+   const label=text('b',s.name+(s.id===mine.id?' · 你':''));
+   label.title=s.name+' · '+mark.title;
+   row.append(mark,label,text('small',s.ready?'已准备':HEROES[s.heroId].role));box.append(row);
+  }
+ }
+ const focusHero=document.activeElement?.closest('.hero-choice')?.dataset.hero;
+ const heroes=$('heroes');heroes.replaceChildren();for(const role of ROLE_IDS){const column=text('div','','hero-role');column.append(text('h3',HEROES[ROLE_HEROES[role][0]].role));for(const id of ROLE_HEROES[role]){const h=HEROES[id],b=button('',()=>send({type:'select',heroId:id,team:mine.team}),'hero-choice'+(mine.heroId===id?' selected':''));b.dataset.hero=id;b.setAttribute('aria-pressed',String(id===mine.heroId));b.append(text('b',h.name),text('small',h.style));b.disabled=room.roster.some(s=>s.id!==mine.id&&s.team===mine.team&&HEROES[s.heroId].roleId===role);b.title=b.disabled?'同队已有这个定位':h.weakness;column.append(b);}heroes.append(column);}
+ if(focusHero)$('heroes').querySelector('[data-hero=\"'+focusHero+'\"]')?.focus({preventScroll:true});
  const h=HEROES[mine.heroId],detail=$('hero-detail');
  if(detail.dataset.detailFor!==mine.heroId||detail.dataset.side!==String(mine.team)){
   detail.dataset.side=String(mine.team);
@@ -87,13 +110,22 @@ function renderRoom(){
    const chip=text('span',key.toUpperCase()+' '+skill.name);chip.title=skill.hint;moves.append(chip);
   }
   const tips=document.createElement('details');
-  tips.className='hero-tactics';tips.append(text('summary','打法与应对'));
+  tips.className='hero-tactics';
+  const label=text('summary','查看打法','action tool subtle');
+  label.title='查看打法与应对';tips.append(label);
+  tips.ontoggle=()=>{
+   label.textContent=tips.open?'收起打法':'查看打法';
+   label.title=tips.open?'收起打法与应对':'查看打法与应对';detail.scrollTop=0;
+  };
   TACTICS[mine.heroId].forEach((tip,i)=>{
    const row=text('div','');row.append(text('b',['自己','配合','对手'][i]),document.createTextNode(tip));tips.append(row);
   });
-  detail.replaceChildren(text('strong',localLane(LANES[mine.heroId],mine.team)),text('div','被动 · '+h.passiveName+'　'+h.passive+' '+h.weakness),moves,tips);
+  const heading=text('div','','hero-heading');
+  heading.append(text('strong',h.name),text('span',localLane(LANES[mine.heroId],mine.team)));
+  detail.replaceChildren(heading,text('div','被动 · '+h.passiveName+'　'+h.passive+' '+h.weakness),moves,tips);
   detail.scrollTop=0;
  }
+ $('ready').classList.toggle('primary',!mine.ready);
  $('ready').textContent=mine.ready?'取消准备':'准备';$('begin').hidden=!hosting();$('begin').disabled=room.roster.some(s=>!s.ready);$('ready-hint').textContent=hosting()?'所有同事准备后即可开始。':'准备好后，由房主开始。';
  if(!['waiting','finished'].includes(room.status)){loadGame();if(room.status==='migrating'){inputs.clear();push({type:'control',blocked:true});toast('主机正在交接，对局暂时暂停。');}if(room.status==='running'){block();$('loading').hidden=frameReady;}}
 }
@@ -158,7 +190,7 @@ const api={
  send:raw=>{try{command(JSON.parse(raw));}catch{}},
  feedback:seq=>{const sent=inputTimes.get(Number(seq));if(sent){feedbackSamples.push({type:sent.type,ms:performance.now()-sent.at,at:performance.now()});if(feedbackSamples.length>256)feedbackSamples.shift();inputTimes.delete(Number(seq));}},
  loaded:()=>{frameReady=true;$('hud').hidden=false;send({type:'loaded'});if(lastState)push(lastState);push({type:'map',map:MAP,heroes:HEROES});block();if(room?.status==='running')$('loading').hidden=true;else{$('loading-title').textContent='等待队友';$('loading-note').textContent='大家加载完成后，一起开始。';}},
- ui:action=>{if(action==='score_hold'){scoreHeld=true;renderScore($('score-preview-rows'));$('score-preview').hidden=false;return;}if(action==='score_hide'){scoreHeld=false;$('score-preview').hidden=true;return;}if(action==='menu')openDialog('menu');if(action==='shop')openDialog('shop');if(action==='score')openDialog('scoreboard');if(action==='chat'){inputs.unlock();$('chat-body').hidden=false;chatCollapsed=false;$('chat-toggle').querySelector('span').textContent='收起';$('chat-input').focus();block();}},
+ ui:action=>{if(action==='score_hold'){scoreHeld=true;renderScore($('score-preview-rows'));$('score-preview').hidden=false;return;}if(action==='score_hide'){scoreHeld=false;$('score-preview').hidden=true;return;}if(action==='menu')openDialog('menu');if(action==='shop')openDialog('shop');if(action==='score')openDialog('scoreboard');if(action==='chat'){inputs.unlock();$('chat-body').hidden=false;chatCollapsed=false;$('chat-toggle').setAttribute('aria-expanded','true');$('chat-toggle').querySelector('span').textContent='收起';$('chat-input').focus();block();}},
  aim:key=>{aiming=String(key);$('hud').classList.toggle('placing',!!aiming);updateSkills();},
  ping:(kind,x,z)=>send({type:'map_ping',kind:String(kind),x:Number(x),z:Number(z)}),
  diagnostic:raw=>{
@@ -173,7 +205,7 @@ const api={
  },
  loading:m=>{if(m.phase==='error'){$('loading-title').textContent='战场加载失败';$('loading-note').textContent='请返回大厅重试。';}}
 };return guardRendererApi(api,current);};
-function openDialog(id){inputs.unlock();for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();if(id==='shop')renderShop();if(id==='scoreboard')renderScore($('score-rows'));$(id).showModal();block();}
+function openDialog(id){inputs.unlock();for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();if(id==='shop')renderShop();if(id==='menu')settingsPage('controls');if(id==='scoreboard')renderScore($('score-rows'));$(id).showModal();block();}
 function closeDialog(id){$(id).close();block();focusGame();}
 // A tap arms the next battlefield tap. Drag from a skill to preview a single
 // landing point, release to cast or bring it back over the dock to cancel.
@@ -274,16 +306,19 @@ function renderShop(){
  const labels={speed:'移速',attack:'攻击',power:'技能强度',armor:'护甲',magicResist:'魔抗',hp:'生命',mana:'法力',haste:'冷却缩减',attackSpeed:'攻速',regen:'回血',healing:'治疗'};
  for(const[id,item]of Object.entries(ITEMS)){
   let row=root.querySelector('[data-item="'+id+'"]');
-  if(!row){row=text('div','','item');row.dataset.item=id;const i=text('span');i.innerHTML=icon(item.icon);i.title=item.hint??'';const desc=text('div');desc.append(text('b',''),text('small',''),text('span','','item-price'));const actions=text('div','','item-actions');const purchase=button('购买',()=>command({type:lastState.self.items.includes(id)?'upgrade':'buy',item:id}),'primary'),sell=button('卖出',()=>command({type:'sell',item:id}),'quiet');purchase.dataset.action='purchase';sell.dataset.action='sell';actions.append(purchase,sell);row.append(i,desc,actions);root.append(row);}
+  if(!row){row=text('div','','item');row.dataset.item=id;const i=text('span');i.innerHTML=icon(item.icon);i.title=item.hint??'';const desc=text('div','','item-info');desc.append(text('b',''),text('small',''));const cost=text('div','','item-cost');cost.append(text('span','','item-price'),text('small','','purchase-note'));const actions=text('div','','item-actions');const purchase=button('购买',()=>command({type:lastState.self.items.includes(id)?'upgrade':'buy',item:id}),'action trade'),sell=button('卖出',()=>command({type:'sell',item:id}),'action trade quiet');purchase.dataset.action='purchase';sell.dataset.action='sell';actions.append(purchase,sell);row.append(i,desc,cost,actions);root.append(row);}
   const bought=m.items.includes(id),upgraded=m.itemRanks?.[id]===1,price=bought?upgradePrice(id):item.price;
   row.title=item.hint??'';row.dataset.branch=item.branch??'utility';row.hidden=shopBranch!=='all'&&row.dataset.branch!==shopBranch;row.querySelector('b').textContent=item.name+(upgraded?' ★':RECOMMENDED[m.heroId].includes(id)?' · 推荐':'');
   row.querySelector('small').textContent=Object.entries(labels).filter(([k])=>item[k]).map(([k,l])=>{const value=item[k]*(upgraded?1.5:1);return l+' +'+(item[k]<1?Math.round(value*100)+'%':Math.round(value*10)/10);}).join(' / ');
   row.querySelector('.item-price').title=item.hint??'';row.querySelector('.item-price').textContent=upgraded?'已完成强化':price+' 金'+(bought?' · 属性 +50%':'');
-  const purchase=row.querySelector('[data-action="purchase"]'),sell=row.querySelector('[data-action="sell"]');purchase.textContent=upgraded?'已强化':bought?'强化':'购买';purchase.disabled=upgraded||(!bought&&m.items.length>=RULES.itemSlots)||m.gold<price||!atBase;purchase.title=!atBase?'回基地或等待复活时购买':m.gold<price?'金币不足':'';sell.hidden=!bought;sell.disabled=!atBase;sell.title='返还 '+Math.floor((item.price+(upgraded?upgradePrice(id):0))*.7)+' 金';
+  const purchase=row.querySelector('[data-action="purchase"]'),sell=row.querySelector('[data-action="sell"]');purchase.textContent=upgraded?'已强化':bought?'强化':'购买';purchase.disabled=upgraded||(!bought&&m.items.length>=RULES.itemSlots)||m.gold<price||!atBase;purchase.title=upgraded?'已完成强化':!atBase?'回基地或等待复活时购买':!bought&&m.items.length>=RULES.itemSlots?'装备已满':m.gold<price?'金币不足':'';
+  const note=row.querySelector('.purchase-note'),reason=upgraded?'':purchase.title;
+  if(note.textContent!==reason)note.textContent=reason;
+  sell.hidden=!bought;sell.disabled=!atBase;sell.title='返还 '+Math.floor((item.price+(upgraded?upgradePrice(id):0))*.7)+' 金';
  }
  $('shop-hint').textContent=(atBase?'基地补给':'回到基地购买')+' · '+m.gold+' 金 · '+m.items.length+'/'+RULES.itemSlots+' 件';
 }
-function renderScore(root){root.replaceChildren();if(!lastState)return;for(let team=0;team<2;team++){root.append(text('h3',team===0?'蓝队':'橙队'));for(const h of lastState.score.filter(h=>h.team===team)){const row=text('div','','score-row');row.append(text('span',h.name),text('small',HEROES[h.heroId].role+' · '+h.level+'级'),text('b',h.kills+'/'+h.deaths+'/'+h.assists),text('small','补刀 '+(h.cs??0)+(Number.isFinite(h.totalGold)?' · 收入 '+Math.floor(h.totalGold)+' 金':'')+(h.supportGold?' · 协作 '+Math.floor(h.supportGold):'')));if(lastState.phase==='finished')row.append(text('small','伤害 '+Math.round(h.damage)+' · 治疗 '+Math.round(h.healing)+' · 推塔 '+h.towers));root.append(row);}}}
+function renderScore(root){root.replaceChildren();if(!lastState)return;for(let team=0;team<2;team++){const column=text('section','',team?'red':'blue');root.append(column);column.append(text('h3',team===0?'蓝队':'橙队'));for(const h of lastState.score.filter(h=>h.team===team)){const row=text('div','','score-row');row.title=h.name;const avatar=text('span','','score-icon');avatar.dataset.portrait=h.heroId;avatar.title=HEROES[h.heroId]?.name||h.name;row.append(avatar,text('span',h.name),text('small',HEROES[h.heroId].role+' · '+h.level+'级'),text('b',h.kills+'/'+h.deaths+'/'+h.assists),text('small','补刀 '+(h.cs??0)+(Number.isFinite(h.totalGold)?' · 收入 '+Math.floor(h.totalGold)+' 金':'')+(h.supportGold?' · 协作 '+Math.floor(h.supportGold):'')));if(lastState.phase==='finished')row.append(text('small','伤害 '+Math.round(h.damage)+' · 治疗 '+Math.round(h.healing)+' · 推塔 '+h.towers));column.append(row);}}}
 function showResult(){if(!lastState||lastState.phase!=='finished')return;inputs.unlock();const won=lastState.winner===lastState.team;$('result-title').textContent=won?'团建胜利！':'下局再战';$('result-note').textContent='用时 '+Math.floor(lastState.time/60)+'分'+Math.floor(lastState.time%60)+'秒 · 摧毁基地获胜';renderScore($('result-stats'));$('rematch').hidden=!hosting();if(!$('result').open){for(const d of document.querySelectorAll('dialog'))d.close();$('result').showModal();block();}}
 async function connect(){
  if(connecting||pageClosing)return;connecting=true;clearTimeout(reconnectTimer);
@@ -314,7 +349,26 @@ async function connect(){
  socket.onerror=()=>{if(socket===activeSocket)$('connection').textContent='正在重新连接…';};
 }
 function scheduleReconnect(){clearTimeout(reconnectTimer);if(pageClosing)return;$('reconnect').hidden=false;$('reconnect').textContent='重连';if(reconnectAttempts>=6){toast('暂未连上，可点重连；原对局会尝试保留。');return;}const wait=Math.min(500*2**reconnectAttempts++,5000);reconnectTimer=setTimeout(()=>connect().catch(()=>{connecting=false;scheduleReconnect();}),wait);}
-let shopBranch='all';for(const b of document.querySelectorAll('[data-branch]'))b.onclick=()=>{shopBranch=b.dataset.branch;for(const t of document.querySelectorAll('#shop-tabs button'))t.classList.toggle('active',t===b);for(const item of $('items').children)item.hidden=shopBranch!=='all'&&item.dataset.branch!==shopBranch;};
+function settingsPage(name){
+ for(const button of document.querySelectorAll('.settings-tabs button')){
+  const current=button.dataset.page===name;
+  button.classList.toggle('active',current);button.setAttribute('aria-pressed',String(current));
+ }
+ $('settings-controls').hidden=name!=='controls';$('settings-keys').hidden=name!=='keys';
+ $('menu').querySelector('.dialog-body').scrollTop=0;
+}
+for(const b of document.querySelectorAll('.settings-tabs button'))b.onclick=()=>settingsPage(b.dataset.page);
+for(const input of document.querySelectorAll('.setting-value input')){
+ const update=()=>{
+  if(input.type==='checkbox')input.previousElementSibling.textContent=input.checked?'开启':'关闭';
+  else input.nextElementSibling.textContent=input.id==='volume'?Math.round(input.value*100)+'%':input.value;
+ };
+ input.addEventListener('input',update);
+ queueMicrotask(update);
+}
+let shopBranch='all';for(const b of document.querySelectorAll('[data-branch]'))b.onclick=()=>{shopBranch=b.dataset.branch;for(const t of document.querySelectorAll('#shop-tabs button')){
+  t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b));
+ }$('items').scrollTop=0;for(const item of $('items').children)item.hidden=shopBranch!=='all'&&item.dataset.branch!==shopBranch;};
 $('reconnect').onclick=()=>{reconnectAttempts=0;void connect().catch(()=>{connecting=false;scheduleReconnect();});};
 $('create').onclick=()=>send({type:'create',title:'办公室团建'});$('refresh').onclick=()=>send({type:'list'});$('ready').onclick=()=>send({type:'ready'});$('begin').onclick=()=>send({type:'begin'});
 for(const b of document.querySelectorAll('[data-team]'))b.onclick=()=>{const team=Number(b.dataset.team),heroId=HERO_IDS.find(id=>!room.roster.some(s=>s.team===team&&HEROES[s.heroId].roleId===HEROES[id].roleId&&s.id!==seat()?.id));if(heroId)send({type:'select',team,heroId});else toast('这支队伍已满');};
@@ -326,7 +380,7 @@ $('score-open').onclick=()=>openDialog('scoreboard');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>closeDialog(b.dataset.close);
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('close',()=>{block();focusGame();});d.addEventListener('cancel',e=>{if(d.id==='result'&&lastState?.phase==='finished')e.preventDefault();setTimeout(block,0);});}
 $('recall').onclick=()=>{command({type:'recall'});focusGame();};$('cast-mode').onchange=()=>{localStorage.setItem('moba-cast-mode',$('cast-mode').value);block();};$('cast-mode').value=localStorage.getItem('moba-cast-mode')??'normal';$('volume').oninput=block;$('edge-pan').onchange=()=>{localStorage.setItem('moba-edge-pan',String($('edge-pan').checked));block();};$('edge-pan').checked=localStorage.getItem('moba-edge-pan')!=='false';$('camera-speed').value=String(Math.max(24,Math.min(100,Number(localStorage.getItem('moba-camera-speed'))||56)));$('camera-speed').oninput=()=>{localStorage.setItem('moba-camera-speed',$('camera-speed').value);block();};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('浏览器未开启全屏，可使用 F11。');}};document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'退出全屏':'全屏';block();});window.addEventListener('resize',block);
-$('chat-toggle').onclick=()=>{chatCollapsed=!chatCollapsed;$('chat-body').hidden=chatCollapsed;$('chat-toggle').querySelector('span').textContent=chatCollapsed?'展开':'收起';block();focusGame();};
+$('chat-toggle').onclick=()=>{chatCollapsed=!chatCollapsed;$('chat-body').hidden=chatCollapsed;$('chat-toggle').setAttribute('aria-expanded',String(!chatCollapsed));$('chat-toggle').querySelector('span').textContent=chatCollapsed?'展开':'收起';block();focusGame();};
 $('chat-input').onfocus=block;$('chat-input').onblur=block;
 $('chat-input').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();$('chat-input').blur();$('game-frame').contentWindow?.focus();}};
 $('chat-form').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('chat-input').value});$('chat-input').value='';$('chat-input').blur();$('game-frame').contentWindow?.focus();block();};

@@ -313,7 +313,7 @@ try{
   await b.locator('#room-list .list-row').filter({hasText:roomName}).locator('[data-action=open]').click();
   await Promise.all(clients.map(async({page})=>{
     await page.waitForFunction(()=>window.tidalDiagnostics?.().room?.players===2);
-    if((await page.locator('#ready').textContent()).trim()==='准备好了')await page.locator('#ready').click();
+    if((await page.locator('#ready').textContent()).trim()==='准备')await page.locator('#ready').click();
   }));
   await a.waitForFunction(()=>!document.querySelector('#start').disabled);
   await shot(a,'coop-room');

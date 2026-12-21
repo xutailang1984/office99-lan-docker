@@ -106,8 +106,15 @@ try{
  }
  await guest.waitForFunction(prev=>{
    const d=mobaDiagnostics();
-   return d.hosting&&d.room.epoch>prev.epoch&&d.room.status==='running'&&d.state.tick>prev.tick+6;
+   return d.hosting&&d.room?.epoch>prev.epoch&&d.room.status==='running'&&d.state?.tick>prev.tick+6;
  },bb,{timeout:25000});
+ // The new host can acknowledge a world before Godot paints its first frame.
+ // Require the trap in that very first state; also require it on the canvas
+ // after the first render, without admitting a later re-cast.
+ const [,restored]=await stage('handoff-state');
+ assert.deepEqual(restored.fields.find(f=>f.id===trap.id),trap);
+ await guest.waitForFunction(id=>mobaRenderDiagnostics.zones>=1
+  &&mobaDiagnostics().state?.zones?.some(z=>z.id===id),trap.id,{timeout:1000,polling:'raf'});
  const [,cc]=await stage('handoff');
  assert.equal(cc.me,b.me);assert(cc.rank.e===1);
  assert(cc.checkpoint>aa.checkpoint);assert(cc.zones>=1);

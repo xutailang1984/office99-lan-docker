@@ -22,7 +22,7 @@ const scenes={
   camp:{initial:'',motion:'cycle',angle:.41,label:'PVE  /  协作灯广场',name:'守夜营地',style:'倒计时 · 日夜交替',detail:'绕协作灯转一圈，看看夜色下的补给台和文件柜防线。',hint:'昼夜循环已加速，仅演示光照变化。'},
   arena:{initial:'',motion:'cast',angle:0,label:'联机争霸  /  本地压力演示',name:'十人同屏',style:'10 位英雄 · 24 个小兵',detail:'中路有 4 处持续道具和 6 个飞行物。可以关闭技能或切换画质，观察帧率。',hint:'本机驱动角色和特效，不连接房间。帧率不包含对局网络开销。'}
 };
-const actions={staff:{idle:'待机',run:'奔跑',repair:'受击与恢复'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',chain:'连招',hit:'受击',q:'Q',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点',hit:'受击'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'技能叠加',run:'仅移动'}};
+const actions={staff:{idle:'待机',run:'奔跑',repair:'受击演示'},heroes:{idle:'待机',run:'奔跑',attack:'普攻',chain:'连招',hit:'受击',q:'Q',e:'E',r:'R'},bosses:{idle:'待机',run:'移动',windup:'蓄力',weak:'弱点',hit:'受击'},camp:{cycle:'循环',day:'白天',night:'深夜'},arena:{cast:'开启技能',run:'关闭技能'}};
 const quality=$('quality');
 const policy=window.office99Graphics;
 const query=new URLSearchParams(location.search);
@@ -54,14 +54,24 @@ function move(key) {
     key==='chain'?window.officeChains[state.selected].keys:'';
   push();
 }
+function centerActor(){
+  const rail=$('actors'),active=rail.querySelector('[aria-pressed=true]');
+  if(active)rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+}
 function render(scene,id) {
   const current=scenes[scene],table=current.items||{};
   const item=table[id]||current;
   const num=Object.keys(table).indexOf(id)+1;
   document.body.dataset.scene=scene;
   document.body.dataset.presenting=scene==='heroes'?id:'';
-  for(const b of document.querySelectorAll('nav button'))pressed(b,b.dataset.scene===scene);
-  $('counter').textContent=current.label+(num?'  '+String(num).padStart(2,'0')+' / '+Object.keys(table).length:'');
+  for(const b of document.querySelectorAll('nav button')){
+    const active=b.dataset.scene===scene;pressed(b,active);b.classList.toggle('active',active);
+    if(active)b.parentElement.scrollLeft=b.offsetLeft-(b.parentElement.clientWidth-b.clientWidth)/2;
+  }
+  $('info').scrollTop=0;
+  $('action-label').textContent=({heroes:'动作',staff:'受击与恢复',bosses:'动作',camp:'光照',arena:'技能叠加'})[scene];
+  $('counter').textContent=current.label;
+  $('index').textContent=num?String(num).padStart(2,'0')+' / '+Object.keys(table).length:'';
   $('name').textContent=item.name;
   $('special').textContent=(item.role?item.role+' · ':'')+item.style;
   $('detail').textContent=item.detail||'被动 · '+item.passiveName+'　'+item.passive;
@@ -75,12 +85,12 @@ function render(scene,id) {
     label.textContent=h.name;b.append(img,label);b.onclick=()=>choose(scene,key);
     $('actors').append(b);
   }
-  const active=$('actors').querySelector('[aria-pressed=true]');
-  if(active) $('actors').scrollLeft=active.offsetLeft-($('actors').offsetWidth-active.offsetWidth)/2;
+  centerActor();
   $('action-set').replaceChildren();
   for(const [key,label] of Object.entries(actions[scene])){
-    if(key==='q'){const br=document.createElement('span');br.className='wrap';$('action-set').append(br)}
-    const b=document.createElement('button');b.dataset.move=key;b.textContent=label;
+    if(key==='q'){const br=document.createElement('h3');br.textContent='技能';$('action-set').append(br)}
+    const b=document.createElement('button');b.dataset.move=key;b.textContent=label;b.className='action tool';
+    if(scene==='arena')b.title=key==='cast'?'技能叠加，展示持续道具和飞行物':'关闭技能，仅保留移动';
     const skill=item.skills?.[key];
     if(skill){
       b.title=skill.name+' · '+skill.hint;b.setAttribute('aria-label',label+' '+skill.name);
@@ -126,6 +136,20 @@ $('more').onclick=()=>scale(.12);
 $('less').onclick=()=>scale(-.12);
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>choose(b.dataset.scene);
 const canvas=$('canvas');
+// Leave the Godot drawing buffer, resize policy and device test intact. Only
+// fit the projected viewport into the stage, with one scale for both axes.
+const stage=$('stage');
+function fitStage(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!(w&&h))return;
+  const x=stage.clientWidth/w,y=stage.clientHeight/h;
+  const scale=Math.min(Math.max(x,y),Math.min(x,y)*1.08);
+  canvas.style.setProperty('--fit',String(scale));
+}
+const stageLayout=new ResizeObserver(fitStage);
+stageLayout.observe(stage);stageLayout.observe(canvas);
+new ResizeObserver(centerActor).observe($('actors'));
+fitStage();
 canvas.addEventListener('pointerdown',e=>{if(e.isPrimary){spin(false);drag={id:e.pointerId,x:e.clientX,yaw:state.yaw};canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){state.yaw=drag.yaw+(e.clientX-drag.x)*.011;push()}});
 canvas.addEventListener('lostpointercapture',()=>{drag=null});

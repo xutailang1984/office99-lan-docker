@@ -21,26 +21,28 @@
     </div>
   </div>
   <div id="tools">
-   <button id="match" title="5 对 5 人机对局" aria-label="5 对 5 人机对局"><b>5v5</b><span>开局</span></button>
-   <button id="log" aria-label="命中记录" title="命中记录"><i data-icon="chart"></i><span>记录</span></button>
-   <button id="reset" title="复原附近道具和陪练 T" aria-label="复原附近道具和陪练"><i data-icon="reset"></i><span>复原</span></button>
-   <button id="sound" title="声音" aria-label="声音"><i data-icon="mute"></i></button>
-   <button id="settings" title="画质和帮助" aria-label="画质和帮助"><i data-icon="gear"></i></button>
+   <button class="action tool" id="match" title="5 对 5 人机对局" aria-label="5 对 5 人机对局"><span>5V5 人机</span></button>
+   <button class="action tool" id="log" aria-label="命中记录" title="命中记录"><span>命中记录</span></button>
+   <button class="action tool" id="reset" title="复原附近道具和陪练 T" aria-label="复原附近道具和陪练"><span>复原</span></button>
+   <button class="action icon-action" id="sound" title="音效与音乐" aria-label="音效与音乐"><i data-icon="mute"></i></button>
+   <button class="action icon-action" id="settings" title="游戏设置" aria-label="游戏设置"><i data-icon="gear"></i></button>
   </div>
-  <button id="shuttle" hidden title="换乘到发育路河口">换乘到发育路</button>
+  <div id="transfer"><span id="destination">发育路河口</span>
+   <button id="shuttle" hidden aria-describedby="destination" title="换乘到发育路河口"><span class="action tool">换乘</span></button>
+  </div>
   <button id="report" title="展开命中记录"></button>
   <div id="toast"></div>
-  <div id="guide"><button id="guidebtn" title="查看技能"><i data-icon="book"></i><span></span></button><button id="dismiss" aria-label="收起提示"><i data-icon="down"></i></button></div>
+  <div id="guide"><button id="guidebtn" title="查看技能"><b class="action tool">查看技能</b><span></span></button><button class="action icon-action" id="dismiss" aria-label="收起提示"><i data-icon="down"></i></button></div>
   <div id="stick" aria-label="滑动移动"><div id="knob"></div></div>
   <div id="actions"><div id="cast"></div><button id="attack" data-slot="0"><i data-icon="attack"></i><span>普攻</span><kbd>空格</kbd><em></em></button></div>
-  <button id="book" title="技能说明" aria-label="技能说明"><i data-icon="book"></i></button>
+  <button class="action tool" id="book" title="查看技能" aria-label="查看技能">查看技能</button>
   <div id="cancel">移到这里取消</div>
   <div id="aimknob"></div>
   <div id="perf" hidden></div>
 </div>
 <aside id="dialog" hidden>
  <section id="card" role="dialog" aria-modal="true" aria-labelledby="title">
-  <header><h1 id="title"></h1><button id="close" title="返回" aria-label="返回"><i data-icon="close"></i></button></header>
+  <header><h1 id="title"></h1><button class="action icon-action" id="close" title="返回" aria-label="返回"><i data-icon="close"></i></button></header>
   <div id="content"></div>
  </section>
 </aside>

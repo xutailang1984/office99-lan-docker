@@ -62,6 +62,11 @@ try{
   const small=await observe('phone-auto','light');assert.equal(small.preference,'auto');
   await page.tap('#closeup');await page.waitForFunction(()=>lastStudio.closeup);
   await page.tap('button[data-move="run"]');await page.waitForFunction(()=>lastStudio.action==='run');
+  // Starting a hero motion intentionally restores the full body. Re-enable
+  // the close-up during the run before checking it survives a tier change.
+  assert.equal(await page.evaluate(()=>lastStudio.closeup),false);
+  await page.tap('#closeup');
+  await page.waitForFunction(()=>lastStudio.closeup&&lastStudio.action==='run');
   await change('studio');
   const fine=await observe('phone-lock','studio');assert.equal(fine.preference,'studio');assert(fine.engine.closeup&&fine.engine.action==='run');
   await go('studio.html');

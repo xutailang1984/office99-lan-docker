@@ -121,7 +121,7 @@ func _send(action: String, payload: Dictionary = {}, target := "", resume := fal
 	if resume: game._resume()
 
 func _button(parent: Node, label: String, callback: Callable, reason := "", primary := false) -> Button:
-	var button: Button = game._button(parent,label,callback,primary)
+	var button: Button = game._button(parent,label,callback,primary,"tool" if OS.has_feature("web") else "action")
 	game._action_state(button,reason,label)
 	return button
 
@@ -129,7 +129,7 @@ func _tile(parent: Node, kind: String, title: String, caption: String) -> VBoxCo
 	var card := PanelContainer.new()
 	card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size.y=144
-	card.add_theme_stylebox_override("panel",game._style(Color("142e38"),6))
+	card.add_theme_stylebox_override("panel",game.WebControls.box(game.WebControls.RAISED,8,game.WebControls.EDGE,12,10) if OS.has_feature("web") else game._style(Color("142e38"),6))
 	parent.add_child(card)
 	var column: VBoxContainer = game._column(card,8)
 	var row := HBoxContainer.new()
@@ -157,15 +157,19 @@ func _actions(column: Node) -> HBoxContainer:
 
 func build(parent: Node) -> void:
 	if game==null: return
-	var tabs:=TabBar.new()
-	tabs.name="SocialTabs"
-	tabs.add_tab("嬉戏")
-	tabs.add_tab("收藏")
-	tabs.current_tab=selected_tab
-	tabs.add_theme_font_override("font",game.FONT)
-	tabs.add_theme_font_size_override("font_size",16)
-	tabs.tab_changed.connect(func(value: int): selected_tab=value;refresh())
-	parent.add_child(tabs)
+	if OS.has_feature("web"):
+		var strip: Control = game._tabs(parent,["嬉戏","收藏"],selected_tab,func(value: int): selected_tab=value;refresh())
+		strip.name = "SocialTabs"
+	else:
+		var tabs:=TabBar.new()
+		tabs.name="SocialTabs"
+		tabs.add_tab("嬉戏")
+		tabs.add_tab("收藏")
+		tabs.current_tab=selected_tab
+		tabs.add_theme_font_override("font",game.FONT)
+		tabs.add_theme_font_size_override("font_size",16)
+		tabs.tab_changed.connect(func(value: int): selected_tab=value;refresh())
+		parent.add_child(tabs)
 	if selected_tab==1:
 		_collection(parent)
 		return

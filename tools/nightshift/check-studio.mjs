@@ -151,9 +151,11 @@ try {
       await page.click('[data-actor="'+id+'"]');
       const badge=await page.evaluate(()=>{
         const h=officeHeroes[document.body.dataset.presenting],p=document.getElementById('detail');
-        return {name:h.passiveName,match:p.textContent.includes(h.passiveName),pos:getComputedStyle(p,'::before').backgroundPosition};
+        const style=getComputedStyle(p,'::before');
+        return {name:h.passiveName,match:p.textContent.includes(h.passiveName),pos:style.backgroundPosition,
+          visible:style.content!=='none'&&style.backgroundImage.startsWith('url("data:image/png;base64,')&&parseFloat(style.width)>0};
       });
-      assert(badge.match);passives.push(badge);
+      assert(badge.match&&badge.visible,JSON.stringify(badge));passives.push(badge);
       for(const k of ['attack','chain']){
         await page.click('[data-move="'+k+'"]');
         await page.waitForFunction(({id,k})=>lastStudio?.selected===id&&lastStudio?.action===k&&lastStudio?.effects&&!lastStudio.closeup,{id,k});
@@ -179,14 +181,15 @@ try {
         assert(gesture.level===4&&gesture.rank===(k==='q'?2:1)&&gesture.key===k,id+' '+timing);
         assert(timing.includes('出手')&&timing.includes('冷却 '+gesture.cd+' 秒'),id+' '+timing);
         const result=await page.locator(selector).evaluate((el,{id,k})=>{
-          const style=getComputedStyle(el,'::before'),name=el.querySelector('span');
+          const keycap=el.querySelector('kbd'),style=getComputedStyle(keycap,'::before'),name=el.querySelector('span');
           return {id,key:k,label:name.textContent,expected:window.officeHeroes[id].skills[k].name,
             selected:el.getAttribute('aria-pressed')==='true'&&document.body.dataset.presenting===id,
-            fit:name.getBoundingClientRect().width<=el.clientWidth,
+            fit:name.getBoundingClientRect().width<=el.clientWidth&&name.scrollWidth<=el.clientWidth,
+            glyph:parseFloat(style.width)>0&&parseFloat(style.height)>0&&style.content!=='none'&&keycap.textContent.trim().toLowerCase()===k,
             icon:style.backgroundImage.startsWith('url("data:image/png;base64,'),
             pos:style.backgroundPosition};
         },{id,k});
-        assert(result.selected&&result.icon&&result.label===result.expected&&result.fit,JSON.stringify(result));
+        assert(result.selected&&result.icon&&result.glyph&&result.label===result.expected&&result.fit,JSON.stringify(result));
         glyphs.push(result);
         if(k==='r'&&['printer','guardian','barista','broadcaster'].includes(id))await shot('move-'+id);
       }

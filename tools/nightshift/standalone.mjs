@@ -96,7 +96,7 @@ const usage=`<dialog id="usage" aria-labelledby="usage-title">
 </dialog>`;
 let html=await read('studio.html');
 html=insert(html,'href="/studio.html"','href="?view=heroes"');
-html=insert(html,'<a id="play" href="/">进入大厅 <span>↗</span></a>','<button type="button" id="play">使用说明</button>');
+html=insert(html,'<a id="play" class="action quiet" href="/">返回大厅</a>','<button type="button" id="play" class="action quiet">使用说明</button>');
 html=insert(html,'<a href="/" hidden id="back">返回大厅</a>','<button type="button" hidden id="back">重新打开</button>');
 html=insert(html,'href="/icon.svg"','href="data:image/svg+xml;base64,'+(await readFile(path.join(web,'icon.svg'))).toString('base64')+'"');
 html=insert(html,'<link rel="stylesheet" href="studio.css">','<style>'+(await read('studio.css')).replace('url("icon.svg")','url("data:image/svg+xml;base64,'+(await readFile(path.join(web,'icon.svg'))).toString('base64')+'")')+extraStyles+'</style>');

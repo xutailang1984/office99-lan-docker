@@ -30,7 +30,22 @@ function toast(text){
 function failGame(message){pointerGuard?.sync();loading.fail(message,frameLoaded?'游戏已暂停':'游戏没能打开');$('game-enter').classList.add('hidden');$('game-entry').classList.add('hidden');if(frame)pushPacket(JSON.stringify({type:'platform_focus',active:true}));}
 async function api(endpoint,{method='GET',body}={}){const response=await fetch('/api/platform/'+endpoint,{method,credentials:'same-origin',signal:AbortSignal.timeout(8000),headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});let data;try{data=await response.json();}catch{throw Error('服务器暂时没有回应，请稍后重试。');}if(!response.ok){const error=Error(data.error?.message||'操作没有完成，请重试。');error.status=response.status;error.code=data.error?.code;throw error;}return data;}
 function send(value){if(value.type==='signal'&&room){if(value.roomId!==undefined&&value.roomId!==room.id||value.epoch!==undefined&&value.epoch!==room.epoch)return;value={...value,roomId:room.id,epoch:room.epoch};}if(signal?.readyState===WebSocket.OPEN)signal.send(JSON.stringify(value));}
-function show(view){document.body.dataset.view=view;for(const id of ['auth-view','lobby-view','room-view'])$(id).classList.toggle('hidden',id!==view);}
+const identity=$('identity');
+identity.addEventListener('toggle',()=>{
+ if(!identity.open)return;
+ identity.querySelector('strong').textContent=$('account-name').textContent;
+ identity.querySelector('p').textContent=[$('pve-version'),$('moba-version')].map(el=>el.textContent).filter(Boolean).join(' · ');
+});
+document.addEventListener('pointerdown',e=>{if(identity.open&&!identity.contains(e.target))identity.open=false;});
+identity.addEventListener('keydown',e=>{if(e.key==='Escape'){identity.open=false;identity.querySelector('summary').focus();}});
+function maskPassword(visible=false){
+ const button=$('show-password');
+ $('password').type=visible?'text':'password';
+ button.setAttribute('aria-pressed',String(visible));
+ button.title=visible?'隐藏密码':'显示密码';
+}
+$('show-password').onclick=()=>maskPassword($('password').type==='password');
+function show(view){identity.open=false;maskPassword();document.body.dataset.view=view;for(const id of ['auth-view','lobby-view','room-view'])$(id).classList.toggle('hidden',id!==view);}
 function formError(id,message){const error=$(id);error.textContent=message;const body=error.closest('.auth-body,.dialog-body');if(body&&message)body.scrollTop=body.scrollHeight;}
 function textElement(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,fn,cls='secondary'){const b=textElement('button',text,cls);b.type='button';b.onclick=()=>Promise.resolve(fn()).catch(e=>toast(e.message));return b;}
@@ -70,7 +85,7 @@ async function connectSignal(){
  signalConnecting=job;
  try{await job;}finally{if(signalConnecting===job)signalConnecting=null;}
 }
-async function enterLobby(){await connectSignal();$('account-name').textContent=account.name;$('logout').classList.remove('hidden');show('lobby-view');await refresh(true);void careerUI.refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!room)refresh().catch(()=>{});},5000);}
+async function enterLobby(){await connectSignal();$('account-name').textContent=account.name;identity.querySelector('.avatar').textContent=Array.from(account.name)[0]??'';identity.querySelector('summary').title=account.name+' · 查看账号';$('logout').classList.remove('hidden');show('lobby-view');await refresh(true);void careerUI.refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!room)refresh().catch(()=>{});},5000);}
 function showVersion(id,mode,value){
   if(typeof value!=='string')return;
   const version=value.replace(/^(?:moba-)?v?/i,'');
@@ -81,7 +96,7 @@ void fetch('/health',{cache:'no-store'}).then(r=>r.ok?r.json():null)
 void fetch('/moba/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{
   if(!s?.enabled)return;
   showVersion('moba-version','MOBA',s.version);
-  $('moba-entry').classList.remove('hidden');
+  $('moba-entry').classList.remove('hidden');$('moba-nav').classList.remove('hidden');
   $('moba-open').onclick=()=>{if(!room&&!leaving)location.href='/moba/index.html';};
 }).catch(()=>{});
 function renderLobbyState(){
@@ -92,10 +107,15 @@ function renderLobbyState(){
  for(const id of ['new-adventure','logout','refresh'])$(id).disabled=lobbyBusy||leaving;
  const cap=lobbySnapshot.capacity,full=cap&&cap.progressUsed>=cap.progressLimit;
  $('new-adventure').disabled||=!!full;$('new-adventure').title=full?'进度已满，先删除一份再新建':'';
- $('lobby-message').textContent=cap?.message||(full?'进度已满。可继续已有冒险，或先删除一份记录。':'继续冒险，或加入正在等待你的队伍。');
+ $('lobby-message').textContent=cap?.message||(full?'进度已满。可继续已有冒险，或先删除一份记录。':'冒险进度自动保存，也可以加入同事的队伍。');
 }
 function renderMissionEntry(){
  const status=account?.training?.status??'pending',first=status==='pending';
+ const returning=lobbySnapshot.adventures.length>0;
+ $('lobby-view').classList.toggle('returning',returning);
+ $('new-adventure').classList.toggle('primary',!returning&&!first);
+ $('mission-entry-title').textContent=first?'入职任务':'自由试用';
+ $('mission-entry-primary').classList.toggle('primary',first&&!returning);
  $('mission-entry-tag').textContent=first?'推荐':status==='done'?'已完成':'已跳过';
  $('mission-entry-detail').textContent=first?'先用几分钟学操作，也能直接去冒险。':'可随时试枪、鱼竿和道具，不影响冒险进度。';
  $('mission-entry-primary').textContent=first?'开始任务':'自由试用';
@@ -165,9 +185,9 @@ function advanceMissionRoom(){
  missionStartRequested=true;roomUI();
  void api('rooms/'+room.id+'/start',{method:'POST',body:{epoch:room.epoch}}).then(result=>{if(room?.id===result.room?.id&&room.status!=='running')void onRoom(result.room).catch(error=>toast(error.message));}).catch(error=>{missionStartRequested=false;roomUI();toast(error.message);});
 }
-function roomUI(){if(!room)return;const mission=room.mode==='mission',autoMission=mission&&room.solo;$('room-title').textContent=mission?(room.missionStart==='tutorial'?'入职任务':'自由试用'):room.title;$('room-mode').textContent=mission?(room.solo?'单人体验':'多人体验'):room.solo?'单人冒险':'多人合作';$('room-subtitle').textContent=mission?(room.solo?'正在准备体验园区，不占用冒险进度。':'等大家准备好，一起试用；途中也能加入。'):room.solo?'按下开始，去看看今天的园区。':'等大家准备好，一起出发；途中也能加入。';$('member-count').textContent=`${room.members.length}/${room.maxPlayers} 人`;
- const members=$('member-list'),rosterScroll=members.scrollTop;members.classList.toggle('dense',room.members.length>4);members.replaceChildren();for(const m of room.members){const row=textElement('div','','member'),copy=textElement('div');copy.append(textElement('b',m.name+(m.peerId===self.peerId?'（你）':'')),textElement('small',m.peerId===room.hostPeerId?'主机':'队员'));row.append(textElement('span',m.name.slice(0,1),'avatar'),copy,textElement('span',m.ready?'✓ 已准备':'等准备',m.ready?'ready-tag':'ready-tag not-ready'));copy.firstElementChild.title=m.name+(m.peerId===self.peerId?'（你）':'');members.append(row);}members.scrollTop=rosterScroll;
- const mine=room.members.find(m=>m.peerId===self.peerId),host=isRuntimeHost();$('ready').textContent=mine?.ready?'取消准备':'准备好了';$('ready').classList.toggle('hidden',autoMission);$('start').textContent=mission?(room.missionStart==='tutorial'?'开始任务':'开始试用'):'开始冒险';$('start').classList.toggle('hidden',!host);$('start').disabled=room.status!=='waiting'||leaving||!workerReady||workerFailed||autoMission&&missionStartRequested||!room.members.every(m=>m.ready);$('ready').disabled=room.status!=='waiting'||leaving;$('leave-room').disabled=leaving;const waiting=room.members.filter(m=>!m.ready).length;$('ready-hint').textContent=room.status==='migrating'?'正在接替主机，请稍候…':autoMission?(workerFailed?'任务未能启动，请回大厅重试。':'正在自动开始任务…'):leaving?'正在离开，请稍候…':host?(workerFailed?'房间暂停了，请回大厅重试。':!workerReady?'正在准备房间，请稍候…':waiting?`还有 ${waiting} 位队员未准备`:'全队已准备，可以开始。'):'准备好后，等待房主开始。';$('connection-state').textContent=room.status==='migrating'?'正在同步已保存的进度…':mission?(host?(workerFailed?'体验园区准备失败':workerReady?'✓ 体验园区已就绪':'正在准备体验园区…'):(transportReady()?(relayActive()?'✓ 已连上房主 · 局域网中转':'✓ 已连上房主 · 直连'):(peers.get(room.hostPeerId)?.policy?.mode==='failed'?'连接未成功，请重试':'正在连接房主…'))):host?(workerFailed?'房间暂停了，请保存回大厅重试。':workerReady?(saveStatus.error?'● 本机已存 · 备份待重试':saveStatus.localRevision?(saveStatus.backupPending?'✓ 本机已存 · 备份中':'✓ 本机已存 · 已备份'):'✓ 房间已就绪'):'正在准备房间…'):(transportReady()?(relayActive()?'✓ 已连上房主 · 局域网中转':'✓ 已连上房主 · 直连'):(peers.get(room.hostPeerId)?.policy?.mode==='failed'?'连接未成功，请重试':'正在连接房主…'));}
+function roomUI(){if(!room)return;const mission=room.mode==='mission',autoMission=mission&&room.solo;$('room-title').title=$('room-title').textContent=mission?(room.missionStart==='tutorial'?'入职任务':'自由试用'):room.title;$('room-mode').textContent=mission?(room.solo?'单人体验':'多人体验'):room.solo?'单人冒险':'多人合作';$('room-subtitle').textContent=mission?(room.solo?'正在准备体验园区，不占用冒险进度。':'等大家准备好，一起试用；途中也能加入。'):room.solo?'按下开始，去看看今天的园区。':'等大家准备好，一起出发；途中也能加入。';$('room-size').textContent=$('member-count').textContent=`${room.members.length}/${room.maxPlayers} 人`;
+ const members=$('member-list'),rosterScroll=members.scrollTop;members.classList.toggle('dense',room.members.length>4);members.replaceChildren();for(const m of room.members){const row=textElement('div','','member'),copy=textElement('div');copy.append(textElement('b',m.name+(m.peerId===self.peerId?'（你）':'')),textElement('small',m.peerId===room.hostPeerId?'主机':'队员'));row.append(textElement('span',Array.from(m.name)[0]??'','avatar'),copy,textElement('span',m.ready?'✓ 已准备':'等准备',m.ready?'ready-tag':'ready-tag not-ready'));copy.firstElementChild.title=m.name+(m.peerId===self.peerId?'（你）':'');members.append(row);}members.scrollTop=rosterScroll;
+ const mine=room.members.find(m=>m.peerId===self.peerId),host=isRuntimeHost();$('ready').textContent=mine?.ready?'取消准备':'准备';$('ready').classList.toggle('primary',!mine?.ready);$('ready').classList.toggle('hidden',autoMission);$('start').textContent=mission?(room.missionStart==='tutorial'?'开始任务':'开始试用'):'开始冒险';$('start').classList.toggle('hidden',!host);$('start').disabled=room.status!=='waiting'||leaving||!workerReady||workerFailed||autoMission&&missionStartRequested||!room.members.every(m=>m.ready);$('ready').disabled=room.status!=='waiting'||leaving;$('leave-room').disabled=leaving;const waiting=room.members.filter(m=>!m.ready).length;$('ready-hint').textContent=room.status==='migrating'?'正在接替主机，请稍候…':autoMission?(workerFailed?'任务未能启动，请回大厅重试。':'正在自动开始任务…'):leaving?'正在离开，请稍候…':host?(workerFailed?'房间暂停了，请回大厅重试。':!workerReady?'正在准备房间，请稍候…':waiting?`还有 ${waiting} 位队员未准备`:'全队已准备，可以开始。'):'准备好后，等待房主开始。';$('connection-state').textContent=room.status==='migrating'?'正在同步已保存的进度…':mission?(host?(workerFailed?'体验园区准备失败':workerReady?'✓ 体验园区已就绪':'正在准备体验园区…'):(transportReady()?(relayActive()?'✓ 已连上房主 · 局域网中转':'✓ 已连上房主 · 直连'):(peers.get(room.hostPeerId)?.policy?.mode==='failed'?'连接未成功，请重试':'正在连接房主…'))):host?(workerFailed?'房间暂停了，请保存回大厅重试。':workerReady?(saveStatus.error?'● 本机已存 · 备份待重试':saveStatus.localRevision?(saveStatus.backupPending?'✓ 本机已存 · 备份中':'✓ 本机已存 · 已备份'):'✓ 房间已就绪'):'正在准备房间…'):(transportReady()?(relayActive()?'✓ 已连上房主 · 局域网中转':'✓ 已连上房主 · 直连'):(peers.get(room.hostPeerId)?.policy?.mode==='failed'?'连接未成功，请重试':'正在连接房主…'));}
 function isRuntimeHost(value=room){return !!value&&value.hostPeerId===self?.peerId;}
 function declineHost(value){if(!value||!isRuntimeHost(value))return;void api('rooms/'+value.id+'/decline',{method:'POST',body:{epoch:value.epoch}}).catch(()=>{});}
 function sameHostGeneration(value,generation){return roomGeneration===generation&&room?.id===value.id&&room?.epoch===value.epoch&&room?.hostPeerId===value.hostPeerId;}
@@ -339,8 +359,9 @@ function addChat(m){
  if(frame&&!chatOpen)chatUnread++;renderChat();
 }
 $('auth-form').onsubmit=async e=>{e.preventDefault();$('auth-submit').disabled=true;$('auth-error').textContent='';try{const body={username:$('username').value.trim(),password:$('password').value,...(registerMode?{name:$('display-name').value.trim()||$('username').value.trim()}:{} )};const data=await api(registerMode?'register':'login',{method:'POST',body});account=data.account;$('password').value='';await enterLobby();}catch(e){formError('auth-error',e.message);}finally{$('auth-submit').disabled=false;}};
-$('auth-toggle').onclick=()=>{registerMode=!registerMode;$('auth-error').textContent='';$('auth-form').querySelector('.auth-body').scrollTop=0;$('auth-submit').textContent=registerMode?'创建账号':'登录账号';$('auth-title').textContent=registerMode?'创建账号':'登录账号';$('auth-toggle').textContent=registerMode?'返回登录':'创建账号';$('name-label').classList.toggle('hidden',!registerMode);$('password').autocomplete=registerMode?'new-password':'current-password';};
-$('logout').onclick=async()=>{if(lobbyBusy||leaving)return;lobbyBusy=true;renderLobbyState();try{if(room)await leaveRoom();await api('logout',{method:'POST',body:{}});account=null;void gameAudioSession.close();careerUI.hide();signal?.close();clearInterval(refreshTimer);$('logout').classList.add('hidden');$('account-name').textContent='';show('auth-view');}catch(e){toast(e.message);}finally{lobbyBusy=false;renderLobbyState();}};
+function setAuthMode(register){maskPassword();registerMode=register;$('auth-error').textContent='';$('auth-form').querySelector('.auth-body').scrollTop=0;$('auth-submit').textContent=registerMode?'创建账号':'登录账号';$('auth-title').textContent=registerMode?'创建账号':'登录账号';$('auth-toggle').textContent=registerMode?'返回登录':'创建账号';$('name-label').classList.toggle('hidden',!registerMode);$('password').autocomplete=registerMode?'new-password':'current-password';}
+$('auth-toggle').onclick=()=>setAuthMode(!registerMode);
+$('logout').onclick=async()=>{if(lobbyBusy||leaving)return;lobbyBusy=true;renderLobbyState();try{if(room)await leaveRoom();await api('logout',{method:'POST',body:{}});account=null;void gameAudioSession.close();careerUI.hide();signal?.close();clearInterval(refreshTimer);$('logout').classList.add('hidden');$('account-name').textContent='';setAuthMode(false);show('auth-view');}catch(e){toast(e.message);}finally{lobbyBusy=false;renderLobbyState();}};
 $('refresh').onclick=()=>refresh().catch(e=>toast(e.message));
 async function skipMission(){
  if(!account||account.training?.status!=='pending')return;
@@ -376,10 +397,15 @@ function openCreate(item=null){
  if(lobbyBusy||leaving||room||createPending)return;
  createTarget=item;$('create-error').textContent='';$('multi-mode').checked=true;
  $('create-heading').textContent=item?'继续冒险':'新建冒险';$('create-submit').textContent=item?'开启房间':'创建房间';
- $('create-note').textContent=item?'继续同一份冒险，进度共同更新；队友随时可回。':'新冒险单独保存，已有进度保留。';
+ updateModeNote();
  if(!item)$('adventure-title').value='快乐办公室';
  updateCreateFields();$('create-dialog').showModal();$(item?'multi-mode':'adventure-title').focus();
 }
+function updateModeNote(){
+ const solo=$('single-mode').checked;
+ $('create-note').textContent=solo?'仅自己可进入本次房间，进度自动保存。':createTarget&&createTarget.ownerId!==account.id?'队友可以加入，进度共同更新。只有房主可以选择单人冒险。':'同事可以从房间列表加入，进度自动保存。';
+}
+for(const id of ['single-mode','multi-mode'])$(id).onchange=updateModeNote;
 $('new-adventure').onclick=()=>openCreate();
 for(const id of ['dialog-close','create-cancel'])$(id).onclick=()=>{if(!createPending)$('create-dialog').close();};
 $('create-form').onsubmit=async e=>{

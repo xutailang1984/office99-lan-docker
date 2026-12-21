@@ -14,10 +14,10 @@ function makeRow() {
   const detail = element('small', 'row-detail');
   copy.append(title, detail);
   const actions = element('div', 'row-actions');
-  const primary = element('button', 'secondary');
+  const primary = element('button', 'action tool');
   primary.type = 'button';
   primary.dataset.action = 'open';
-  const remove = element('button', 'icon-action danger-quiet');
+  const remove = element('button', 'action icon-action danger-quiet');
   remove.type = 'button';
   remove.dataset.action = 'delete-adventure';
   const trash = element('span', 'icon-trash');
@@ -39,6 +39,9 @@ function reconcile(list, models, emptyText, emptyIcon) {
     const {icon, title, detail, primary, remove} = row.parts;
     icon.className = 'row-icon ic icon-' + model.icon; text(title, model.title); text(detail, model.detail);
     title.title = model.title;
+    detail.title = model.detail;
+    primary.classList.toggle('primary', !!model.featured);
+    detail.classList.toggle('limited', !!model.limited);
     text(primary, model.label);
     primary.disabled = model.disabled;
     primary.title = model.reason ?? '';
@@ -62,27 +65,30 @@ function reconcile(list, models, emptyText, emptyIcon) {
 export function renderLobby({account, adventures, rooms, capacity, busy, onContinue, onJoin, onDelete}) {
   text(document.getElementById('adventure-count'), capacity?`${capacity.progressUsed}/${capacity.progressLimit}`:String(adventures.length));
   text(document.getElementById('room-count'), String(rooms.length));
-  reconcile(document.getElementById('adventure-list'), adventures.map(item => {
+  reconcile(document.getElementById('adventure-list'), adventures.map((item, index) => {
     const mine = item.ownerId === account.id;
     const active = !!item.roomId;
+    const linked = active && rooms.find(room => room.id === item.roomId);
+    const full = !!linked && linked.members.length >= linked.maxPlayers;
     return {id:item.id, title:item.title, icon:'home',
-      detail:`第 ${item.dayIndex ?? item.day ?? 1} 天 · ${({PREP:'整备',DAY:'搜集',RETURN:'返程',NIGHT:'守夜',RECOVERY:'重建',COMPLETE:'已完成'})[item.phase]??'整备'} · ${mine ? '我创建的' : '队友创建的'}${active ? ' · 房间已开启' : item.revision ? ' · 已保存' : ''}`,
+      featured:index === 0, limited:full,
+      detail:`第 ${item.dayIndex ?? item.day ?? 1} 天 · ${({PREP:'整备',DAY:'搜集',RETURN:'返程',NIGHT:'守夜',RECOVERY:'重建',COMPLETE:'已完成'})[item.phase]??'整备'} · ${mine ? '我创建的' : '队友创建的'}${full ? ' · 房间已满' : active ? ' · 房间已开启' : item.revision ? ' · 已保存' : ''}`,
       label:active ? '加入' : '继续',
-      disabled:busy,
-      reason:!mine && !active ? '继续同一份冒险，进度会共同更新' : '',
+      disabled:busy || full,
+      reason:full ? '房间已满，等队员离开后再加入' : !mine && !active ? '继续同一份冒险，进度会共同更新' : '',
       open:() => active ? onJoin(item.roomId) : onContinue(item),
       remove:() => onDelete(item),
       removeLabel:mine ? '删除这次冒险' : '删除我的进度',
       canRemove:(!mine || !active) && !busy};
-  }), '还没有冒险。点击右上角新建。', 'home');
+  }), '还没有冒险。可新建一份，或加入同事的房间。', 'home');
   reconcile(document.getElementById('room-list'), rooms.map(item => {
     const full = item.members.length >= item.maxPlayers;
     const practice=item.mode==='mission';
     const progressFull=!practice&&capacity&&capacity.progressUsed>=capacity.progressLimit&&!adventures.some(a=>a.id===item.adventureId);
     const host=item.members.find(member=>member.peerId===item.hostPeerId)?.name??'房主';
     return {id:item.id, title:item.title, icon:'users',
-      detail:`${practice?'体验 · '+host+'创建 · ':''}${item.members.length}/${item.maxPlayers} 人 · ${item.status === 'running' ? '游玩中 · 可加入' : '等队友准备'}`,
-      label:full ? '房间已满' : '加入', disabled:busy || full || progressFull,
+      detail:`${item.members.length}/${item.maxPlayers} 人 · ${full?'房间已满':progressFull?'进度已满':practice?'体验 · '+host+'创建':item.status === 'running' ? '游玩中 · 可加入' : '等队友准备'}`,
+      limited:full || !!progressFull, label:'加入', disabled:busy || full || progressFull,
       reason:full ? '等有队员离开后再加入' : progressFull?'已有5份进度，先删除一份再加入新冒险':'',
       open:() => onJoin(item.id), remove:null, canRemove:false};
   }), '暂无房间。新建多人冒险，邀请同事加入。', 'users');

@@ -137,7 +137,7 @@ try{
   await a.locator('#new-adventure').click();assert(await a.locator('#multi-mode').isChecked());
   await a.locator('#adventure-title').fill(roomName);await a.locator('#create-submit').click();
   await a.waitForSelector('#ready');
-  if((await a.locator('#ready').textContent()).trim()==='准备好了')await a.locator('#ready').click();
+  if((await a.locator('#ready').textContent()).trim()==='准备')await a.locator('#ready').click();
   await a.locator('#start:enabled').click();
   await a.locator('#game-enter').click({timeout:90000});
   await frame(a).waitForFunction(()=>JSON.parse(document.body.dataset.controlsState||'{}').pointerLocked);
@@ -150,7 +150,8 @@ try{
   assert(group[0].net.includes('direct')&&group[0].net.includes('relay'));
   const ninth=pages[8];
   await ninth.locator('#refresh').click();
-  await ninth.locator('#room-list button:disabled').filter({hasText:'房间已满'}).waitFor();
+  const fullRoom=ninth.locator('#room-list .list-row').filter({hasText:'房间已满'});
+  await fullRoom.locator('button:disabled').filter({hasText:/^加入$/}).waitFor();
   await shot(ninth,'full-room');await shot(a,'host-8');
   const b=pages[7],old=group[7].peer;
   await b.reload();await checkCount(7,'guest-disconnected');await b.waitForSelector('#new-adventure');

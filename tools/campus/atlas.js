@@ -9,7 +9,7 @@ const layerColors={
  cover:[['可藏身','#caf957'],['阻隔','#0c2739'],['河道','#329db8'],['蓝方','#5cd5ff'],['红方','#ff7363']],
  tower:[['我方','#5cd5ff'],['对面','#ff7363'],['已拆除','#405d65'],['高地','#4d88aa'],['兵线','#dcdebe']]
 };
-const tab=(prop,k,title,current)=>`<button data-${prop}="${k}" class="${k===current?'on':''}" aria-pressed="${k===current}">${title}</button>`;
+const tab=(prop,k,title,current)=>`<button data-${prop}="${k}" class="${prop==='layer'?'action tab ':''}${k===current?'on':''}" aria-pressed="${k===current}">${title}</button>`;
 const note=txt=>`<p class="tip">${txt}</p>`;
 export function page(s){
  const layer=s.mapLayer||'ports',side=s.track||'blue',aim=s.match?'步行':'抵达';
@@ -33,8 +33,8 @@ export function page(s){
   ${note('浅色大道、两种野区铺地、绿地、浅水和草丛都能走。深色墙脚挡路，窄口看浅绿石板。塔基可穿过。')}
   <p>盾牌通往对抗路，菱形通往中路，包裹通往发育路。河道沿左上至右下贯通，两侧凹进去的是首领池。</p>
   <h2>员工通道</h2><p>${s.match&&s.t>=240*HZ?'本局已关闭。':'沿薄荷色踏板向右穿过我方树篱。反向和对手都不能通过。'+(s.match?'4 分钟时关闭。':'练习时持续开放。')}</p>
-  <div class="menu"><button data-goto="passage">到通道入口</button><button data-goto="pass">到窄道</button></div>`;
- if(layer==='jungle')copy=`<div class="circuit">${tab('path','blue','蓝开 · 去发育路',side)}${tab('path','red','红开 · 去对抗路',side)}</div>
+  <div class="menu"><b>前往</b><button data-goto="passage">通道入口</button><button data-goto="pass">窄道</button></div>`;
+ if(layer==='jungle')copy=`<div class="circuit segments">${tab('path','blue','蓝开 · 去发育路',side)}${tab('path','red','红开 · 去对抗路',side)}</div>
   <div class="ports camps">${groups.map((v,i)=>pick(v,i+1)).join('')}</div>
   ${note((s.match?'选营地自动走到附近。30 秒开野，按编号清两片野区，升四级后看边路。空心点是未侦察的营地。':'点击营地到旁边试招。选择外勤影客或检修斗士可用惩戒。')+' 冷萃回蓝并加快技能，烘焙让普攻附加伤害和减速。')}
   <div class="ports camps">${s.wild.filter(v=>v.site.owner==='ally'&&['vault','parcel'].includes(v.site.code)||!v.site.owner).map(v=>pick(v)).join('')}</div>

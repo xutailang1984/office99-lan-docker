@@ -107,6 +107,16 @@ func _control(action: String, definition_id := "") -> void:
 	game._command("MissionControl","",payload)
 
 func _header() -> void:
+	if OS.has_feature("web"):
+		var row := BoxContainer.new()
+		row.set_meta("mission_header",true)
+		game.panel_content.add_child(row)
+		var caption: VBoxContainer = game._column(row,2)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		game._text(caption,title(),15)
+		game._text(caption,"和队友一起练习 · 体验物资不保存",12,game.MINT)
+		game.WebControls.tabs(row,["任务","枪械","鱼竿","道具"],tab,func(index: int): tab=index; game.panel_scroll.scroll_vertical=0; game._refresh_panel(),true)
+		return
 	game._compact_row(game.panel_content,"trophy",title(),"和队友一起练习 · 体验物资不保存",game.GOLD)
 	game._tabs(game.panel_content,["任务","枪械","鱼竿","道具"],tab,func(index: int): tab=index; game._refresh_panel())
 
@@ -151,8 +161,8 @@ func _park_page() -> void:
 		if destination == "combat": detail = _park_detail("creature")
 		if destination == "props": detail = _park_detail("prop")
 		if destination == "boss" and _park_boss_present(): detail = game._enemy_name({"definitionId":_park_id(game.state.get("mission",{}).get("park",{}).get("bossId",null))})+" · 已登场"
-		var row: HBoxContainer = game._compact_row(game.panel_content if destination == "boss" else grid,str(place[0]),str(place[1]),detail,place[5])
-		var button: Button = game._system_button(row,str(place[4]),func(): _control(destination),destination == "training")
+		var row: HBoxContainer = game._compact_row(game.panel_content if destination == "boss" and not OS.has_feature("web") else grid,str(place[0]),str(place[1]),detail,place[5])
+		var button: Button = game._button(row,str(place[4]),func(): _control(destination),destination == "training" and not OS.has_feature("web"),"navigation" if OS.has_feature("web") else "system")
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.tooltip_text = str(place[2])
 
@@ -181,7 +191,7 @@ func _equipment_page(ids: Array, hints: Dictionary) -> void:
 	for id in ids:
 		var definition_id := str(id)
 		var row: HBoxContainer = game._compact_row(grid,definition_id,game._name(definition_id),str(hints.get(definition_id,"随时试用")))
-		var button: Button = game._system_button(row,"试用",func(): _control("equip",definition_id),true)
+		var button: Button = game._button(row,"试用",func(): _control("equip",definition_id),not OS.has_feature("web"),"action" if OS.has_feature("web") else "system")
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var requires_stand := free_play() and (definition_id in GUNS or definition_id in RODS)
 		var near_stand := not requires_stand
@@ -246,7 +256,7 @@ func panel() -> void:
 	var note: Label = game._text(actions,"退出后不保存",12,game.MINT)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	game._system_button(actions,"补给",func(): _control("refill"))
+	game._button(actions,"补给",func(): _control("refill"),false,"tool" if OS.has_feature("web") else "system")
 	if not free_play():
 		var free: Button = game._system_button(actions,"自由试用",func(): _control("free_play"),true)
 		free.disabled = not host()

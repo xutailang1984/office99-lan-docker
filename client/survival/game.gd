@@ -21,6 +21,7 @@ var mission := Mission.new()
 const CombatZone = preload("res://survival/combat_zone.gd")
 const ProjectileView = preload("res://survival/projectile_view.gd")
 const NetworkState = preload("res://survival/network_state.gd")
+const WebControls = preload("res://survival/web_controls.gd")
 const FONT = preload("res://fonts/IslandSans.ttf")
 const AimProfile = preload("res://survival/aim_profile.gd")
 const View = preload("res://survival/interaction_view.gd")
@@ -182,6 +183,10 @@ var tension_progress: ProgressBar
 var panel: PanelContainer
 var panel_header: VBoxContainer
 var panel_title: Label
+var panel_mode: PanelContainer
+var panel_mode_title: Label
+var panel_pixels := Vector2i.ZERO
+var panel_chat_gutter: Control
 var panel_navigation: VBoxContainer
 var panel_scroll: ScrollContainer
 var panel_content: VBoxContainer
@@ -281,7 +286,7 @@ func _text(parent: Node, value: String, size := 18, color := CREAM) -> Label:
 	var label := Label.new()
 	label.text = value
 	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_color", WebControls.text_color(color) if OS.has_feature("web") else color)
 	label.add_theme_color_override("font_outline_color", Color(0.04, 0.10, 0.12, 0.8))
 	label.add_theme_constant_override("outline_size", 0)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -327,6 +332,7 @@ func _button(parent: Node, value: String, callback: Callable, primary := false, 
 	focus_style.set_border_width_all(2)
 	button.add_theme_stylebox_override("focus",focus_style)
 	button.add_theme_font_size_override("font_size", 15)
+	if OS.has_feature("web"): WebControls.decorate(button,role,primary)
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -363,10 +369,15 @@ func _build_ui() -> void:
 	theme.default_font_size = 17
 	theme.set_constant("separation", "HBoxContainer", 8)
 	theme.set_constant("separation", "VBoxContainer", 8)
+	if OS.has_feature("web"):
+		var separator := StyleBoxLine.new()
+		separator.color = WebControls.EDGE
+		separator.thickness = 1
+		theme.set_stylebox("separator","HSeparator",separator)
 	gui.theme = theme
 	ui_scrim = ColorRect.new()
 	ui_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ui_scrim.color = Color(0.025,0.06,0.10,0.26)
+	ui_scrim.color = Color("0612239e") if OS.has_feature("web") else Color(0.025,0.06,0.10,0.26)
 	ui_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gui.add_child(ui_scrim)
 	lobby = _card(gui,Vector2(42,43),390)
@@ -438,13 +449,25 @@ func _build_ui() -> void:
 	panel.offset_top = -300
 	panel.offset_bottom = 300
 	panel.add_theme_stylebox_override("panel",_style(Color("0f2633"),10))
-	var frame := _column(panel,12)
-	panel_header = _column(frame,10)
+	var web := OS.has_feature("web")
+	if web: panel.add_theme_stylebox_override("panel",WebControls.box(WebControls.SURFACE,12,WebControls.EDGE,20,12))
+	var frame := _column(panel,8 if web else 12)
+	panel_header = _column(frame,8 if web else 10)
 	var header_row := HBoxContainer.new()
 	header_row.add_theme_constant_override("separation",16)
 	panel_header.add_child(header_row)
-	panel_title = _text(header_row,"",25,CREAM)
-	panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel_title = _text(header_row,"",20 if web else 25,CREAM)
+	panel_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if web:
+		panel_title.custom_minimum_size.x = 92
+		panel_mode = PanelContainer.new()
+		panel_mode.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		panel_mode.add_theme_stylebox_override("panel",WebControls.box(Color("18434b"),5,WebControls.CLEAR,8,3))
+		header_row.add_child(panel_mode)
+		panel_mode_title = _text(panel_mode,"",12,WebControls.MINT)
+		panel_mode.visible = false
+	else:
+		panel_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_title.clip_text = true
 	panel_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	panel_back_button = _nav_button(header_row,"返回上级",_panel_back)
@@ -460,6 +483,19 @@ func _build_ui() -> void:
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	toast_label.max_lines_visible = 1
 	toast_label.clip_text = true
+	if web:
+		# The status owns the flexible space. Timed messages never move the controls.
+		notice_slot.reparent(header_row,false)
+		header_row.move_child(notice_slot,2)
+		notice_slot.custom_minimum_size.y = 40
+		toast_label.max_lines_visible = 2
+		toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		toast_label.add_theme_font_size_override("font_size",13)
+		toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		header_row.add_theme_constant_override("separation",8)
+		panel_chat_gutter = Control.new()
+		panel_chat_gutter.visible = false
+		header_row.add_child(panel_chat_gutter)
 	panel_navigation = _column(panel_header,8)
 	panel_header.add_child(HSeparator.new())
 	panel_scroll = ScrollContainer.new()
@@ -468,7 +504,7 @@ func _build_ui() -> void:
 	panel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	frame.add_child(panel_scroll)
-	panel_content = _column(panel_scroll,12)
+	panel_content = _column(panel_scroll,8 if web else 12)
 	panel_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel_footer = _column(frame,8)
 	panel_footer.visible = false
@@ -1884,6 +1920,9 @@ func _refresh_panel() -> void:
 		child.queue_free()
 	var titles := {"social":"同事嬉戏", "rewards":"外勤手册", "pause":"队伍与冒险", "mission":"任务与试用", "inventory":"我的背包", "store":"补给台", "storage":"储物柜", "upgrade":"升级台", "recycle":"回收台", "craft":"制作台", "container":"地上的物品", "building":"建筑维护", "turret":"炮台", "settings":"操作设置", "complete":"这次冒险", "new_adventure":"新建冒险"}
 	panel_title.text = str(titles.get(overlay,"办公室的99夜"))
+	if panel_mode != null:
+		panel_mode.visible = false
+		panel_title.custom_minimum_size.x = 152
 	for child in panel_navigation.get_children():
 		panel_navigation.remove_child(child)
 		child.queue_free()
@@ -1932,6 +1971,10 @@ func _refresh_panel() -> void:
 			_new_adventure_panel()
 	if overlay in ["pause", "settings", "mission", "help", "about"]:
 		panel_title.text = "系统菜单"
+		if panel_mode != null:
+			panel_title.custom_minimum_size.x = 88
+			panel_mode.visible = true
+			panel_mode_title.text = "体验园区" if mission.free_play() else "入职任务" if mission.active() else "合作冒险"
 		var modes := ["pause", "mission", "settings", "help", "about"] if mission.active() else ["pause", "settings", "help", "about"]
 		_tabs(panel_navigation,["队伍", "任务", "设置", "帮助", "关于"] if mission.active() else ["队伍", "设置", "帮助", "关于"],modes.find(overlay),func(index: int): _open_panel(modes[index]))
 		if overlay != "mission": _system_footer()
@@ -1970,6 +2013,8 @@ func _restore_panel_focus(key: String, expected_overlay: String) -> void:
 # Functional surfaces have stable bounds. Personal navigation shares one shell;
 # independent ground loot selects a compact tier only when it is opened.
 func _panel_preferred_size(mode: String) -> Vector2:
+	if OS.has_feature("web") and mode in ["pause","mission","settings","help","about","inventory","social","rewards","store","storage"]:
+		return WebControls.SYSTEM_SIZE
 	if mode == "social": return Vector2(856,600)
 	match mode:
 		"container":
@@ -1993,7 +2038,39 @@ func _queue_panel_layout() -> void:
 	var layout_mode := platform_previous_overlay if overlay == "chat" else overlay
 	if panel_shell_size == Vector2.ZERO: panel_shell_size = _panel_preferred_size(layout_mode)
 	var available := Vector2(maxf(1,gui.size.x - 32),maxf(1,gui.size.y - 32))
-	var surface := Vector2(minf(panel_shell_size.x,available.x),minf(panel_shell_size.y,available.y))
+	# Keep desktop panel controls at CSS-pixel size independently of the 3D viewport.
+	# Fit the same panel proportionally in small game frames without resizing the world.
+	var desired := panel_shell_size
+	var css_unit := 1.0
+	if OS.has_feature("web"):
+		panel_pixels = get_window().size
+		var css_width := maxf(1.0,float(JavaScriptBridge.eval("window.innerWidth",true)))
+		var css_height := maxf(1.0,float(JavaScriptBridge.eval("window.innerHeight",true)))
+		css_unit = gui.size.x / css_width
+		available = gui.size - Vector2.ONE * 32 * css_unit
+		var compact := css_width < 760 and css_height > 450 and layout_mode in ["mission","settings","pause","help","about"]
+		if compact: desired = Vector2(560,784)
+		if layout_mode in ["mission","settings","pause","help","about"]:
+			for grid in panel_content.find_children("*","GridContainer",true,false):
+				if grid.has_meta("normal_columns"):
+					var target_count := 1 if compact else int(grid.get_meta("normal_columns"))
+					if grid.columns != target_count: grid.columns = target_count
+			for row in panel_content.find_children("*","BoxContainer",true,false):
+				if row.has_meta("mission_header") and row.vertical != compact: row.vertical = compact
+		var factor := minf(css_unit,minf(available.x / desired.x,available.y / 440.0))
+		panel.scale = Vector2.ONE * maxf(0.01,factor)
+		available /= panel.scale
+	var surface := Vector2(minf(desired.x,available.x),minf(desired.y,available.y))
+	if OS.has_feature("web"):
+		panel.pivot_offset = surface * 0.5
+		if panel_chat_gutter != null:
+			# The HTML chat launcher floats in the top right. Reserve its actual footprint
+			# if the modal reaches that corner, including on intermediate window sizes.
+			var to_css := 1.0 / maxf(css_unit,0.01)
+			var margin := (gui.size - surface * panel.scale) * to_css / 2.0
+			var required := (60.0-margin.x)/(panel.scale.x*to_css)-20.0
+			panel_chat_gutter.visible = margin.y < 56.0 and required > 0
+			if panel_chat_gutter.visible: panel_chat_gutter.custom_minimum_size.x = ceilf(required)
 	panel.custom_minimum_size = surface
 	panel.offset_left = -surface.x / 2
 	panel.offset_right = surface.x / 2
@@ -2019,7 +2096,9 @@ func _fit_panel_height(revision: int) -> void:
 				wanted += row.get_combined_minimum_size().y + (8 if index>0 else 0)
 			scroll.custom_minimum_size.y = clampf(wanted,48,maxf(48,panel_scroll.size.y-(220 if team_page else 96)))
 
-func _tabs(parent: Node, labels: Array, selected: int, callback: Callable) -> TabBar:
+func _tabs(parent: Node, labels: Array, selected: int, callback: Callable) -> Control:
+	if OS.has_feature("web"):
+		return WebControls.tabs(parent,labels,selected,callback)
 	var tabs := TabBar.new()
 	tabs.set_meta("ui_role","tabs")
 	tabs.custom_minimum_size.y = 40
@@ -2665,7 +2744,10 @@ func _settings_panel() -> void:
 			var keys:=str(display.menuKeys()).split(",")
 			for key in keys:option.add_item(str(display.forMenu(key)))
 			option.select(maxi(0,keys.find(str(display.preference()))))
-			option.custom_minimum_size=Vector2(165,36)
+			option.custom_minimum_size=Vector2(192,40)
+			option.add_theme_stylebox_override("normal",WebControls.box(WebControls.INK,8,WebControls.STROKE,12))
+			option.add_theme_stylebox_override("hover",WebControls.box(WebControls.RAISED,8,WebControls.STROKE,12))
+			option.add_theme_font_size_override("font_size",14)
 			box.add_child(option)
 			var explanation:=_text(panel_content,str(display.describe())+" · 模型下次进场更换",13,MINT)
 			explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -2719,6 +2801,12 @@ func _toggle_setting(title: String, value: bool, callback: Callable) -> void:
 	toggle.tooltip_text = title
 	toggle.set_meta("ui_role", "toggle")
 	toggle.button_pressed = value
+	if OS.has_feature("web"):
+		toggle.add_theme_color_override("button_checked_color",WebControls.MINT)
+		toggle.add_theme_color_override("button_unchecked_color",WebControls.MUTED)
+		var state_text := _text(row,"开启" if value else "关闭",13,MINT)
+		state_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		toggle.toggled.connect(func(on: bool): state_text.text = "开启" if on else "关闭")
 	toggle.toggled.connect(callback)
 	row.add_child(toggle)
 
@@ -2739,6 +2827,15 @@ func _slider(title: String, minimum: float, maximum: float, value: float, callba
 	slider.custom_minimum_size = Vector2(120,40)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if OS.has_feature("web"):
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.size_flags_horizontal = Control.SIZE_SHRINK_END
+		slider.custom_minimum_size.x = 192
+		var track := WebControls.box(WebControls.STROKE,3,WebControls.CLEAR,0,2)
+		var fill := WebControls.box(WebControls.MINT,3,WebControls.CLEAR,0,2)
+		slider.add_theme_stylebox_override("slider",track)
+		slider.add_theme_stylebox_override("grabber_area",fill)
+		slider.add_theme_stylebox_override("grabber_area_highlight",fill)
 	slider.tooltip_text = title+" · "+description
 	row.add_child(slider)
 	var readout := _text(row,_setting_value(value,format),15,GOLD)
@@ -3566,6 +3663,9 @@ func _process(delta: float) -> void:
 	_finish_enemy_details()
 	_finish_object_visuals()
 	hud.visible = joined and not lobby.visible
+	# A proportional resize can keep the logical viewport identical.
+	if OS.has_feature("web") and panel.visible and panel_pixels != get_window().size:
+		_queue_panel_layout()
 	var show_notice := elapsed < toast_until and panel.visible
 	if toast_label.visible != show_notice:
 		toast_label.visible = show_notice
@@ -3813,8 +3913,13 @@ func _update_browser_state() -> void:
 			for node in panel.find_children("*","Button",true,false):
 				if not node.is_visible_in_tree() or node.is_queued_for_deletion(): continue
 				var bounds := _audit_rect(node)
-				bounds.merge({"text":node.text,"disabled":node.disabled})
-				buttons.append(bounds)
+				var role := str(node.get_meta("ui_role","custom"))
+				bounds.merge({"text":node.text,"disabled":node.disabled,"role":role})
+				if role in ["segment","tab"]:
+					bounds.selected = node.button_pressed
+					tabs.append(bounds)
+				else:
+					buttons.append(bounds)
 			for node in panel.find_children("*","TabBar",true,false):
 				if not node.is_visible_in_tree() or node.is_queued_for_deletion(): continue
 				for index in range(node.tab_count):
@@ -3833,7 +3938,7 @@ func _visual_card(parent: Node, icon: String, title: String, subtitle := "", tin
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size.x = 176
-	var card_style := _style(Color("18313e"), 7)
+	var card_style := WebControls.box(WebControls.RAISED,8,WebControls.EDGE,12,10) if OS.has_feature("web") else _style(Color("18313e"), 7)
 	card_style.content_margin_left = 12
 	card_style.content_margin_right = 12
 	card.add_theme_stylebox_override("panel", card_style)
@@ -3853,7 +3958,7 @@ func _visual_card(parent: Node, icon: String, title: String, subtitle := "", tin
 	var heading := _text(details, title, 15, CREAM)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.max_lines_visible = 2
-	heading.custom_minimum_size.y = heading.get_line_height() * 2 + heading.get_theme_constant("line_spacing")
+	if not OS.has_feature("web"): heading.custom_minimum_size.y = heading.get_line_height() * 2 + heading.get_theme_constant("line_spacing")
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	heading.tooltip_text = title
@@ -3906,6 +4011,7 @@ func _visual_meter(parent: Node, title: String, value: float, maximum: float, ti
 func _visual_grid(parent: Node, columns: int) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = columns
+	if OS.has_feature("web"): grid.set_meta("normal_columns",columns)
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 8)
 	parent.add_child(grid)
@@ -3984,11 +4090,13 @@ func _system_footer() -> void:
 func _compact_row(parent: Node, icon: String, title: String, subtitle := "", tint := MINT) -> HBoxContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var skin := _style(Color("18313e"), 7)
+	var web := OS.has_feature("web")
+	var skin := WebControls.box(Color("192f49"),8,WebControls.EDGE) if web else _style(Color("18313e"), 7)
 	skin.content_margin_left = 12
 	skin.content_margin_right = 12
-	skin.content_margin_top = 8
-	skin.content_margin_bottom = 8
+	var inset := 6 if web and overlay == "mission" else 8
+	skin.content_margin_top = inset
+	skin.content_margin_bottom = inset
 	card.add_theme_stylebox_override("panel",skin)
 	parent.add_child(card)
 	var row := HBoxContainer.new()
@@ -4002,11 +4110,11 @@ func _compact_row(parent: Node, icon: String, title: String, subtitle := "", tin
 	details.name = "Details"
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
-	details.custom_minimum_size.y = 70 if not subtitle.is_empty() else 46
-	var heading := _text(details,title,15,CREAM)
+	details.custom_minimum_size.y = (40 if overlay == "mission" else 44) if web else 70 if not subtitle.is_empty() else 46
+	var heading := _text(details,title,14 if web else 15,CREAM)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.max_lines_visible = 2
-	heading.custom_minimum_size.y = heading.get_line_height() * 2 + heading.get_theme_constant("line_spacing")
+	if not web: heading.custom_minimum_size.y = heading.get_line_height() * 2 + heading.get_theme_constant("line_spacing")
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	heading.tooltip_text = title

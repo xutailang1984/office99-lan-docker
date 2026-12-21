@@ -30,6 +30,7 @@ static func build(g, items: Array) -> void:
 			style.border_color = g.GOLD if selected else Color("3f6066")
 			style.set_border_width_all(2 if selected else 1)
 			cell.add_theme_stylebox_override(key,style)
+		if OS.has_feature("web"): g.WebControls.style_slot(cell,selected)
 		grid.add_child(cell)
 		var icon: Control = g._item_icon(cell,str(item.definitionId))
 		icon.position=Vector2(29,8)

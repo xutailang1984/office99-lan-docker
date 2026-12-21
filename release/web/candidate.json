@@ -1,7 +1,7 @@
 {
   "engineVersion": "4.7.2.stable.official.ed1daf0bf",
   "files": {
-    "campus.html": "0a83f01ce17f0e4de48242a566bfe92a0aef93d6764b52b1f4edf8c8ef8fdc76",
+    "campus.html": "394b6c0917fe9e7397859494ba86e28172da49b835b27cfb7681f72b94f40388",
     "watch/bank.json": "8b2c57c16514d1bc26a84a29124159b2b8564004c34fdfa1d7f88f529935e81a",
     "watch/desk.bin": "28a0d689f11624b8823501dc06fcd43eeefe72e8e9380762be576af0214331c5",
     "watch/music/day.mp3": "c53c6aaad6c23850e649f78b323ada7417127569c59ef194c69ef2fad2ff72fd",
@@ -16,21 +16,27 @@
     "classic.html": "a6e302069293159c9baa7ee2f7ff258a0b6d29614fae22f903e80123f3be54db",
     "legacy.html": "a6e302069293159c9baa7ee2f7ff258a0b6d29614fae22f903e80123f3be54db",
     "platform/index.html": "a6e302069293159c9baa7ee2f7ff258a0b6d29614fae22f903e80123f3be54db",
-    "index.html": "6a45637100680eb604c7cd83163c6f4c3cc2f3f6ab07e208c23ca5b27f2209bf",
-    "play.html": "4d614ddb0d9747d64ebd2ed4132abe542310aa1819f69881a7ecfcd28556c442",
-    "moba-play.html": "dec49079bca80241db41c81c7b6e23b0140e374b44504d3382285bdf4a7aa6c5",
-    "nightshift.css": "be3502dc5f858fb47bfe883d2e16da9d03a130b81865e103fa5aeae5ef71c4ca",
-    "moba/app.mjs": "71f7309ada322badb08b60e27c87ff1267e7ab2ddabc578e654586646d03a8ad",
-    "moba/index.html": "38418df48d5c52b939a82258c90917c402c51e8ebbf6a886b29c58a2cd93e00e",
-    "platform/app.mjs": "3db05c3b480593e3e9d74888503b4062e7e7315c56a835d4f74eaabaf303caec",
+    "index.html": "0ca724f955aa5e41fcdb9b2ff6969bd79af70ec76ea6041cd3cab2f91444380e",
+    "play.html": "ad64e0d91d9811a9437dc76873ca62ed1280ad6821952cdedb1871c1b766acb1",
+    "moba-play.html": "fb0a99088650645ce89b78d189c761d72077edd6791b50e6b5637f576287bdc7",
+    "nightshift.css": "943d1e60313043f65e026ecfecb69e570d98e356be278b120fb0efc36040ff6e",
+    "moba/app.mjs": "ad4fbff475f12e580eb015c6ecd9590b266a0137400ee6e4161d66e81f8a139c",
+    "moba/index.html": "ca5f2542b2e7999e8adc87bebfaf36f9975c9911a49287d6b1601d932092d63e",
+    "platform/app.mjs": "1c84d2cd444d1e4fa107515b46a5fed2f88197c18293e1bcf8360788b60af7eb",
     "quality.js": "68d4af6d86096637449bab7f9bff341894dfe54ea35d5aaf7a706a212a290244",
     "touch.js": "eeea2a228f43cd7045f886fe4ba01478c31cc636209e2068390b5d4f291b7134",
     "touch.css": "699a68e328d89d8b7baf2cc2de46e7cdf5c9c596372f84eb2901ac98096aa9bc",
     "combat-sound.js": "736ccaa59d3255d9dcee2163cad008f83a5ad9664369bb7c2ecb74e511785f5e",
-    "studio.js": "1e74065545a102e7146a14e55ab251a98c9128c18610035bacd6a27b969aa4cf",
-    "measure.js": "b200df3df2d40368f9a4b552c18550b1eee0da8ce40cef6d874f778c60845d63",
-    "studio.css": "fe1c19903bbee3adaff1561e062527da6a69279cb5efd2571a61ee92118afeba",
-    "studio.html": "a5bfa2dc16d6cf342c4cb1b17724dc8da0b1f3a5b433937daf6dac981775dd4a",
+    "studio.js": "54a040dbe58e699e41b9010132fdec8ca9f5428249bca002c2189ea77480e3d5",
+    "measure.js": "ae9dad3a786ea205c2b5ac060281477d2ef8a00ffe11c0b06fe551fc6816619c",
+    "studio.css": "65fe2548c5bb8001e927624bfaea7dc1d13ce114ad2475750999ceee9fcfd94b",
+    "studio.html": "02d5645ad73e0148b9982fb6cec4c40538b2e816fedf4b0d6b2ca68441b28fad",
+    "platform/controls.css": "dac79af0c17bf26c8e509e7bf4ee74a2a1b6d467094347f4789e62fb55caad6b",
+    "platform/app.css": "11283eba80312ebe303b9b1f1ea1eec21601ea5a59d10dbe368961289a2d285c",
+    "platform/garden.webp": "113148bea2d9ead3b102520180a0427eb3fdc3078ae3e6d4b2f16866e58a5a9e",
+    "platform/match.webp": "bbbfa7f56e7b34f1ba6ccf4d13c4713f586b9db2fc52b26a27dc4e31d79068c0",
+    "moba/formation.webp": "2ba07ee95b69360773947e0cb0f6046910130879825c14cb3703feacc1c0c73b",
+    "moba/style.css": "7937d6a313be74baf0cb3535a908356ba5af3f20a8168478ff33e47342ad63e6",
     "portraits/archer.webp": "782974b1af71e2c9706bf9408d006f7169ea17405faf50e2f83782f25222becb",
     "portraits/auditor.webp": "2fbee8f867a8e03f9857a060fc93e359e97296eb89537209c2b3ee92a6773390",
     "portraits/barista.webp": "8c26b769c6116e02803bfa16e9aec975454826e6408322d7e6f062d699c55424",
@@ -61,21 +67,21 @@
     "moba/sim/progression.mjs": "6217e167062ad54e9cac5f05e7021e39ac1fa2f50d42f34bf3f42bc9a9ff02f8",
     "moba/sim/wire.mjs": "409787ecf6dcd5f7725c076e572294bf05c9ed7a11c3e105ccd9bf114af2d897",
     "moba/sim/world.mjs": "77d267cd24e0abe4a7284ce37385cfd5c9ecddf1e3620fc11c29a940d0a912c0",
-    "index.pck": "1b0b9eb895883cfa3226e842731982438b473d61aba43ea9e45fc282d3991c8e",
-    "pve.pck": "a016c973e8c2c218b124b20ca43871576066d1b471584677f6678a8d2119b2c0",
-    "moba.pck": "400b4469e02a0ebf3936e386ff502caaab44221c6d10680ba72f1c757751e7d7",
-    "index-balanced.pck": "7d74370698c55b61b70e860e0cbc88d7fc946c7451245f6c4624b3132bed49ef",
-    "pve-balanced.pck": "1231299dbea42a8128882bfb942debd855647cc65e399da972aba8ca47419922",
-    "moba-balanced.pck": "009e2a4ee4d606a75b8205d7623e50dcd11070abd20ce6f2b56c771e61dab52b",
-    "index-light.pck": "e0b2b0859e419f49512d6a5f83c6e73400a397458191565745d159ba28db097c",
-    "pve-light.pck": "9a1342b40d08992b56a2e8086aa5f7159b3d160d63ba500e65b8044b6574650c",
-    "moba-light.pck": "717051c1d09a54411ce729264395287324341868288ad84be362bc4f43654b0f"
+    "index.pck": "9b86fb039da7b3aa0687038bbd7fb97ee382728cfe1e15305a3475769ffdb781",
+    "pve.pck": "cc3b3bd15cd25a8e32e374cff3c5d212fa3848bab8bb5fea8a2fa9d9b0afd13e",
+    "moba.pck": "36679c147e71b8cb45a9ba820d62754c26268b8f2550958b6a747e97f4efd593",
+    "index-balanced.pck": "2dae1957247b2a3b2d3cce4a51861e85fe266c7c4988191817bf9a696a586129",
+    "pve-balanced.pck": "10ef92852ae9efb35cb4f7eb3eeac18e487e3cdec7574b453177f774b38d2430",
+    "moba-balanced.pck": "8e76e4e5119d5893094c6598889f48f64464247e9c45ec76c76cbb4e29a1eedb",
+    "index-light.pck": "97b2d04e359d8659e609a444e45c81a1e488d6372ae0cee18ff5ec3d4c0d8fff",
+    "pve-light.pck": "fbefebc7dbd8ff20b00d2890bf02bcb31e5bd4d6cf40551fe9d184645dc7c8b4",
+    "moba-light.pck": "e2f7fb19a4a4f5a7af11794fa35ad15c967e03aef98447a30ff12da4a126a1a5"
   },
   "gamePacks": {
     "pve": {
       "file": "pve.pck",
-      "bytes": 26058812,
-      "sha256": "a016c973e8c2c218b124b20ca43871576066d1b471584677f6678a8d2119b2c0",
+      "bytes": 26518808,
+      "sha256": "cc3b3bd15cd25a8e32e374cff3c5d212fa3848bab8bb5fea8a2fa9d9b0afd13e",
       "included": [
         "campus.glb",
         "details.glb",
@@ -90,8 +96,8 @@
     },
     "moba": {
       "file": "moba.pck",
-      "bytes": 24726280,
-      "sha256": "400b4469e02a0ebf3936e386ff502caaab44221c6d10680ba72f1c757751e7d7",
+      "bytes": 25186180,
+      "sha256": "36679c147e71b8cb45a9ba820d62754c26268b8f2550958b6a747e97f4efd593",
       "included": [
         "arcade.glb",
         "campus.glb",
@@ -104,24 +110,24 @@
     }
   },
   "bytes": {
-    "index.pck": 38854448,
+    "index.pck": 39314348,
     "index.wasm": 39514754,
-    "pve.pck": 26058812,
-    "moba.pck": 24726280,
-    "index-balanced.pck": 30511136,
-    "pve-balanced.pck": 21340060,
-    "moba-balanced.pck": 20577064,
-    "index-light.pck": 26298512,
-    "pve-light.pck": 18955388,
-    "moba-light.pck": 18699992
+    "pve.pck": 26518808,
+    "moba.pck": 25186180,
+    "index-balanced.pck": 30970796,
+    "pve-balanced.pck": 21800040,
+    "moba-balanced.pck": 21036724,
+    "index-light.pck": 26758156,
+    "pve-light.pck": 19415384,
+    "moba-light.pck": 19159636
   },
-  "sha256": "1b0b9eb895883cfa3226e842731982438b473d61aba43ea9e45fc282d3991c8e",
+  "sha256": "9b86fb039da7b3aa0687038bbd7fb97ee382728cfe1e15305a3475769ffdb781",
   "catalog": {
     "studio": {
       "index": {
         "file": "index.pck",
-        "bytes": 38854448,
-        "sha256": "1b0b9eb895883cfa3226e842731982438b473d61aba43ea9e45fc282d3991c8e",
+        "bytes": 39314348,
+        "sha256": "9b86fb039da7b3aa0687038bbd7fb97ee382728cfe1e15305a3475769ffdb781",
         "included": [
           "arcade.glb",
           "campus.glb",
@@ -139,8 +145,8 @@
       },
       "pve": {
         "file": "pve.pck",
-        "bytes": 26058812,
-        "sha256": "a016c973e8c2c218b124b20ca43871576066d1b471584677f6678a8d2119b2c0",
+        "bytes": 26518808,
+        "sha256": "cc3b3bd15cd25a8e32e374cff3c5d212fa3848bab8bb5fea8a2fa9d9b0afd13e",
         "included": [
           "campus.glb",
           "details.glb",
@@ -155,8 +161,8 @@
       },
       "moba": {
         "file": "moba.pck",
-        "bytes": 24726280,
-        "sha256": "400b4469e02a0ebf3936e386ff502caaab44221c6d10680ba72f1c757751e7d7",
+        "bytes": 25186180,
+        "sha256": "36679c147e71b8cb45a9ba820d62754c26268b8f2550958b6a747e97f4efd593",
         "included": [
           "arcade.glb",
           "campus.glb",
@@ -171,8 +177,8 @@
     "balanced": {
       "index": {
         "file": "index-balanced.pck",
-        "bytes": 30511136,
-        "sha256": "7d74370698c55b61b70e860e0cbc88d7fc946c7451245f6c4624b3132bed49ef",
+        "bytes": 30970796,
+        "sha256": "2dae1957247b2a3b2d3cce4a51861e85fe266c7c4988191817bf9a696a586129",
         "included": [
           "arcade.glb",
           "campus.glb",
@@ -190,8 +196,8 @@
       },
       "pve": {
         "file": "pve-balanced.pck",
-        "bytes": 21340060,
-        "sha256": "1231299dbea42a8128882bfb942debd855647cc65e399da972aba8ca47419922",
+        "bytes": 21800040,
+        "sha256": "10ef92852ae9efb35cb4f7eb3eeac18e487e3cdec7574b453177f774b38d2430",
         "included": [
           "campus.glb",
           "details.glb",
@@ -206,8 +212,8 @@
       },
       "moba": {
         "file": "moba-balanced.pck",
-        "bytes": 20577064,
-        "sha256": "009e2a4ee4d606a75b8205d7623e50dcd11070abd20ce6f2b56c771e61dab52b",
+        "bytes": 21036724,
+        "sha256": "8e76e4e5119d5893094c6598889f48f64464247e9c45ec76c76cbb4e29a1eedb",
         "included": [
           "arcade.glb",
           "campus.glb",
@@ -222,8 +228,8 @@
     "light": {
       "index": {
         "file": "index-light.pck",
-        "bytes": 26298512,
-        "sha256": "e0b2b0859e419f49512d6a5f83c6e73400a397458191565745d159ba28db097c",
+        "bytes": 26758156,
+        "sha256": "97b2d04e359d8659e609a444e45c81a1e488d6372ae0cee18ff5ec3d4c0d8fff",
         "included": [
           "arcade.glb",
           "campus.glb",
@@ -241,8 +247,8 @@
       },
       "pve": {
         "file": "pve-light.pck",
-        "bytes": 18955388,
-        "sha256": "9a1342b40d08992b56a2e8086aa5f7159b3d160d63ba500e65b8044b6574650c",
+        "bytes": 19415384,
+        "sha256": "fbefebc7dbd8ff20b00d2890bf02bcb31e5bd4d6cf40551fe9d184645dc7c8b4",
         "included": [
           "campus.glb",
           "details.glb",
@@ -257,8 +263,8 @@
       },
       "moba": {
         "file": "moba-light.pck",
-        "bytes": 18699992,
-        "sha256": "717051c1d09a54411ce729264395287324341868288ad84be362bc4f43654b0f",
+        "bytes": 19159636,
+        "sha256": "e2f7fb19a4a4f5a7af11794fa35ad15c967e03aef98447a30ff12da4a126a1a5",
         "included": [
           "arcade.glb",
           "campus.glb",

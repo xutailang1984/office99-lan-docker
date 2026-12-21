@@ -77,7 +77,7 @@ try{
    if(!resume)await page.locator('#adventure-title').fill('山海收发室');
    await page.locator('#create-submit').click();
    await page.locator('#ready').waitFor({state:'visible'});
-   if((await page.locator('#ready').textContent()).trim()==='准备好了')await page.locator('#ready').click();
+   if((await page.locator('#ready').textContent()).trim()==='准备')await page.locator('#ready').click();
    await page.locator('#start:enabled').waitFor();
    await snap('ready');await page.locator('#start').click();
  }else{
@@ -190,7 +190,14 @@ try{
      await page.mouse.click(box.x+(vol.x+vol.w*f)*box.width/data.viewport.w,box.y+(vol.y+vol.h*.5)*box.height/data.viewport.h);
      await delay(450);
    };
-   await drag(.004);
+   // Reach the end-stop by dragging the thumb, even on a compact slider
+   // where a fractional click can land just outside the control.
+   const axis=box.y+(vol.y+vol.h*.5)*box.height/data.viewport.h;
+   const pointer=f=>page.mouse.move(box.x+(vol.x+vol.w*f)*box.width/data.viewport.w,axis,{steps:6});
+   await pointer((await state()).mix.music);
+   await page.mouse.down();
+   try {await pointer(-.04)} finally {await page.mouse.up()}
+   await delay(450);
    const silent=await state();
    assert(silent.mix.music<.015&&silent.mix.musicGain<.01&&silent.mix.effectGain>.8);
    await drag(.55);

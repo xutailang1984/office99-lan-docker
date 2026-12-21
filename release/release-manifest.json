@@ -3,7 +3,7 @@
   "version": "0.24.0",
   "mobaVersion": "moba-0.10.0",
   "source": "workspace-export",
-  "fileCount": 304,
+  "fileCount": 308,
   "files": {
     ".dockerignore": {
       "bytes": 278,
@@ -662,12 +662,12 @@
       "sha256": "5b3eeada5bdba353ca650a0c1f798e8c8b55aae8cc99e3f21c73dd6e55384167"
     },
     "web/campus.html": {
-      "bytes": 9741583,
-      "sha256": "0a83f01ce17f0e4de48242a566bfe92a0aef93d6764b52b1f4edf8c8ef8fdc76"
+      "bytes": 9756008,
+      "sha256": "394b6c0917fe9e7397859494ba86e28172da49b835b27cfb7681f72b94f40388"
     },
     "web/candidate.json": {
-      "bytes": 27767,
-      "sha256": "d10bde005680f21f5f096cf29558cdfb2443a45c333424a2996f2ae686a97241"
+      "bytes": 28332,
+      "sha256": "b0c11741faf523eb33425925e032ff3afccd526c170a4a24ffaa4bdaf236d053"
     },
     "web/classic.html": {
       "bytes": 175,
@@ -686,12 +686,12 @@
       "sha256": "a85c81115a0e47647a6c14ada3b4f44d05fcc493e62ab4e93850d9984a35b72c"
     },
     "web/index-balanced.pck": {
-      "bytes": 30511136,
-      "sha256": "7d74370698c55b61b70e860e0cbc88d7fc946c7451245f6c4624b3132bed49ef"
+      "bytes": 30970796,
+      "sha256": "2dae1957247b2a3b2d3cce4a51861e85fe266c7c4988191817bf9a696a586129"
     },
     "web/index-light.pck": {
-      "bytes": 26298512,
-      "sha256": "e0b2b0859e419f49512d6a5f83c6e73400a397458191565745d159ba28db097c"
+      "bytes": 26758156,
+      "sha256": "97b2d04e359d8659e609a444e45c81a1e488d6372ae0cee18ff5ec3d4c0d8fff"
     },
     "web/index.audio.position.worklet.js": {
       "bytes": 2973,
@@ -702,16 +702,16 @@
       "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
     },
     "web/index.html": {
-      "bytes": 12658,
-      "sha256": "6a45637100680eb604c7cd83163c6f4c3cc2f3f6ab07e208c23ca5b27f2209bf"
+      "bytes": 14199,
+      "sha256": "0ca724f955aa5e41fcdb9b2ff6969bd79af70ec76ea6041cd3cab2f91444380e"
     },
     "web/index.js": {
       "bytes": 279815,
       "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba"
     },
     "web/index.pck": {
-      "bytes": 38854448,
-      "sha256": "1b0b9eb895883cfa3226e842731982438b473d61aba43ea9e45fc282d3991c8e"
+      "bytes": 39314348,
+      "sha256": "9b86fb039da7b3aa0687038bbd7fb97ee382728cfe1e15305a3475769ffdb781"
     },
     "web/index.png": {
       "bytes": 1216,
@@ -726,28 +726,28 @@
       "sha256": "a6e302069293159c9baa7ee2f7ff258a0b6d29614fae22f903e80123f3be54db"
     },
     "web/measure.js": {
-      "bytes": 4113,
-      "sha256": "b200df3df2d40368f9a4b552c18550b1eee0da8ce40cef6d874f778c60845d63"
+      "bytes": 4317,
+      "sha256": "ae9dad3a786ea205c2b5ac060281477d2ef8a00ffe11c0b06fe551fc6816619c"
     },
     "web/moba-balanced.pck": {
-      "bytes": 20577064,
-      "sha256": "009e2a4ee4d606a75b8205d7623e50dcd11070abd20ce6f2b56c771e61dab52b"
+      "bytes": 21036724,
+      "sha256": "8e76e4e5119d5893094c6598889f48f64464247e9c45ec76c76cbb4e29a1eedb"
     },
     "web/moba-light.pck": {
-      "bytes": 18699992,
-      "sha256": "717051c1d09a54411ce729264395287324341868288ad84be362bc4f43654b0f"
+      "bytes": 19159636,
+      "sha256": "e2f7fb19a4a4f5a7af11794fa35ad15c967e03aef98447a30ff12da4a126a1a5"
     },
     "web/moba-play.html": {
       "bytes": 15443,
-      "sha256": "dec49079bca80241db41c81c7b6e23b0140e374b44504d3382285bdf4a7aa6c5"
+      "sha256": "fb0a99088650645ce89b78d189c761d72077edd6791b50e6b5637f576287bdc7"
     },
     "web/moba.pck": {
-      "bytes": 24726280,
-      "sha256": "400b4469e02a0ebf3936e386ff502caaab44221c6d10680ba72f1c757751e7d7"
+      "bytes": 25186180,
+      "sha256": "36679c147e71b8cb45a9ba820d62754c26268b8f2550958b6a747e97f4efd593"
     },
     "web/moba/app.mjs": {
-      "bytes": 46304,
-      "sha256": "71f7309ada322badb08b60e27c87ff1267e7ab2ddabc578e654586646d03a8ad"
+      "bytes": 49292,
+      "sha256": "ad4fbff475f12e580eb015c6ecd9590b266a0137400ee6e4161d66e81f8a139c"
     },
     "web/moba/atlas.mjs": {
       "bytes": 4951,
@@ -757,13 +757,17 @@
       "bytes": 7004,
       "sha256": "57e078be486a7953d0684f224cf41aa8bf70fba1b5754b0b60ade0ca5e7bc8a3"
     },
+    "web/moba/formation.webp": {
+      "bytes": 76912,
+      "sha256": "2ba07ee95b69360773947e0cb0f6046910130879825c14cb3703feacc1c0c73b"
+    },
     "web/moba/host-worker.mjs": {
       "bytes": 5037,
       "sha256": "8d3907329ed1a91c746052c5171ce60d4072fd370c9ad6ea4087684e8dce71db"
     },
     "web/moba/index.html": {
-      "bytes": 10502,
-      "sha256": "38418df48d5c52b939a82258c90917c402c51e8ebbf6a886b29c58a2cd93e00e"
+      "bytes": 12955,
+      "sha256": "ca5f2542b2e7999e8adc87bebfaf36f9975c9911a49287d6b1601d932092d63e"
     },
     "web/moba/input-router.mjs": {
       "bytes": 3431,
@@ -806,24 +810,24 @@
       "sha256": "77d267cd24e0abe4a7284ce37385cfd5c9ecddf1e3620fc11c29a940d0a912c0"
     },
     "web/moba/style.css": {
-      "bytes": 18617,
-      "sha256": "b76b5a118c98a744c70928472afe16c31d2369dcae27d86b3a87edf160dcf229"
+      "bytes": 31495,
+      "sha256": "7937d6a313be74baf0cb3535a908356ba5af3f20a8168478ff33e47342ad63e6"
     },
     "web/nightshift.css": {
-      "bytes": 42276,
-      "sha256": "be3502dc5f858fb47bfe883d2e16da9d03a130b81865e103fa5aeae5ef71c4ca"
+      "bytes": 33951,
+      "sha256": "943d1e60313043f65e026ecfecb69e570d98e356be278b120fb0efc36040ff6e"
     },
     "web/platform/IslandSans.ttf": {
       "bytes": 10589076,
       "sha256": "c2b26e61020802aaf5ef11ee141d4e356daf9d33e61d4fcedda6d6da33a811c1"
     },
     "web/platform/app.css": {
-      "bytes": 23303,
-      "sha256": "b30819898e87d0fb55ccbf2dc27ce534f6d30bc79b8010ac4ae31e6cf9964584"
+      "bytes": 23140,
+      "sha256": "11283eba80312ebe303b9b1f1ea1eec21601ea5a59d10dbe368961289a2d285c"
     },
     "web/platform/app.mjs": {
-      "bytes": 53518,
-      "sha256": "3db05c3b480593e3e9d74888503b4062e7e7315c56a835d4f74eaabaf303caec"
+      "bytes": 55423,
+      "sha256": "1c84d2cd444d1e4fa107515b46a5fed2f88197c18293e1bcf8360788b60af7eb"
     },
     "web/platform/balance.json": {
       "bytes": 54891,
@@ -834,20 +838,28 @@
       "sha256": "75a1f541b4876853e1000a0765dfada2fc78dec26944c77b036dc0b737768162"
     },
     "web/platform/career-ui.mjs": {
-      "bytes": 3607,
-      "sha256": "93ec283ca2499a2cc16c0559c44a86cb06064aae2a9947f7d81cafa256429876"
+      "bytes": 3845,
+      "sha256": "d54ce8b06a7f1aa3029cffc7615a9608a48eed43d938bfb715629796e20c83e4"
     },
     "web/platform/checkpoint-store.mjs": {
       "bytes": 4240,
       "sha256": "023661d15b05eed8416679a5a84557519932b520349cb9ecaa33e2c387fb58f2"
     },
     "web/platform/collection-ui.mjs": {
-      "bytes": 3421,
-      "sha256": "2db3e188afd4002449d8b30e5ff16d283187175e0315b2dbf03e8064dda94fe8"
+      "bytes": 3363,
+      "sha256": "8f9c62f3229ec07d4f881d5968a8ab790d76d053608b79a3c5a8f172fe252073"
+    },
+    "web/platform/controls.css": {
+      "bytes": 6916,
+      "sha256": "dac79af0c17bf26c8e509e7bf4ee74a2a1b6d467094347f4789e62fb55caad6b"
     },
     "web/platform/frame-state-cache.mjs": {
       "bytes": 4571,
       "sha256": "5036289661f43a6b226c22e05f58fecd235769ba829670ea9da94b3dff164930"
+    },
+    "web/platform/garden.webp": {
+      "bytes": 6528,
+      "sha256": "113148bea2d9ead3b102520180a0427eb3fdc3078ae3e6d4b2f16866e58a5a9e"
     },
     "web/platform/gm-client.mjs": {
       "bytes": 1716,
@@ -922,12 +934,16 @@
       "sha256": "e14de3b49a8e48e75c45df74eb9e7cb9efca29ff885184c0059fd085c0372340"
     },
     "web/platform/lobby-view.mjs": {
-      "bytes": 4858,
-      "sha256": "62bfb720b045bdfdbcbd0af3389cb380c93186fd40ec74435fd907b5aeaaa58e"
+      "bytes": 5372,
+      "sha256": "4e3db5b876c91047656ab03e5bf11357316c099f6c2c229b0855710e0b0bfa75"
     },
     "web/platform/local-host-save.mjs": {
       "bytes": 7588,
       "sha256": "c47fd3ac5a26f3ac9eb4c77749c410f5e2b69df22b37d21f43aab74bcbe69f61"
+    },
+    "web/platform/match.webp": {
+      "bytes": 5468,
+      "sha256": "bbbfa7f56e7b34f1ba6ccf4d13c4713f586b9db2fc52b26a27dc4e31d79068c0"
     },
     "web/platform/onboarding-client.mjs": {
       "bytes": 1491,
@@ -1091,7 +1107,7 @@
     },
     "web/play.html": {
       "bytes": 16968,
-      "sha256": "4d614ddb0d9747d64ebd2ed4132abe542310aa1819f69881a7ecfcd28556c442"
+      "sha256": "ad64e0d91d9811a9437dc76873ca62ed1280ad6821952cdedb1871c1b766acb1"
     },
     "web/portraits/archer.webp": {
       "bytes": 7628,
@@ -1162,32 +1178,32 @@
       "sha256": "a63304bece48ce8ee7f2ff33524d22753f6229f238f5df7f4d49257daeb381dc"
     },
     "web/pve-balanced.pck": {
-      "bytes": 21340060,
-      "sha256": "1231299dbea42a8128882bfb942debd855647cc65e399da972aba8ca47419922"
+      "bytes": 21800040,
+      "sha256": "10ef92852ae9efb35cb4f7eb3eeac18e487e3cdec7574b453177f774b38d2430"
     },
     "web/pve-light.pck": {
-      "bytes": 18955388,
-      "sha256": "9a1342b40d08992b56a2e8086aa5f7159b3d160d63ba500e65b8044b6574650c"
+      "bytes": 19415384,
+      "sha256": "fbefebc7dbd8ff20b00d2890bf02bcb31e5bd4d6cf40551fe9d184645dc7c8b4"
     },
     "web/pve.pck": {
-      "bytes": 26058812,
-      "sha256": "a016c973e8c2c218b124b20ca43871576066d1b471584677f6678a8d2119b2c0"
+      "bytes": 26518808,
+      "sha256": "cc3b3bd15cd25a8e32e374cff3c5d212fa3848bab8bb5fea8a2fa9d9b0afd13e"
     },
     "web/quality.js": {
       "bytes": 7328,
       "sha256": "68d4af6d86096637449bab7f9bff341894dfe54ea35d5aaf7a706a212a290244"
     },
     "web/studio.css": {
-      "bytes": 43507,
-      "sha256": "fe1c19903bbee3adaff1561e062527da6a69279cb5efd2571a61ee92118afeba"
+      "bytes": 49045,
+      "sha256": "65fe2548c5bb8001e927624bfaea7dc1d13ce114ad2475750999ceee9fcfd94b"
     },
     "web/studio.html": {
-      "bytes": 26562,
-      "sha256": "a5bfa2dc16d6cf342c4cb1b17724dc8da0b1f3a5b433937daf6dac981775dd4a"
+      "bytes": 27870,
+      "sha256": "02d5645ad73e0148b9982fb6cec4c40538b2e816fedf4b0d6b2ca68441b28fad"
     },
     "web/studio.js": {
-      "bytes": 12796,
-      "sha256": "1e74065545a102e7146a14e55ab251a98c9128c18610035bacd6a27b969aa4cf"
+      "bytes": 13941,
+      "sha256": "54a040dbe58e699e41b9010132fdec8ca9f5428249bca002c2189ea77480e3d5"
     },
     "web/touch.css": {
       "bytes": 3324,
