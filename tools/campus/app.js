@@ -220,7 +220,12 @@ async function action(e){
  if(data.audio!=null)audio(+data.audio);
  if(data.perf!=null){conf.perf=!!+data.perf;$('perf').hidden=!conf.perf}
  if(!s.match&&data.bots!=null)s.activeBots=!+data.bots;
- save();if(app.menu)menu(app.menu,true);
+ save();
+ if(app.menu){
+  const key=Object.keys(data)[0],restore=button===document.activeElement;
+  menu(app.menu,true);
+  if(restore&&key)$('content').querySelector(`[data-${key}][aria-pressed=true],[data-${key}][role=switch]`)?.focus({preventScroll:true});
+ }
 }
 function pickAt(x,y){
  let best=null,minScore=Infinity;
@@ -343,6 +348,16 @@ function keydown(e){
   keyDown.add(e.code);s.walkTo=null;s.goal=null;s.paths=[];e.preventDefault();
  }
 }
+// Move focus without changing a selection until Enter or Space confirms it.
+function focusOption(e){
+ const group=e.target.closest('.segments,.layers,.test-picks');
+ if(!group||e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ const options=[...group.querySelectorAll('button:not(:disabled)')],index=options.indexOf(e.target);
+ if(index<0)return;
+ e.preventDefault();
+ const next=e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowLeft'?-1:1)+options.length)%options.length;
+ options[next].focus();
+}
 function listen(){
  const canvas=$('world');
  // Also follow ordinary mouse coordinates after an unsuccessful capture.
@@ -414,6 +429,7 @@ function listen(){
  $('report').onclick=()=>menu('log');
  $('dialog').onclick=e=>{if(e.target===$('dialog'))menu('')};
  $('content').onclick=e=>action(e).catch(notify);
+ $('content').addEventListener('keydown',focusOption);
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{
   stop();last=0;acc=0;perfN=perfS=0;motion.reset();aid.run(!freeze());
@@ -484,7 +500,7 @@ async function start(){
   menu('duel');
  }
  $('load').hidden=true;
- if(!s.match&&!isTouch())$('guidebtn').querySelector('span').textContent='点地移动　空格普攻　Q E R 施法　点这里看连招';
+ if(!s.match&&!isTouch())$('combo-hint').textContent='点地移动　空格普攻　Q E R 施法　查看技能学连招';
  nextAdapt=performance.now()+4600;
  window.office99={get sim(){return s},view:v,app,step:n=>{motion.reset();acc=0;for(let j=0;j<n;j++)move();repaint()},
   freeze:()=>{cancelAnimationFrame(raf);raf=null},resume:()=>{if(!raf){last=0;raf=requestAnimationFrame(loop)}},

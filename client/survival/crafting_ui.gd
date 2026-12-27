@@ -146,15 +146,33 @@ static func build_mods(g) -> void:
 	var item: Dictionary = carried[selected]
 	g.assembly_item_id=str(item.id)
 	var chooser := OptionButton.new()
-	chooser.custom_minimum_size=Vector2(280,40)
-	chooser.set_meta("ui_role","selector")
-	chooser.clip_text=true
-	chooser.add_theme_font_size_override("font_size",14)
-	chooser.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	if OS.has_feature("web"):
+		g.WebControls.selector(chooser)
+	else:
+		chooser.custom_minimum_size=Vector2(280,40)
+		chooser.set_meta("ui_role","selector")
+		chooser.clip_text=true
+		chooser.add_theme_font_size_override("font_size",14)
+		chooser.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	for gear in carried: chooser.add_item(g._item_text(gear))
 	chooser.select(selected)
 	chooser.item_selected.connect(func(index: int): g.assembly_item_id=str(carried[index].id); g.growth_confirmation=""; g._refresh_panel())
-	g.panel_content.add_child(chooser)
+	if OS.has_feature("web"):
+		# The menu keeps full descriptions to distinguish copies of the same weapon.
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",g.WebControls.GAP)
+		g.panel_content.add_child(line)
+		line.add_child(chooser)
+		var title := str(g._name(str(item.definitionId)))
+		chooser.text = title
+		var extra := str(g._item_text(item)).trim_prefix(title).strip_edges()
+		if not extra.is_empty():
+			var details: Label = g._text(line,extra,13,g.WebControls.MUTED)
+			details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			details.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		g.panel_content.add_child(chooser)
 	var reason: String = g._station_reason("upgrade")
 	if reason.is_empty(): reason = "借用品" if item.get("loanOwnerSlotId") != null else "正在使用" if item.get("lockedBy") != null else "夜间休息" if str(g.state.get("phase", "")) == "NIGHT" else ""
 	if is_pending(g): reason="处理中"

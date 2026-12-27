@@ -9,7 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { previewDelivery } from './platform/asset-delivery.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.wasm': 'application/wasm', '.pck': 'application/octet-stream', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.mjs': 'application/javascript', '.wasm': 'application/wasm', '.pck': 'application/octet-stream', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const FISH_TYPES = [
   { kind: '蓝鳍方鱼', value: 12, hp: 50, speed: 1.4, damage: 5, radius: 0.55, model: 'fish' },
   { kind: '赤尾方鱼', value: 20, hp: 75, speed: 1.7, damage: 7, radius: 0.6, model: 'fish' },
@@ -31,6 +31,17 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const hashToken = token => createHash('sha256').update(token).digest('hex');
 const safeName = name => (typeof name === 'string' ? name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 16) : '') || '岛友';
 const count = value => Number.isSafeInteger(value) && value >= 0;
+
+// Video players probe the first bytes and seek with one inclusive byte range.
+// Ignore malformed and multipart requests. No validator is available for If-Range.
+function videoRange(request, size) {
+  if (request.method !== 'GET' || request.headers['if-range'] !== undefined) return;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.range ?? '');
+  if (!match || (!match[1] && !match[2])) return;
+  if (!match[1]) return { start: Math.max(0, size - Number(match[2])), end: size - 1 };
+  return { start: Number(match[1]), end: match[2] ? Math.min(Number(match[2]), size - 1) : size - 1 };
+}
+
 function validSave(value) {
   if (!value || value.version !== 1 || !value.profiles || typeof value.profiles !== 'object' || Array.isArray(value.profiles) || typeof value.room?.friendlyFire !== 'boolean') return false;
   const tasks = value.room.tasks;
@@ -529,9 +540,24 @@ export async function createGameServer(options = {}) {
       if (!info.isFile()) throw new Error('not a file');
       const type = MIME[path.extname(target).toLowerCase()] ?? 'application/octet-stream';
       if (serveVerifiedAsset?.(request, response, target, info, type)) return;
-      response.writeHead(200, { 'Content-Type': type, 'Content-Length': info.size });
+      let range;
+      if (type === 'video/mp4') {
+        response.setHeader('Accept-Ranges', 'bytes');
+        range = videoRange(request, info.size);
+        if (range && range.start > range.end) {
+          response.writeHead(416, { 'Content-Range': `bytes */${info.size}`, 'Content-Length': 0 });
+          response.end();
+          return;
+        }
+        if (range) response.setHeader('Content-Range', `bytes ${range.start}-${range.end}/${info.size}`);
+      }
+      const length = range ? range.end - range.start + 1 : info.size;
+      response.writeHead(range ? 206 : 200, { 'Content-Type': type, 'Content-Length': length });
       if (request.method === 'HEAD') { response.end(); return; }
-      const stream = createReadStream(target); stream.on('error', () => response.destroy()); stream.pipe(response);
+      const stream = createReadStream(target, range);
+      if (type === 'video/mp4') response.once('close', () => stream.destroy());
+      stream.on('error', () => response.destroy());
+      stream.pipe(response);
     } catch { response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end('网页文件尚未导出。请将 Godot Web 导出文件放入 web 目录。'); }
   });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: false });

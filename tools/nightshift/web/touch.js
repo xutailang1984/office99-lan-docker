@@ -41,7 +41,8 @@
   document.body.append(pane);
   const sheet=document.createElement('dialog');
   sheet.id='touch-quality';
-  sheet.innerHTML='<h2>画质</h2><div></div><p aria-live="polite"></p><button id="quality-done">返回游戏</button>';
+  sheet.setAttribute('aria-labelledby','touch-quality-title');
+  sheet.innerHTML='<h2 id="touch-quality-title">画质</h2><div></div><p aria-live="polite"></p><button id="quality-done">返回游戏</button>';
   document.body.append(sheet);
   const policy=window.office99Graphics;
   const describe=()=>{
@@ -51,12 +52,19 @@
     }
     sheet.querySelector('p').textContent=policy.describe()+'。'+(preference==='auto'?'光影自动调整，模型进场时载入。':'已记住选择。');
   };
-  for(const key of ['auto','studio','balanced','light']){
+  for(const key of policy.menuKeys().split(',')){
+    const item=document.createElement('div');
     const button=document.createElement('button');
+    const detail=document.createElement('small');
+    const [name,parameter]=policy.forMenu(key).split(' · ');
     button.dataset.grade=key;
-    button.textContent=policy.forMenu(key);
+    button.textContent=name;
+    detail.id='touch-grade-'+key;
+    detail.textContent=parameter||'自动调节';
+    button.setAttribute('aria-describedby',detail.id);
     button.onclick=()=>{policy.choose(key);describe()};
-    sheet.querySelector('div').append(button);
+    item.append(button,detail);
+    sheet.querySelector('div').append(item);
   }
   addEventListener('office99:quality',()=>{if(sheet.open)describe()});
   sheet.querySelector('#quality-done').onclick=()=>sheet.close();

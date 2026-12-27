@@ -37,7 +37,12 @@ function move(key) {
   if(state.view==='heroes'&&state.closeup&&!['idle','hit'].includes(key))focusFace(false);
   window.officeFoley.reset();
   state.action=key;state.stamp++;
-  for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
+  const overlay=$('skills-overlay');
+  if(overlay){
+    overlay.setAttribute('aria-checked',String(key==='cast'));
+    overlay.dataset.move=key==='cast'?'run':'cast';
+    overlay.title=key==='cast'?'关闭技能，仅保留移动':'开启技能，展示持续道具和飞行物';
+  }else for(const btn of document.querySelectorAll('[data-move]'))pressed(btn,btn.dataset.move===key);
   const h=heroes[state.selected],skill=state.view==='heroes'&&h?.skills[key];
   const solo=state.view==='heroes'&&(key==='attack'||skill);
   const contact=key==='repair'||key==='hit';
@@ -69,6 +74,7 @@ function render(scene,id) {
     if(active)b.parentElement.scrollLeft=b.offsetLeft-(b.parentElement.clientWidth-b.clientWidth)/2;
   }
   $('info').scrollTop=0;
+  $('action-label').hidden=scene==='arena';
   $('action-label').textContent=({heroes:'动作',staff:'受击与恢复',bosses:'动作',camp:'光照',arena:'技能叠加'})[scene];
   $('counter').textContent=current.label;
   $('index').textContent=num?String(num).padStart(2,'0')+' / '+Object.keys(table).length:'';
@@ -82,22 +88,41 @@ function render(scene,id) {
     const b=document.createElement('button'),img=new Image(),label=document.createElement('b');
     b.dataset.actor=key;pressed(b,key===id);b.style.setProperty('--color',h.color);
     img.src='portraits/'+key+'.webp';img.alt='';img.draggable=false;
-    label.textContent=h.name;b.append(img,label);b.onclick=()=>choose(scene,key);
-    $('actors').append(b);
+    const cell=document.createElement('div');
+    cell.className='actor-cell';
+    label.textContent=h.name;b.setAttribute('aria-label',h.name);
+    b.append(img);b.onclick=()=>{
+      const keepFocus=document.activeElement===b;
+      choose(scene,key);
+      if(keepFocus)$('actors').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    };
+    cell.append(b,label);$('actors').append(cell);
   }
   centerActor();
   $('action-set').replaceChildren();
+  if(scene==='arena'){
+    const line=document.createElement('div');
+    line.className='setting';
+    line.innerHTML='<span id="overlay-label">技能叠加</span><button class="switch" id="skills-overlay" type="button" role="switch" aria-labelledby="overlay-label"></button>';
+    $('action-set').append(line);
+    $('skills-overlay').onclick=()=>move(state.action==='cast'?'run':'cast');
+    return;
+  }
   for(const [key,label] of Object.entries(actions[scene])){
     if(key==='q'){const br=document.createElement('h3');br.textContent='技能';$('action-set').append(br)}
     const b=document.createElement('button');b.dataset.move=key;b.textContent=label;b.className='action tool';
-    if(scene==='arena')b.title=key==='cast'?'技能叠加，展示持续道具和飞行物':'关闭技能，仅保留移动';
     const skill=item.skills?.[key];
     if(skill){
       b.title=skill.name+' · '+skill.hint;b.setAttribute('aria-label',label+' '+skill.name);
       b.className='preview-skill';
       const name=document.createElement('span'),keycap=document.createElement('kbd');
       name.textContent=skill.name;keycap.textContent=label;
-      b.replaceChildren(keycap,name);
+      const cell=document.createElement('div');
+      cell.className='skill-cell';
+      b.replaceChildren(keycap);
+      b.onclick=()=>move(key);
+      cell.append(b,name);$('action-set').append(cell);
+      continue;
     }
     b.onclick=()=>move(key);$('action-set').append(b);
   }

@@ -72,7 +72,7 @@ try{
   await page.fill('#username','mobile-'+randomBytes(6).toString('hex'));
   await page.fill('#password',randomBytes(24).toString('base64url'));
   await page.fill('#display-name','方块糖');
-  await tap('#auth-submit');await page.waitForSelector('#moba-open');await shot('lobby');
+  await tap('#auth-submit');await page.waitForSelector('#moba-nav');await shot('lobby');
   await page.setViewportSize({width:844,height:390});
   await tap('#moba-open');await page.waitForSelector('#create');await shot('versus');
   await tap('#create');await page.waitForSelector('[data-hero="lecturer"]');await shot('roster');

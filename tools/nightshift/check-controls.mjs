@@ -14,7 +14,7 @@ const {chromium} = createRequire(path.resolve(browserPath, 'package.json'))('pla
 const runtime = path.join(root, '.runtime');
 await mkdir(runtime, {recursive:true});
 const dir = await mkdtemp(path.join(runtime, 'ui-check-'));
-const sizes = [[1440,800], [960,540], [390,844], [360,740]];
+const sizes = [[1440,800], [960,540], [844,390], [740,650], [390,844], [360,740], [320,640]];
 const report = {candidate, sizes, buttons:0, segments:[], errors:[]};
 let browser, server;
 
@@ -80,7 +80,7 @@ try {
         const pair = await Promise.all([id1,id2].map(id=>row.locator('#'+id+'+span').evaluate(measure)));
         assert(Math.abs(pair[0].width-pair[1].width)<=0.1);
         for (const b of pair) {
-          assert.equal(b.height,36);
+          assert.deepEqual([b.width,b.height],[148,40]);
           checkText(b);
         }
         report.segments.push({heading,width:size[0],state,pair});
@@ -91,10 +91,21 @@ try {
   await page.waitForSelector('#moba-version:not(:empty)');
   for (const size of sizes) {
     await viewport(size);
-    await button('#auth-toggle',144);
-    await button('#auth-submit',144);
+    await button('#auth-toggle',148);
+    await button('#auth-submit',148);
     await button('#show-password',40,{plain:false});
+    for(const link of ['.studio-link','.practice-link','.bots-link'])await button(link,96);
+    const [selector,field,pair,guests]=await Promise.all(['#night-profile','#username','#auth-submit','.guests'].map(sel=>page.locator(sel).boundingBox()));
+    assert.equal(selector.width,148);
+    assert.equal(field.width,304);
+    assert.equal(guests.width,304);
+    assert.equal(field.x,guests.x);
+    assert.equal(pair.x+pair.width,field.x+field.width);
+    assert.equal(selector.x,pair.x);
   }
+  await viewport([1440,800]);
+  await page.click('#username');
+  assert(await page.locator('video').evaluate(v=>v.paused));
   await page.click('#auth-toggle');
   await page.fill('#username','ui'+randomBytes(6).toString('hex'));
   await page.fill('#password',randomBytes(18).toString('hex'));
@@ -103,10 +114,13 @@ try {
   await page.waitForSelector('#career-open');
   for (const size of sizes) {
     await viewport(size);
-    await button('#new-adventure',144,{plain:false});
-    await button('#mission-entry-primary',144);
-    await button('#moba-open',96);
+    await button('#new-adventure',96,{plain:false});
+    await button('#mission-entry-primary',148);
+    await button(size[0]<=700?'#moba-nav':'#moba-open',96);
   }
+  await page.click('#identity summary');
+  assert(await page.locator('#logout').evaluate(b=>b.getBoundingClientRect().right<=innerWidth));
+  await page.click('#identity summary');
   await page.click('#mission-entry-secondary');
   await page.getByRole('button',{name:'自由试用',exact:true}).click();
   await modes('自由试用','practice-multi','practice-solo');
@@ -117,6 +131,8 @@ try {
   await page.click('#create-submit');
   await page.waitForSelector('#room-view');
   await page.waitForFunction(()=>document.querySelector('#connection-state').textContent.includes('就绪'));
+  const input=await page.locator('#chat-input').boundingBox();
+  assert.deepEqual([input.width,input.height],[304,40]);
   await page.click('#leave-room');
   await page.click('#adventure-list button[data-action=open]');
   await modes('继续冒险','multi-mode','single-mode');

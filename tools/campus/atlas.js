@@ -22,19 +22,21 @@ export function page(s){
   const count=member&&(!s.match||s.known(v)&&s.known(member))?[v,member].filter(q=>q.hp).length:null;
   const sub=riding?(s.shuttle.side==='ally'?'我方可换乘':'敌方可换乘'):time?time+' 秒':
    label==='unknown'?'未侦察':label==='live'?count?count+' 只在场':'在场':'已清理';
-  return `<button data-camp="${v.id}" title="${aim}至${title}">${n?'<i>'+n+'</i>':''}<span>${title}<small>${sub}</small></span></button>`;
+  const desc=(v.pack?.length===2?'组 · ':'')+sub;
+  return `<div class="stop">${n?'<i>'+n+'</i>':''}<button class="action tool" data-camp="${v.id}" title="${aim}至${title}" aria-label="${n?n+'，':''}${aim}至${title}，${sub}">${v.title}</button><small>${desc}</small></div>`;
  };
  let copy='';
- if(layer==='ports')copy=`<div class="ports">${jumps.map(([n,p,desc],j)=>`<button class="${dist(p,s.p)<5?'on':''}" data-jump="${j}" title="${desc}"><i>${String(j+1).padStart(2,'0')}</i>${n}</button>`).join('')}</div>`+
-    note('点击编号或地点。'+(s.match?'打开全图时对局暂停，选定后自动绕墙前往。':'练习时可以直接抵达，金色小方块是可试招的道具。'))+
+ if(layer==='ports')copy=`<div class="ports">${jumps.map(([n,p,desc],j)=>`<div class="stop"><i>${String(j+1).padStart(2,'0')}</i><button class="action tool ${dist(p,s.p)<5?'on':''}" data-jump="${j}" title="${desc}" aria-label="${j+1}，${aim}至${n}">${n}</button></div>`).join('')}</div>`+
+    note('按编号点击地点。'+(s.match?'打开全图时对局暂停，选定后自动绕墙前往。':'练习时可以直接抵达，金色小方块是可试招的道具。'))+
     '<p>想看哪里能走，切到「通路」。想练首轮清野，切到「打野」。薄荷色外圈标出你所在的地点。</p>';
  if(layer==='roads')copy=`<h2>从三扇门出发</h2>
-  <div class="ports">${[['对抗路',4],['发育路',5],['中路桥',1],['高地',6]].map(([n,j])=>`<button data-jump="${j}">${n}</button>`).join('')}</div>
+  <div class="ports">${[['对抗路',4],['发育路',5],['中路桥',1],['高地',6]].map(([n,j])=>`<button class="action tool" data-jump="${j}">${n}</button>`).join('')}</div>
   ${note('浅色大道、两种野区铺地、绿地、浅水和草丛都能走。深色墙脚挡路，窄口看浅绿石板。塔基可穿过。')}
   <p>盾牌通往对抗路，菱形通往中路，包裹通往发育路。河道沿左上至右下贯通，两侧凹进去的是首领池。</p>
   <h2>员工通道</h2><p>${s.match&&s.t>=240*HZ?'本局已关闭。':'沿薄荷色踏板向右穿过我方树篱。反向和对手都不能通过。'+(s.match?'4 分钟时关闭。':'练习时持续开放。')}</p>
   <div class="menu"><b>前往</b><button data-goto="passage">通道入口</button><button data-goto="pass">窄道</button></div>`;
- if(layer==='jungle')copy=`<div class="circuit segments">${tab('path','blue','蓝开 · 去发育路',side)}${tab('path','red','红开 · 去对抗路',side)}</div>
+ if(layer==='jungle')copy=`<div class="circuit segments">${tab('path','blue','蓝开',side)}${tab('path','red','红开',side)}</div>
+  ${note('蓝开去发育路，红开去对抗路。')}
   <div class="ports camps">${groups.map((v,i)=>pick(v,i+1)).join('')}</div>
   ${note((s.match?'选营地自动走到附近。30 秒开野，按编号清两片野区，升四级后看边路。空心点是未侦察的营地。':'点击营地到旁边试招。选择外勤影客或检修斗士可用惩戒。')+' 冷萃回蓝并加快技能，烘焙让普攻附加伤害和减速。')}
   <div class="ports camps">${s.wild.filter(v=>v.site.owner==='ally'&&['vault','parcel'].includes(v.site.code)||!v.site.owner).map(v=>pick(v)).join('')}</div>

@@ -191,9 +191,13 @@ func build(parent: Node) -> void:
 	game._text(peer_row,"互动对象",14,game.CREAM)
 	var choice := OptionButton.new()
 	choice.name="SocialPeerChoice"
-	choice.custom_minimum_size=Vector2(230,40)
 	choice.add_theme_font_override("font",game.FONT)
-	choice.add_theme_font_size_override("font_size",15)
+	if OS.has_feature("web"):
+		peer_row.add_theme_constant_override("separation",game.WebControls.GAP)
+		game.WebControls.selector(choice)
+	else:
+		choice.custom_minimum_size=Vector2(230,40)
+		choice.add_theme_font_size_override("font_size",15)
 	choice.add_item("自己练习")
 	var selected := 0
 	for index in range(players.size()):
@@ -202,6 +206,15 @@ func build(parent: Node) -> void:
 	choice.select(selected)
 	choice.item_selected.connect(func(index: int): selected_target="" if index==0 else str(players[index-1].id);refresh())
 	peer_row.add_child(choice)
+	if OS.has_feature("web") and selected > 0:
+		# A clipped target could send the offer to the wrong player.
+		var full_name := choice.get_item_text(selected)
+		if choice.get_theme_font("font").get_string_size(full_name,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x > game.WebControls.FLOW.x - 48:
+			choice.text = "指定同事"
+			var selected_label: Label = game._text(peer_row,full_name,14,game.WebControls.MINT)
+			selected_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			selected_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var target := _target()
 	var close: bool = not target.is_empty() and game._v(target).distance_to(game._v(game.player))<=3.0
 	var incoming: Array = _social().get("offers",[]).filter(func(offer): return str(offer.get("toId",""))==str(game.player.get("id","")))

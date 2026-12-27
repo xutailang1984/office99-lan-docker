@@ -370,9 +370,14 @@ async function skipMission(){
 }
 $('mission-entry-primary').onclick=()=>account?.training?.status==='pending'?runLobbyAction(()=>createMission('tutorial')):openPractice();
 $('mission-entry-secondary').onclick=()=>account?.training?.status==='pending'?runLobbyAction(skipMission):runLobbyAction(()=>createMission('tutorial'));
+function describePractice(){
+ $('practice-form').querySelector('p').textContent=$('practice-solo').checked?
+  '仅自己进入，不占用冒险进度。':'同事可从局域网房间加入，不占用冒险进度。';
+}
+$('practice-form').addEventListener('change',describePractice);
 function openPractice(){
  if(lobbyBusy||leaving||room||practicePending)return;
- $('practice-error').textContent='';$('practice-multi').checked=true;
+ $('practice-error').textContent='';$('practice-multi').checked=true;describePractice();
  $('practice-dialog').showModal();$('practice-multi').focus();
 }
 for(const id of ['practice-close','practice-cancel'])$(id).onclick=()=>{if(!practicePending)$('practice-dialog').close();};

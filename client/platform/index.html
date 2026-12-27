@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b192b"><title>办公室的99夜 · 同事大厅</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/platform/controls.css"><link rel="stylesheet" href="/platform/app.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b192b"><title>办公室的99夜 · 同事大厅</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/platform/controls.css"><link rel="stylesheet" href="/platform/app.css"><link rel="stylesheet" href="/platform/auth.css"></head>
 <body data-view="auth-view">
 <header class="web-header app-header"><div class="rail">
  <a class="brand" href="/" aria-label="办公室的99夜首页"><img src="/icon.svg" alt=""><span>办公室的99夜<small>OFFICE / 99N</small></span></a>
  <nav aria-label="大厅导航">
   <a class="action tab" href="#lobby-view" aria-current="page">合作大厅</a>
-  <a class="action tab hidden" id="moba-nav" href="/moba/index.html">办公室争霸</a>
-  <a class="action tab" href="/studio.html">角色展示厅</a>
+  <a class="action tab hidden" id="moba-nav" href="/moba/index.html">联机争霸</a>
+  <a class="action tab" href="/studio.html">角色展示</a>
  </nav>
  <span class="context">合作房间</span>
  <div class="top-right">
@@ -21,18 +21,41 @@
 </div></header>
 <main id="shell">
  <section id="auth-view" class="auth-layout">
-  <div class="hero"><div class="hero-copy"><div class="eyebrow">同事合作生存</div><h1>一起，守到天亮。</h1><p>白天钓鱼寻宝，夜晚守护办公室。</p></div><img class="office-preview" src="/cover.webp" alt="同事围在协作灯旁，身后是文件柜防线和自动订书塔"></div><div class="feature-strip"><span><i class="ic icon-coffee" aria-hidden="true"></i>午休钓鱼</span><span><i class="ic icon-shield" aria-hidden="true"></i>合作守夜</span><span><i class="ic icon-home" aria-hidden="true"></i>工位寻宝</span></div>
-  <form id="auth-form" class="surface auth-card"><h2 id="auth-title">登录账号</h2><p class="muted">继续冒险，或加入同事的队伍。</p><div class="auth-body"><label>账号<input class="field" id="username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="输入账号"></label><label for="password">密码</label><div class="password-wrap"><input class="field" id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="至少 8 位"><button type="button" id="show-password" class="action icon-action" aria-label="显示密码" aria-pressed="false" title="显示密码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div><label id="name-label" class="hidden">队员昵称<input class="field" id="display-name" maxlength="18" placeholder="队友看到的名字"></label><div id="auth-error" class="form-error" role="alert"></div></div><div class="auth-actions"><button id="auth-toggle" type="button" class="action quiet">创建账号</button><button id="auth-submit" class="action primary" type="submit">登录账号</button></div><p class="form-note">账号与冒险保存在办公室服务器。</p></form>
+  <article class="film" aria-label="办公室的99夜玩法集锦">
+  <img alt="四位同事在协作灯前集合" src="/cover.webp" id="still">
+  <video muted playsinline loop preload="none" disablepictureinpicture aria-label="24 秒静音集锦。白天搜索，夜晚守灯，在练习花园挑战巨蟹，选英雄与队友推塔。"></video>
+  <button id="toggle" class="action icon-action" aria-label="播放玩法集锦" type="button" title="播放玩法集锦"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="play" d="M6 3 21 12 6 21Z"/></svg></button>
+  <div class="copy"><strong id="chapter">合作守夜　/　第一人称合作生存</strong><h1 id="headline">一起，守到天亮。</h1><p id="scene">白天搜物资，夜里和同事守住协作灯。</p><div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+  </article>
+  <div class="auth-panel">
+  <form id="auth-form" class="auth-card"><h2 id="auth-title">登录账号</h2><p class="muted">保存冒险进度，和同事组队守夜。</p>
+   <div class="auth-body">
+    <label>账号<input class="field" aria-describedby="auth-error" id="username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="输入账号"></label>
+    <label for="password">密码</label>
+    <div class="password-wrap"><input class="field" aria-describedby="auth-error" id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="至少 8 位"><button type="button" id="show-password" class="action icon-action" aria-label="显示密码" aria-pressed="false" title="显示密码"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div>
+    <label id="name-label" class="hidden">队员昵称<input class="field" aria-describedby="auth-error" id="display-name" maxlength="18" placeholder="队友看到的名字"></label>
+    <div id="auth-error" class="form-error" role="alert"></div></div>
+   <div class="auth-actions"><button id="auth-toggle" type="button" class="action quiet">创建账号</button><button id="auth-submit" class="action primary" type="submit">登录账号</button></div>
+   <p class="form-note">首次进入请创建账号，进度保存在当前主机。</p></form>
+  <nav class="guests garden-gate" aria-label="免登录体验">
+   <h3>免登录体验<small>支持 5V5 人机练习</small></h3>
+   <a href="/studio.html" class="action tool studio-link">角色展示</a>
+   <a href="/campus.html" class="action tool practice-link">练习花园</a>
+   <a href="/campus.html?choose=1" class="action tool bots-link">人机对战</a>
+  </nav>
+  </div>
  </section>
  <section id="lobby-view" class="hidden">
-  <div class="page-heading"><div><h1>合作大厅</h1><p id="lobby-message" class="muted">继续冒险，或加入正在等待你的队伍。</p></div><button id="new-adventure" class="action"><i class="ic icon-plus" aria-hidden="true"></i>新建冒险</button></div>
+  <div class="page-heading"><div><h1>合作大厅</h1><p id="lobby-message" class="muted">继续冒险，或加入正在等待你的队伍。</p></div><section id="moba-entry" class="training-card hidden" aria-labelledby="moba-title"><div class="training-copy"><div class="training-title"><h2 id="moba-title">办公室争霸</h2></div><p>5V5 联机 · 可用电脑补位</p></div><div class="training-actions"><button id="moba-open" class="action tool" type="button">组队对战</button></div></section></div>
   <div class="lobby-grid">
   <section id="mission-entry" class="training-card" aria-labelledby="mission-entry-title"><div class="training-copy"><div class="training-title"><h2 id="mission-entry-title">入职任务</h2><span id="mission-entry-tag" class="training-tag">推荐</span></div><p id="mission-entry-detail">先试试操作，再和同事一起冒险。</p></div><div class="training-actions"><button id="mission-entry-secondary" class="action subtle" type="button">暂时跳过</button><button id="mission-entry-primary" class="action primary" type="button">开始任务</button></div></section>
-  <div class="quick-list">
-  <section id="moba-entry" class="training-card hidden" aria-labelledby="moba-title"><span class="training-mark" aria-hidden="true"></span><div class="training-copy"><div class="training-title"><h2 id="moba-title">办公室争霸</h2></div><p>选英雄，推三路。每局重新成长。</p></div><div class="training-actions"><button id="moba-open" class="action tool" type="button">进入对战</button></div></section>
-  </div>
+  <nav class="quick-list" aria-label="快速体验">
+   <div><span class="training-mark" aria-hidden="true"></span><div><b>天台花园</b><small>熟悉操作与技能</small></div><a class="action tool" href="/campus.html">练习花园</a></div>
+   <div><span class="training-mark" aria-hidden="true"></span><div><b>5V5 练习</b><small>与电脑对战</small></div><a class="action tool" href="/campus.html?choose=1">人机对战</a></div>
+   <div><span class="training-mark" aria-hidden="true"></span><div><b>角色展示厅</b><small>查看造型与动作</small></div><a class="action tool" href="/studio.html">角色展示</a></div>
+  </nav>
   <div class="lobby-columns">
-   <section class="list-panel" aria-labelledby="adventures-heading"><div class="section-title"><h2 id="adventures-heading"><i class="ic icon-home" aria-hidden="true"></i>我的冒险 <span id="adventure-count" class="count"></span></h2></div><div id="adventure-list" class="list"></div></section>
+   <section class="list-panel" aria-labelledby="adventures-heading"><div class="section-title"><h2 id="adventures-heading"><i class="ic icon-home" aria-hidden="true"></i>我的冒险 <span id="adventure-count" class="count"></span></h2><button id="new-adventure" class="action tool"><i class="ic icon-plus" aria-hidden="true"></i>新建冒险</button></div><div id="adventure-list" class="list"></div></section>
    <section class="list-panel" aria-labelledby="rooms-heading"><div class="section-title"><h2 id="rooms-heading"><i class="ic icon-users" aria-hidden="true"></i>局域网房间 <span id="room-count" class="count"></span></h2><button id="refresh" class="action icon-action" aria-label="刷新房间" title="刷新房间"><i class="ic icon-refresh" aria-hidden="true"></i></button></div><div id="room-list" class="list"></div></section>
   </div>
   </div>
@@ -55,4 +78,5 @@
 <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description"><div class="dialog-header"><h2 id="delete-title">删除冒险？</h2><button id="delete-close" type="button" class="action icon-action" aria-label="关闭删除确认"><i class="ic icon-close" aria-hidden="true"></i></button></div><div class="dialog-body"><b id="delete-name" class="resume-summary"></b><p id="delete-description" class="muted">队友也将无法继续这次冒险。<br>其他冒险不受影响。</p><div id="delete-error" class="form-error" role="alert"></div></div><div class="dialog-actions"><button id="delete-cancel" type="button" class="action secondary">保留冒险</button><button id="delete-confirm" type="button" class="action danger">删除冒险</button></div></dialog>
 
 <script type="module" src="/platform/app.mjs"></script>
+<script type="module" src="/platform/reel.mjs"></script>
 </body></html>

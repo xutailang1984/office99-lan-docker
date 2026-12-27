@@ -41,12 +41,6 @@ export async function finish(web,home){
  source=source.slice(0,start)+"config.args=['--audio-driver','Dummy',...(config.args||[])];\n"+source.slice(end);
  source=source.replace(marker,()=>marker+'\n'+enabled);
  await writeFile(game,source);
- const index=path.join(web,'index.html');
- const template=(await readFile(index,'utf8'))
-    .replace('同事合作生存','办公守夜　/　第一人称合作生存')
-    .replace('白天钓鱼寻宝，夜晚守护办公室。','白天搜物资，涨潮前撤回办公室。夜里，和同事守住协作灯。')
-    .replace('英雄小队在协作灯前集合','四位同事在协作灯前集合')
-    .replace('独立试玩存档 · 首次试玩请创建账号。','账号与进度保存在当前主机，首次进入请创建账号。');
- assert(template.includes('第一人称合作生存'));
- await writeFile(index,template);
+ const template=await readFile(path.join(web,'index.html'),'utf8');
+ assert(template.includes('第一人称合作生存')&&template.includes('/platform/reel.mjs'));
 }

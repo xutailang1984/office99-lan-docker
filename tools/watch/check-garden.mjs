@@ -29,7 +29,7 @@ try {
   await p.waitForFunction(()=>document.querySelector('#pve-version')?.textContent.includes('0.24.0'));
   await shot('login');
   const layout=await p.evaluate(()=>{
-    const keys=['#auth-submit','#auth-toggle','#auth-view .garden-gate a:first-of-type','#auth-view .garden-gate a:last-child','#night-profile','.studio-link'];
+    const keys=['#auth-submit','#auth-toggle','.practice-link','.bots-link','#night-profile','.studio-link'];
     return {width:document.documentElement.scrollWidth,inner:innerWidth,boxes:keys.map(k=>{
       const {left,right,top,bottom,width,height}=document.querySelector(k).getBoundingClientRect();
       return {k,left,right,top,bottom,width,height};
@@ -45,7 +45,7 @@ try {
   for(const kind of width===1440||width===844?['practice','match']:[]){
     step=kind+' '+width;
     const match=kind==='match';
-    await click('#auth-view .garden-gate a:'+(match?'last-child':'first-of-type'));
+    await click(match?'.bots-link':'.practice-link');
     await p.waitForFunction(()=>window.office99&&!office99.app.busy);
     if(match){
       await p.waitForSelector('[data-enter="printer"]');

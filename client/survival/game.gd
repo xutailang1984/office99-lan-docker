@@ -333,6 +333,8 @@ func _button(parent: Node, value: String, callback: Callable, primary := false, 
 	button.add_theme_stylebox_override("focus",focus_style)
 	button.add_theme_font_size_override("font_size", 15)
 	if OS.has_feature("web"): WebControls.decorate(button,role,primary)
+	if OS.has_feature("web") and parent is HBoxContainer:
+		parent.add_theme_constant_override("separation",WebControls.GAP)
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -392,6 +394,9 @@ func _build_ui() -> void:
 	_text(col,"同事昵称",12,MINT)
 	name_input = LineEdit.new()
 	name_input.custom_minimum_size = Vector2(354,45)
+	if OS.has_feature("web"):
+		name_input.custom_minimum_size = WebControls.FIELD
+		name_input.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	name_input.max_length = 16
 	name_input.placeholder_text = "输入你的昵称"
 	name_input.add_theme_stylebox_override("normal",_style(Color("152f3c"),6))
@@ -402,7 +407,6 @@ func _build_ui() -> void:
 		name_input.text = "同事%d" % randi_range(100,999)
 	col.add_child(name_input)
 	join_button = _system_button(col,"加入冒险",_join,true)
-	join_button.custom_minimum_size = Vector2(144, 40)
 	var mouse_check := CheckButton.new()
 	mouse_check.text = "自由鼠标 · 右键拖动视角"
 	mouse_check.add_theme_font_size_override("font_size",13)
@@ -2736,21 +2740,23 @@ func _settings_panel() -> void:
 		var display=JavaScriptBridge.get_interface("office99Graphics")
 		if display!=null:
 			var box:=HBoxContainer.new()
+			WebControls.setting_row(box)
 			panel_content.add_child(box)
-			var name_label:=_text(box,"画质",16)
-			name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+			var details := _column(box,3)
+			details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			details.alignment = BoxContainer.ALIGNMENT_CENTER
+			_text(details,"画质",16)
+			var explanation := _text(details,str(display.describe())+" · 模型下次进场更换",12,WebControls.MUTED)
+			explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var option:=OptionButton.new()
+			WebControls.selector(option)
 			var keys:=str(display.menuKeys()).split(",")
 			for key in keys:option.add_item(str(display.forMenu(key)))
 			option.select(maxi(0,keys.find(str(display.preference()))))
-			option.custom_minimum_size=Vector2(192,40)
-			option.add_theme_stylebox_override("normal",WebControls.box(WebControls.INK,8,WebControls.STROKE,12))
-			option.add_theme_stylebox_override("hover",WebControls.box(WebControls.RAISED,8,WebControls.STROKE,12))
-			option.add_theme_font_size_override("font_size",14)
 			box.add_child(option)
-			var explanation:=_text(panel_content,str(display.describe())+" · 模型下次进场更换",13,MINT)
-			explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			var gutter := Control.new()
+			gutter.custom_minimum_size.x = WebControls.READOUT_WIDTH
+			box.add_child(gutter)
 			option.item_selected.connect(func(index:int):
 				display.choose(keys[index])
 				explanation.text=str(display.describe())+" · 模型下次进场更换")
@@ -2802,13 +2808,28 @@ func _toggle_setting(title: String, value: bool, callback: Callable) -> void:
 	toggle.set_meta("ui_role", "toggle")
 	toggle.button_pressed = value
 	if OS.has_feature("web"):
+		WebControls.setting_row(row)
+		# Keep the switch and value on the same two columns as the sliders.
+		var slot := HBoxContainer.new()
+		slot.custom_minimum_size = WebControls.FLOW
+		row.add_child(slot)
+		toggle.custom_minimum_size = WebControls.ICON
+		toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for style in ["normal","hover","pressed","hover_pressed","disabled"]:
+			toggle.add_theme_stylebox_override(style,WebControls.box(WebControls.CLEAR,8,WebControls.CLEAR,0))
+		toggle.add_theme_stylebox_override("focus",WebControls.box(WebControls.CLEAR,8,WebControls.MINT,0))
 		toggle.add_theme_color_override("button_checked_color",WebControls.MINT)
 		toggle.add_theme_color_override("button_unchecked_color",WebControls.MUTED)
-		var state_text := _text(row,"开启" if value else "关闭",13,MINT)
-		state_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		toggle.toggled.connect(func(on: bool): state_text.text = "开启" if on else "关闭")
+		slot.add_child(toggle)
+		var state_text := _text(row,"开启" if value else "关闭",14,WebControls.MINT if value else WebControls.MUTED)
+		WebControls.readout(state_text)
+		toggle.toggled.connect(func(on: bool):
+			state_text.text = "开启" if on else "关闭"
+			state_text.add_theme_color_override("font_color",WebControls.MINT if on else WebControls.MUTED)
+		)
+	else:
+		row.add_child(toggle)
 	toggle.toggled.connect(callback)
-	row.add_child(toggle)
 
 func _slider(title: String, minimum: float, maximum: float, value: float, callback: Callable, format := "", description := "") -> void:
 	var row := HBoxContainer.new()
@@ -2818,7 +2839,7 @@ func _slider(title: String, minimum: float, maximum: float, value: float, callba
 	details.custom_minimum_size.x = 158
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	_text(details,title,16)
-	if not description.is_empty(): _text(details,description,12,MINT)
+	if not description.is_empty(): _text(details,description,12,WebControls.MUTED if OS.has_feature("web") else MINT)
 	var slider := HSlider.new()
 	slider.min_value = minimum
 	slider.max_value = maximum
@@ -2828,9 +2849,10 @@ func _slider(title: String, minimum: float, maximum: float, value: float, callba
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if OS.has_feature("web"):
+		WebControls.setting_row(row)
 		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.size_flags_horizontal = Control.SIZE_SHRINK_END
-		slider.custom_minimum_size.x = 192
+		slider.custom_minimum_size = WebControls.FLOW
 		var track := WebControls.box(WebControls.STROKE,3,WebControls.CLEAR,0,2)
 		var fill := WebControls.box(WebControls.MINT,3,WebControls.CLEAR,0,2)
 		slider.add_theme_stylebox_override("slider",track)
@@ -2842,6 +2864,7 @@ func _slider(title: String, minimum: float, maximum: float, value: float, callba
 	readout.custom_minimum_size.x = 58
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	readout.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if OS.has_feature("web"): WebControls.readout(readout)
 	slider.value_changed.connect(func(next: float):
 		callback.call(next)
 		readout.text = _setting_value(next,format)

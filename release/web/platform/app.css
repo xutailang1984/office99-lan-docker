@@ -29,13 +29,13 @@
   .entry-bar .entry-actions { flex: 100%; justify-content: flex-end; flex-wrap: wrap; }
 }
 @media(max-width:340px) {
-  .entry-bar { padding-inline: 5px; }
-  .entry-bar .entry-actions { justify-content: center; gap: 4px; }
+  .entry-bar { width: 100%; padding-inline: 5px; }
+  .entry-bar .entry-actions { justify-content: center; gap: var(--gap); }
 }
 #chat.collapsed #chat-messages,#chat.collapsed #chat-form { display:none; }
 body.in-game { overflow:hidden; --chat-dock-width:0px; --chat-dock-height:0px; }
 body.in-game header,body.in-game footer,body.in-game main { display:none; }
-body.in-game.chat-open { --chat-dock-width:clamp(240px,25vw,340px); }
+body.in-game.chat-open { --chat-dock-width:clamp(var(--field-width) + 1px,25vw,340px); }
 body.in-game #game-stage { inset:0 var(--chat-dock-width) var(--chat-dock-height) 0; }
 #chat.game-chat { position:fixed; right:0; top:0; bottom:0; width:var(--chat-dock-width); height:auto; z-index:20; margin:0; border-radius:0; border-width:0 0 0 1px; display:flex; flex-direction:column; min-height:0; background:var(--surface); }
 #chat.game-chat .chat-heading { flex:0 0 48px; height:48px; min-height:48px; width:100%; margin:0; border-radius:0; padding:0 14px; }
@@ -61,18 +61,17 @@ h1, h2, p, fieldset, legend { margin: 0; padding: 0; }
 h1 { font-size: 28px; line-height: 1.45; overflow-wrap: anywhere; }
 h2 { font-size: 17px; line-height: 1.5; }
 .muted, .form-note, .eyebrow, .build-badge, .row-detail, small { color: var(--muted); }
-.surface, .list-panel, .quick-list, #chat, .garden-gate, #mission-entry {
+.surface, .list-panel, .quick-list, #chat, #mission-entry {
   background: var(--surface); border-radius: var(--card-radius); border: 1px solid var(--edge); min-width: 0;
 }
 #shell { width: var(--rail); margin-inline: auto; padding-bottom: var(--foot); }
 body:not([data-view=lobby-view]) :is(.web-header nav, #identity, #career-open),
-body:not([data-view=auth-view]) :is(.build-badge, .studio-link),
+body:not([data-view=auth-view]) .build-badge,
 body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display: none; }
-.studio-link { order: 1; }
 .build-badge { margin-right: 10px; font: 12px/1.4 monospace; }
 #moba-version:not(:empty)::before { content: " / "; opacity: .75; }
 #identity { position: relative; }
-#identity summary { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 7px;
+#identity summary { width: var(--flow); justify-content: center; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 7px;
   cursor: pointer; list-style: none; font-weight: 600; border-radius: 8px; }
 #identity summary::-webkit-details-marker { display: none; }
 #identity summary:hover { background: var(--raised); }
@@ -83,31 +82,11 @@ body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display
   background: #19545a; border: 1px solid #34777a; border-radius: 8px; }
 #identity .avatar { width: 32px; height: 32px; }
 .account-menu { position: absolute; top: 48px; right: 0; background: var(--surface); border: 1px solid var(--stroke);
-  padding: 16px; width: 240px; overflow-wrap: anywhere; border-radius: 12px; box-shadow: 0 10px 40px #02091699; }
+  text-align: right; padding: 16px; width: 240px; overflow-wrap: anywhere; border-radius: 12px; box-shadow: 0 10px 40px #02091699; }
 .account-menu p { font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
-.auth-layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(376px,1fr); gap: var(--space);
-  min-height: calc(100dvh - var(--header) - var(--foot)); align-content: center; padding-top: var(--foot); }
-.hero { grid-column: 1; grid-row: 1; position: relative; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; }
-.office-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero-copy { position: absolute; inset: auto 0 0; z-index: 1; padding: 80px 32px 32px;
-  background: linear-gradient(transparent,#091831e8); text-shadow: 0 2px 9px #0009; }
-.hero-copy h1 { font-size: 34px; margin: 6px 0; }
-.hero-copy p { color: #eff5ff; }
-.eyebrow { color: #fce7b5; font-size: 13px; font-weight: 600; }
-.auth-card { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; padding: 32px; min-height: 400px; }
-.auth-card h2 { font-size: 23px; }
-.auth-card > .muted { margin: 5px 0 22px; }
-.auth-body { flex: 1; min-height: 0; }
-.auth-body label, #create-name-field, legend { display: block; font-weight: 600; }
-.auth-body label + label, #name-label { margin-top: 14px; }
-.auth-body input, .password-wrap, #create-name-field input, .segments { margin-top: 7px; }
-.password-wrap { position: relative; }
-.password-wrap input { padding-right: 42px; margin-top: 0; }
-#show-password { position: absolute; right: 0; top: 0; color: var(--muted); }
-#show-password[aria-pressed=true] .slash { display: none; }
-.auth-actions, .dialog-actions, .room-actions { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
-.auth-actions { margin-top: 20px; }
-.form-note { margin-top: 12px; font-size: 12px; }
+#create-name-field, legend { display: block; font-weight: 600; }
+#create-name-field input, .mode-choice .segments { margin-top: 7px; }
+.dialog-actions, .room-actions { display: flex; justify-content: flex-end; gap: var(--gap); align-items: center; flex-wrap: wrap; }
 .form-error:not(:empty) { color: #ffaaa0; font-size: 13px; overflow-wrap: anywhere; margin-top: 8px; }
 .page-heading { min-height: var(--title); display: flex; align-items: center; justify-content: space-between; gap: var(--space); }
 .page-heading > div { min-width: 0; }
@@ -128,19 +107,23 @@ body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display
 .training-tag { font-size: 13px; color: var(--mint); font-weight: 600; }
 .training-tag::before { content: "⚐"; margin-right: 6px; }
 #mission-entry-detail { color: #e0ecf9; text-shadow: 0 1px 6px #0b1526; margin: 5px 0 22px; }
-#mission-entry .training-actions { display: flex; flex-direction: row-reverse; gap: 8px; }
-#mission-entry-secondary { color: #e4eefc; }
+#mission-entry .training-actions { display: flex; gap: var(--gap); flex-wrap: wrap; }
+#mission-entry-secondary { background: #102238d9; border-color: #576e89; color: #e4eefc; }
 .quick-list { grid-area: links; display: grid; grid-auto-rows: 1fr; padding-inline: 16px; }
-#lobby-view .garden-gate { display: contents; }
-.quick-list .garden-gate > div, #moba-entry { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.quick-list .garden-gate > div + div, #moba-entry { border-top: 1px solid var(--edge); }
+.quick-list > div, #moba-entry { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.quick-list > div + div { border-top: 1px solid var(--edge); }
 .quick-list b, #moba-entry h2 { font-size: 15px; }
 .quick-list small, #moba-entry p { font-size: 12px; color: var(--muted); display: block; }
 .quick-list .action, #moba-entry .training-actions { margin-left: auto; }
-.training-mark { flex: none; width: 56px; height: 44px; border-radius: 7px; border: 1px solid var(--stroke);
+.training-mark { flex: none; width: 48px; height: var(--control); border-radius: 7px; border: 1px solid var(--stroke);
   background: #1a3e53 url('/platform/garden.webp') center / cover; }
-.garden-gate > div:nth-child(2) .training-mark { background-image: url('/platform/match.webp'); }
-#moba-entry .training-mark { background-image: url('/moba/formation.webp'); background-color: #3c3656; }
+.quick-list > div:nth-child(2) .training-mark { background-image: url('/platform/match.webp'); }
+#moba-entry .training-title { align-items: flex-end; }
+.quick-list > div:nth-child(3) .training-mark { background-image: url('/portraits/barista.webp'); background-position: center 24%; }
+#new-adventure { margin-left: auto; padding-inline: 6px; gap: 4px; }
+#mission-entry-secondary:hover { background: var(--raised); }
+.list-panel, .roster-panel, #ready-hint { min-width: 0; }
+.room-actions, .member .avatar { flex: none; }
 .list-panel,.roster-panel,#room-chat-slot #chat { display: grid; grid-template-rows: var(--cap) minmax(0,1fr); min-height: 0; }
 .section-title, .chat-heading { display: flex; align-items: center; padding: 0 var(--inset); gap: 8px; border-bottom: 1px solid var(--edge); }
 .section-title h2 { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
@@ -173,19 +156,32 @@ body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display
   border-bottom: 1px solid var(--edge); text-align: left; cursor: pointer; }
 #room-chat-slot #chat-hint { display: none; }
 #chat-unread { font-size: 12px; background: var(--gold); color: var(--ink); border-radius: 9px; padding-inline: 6px; }
-#chat-hint { font-size: 12px; margin-left: auto; color: var(--muted); }
+
 #chat-messages { font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 #chat-messages:empty { min-height: 0; }
 #chat-messages:empty::before { content: "还没有消息"; color: var(--dim); }
 .chat-message { margin-block: 10px; white-space: pre-wrap; }
 .chat-message b { color: #ffd993; margin-right: 8px; }
-#chat-form .action { background: var(--raised); }
+#chat-form, #chat.game-chat #chat-form {
+  position: relative; justify-content: center; padding: 8px 0;
+}
+#chat-form .field { flex: none; width: min(100%,var(--field-width)); padding-right: 44px; }
+#chat-form .action { position: absolute; right: max(0px, (100% - var(--field-width))/2); }
+#chat-form .action:focus-visible { outline-offset: -3px; }
+#room-chat-slot #chat-toggle, body.in-game #chat.game-chat:not(.collapsed) #chat-toggle {
+  width: var(--tool); height: var(--control); min-height: var(--control); flex: 0 0 var(--control);
+  align-self: start; margin-left: 8px; padding: 0; font-size: 14px; border: 0; align-items: center; justify-content: center;
+}
+#room-chat-slot #chat-toggle { align-self: center; }
+#chat-toggle:hover { background: var(--raised); border-radius: var(--radius); }
+#chat-hint { display: none; }
 #toast { position: fixed; z-index: 8; top: calc(var(--header) + 8px); inset-inline: 12px; margin: auto;
   max-width: max-content; padding: 12px 20px; background: #263e5c; color: var(--text); border: 1px solid var(--stroke);
   border-radius: 8px; pointer-events: none; overflow-wrap: anywhere; }
 dialog {
-  --panel: 420px;
-  width: min(540px, 100% - 24px); height: min(var(--panel), 100dvh - 24px); max-height: none;
+  --panel: 402px; --track: var(--field-width);
+  --inset: clamp(0px, (100vw - var(--track) - 2px)/2, 24px);
+  width: min(100%, var(--track) + 2 * var(--inset) + 2px); height: min(var(--panel), 100dvh - 24px); max-height: none;
   max-width: none; margin: auto; padding: 0; color: var(--text); background: var(--surface);
   border: 1px solid var(--stroke); border-radius: 14px; box-shadow: 0 24px 80px #01091580;
 }
@@ -193,7 +189,13 @@ dialog::backdrop { background: #020b1b9c; backdrop-filter: blur(5px); }
 dialog[open], dialog > form { display: grid; grid-template-rows: 68px minmax(0,1fr) 72px; }
 dialog > form { display: contents; }
 #mission-complete-dialog { --panel: 256px; }
-#practice-dialog, #delete-dialog { --panel: 336px; }
+#practice-dialog { --panel: 304px; }
+#delete-dialog { --panel: 352px; }
+#career-dialog { --track: 512px; --panel: 410px; }
+#career-dialog .dialog-actions:has(.danger:not(.hidden)) { justify-content: space-between; }
+#career-dialog .dialog-actions .danger { background: transparent; color: #ffada8; border-color: #985a64; }
+#career-dialog .dialog-actions .danger:hover { background: #482c37; }
+#career-dialog .resume-summary[hidden] { display: none; }
 .dialog-header, .dialog-actions { padding: 0 var(--inset); }
 .dialog-header { border-bottom: 1px solid var(--edge); display: flex; align-items: center; justify-content: space-between; }
 .dialog-header h2 { font-size: 20px; }
@@ -203,6 +205,11 @@ dialog > form { display: contents; }
 .dialog-body p { margin-top: 10px; line-height: 1.65; }
 #mission-complete-detail { font-size: 16px; }
 .mode-choice { min-width: 0; border: 0; }
+.mode-choice .segments { display: flex; padding: 0; background: none; gap: var(--gap); }
+.mode-choice .segments > label { width: var(--flow); flex: none; }
+.mode-choice .segments > label > span { height: var(--control); border-radius: var(--radius); border-color: var(--stroke); }
+.mode-choice .segments input:not(:checked):not(:disabled) + span { background: var(--field); }
+.mode-choice .segments label:hover input:not(:disabled) + span { border-color: var(--mint); }
 #create-form .mode-choice { margin-top: 20px; }
 .resume-summary { display: block; min-height: 64px; padding: 12px 16px; background: var(--raised); border-radius: 8px; overflow-wrap: anywhere; }
 .resume-summary small { display: block; margin-top: 5px; }
@@ -210,7 +217,7 @@ dialog > form { display: contents; }
 #career-dialog .resume-summary { background: #153d45; color: #bbf5e9; font-weight: 500; min-height: 0; }
 #career-dialog .warning { background: #4c3031; color: #ffc6b9; }
 #career-dialog .dialog-body > p { font-size: 13px; }
-.collection-tabs { display: flex; border-bottom: 1px solid var(--edge); background: var(--surface); position: sticky;
+.collection-tabs { display: flex; gap: var(--gap); border-bottom: 1px solid var(--edge); background: var(--surface); position: sticky;
   top: 0; align-items: end; }
 .collection-grid,.inventory-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
 .inventory-stats > div,.collectible { background: var(--raised); border-radius: 8px; font-size: 12px; color: var(--muted); padding: 12px; }
@@ -221,11 +228,13 @@ dialog > form { display: contents; }
 #career-dialog .dialog-body:has(.collection-grid) { padding-bottom: 10px; }
 .collection-tabs { height: 46px; margin-bottom: 8px; }
 .collectible small { font-size: 12px; }
+@media(max-width:1030px) {
+  body[data-view=lobby-view] .app-header .rail { flex-wrap: wrap; gap: var(--gap); padding-block: 8px; }
+  .app-header nav { order: 3; flex-basis: 100%; justify-content: center; }
+}
 @media(max-width:1040px){
   .app-header .rail { gap: 12px; }
-  .app-header nav { gap: 0; }
   .app-header #account-name { max-width: 64px; }
-  .app-header .quality-select { width: 128px; }
   #mission-entry { padding: 20px; }
   .connection-status { max-width: 55%; }
 }
@@ -239,14 +248,9 @@ dialog > form { display: contents; }
   #mission-entry-detail { margin: 2px 0 12px; }
   .training-title { gap: 0; }
   .training-title h2 { font-size: 24px; }
-  .auth-card { min-height: 338px; padding: 18px 24px; }
-  .auth-card > .muted { margin: 1px 0 8px; }
-  .auth-body label + label, #name-label, .auth-actions, .form-note { margin-top: 8px; }
-  .auth-body input, .password-wrap { margin-top: 3px; }
-  .hero-copy { padding: 60px 20px 16px; }
-  .hero-copy h1 { font-size: 26px; }
 }
 @media(max-width:900px) {
+  body[data-view=lobby-view] #shell > #toast { top:auto; bottom: max(14px,env(safe-area-inset-bottom)); }
   .web-header nav { order: 3; flex-basis: 100%; justify-content: center; }
   .app-header .rail { flex-wrap: wrap; padding-block: 8px; gap: 8px; }
   .lobby-grid,.returning .lobby-grid,.room-columns {
@@ -258,22 +262,12 @@ dialog > form { display: contents; }
   .list-panel { height: clamp(204px,34vh,360px); }
   .roster-panel, .room-side { height: clamp(300px,50vh,460px); }
   .build-badge { display: none; }
-  .auth-layout { grid-template-columns: minmax(0,1fr) minmax(360px,1fr); }
-  .auth-card { padding: 20px; }
 }
 @media(max-width:700px) {
-  .auth-layout { grid-template-columns: 100%; align-content: start; }
-  .hero,.auth-card { grid-column: 1; grid-row: auto; }
-  .hero { height: clamp(152px,23vh,228px); }
-  .hero-copy { padding: 40px 16px 14px; }
-  .hero-copy h1 { font-size: 23px; margin: 0; }
-  .hero-copy p { font-size: 12px; }
-  .auth-card { padding: 18px; min-height: 0; }
-  .auth-card > .muted { margin-bottom: 14px; }
   .app-header .top-right { flex-wrap: wrap; }
   .app-header #account-name { max-width: 72px; }
-  .app-header .quality-select { width: 138px; }
   .page-heading { padding-block: 12px; }
+  #moba-entry { display: none; }
   .page-heading h1 { font-size: 21px; }
   .page-heading p { font-size: 12px; }
   #mission-entry { background-size: cover; background-position: center; background-image: linear-gradient(90deg,#11243afa,#13253cc9 46%,#13253c60),url('/cover.webp'); }
@@ -286,22 +280,34 @@ dialog > form { display: contents; }
   .collection-grid,.inventory-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:580px) {
+  #career-dialog { --track: var(--field-width); --panel: 498px; }
+  #identity .account-menu { max-width: calc(100vw - 32px); }
   .app-header .top-right { width: 100%; justify-content: space-between; }
   .app-header .brand { margin-right: auto; }
   .app-header .night-chooser { position: absolute; right: var(--outside); top: 8px; }
-  .app-header .studio-link, #leave-room { margin-left: auto; }
+  #leave-room { margin-left: auto; }
   .section-title, .list, #member-list, .roster-footer { padding-inline: 12px; }
-  .row-actions, .list-row { gap: 4px; }
+  .row-actions, .list-row { gap: var(--gap); }
   .row-detail { font-size: 12px; }
   .row-title { font-size: 14px; }
-  .dialog-header, .dialog-actions, .dialog-body { padding-inline: 14px; }
   #mission-entry { padding: 16px; }
 }
 @media(max-width:370px) {
-  .auth-card, #mission-entry, .dialog-actions, .roster-footer { padding-inline: 8px; }
-  .auth-actions, .dialog-actions, #mission-entry .training-actions, .room-actions { flex-wrap: wrap; gap: 4px; }
-  .brand { font-size: 14px; gap: 6px; }
-  .app-header .quality-select { width: 124px; }
+  :root { --outside: 8px; }
+  .brand { font-size: 14px; gap: 5px; }
+  .brand img { width: 26px; height: 26px; }
+  .quick-list { padding-inline: 10px; }
+  .quick-list > div { gap: 6px; }
+  .training-mark { width: 36px; height: 36px; }
+  #mission-entry, .roster-footer { padding-inline: 0; }
+  #mission-entry, .roster-panel, #room-chat-slot #chat { border-inline: 0; box-shadow: inset 0 0 0 1px var(--edge); }
+  #mission-entry .training-copy, #ready-hint { padding-inline: 12px; }
+  #mission-entry .training-actions, .room-actions { align-self: center; justify-content: center; }
+  .section-title h2 { font-size: 15px; gap: 5px; }
+  .section-title .ic { display: none; }
+}
+@media(max-width:319px) {
+  .dialog-actions, .mode-choice .segments, .app-header nav { flex-wrap: wrap; height: auto; }
 }
 @media(max-height:430px) {
   dialog[open] { grid-template-rows: 52px minmax(0,1fr) 56px; }

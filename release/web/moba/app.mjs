@@ -72,6 +72,36 @@ function leave(){
  return done;
 }
 function renderRooms(rows){$('room-count').textContent=rows.length;const box=$('room-list');box.replaceChildren();if(!rows.length){box.append(text('div','还没有房间，来创建第一场团建吧。','empty'));return;}for(const r of rows){const row=text('div','','room-row');row.append(text('strong',r.title),text('span',r.players+'/10','muted'),text('small',r.status==='waiting'?'等待中':r.status==='finished'?'已结束':'对战中','muted'),button('加入',()=>send({type:'join',roomId:r.id}),'action tool'));box.append(row);}}
+// Keep portrait buttons mounted as the roster changes, preserving scroll and keyboard focus.
+function renderChoices(mine){
+ const list=$('heroes');
+ if(!list.childElementCount){
+  for(const role of ROLE_IDS){
+   const column=text('div','','hero-role');
+   column.append(text('h3',HEROES[ROLE_HEROES[role][0]].role));
+   for(const id of ROLE_HEROES[role]){
+    const hero=HEROES[id],entry=text('div','','portrait-note');
+    const portrait=button('',()=>{const current=seat();if(current)send({type:'select',heroId:id,team:current.team});},'hero-choice');
+    portrait.dataset.hero=id;
+    portrait.setAttribute('aria-label',hero.name);
+    const style=text('small',hero.style);
+    style.id='hero-style-'+id;
+    portrait.setAttribute('aria-describedby',style.id);
+    entry.append(portrait,text('b',hero.name),style);
+    column.append(entry);
+   }
+   list.append(column);
+  }
+ }
+ const occupied=new Set(room.roster.filter(s=>s.id!==mine.id&&s.team===mine.team).map(s=>HEROES[s.heroId].roleId));
+ for(const portrait of list.querySelectorAll('.hero-choice')){
+  const id=portrait.dataset.hero,hero=HEROES[id],selected=mine.heroId===id;
+  portrait.classList.toggle('selected',selected);
+  portrait.setAttribute('aria-pressed',String(selected));
+  portrait.disabled=occupied.has(hero.roleId);
+  portrait.title=portrait.disabled?'同队已有这个定位':hero.weakness;
+ }
+}
 function renderRoom(){
  $('lobby').hidden=!!room;$('room').hidden=!room||room.status!=='waiting';$('chat').hidden=!room;
  const chatParent=room&&room.status!=='waiting'?document.body:$('chat-slot');
@@ -98,9 +128,7 @@ function renderRoom(){
    row.append(mark,label,text('small',s.ready?'已准备':HEROES[s.heroId].role));box.append(row);
   }
  }
- const focusHero=document.activeElement?.closest('.hero-choice')?.dataset.hero;
- const heroes=$('heroes');heroes.replaceChildren();for(const role of ROLE_IDS){const column=text('div','','hero-role');column.append(text('h3',HEROES[ROLE_HEROES[role][0]].role));for(const id of ROLE_HEROES[role]){const h=HEROES[id],b=button('',()=>send({type:'select',heroId:id,team:mine.team}),'hero-choice'+(mine.heroId===id?' selected':''));b.dataset.hero=id;b.setAttribute('aria-pressed',String(id===mine.heroId));b.append(text('b',h.name),text('small',h.style));b.disabled=room.roster.some(s=>s.id!==mine.id&&s.team===mine.team&&HEROES[s.heroId].roleId===role);b.title=b.disabled?'同队已有这个定位':h.weakness;column.append(b);}heroes.append(column);}
- if(focusHero)$('heroes').querySelector('[data-hero=\"'+focusHero+'\"]')?.focus({preventScroll:true});
+ renderChoices(mine);
  const h=HEROES[mine.heroId],detail=$('hero-detail');
  if(detail.dataset.detailFor!==mine.heroId||detail.dataset.side!==String(mine.team)){
   detail.dataset.side=String(mine.team);
@@ -126,7 +154,13 @@ function renderRoom(){
   detail.scrollTop=0;
  }
  $('ready').classList.toggle('primary',!mine.ready);
- $('ready').textContent=mine.ready?'取消准备':'准备';$('begin').hidden=!hosting();$('begin').disabled=room.roster.some(s=>!s.ready);$('ready-hint').textContent=hosting()?'所有同事准备后即可开始。':'准备好后，由房主开始。';
+ const waiting=room.roster.filter(s=>!s.ready).length;
+ $('ready').textContent=mine.ready?'取消准备':'准备';
+ $('begin').hidden=!hosting();
+ $('begin').disabled=waiting>0;
+ $('ready-hint').textContent=hosting()
+   ? waiting ? '等待 '+waiting+' 人准备，空位由电脑补齐。' : '全员已准备，可以开始对战。'
+   : mine.ready?'已准备，等待房主开始。':'准备好后，由房主开始。';
  if(!['waiting','finished'].includes(room.status)){loadGame();if(room.status==='migrating'){inputs.clear();push({type:'control',blocked:true});toast('主机正在交接，对局暂时暂停。');}if(room.status==='running'){block();$('loading').hidden=frameReady;}}
 }
 function loadGame(){if(loadedURL)return;if(!chatCollapsed)$('chat-toggle').click();loadedURL=true;rendererToken++;document.body.classList.add('playing');$('game').hidden=false;$('loading').hidden=false;$('loading-title').textContent='正在准备战场';$('loading-note').textContent='首次进入需要加载游戏资源。';const f=$('game-frame');f.hidden=false;const token=rendererToken;void rendererRetirement.then(()=>{if(loadedURL&&rendererToken===token)f.src='/moba-play.html?renderer='+token;});}
@@ -306,15 +340,29 @@ function renderShop(){
  const labels={speed:'移速',attack:'攻击',power:'技能强度',armor:'护甲',magicResist:'魔抗',hp:'生命',mana:'法力',haste:'冷却缩减',attackSpeed:'攻速',regen:'回血',healing:'治疗'};
  for(const[id,item]of Object.entries(ITEMS)){
   let row=root.querySelector('[data-item="'+id+'"]');
-  if(!row){row=text('div','','item');row.dataset.item=id;const i=text('span');i.innerHTML=icon(item.icon);i.title=item.hint??'';const desc=text('div','','item-info');desc.append(text('b',''),text('small',''));const cost=text('div','','item-cost');cost.append(text('span','','item-price'),text('small','','purchase-note'));const actions=text('div','','item-actions');const purchase=button('购买',()=>command({type:lastState.self.items.includes(id)?'upgrade':'buy',item:id}),'action trade'),sell=button('卖出',()=>command({type:'sell',item:id}),'action trade quiet');purchase.dataset.action='purchase';sell.dataset.action='sell';actions.append(purchase,sell);row.append(i,desc,cost,actions);root.append(row);}
+  if(!row){
+   row=text('div','','item');row.dataset.item=id;
+   const i=text('span');i.innerHTML=icon(item.icon);i.title=item.hint??'';
+   const desc=text('div','','item-info');desc.append(text('b',''),text('small',''));
+   const cost=text('div','','item-cost');
+   cost.append(text('span','','item-price'),text('small','','purchase-note'),text('small','','refund'));
+   const actions=text('div','','item-actions');
+   const purchase=button('购买',()=>command({type:lastState.self.items.includes(id)?'upgrade':'buy',item:id}),'action trade');
+   const sell=button('卖出',()=>command({type:'sell',item:id}),'action trade quiet');
+   purchase.dataset.action='purchase';sell.dataset.action='sell';
+   actions.append(sell,purchase);row.append(i,desc,cost,actions);root.append(row);
+  }
   const bought=m.items.includes(id),upgraded=m.itemRanks?.[id]===1,price=bought?upgradePrice(id):item.price;
   row.title=item.hint??'';row.dataset.branch=item.branch??'utility';row.hidden=shopBranch!=='all'&&row.dataset.branch!==shopBranch;row.querySelector('b').textContent=item.name+(upgraded?' ★':RECOMMENDED[m.heroId].includes(id)?' · 推荐':'');
   row.querySelector('small').textContent=Object.entries(labels).filter(([k])=>item[k]).map(([k,l])=>{const value=item[k]*(upgraded?1.5:1);return l+' +'+(item[k]<1?Math.round(value*100)+'%':Math.round(value*10)/10);}).join(' / ');
   row.querySelector('.item-price').title=item.hint??'';row.querySelector('.item-price').textContent=upgraded?'已完成强化':price+' 金'+(bought?' · 属性 +50%':'');
-  const purchase=row.querySelector('[data-action="purchase"]'),sell=row.querySelector('[data-action="sell"]');purchase.textContent=upgraded?'已强化':bought?'强化':'购买';purchase.disabled=upgraded||(!bought&&m.items.length>=RULES.itemSlots)||m.gold<price||!atBase;purchase.title=upgraded?'已完成强化':!atBase?'回基地或等待复活时购买':!bought&&m.items.length>=RULES.itemSlots?'装备已满':m.gold<price?'金币不足':'';
+  const purchase=row.querySelector('[data-action="purchase"]'),sell=row.querySelector('[data-action="sell"]');purchase.textContent=upgraded?'已强化':bought?'强化':'购买';purchase.disabled=upgraded||(!bought&&m.items.length>=RULES.itemSlots)||m.gold<price||!atBase;purchase.title=upgraded?'已完成强化':!atBase?'回基地或复活时操作':!bought&&m.items.length>=RULES.itemSlots?'装备已满':m.gold<price?'金币不足':'';
   const note=row.querySelector('.purchase-note'),reason=upgraded?'':purchase.title;
   if(note.textContent!==reason)note.textContent=reason;
-  sell.hidden=!bought;sell.disabled=!atBase;sell.title='返还 '+Math.floor((item.price+(upgraded?upgradePrice(id):0))*.7)+' 金';
+  const refund=bought?'卖出返还 '+Math.floor((item.price+(upgraded?upgradePrice(id):0))*.7)+' 金':'';
+  sell.hidden=!bought;sell.disabled=!atBase;sell.title=atBase?refund:'回基地或复活时才能卖出';
+  const refundNote=row.querySelector('.refund');
+  if(refundNote.textContent!==refund)refundNote.textContent=refund;
  }
  $('shop-hint').textContent=(atBase?'基地补给':'回到基地购买')+' · '+m.gold+' 金 · '+m.items.length+'/'+RULES.itemSlots+' 件';
 }
@@ -380,7 +428,15 @@ $('score-open').onclick=()=>openDialog('scoreboard');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>closeDialog(b.dataset.close);
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('close',()=>{block();focusGame();});d.addEventListener('cancel',e=>{if(d.id==='result'&&lastState?.phase==='finished')e.preventDefault();setTimeout(block,0);});}
 $('recall').onclick=()=>{command({type:'recall'});focusGame();};$('cast-mode').onchange=()=>{localStorage.setItem('moba-cast-mode',$('cast-mode').value);block();};$('cast-mode').value=localStorage.getItem('moba-cast-mode')??'normal';$('volume').oninput=block;$('edge-pan').onchange=()=>{localStorage.setItem('moba-edge-pan',String($('edge-pan').checked));block();};$('edge-pan').checked=localStorage.getItem('moba-edge-pan')!=='false';$('camera-speed').value=String(Math.max(24,Math.min(100,Number(localStorage.getItem('moba-camera-speed'))||56)));$('camera-speed').oninput=()=>{localStorage.setItem('moba-camera-speed',$('camera-speed').value);block();};$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('浏览器未开启全屏，可使用 F11。');}};document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'退出全屏':'全屏';block();});window.addEventListener('resize',block);
-$('chat-toggle').onclick=()=>{chatCollapsed=!chatCollapsed;$('chat-body').hidden=chatCollapsed;$('chat-toggle').setAttribute('aria-expanded',String(!chatCollapsed));$('chat-toggle').querySelector('span').textContent=chatCollapsed?'展开':'收起';block();focusGame();};
+$('chat-toggle').onclick=()=>{
+ chatCollapsed=!chatCollapsed;
+ $('chat-body').hidden=chatCollapsed;
+ const verb=chatCollapsed?'展开':'收起';
+ $('chat-toggle').setAttribute('aria-expanded',String(!chatCollapsed));
+ $('chat-toggle').querySelector('span').textContent=verb;
+ $('chat-toggle').setAttribute('aria-label',verb+'队伍聊天');
+ block();focusGame();
+};
 $('chat-input').onfocus=block;$('chat-input').onblur=block;
 $('chat-input').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();$('chat-input').blur();$('game-frame').contentWindow?.focus();}};
 $('chat-form').onsubmit=e=>{e.preventDefault();send({type:'chat',text:$('chat-input').value});$('chat-input').value='';$('chat-input').blur();$('game-frame').contentWindow?.focus();block();};

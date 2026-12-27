@@ -13,9 +13,12 @@ const RAISED := Color("1d344f")
 const EDGE := Color("2b435f")
 const STROKE := Color("425e7e")
 const CLEAR := Color(0,0,0,0)
+const GAP := 8
+const ICON := Vector2(40,40)
 const TOOL := Vector2(96,40)
-const FLOW := Vector2(144,40)
-const SEGMENT := Vector2(96,36)
+const FLOW := Vector2(148,40)
+const FIELD := Vector2(304,40)
+const READOUT_WIDTH := 48
 const SYSTEM_SIZE := Vector2(888,656)
 
 static func box(fill: Color, radius := 8, border := CLEAR, x := 8, y := 0) -> StyleBoxFlat:
@@ -35,6 +38,30 @@ static func text_color(value: Color) -> Color:
 	if value == Color("a9d8c5"): return MUTED
 	if value == Color("f1c575"): return GOLD
 	return value
+
+## Size the closed control independently of long names in the open menu.
+static func selector(option: OptionButton) -> void:
+	option.set_meta("ui_role","selector")
+	option.custom_minimum_size = FLOW
+	option.fit_to_longest_item = false
+	option.clip_text = true
+	option.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	option.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	option.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	option.add_theme_font_size_override("font_size",14)
+	option.add_theme_stylebox_override("normal",box(INK,8,STROKE,10))
+	option.add_theme_stylebox_override("hover",box(RAISED,8,STROKE,10))
+	option.add_theme_stylebox_override("pressed",box(RAISED,8,MINT,10))
+	option.add_theme_stylebox_override("focus",box(CLEAR,8,MINT,10))
+
+static func setting_row(row: HBoxContainer) -> void:
+	row.custom_minimum_size.y = 50
+	row.add_theme_constant_override("separation",GAP)
+
+static func readout(label: Label) -> void:
+	label.custom_minimum_size.x = READOUT_WIDTH
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 static func decorate(button: Button, role: String, primary: bool) -> void:
 	var navigation := role == "navigation"
@@ -77,10 +104,10 @@ static func tabs(parent: Node, labels: Array, selected: int, callback: Callable,
 	var strip := HBoxContainer.new()
 	var group := ButtonGroup.new()
 	strip.set_meta("ui_role","segments" if segmented else "tabs")
-	strip.add_theme_constant_override("separation",0)
+	strip.add_theme_constant_override("separation",GAP)
 	if segmented:
 		var track := PanelContainer.new()
-		track.add_theme_stylebox_override("panel",box(INK,8,CLEAR,2,2))
+		track.add_theme_stylebox_override("panel",box(INK,8,CLEAR,0,0))
 		track.size_flags_horizontal = Control.SIZE_SHRINK_END
 		track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		parent.add_child(track)
@@ -93,7 +120,8 @@ static func tabs(parent: Node, labels: Array, selected: int, callback: Callable,
 		button.toggle_mode = true
 		button.button_group = group
 		button.button_pressed = selected == index
-		button.custom_minimum_size = SEGMENT if segmented else TOOL
+		button.custom_minimum_size = FLOW if segmented and labels.size() == 2 else TOOL
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		button.set_meta("ui_role","segment" if segmented else "tab")
 		button.set_meta("focus_scope","/".join(labels))
 		button.add_theme_font_size_override("font_size",14)

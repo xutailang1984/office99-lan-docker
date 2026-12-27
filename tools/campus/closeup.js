@@ -18,20 +18,20 @@ export async function closeup(initial,tier,aid,notify){
  const crew=ids();
  pad.innerHTML=`<header class="web-header"><div class="rail">
  <div class="brand"><strong aria-hidden="true">99</strong><span>办公室的99夜<small>OFFICE / 99N</small></span></div>
- <span class="context">模型预览</span><div class="top-right"><button class="action tool" id="detail" title="切换画质"></button>
+ <span class="context">模型预览</span><div class="top-right"><span id="quality-name" aria-live="polite"></span><button class="action tool" id="detail" title="切换画质" aria-describedby="quality-name">切换画质</button>
  <a class="action quiet" id="back-garden" href="${localLink({})}">返回花园</a></div></div></header>
  <div class="inspect-grid">
   <div class="inspect-title"><div><h1>受击近景</h1><div class="spin">拖动旋转　·　每次变化 17% 生命</div></div>
-  <a class="action" id="to-garden" title="前往花园试招"><span aria-hidden="true">→</span>试招</a></div>
+  <a class="action" id="to-garden" title="前往花园试招">花园试招</a></div>
   <section class="plate">
-   <small id="job"></small><select id="identity" aria-label="切换英雄、建筑、小兵、野怪和道具"></select>
+   <div class="subject"><small id="job"></small><select class="quality-select" id="identity" aria-label="切换英雄、建筑、小兵、野怪和道具"></select></div>
    <div class="pulse"><div><b>生命值　<span id="percent"></span></b><span id="status" role="status"></span></div>
     <div id="gauge"><span></span><em id="bank"></em><i></i><i></i><i></i><i></i></div></div>
    <div class="doses"><button class="action tool" id="knock">重击一次</button><button class="action tool" id="mend">治疗一次</button><button class="action tool" id="renew">全部复原</button></div>
    <div class="audio-control"><span>音效</span><button class="action icon-action" type="button" id="dose-snd" title="切换音效" aria-label="音效" aria-pressed="false">${glyph('mute')}</button></div>
   </section>
   <div id="portrait-stage"><div id="dial"><button class="action icon-action" id="minus" aria-label="缩小">−</button><button class="action icon-action" id="pivot" title="还原视角" aria-label="还原视角">${glyph('reset')}</button><button class="action icon-action" id="plus" aria-label="放大">＋</button></div></div>
-  <div id="lineup" aria-label="选择测试英雄">${crew.map(id=>`<button data-art="${id}" aria-label="${O99_ROSTER.heroes[id].name}" title="${O99_ROSTER.heroes[id].name}"><img alt="" src="${O99_FACES[id]}"><b>${O99_ROSTER.heroes[id].name}</b></button>`).join('')}</div>
+  <div id="lineup" aria-label="选择测试英雄">${crew.map(id=>`<div class="portrait"><button data-art="${id}" aria-label="${O99_ROSTER.heroes[id].name}" title="${O99_ROSTER.heroes[id].name}"><img alt="" src="${O99_FACES[id]}"></button><b>${O99_ROSTER.heroes[id].name}</b></div>`).join('')}</div>
  </div>`;
  $('portrait-stage').prepend(gl);
  const v=new CampusView(gl),stand=table(v);
@@ -90,7 +90,7 @@ export async function closeup(initial,tier,aid,notify){
   $('job').textContent=(piece?piece.area:O99_ROSTER.roles.find(r=>r.pair.includes(s.id)).name)+'　/　切换对象';
   $('identity').value=id;
   $('mend').textContent=piece?'退回一层':'治疗一次';
-  $('detail').textContent='画质 · '+modes[v.tier];
+  $('quality-name').textContent=modes[v.tier];
   $('to-garden').href=localLink(piece?groundFor(piece):{hero:id});
   busy=false;last=0;acc=0;
   resize();

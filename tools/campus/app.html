@@ -16,23 +16,25 @@
       <canvas id="mini" width="406" height="406"></canvas><span id="zone">试验花园</span>
     </button>
     <div class="profile">
-     <button id="pick" aria-label="切换英雄"><img id="avatar" alt=""><span><b id="pname"></b><small id="profession"></small></span><i data-icon="swap"></i></button>
+     <button id="pick" aria-label="切换英雄"><img id="avatar" alt=""><b id="pick-action"></b><i data-icon="swap"></i></button>
+     <div class="hero-info"><b id="pname"></b><small id="profession"></small></div>
      <div id="resource"></div><div id="bonus"></div>
     </div>
   </div>
   <div id="tools">
-   <button class="action tool" id="match" title="5 对 5 人机对局" aria-label="5 对 5 人机对局"><span>5V5 人机</span></button>
+   <small id="format">5V5</small>
+   <button class="action tool" id="match" title="5 对 5 人机对局" aria-label="5 对 5 人机对局"><span>人机对战</span></button>
    <button class="action tool" id="log" aria-label="命中记录" title="命中记录"><span>命中记录</span></button>
    <button class="action tool" id="reset" title="复原附近道具和陪练 T" aria-label="复原附近道具和陪练"><span>复原</span></button>
    <button class="action icon-action" id="sound" title="音效与音乐" aria-label="音效与音乐"><i data-icon="mute"></i></button>
    <button class="action icon-action" id="settings" title="游戏设置" aria-label="游戏设置"><i data-icon="gear"></i></button>
   </div>
   <div id="transfer"><span id="destination">发育路河口</span>
-   <button id="shuttle" hidden aria-describedby="destination" title="换乘到发育路河口"><span class="action tool">换乘</span></button>
+   <button class="action tool" id="shuttle" hidden aria-describedby="destination" title="换乘到发育路河口">换乘</button>
   </div>
   <button id="report" title="展开命中记录"></button>
   <div id="toast"></div>
-  <div id="guide"><button id="guidebtn" title="查看技能"><b class="action tool">查看技能</b><span></span></button><button class="action icon-action" id="dismiss" aria-label="收起提示"><i data-icon="down"></i></button></div>
+  <div id="guide"><button class="action tool" id="guidebtn" aria-describedby="combo-hint">查看技能</button><span id="combo-hint"></span><button class="action icon-action" id="dismiss" aria-label="收起提示"><i data-icon="down"></i></button></div>
   <div id="stick" aria-label="滑动移动"><div id="knob"></div></div>
   <div id="actions"><div id="cast"></div><button id="attack" data-slot="0"><i data-icon="attack"></i><span>普攻</span><kbd>空格</kbd><em></em></button></div>
   <button class="action tool" id="book" title="查看技能" aria-label="查看技能">查看技能</button>

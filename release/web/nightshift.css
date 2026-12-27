@@ -23,10 +23,7 @@ html:root .skill-dock .skill:not(.locked) .cooldown:not([hidden]){background:#06
 html:root .skill-dock .skill-cell .learn{background:linear-gradient(#ffe098,#f7b749);border-radius:7px;border:1px solid #ffeab0;font-weight:850;line-height:15px}
 html:root .skill-dock .skill-cell .learn:hover{background:#ffecb5}
 .quality-note{font-size:12px;color:#97dfda;margin:6px 0 10px}
-#night-profile,#moba-profile{max-width:149px}
-#match-profile{max-width:65%}
 @media(max-width:740px){
- #moba-profile{max-width:127px}
  header:has(#moba-profile) .mode-label{display:none}
 }
 
@@ -61,13 +58,3 @@ html:root .skill-dock .skill-cell .learn:hover{background:#ffecb5}
 #skill-ward{--tile:66.66667% 90.90909%}
 #recall{--tile:100.00000% 90.90909%}
 #shop-open{--tile:0.00000% 100.00000%}
-.auth-layout .garden-gate {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
-  padding: 14px var(--inset);
-}
-.garden-gate strong { display: flex; align-items: center; gap: 8px; margin-right: auto; white-space: nowrap; }
-.garden-gate strong svg { width: 24px; height: 24px; }
-@media(max-width:430px) {
-  .auth-layout .garden-gate { padding: 10px; gap: 4px; }
-  .garden-gate strong svg { display: none; }
-}

@@ -57,8 +57,9 @@ export function comparePanel(app){
   <div class="versus-advice"><p><b>我方连招</b>${passive}</p><p><b>应对对手</b>${stationary}</p></div>
   <h2>双方开场属性</h2>
   <div class="headlines">${roles+meas(a,b)}</div>
-  <details><summary><b>技能数值与出手时长</b><span class="action tool"><span>展开详情</span><span>收起详情</span></span></summary><div class="both-skills">${a.more+b.more}</div>
-  <p>列出开场状态。伤害为减免前的数值，收势可被走位或后续动作衔接。时间按 30 次每秒的战斗时钟显示。</p></details>
+  <div class="skill-details"><b id="skill-details-label">技能数值与出手时长</b>
+  <details><summary class="action tool" aria-describedby="skill-details-label"><span>展开详情</span><span>收起详情</span></summary><div class="both-skills">${a.more+b.more}</div>
+  <p>列出开场状态。伤害为减免前的数值，收势可被走位或后续动作衔接。时间按 30 次每秒的战斗时钟显示。</p></details></div>
   ${extra}
   <p>单挑取同条件的四次模拟。双方互换阵营和先手，后手晚 0.3 秒，${4-v[0]-v[1]} 次在 18 秒内未分胜负。电脑主动接近，未专门躲招。5V5 另取 ${O99_TEAM.n} 场完整人机对局中这两人分属敌我的场次，只随对手切换。两组样本均不代表玩家胜率。</p>
  </div>`];

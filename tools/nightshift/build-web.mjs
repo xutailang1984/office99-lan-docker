@@ -101,12 +101,10 @@ assert(platform.includes('pointerGuard?.request(capture);')&&platform.includes('
 await write('platform/app.mjs',platform.replace("pointerGuard?.request(capture);","pointerGuard?.request(capture&&!frame.contentWindow?.office99Touch);")
   .replace('capture:nativeUI.resumeCapture','capture:nativeUI.resumeCapture&&!child.office99Touch'));
 const lobby=await read('index.html');
-const menu=`<a class="action quiet studio-link" href="/studio.html">角色展示厅</a><label class="night-chooser">画质<select class="quality-select" id="night-profile" aria-label="画质，进入场景时加载所选模型"></select></label>`;
+const menu=`<label class="night-chooser">画质<select class="quality-select" id="night-profile" aria-label="画质，进入场景时加载所选模型"></select></label>`;
 const script=`<script>window.office99Graphics.bind(document.getElementById('night-profile'),'pve')</script>`;
 assert(lobby.includes('<details id="identity">'));
 await write('index.html',lobby.replace('<details id="identity">',menu+'<details id="identity">')
-  .replace('账号与冒险保存在办公室服务器。','独立试玩存档 · 首次试玩请创建账号。')
-  .replace('同事围在协作灯旁，身后是文件柜防线和自动订书塔','英雄小队在协作灯前集合')
   .replace('</head>','<link href="/nightshift.css" rel="stylesheet">'+settings+'</head>')
   .replace('</body>',script+'</body>'));
 const assets=path.join(import.meta.dirname,'web');
@@ -122,7 +120,7 @@ const chains=Object.fromEntries(Object.entries(clips).map(([id,c])=>[id,{
 }]));
 await write('studio.html',studio.replace('$CHAINS',()=>JSON.stringify(chains)).replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
 const mobaLobby=await read('moba/index.html');
-const mobaMenu='<label class="setting">画质<select class="quality-select" id="match-profile"></select></label><p class="quality-note" id="match-note"></p><p class="mobile-help">点地移动，点对手攻击。选技能后点落点，再点同一技能可取消。</p>';
+const mobaMenu='<h3 class="setting-title">画面与声音</h3><label class="setting">画质<select class="quality-select" id="match-profile"></select></label><p class="quality-note" id="match-note"></p><p class="mobile-help">点地移动，点对手攻击。选技能后点落点，再点同一技能可取消。</p>';
 const mobaScript=`<script>
 const qualityPanel=window.office99Graphics;
 const matchQuality=()=>{
@@ -162,7 +160,7 @@ const files={};
     if((await stat(path.join(web,key))).isFile())files[key]=await digest(path.join(web,key));
   }
 }
-for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','combat-sound.js','studio.js','measure.js','studio.css','studio.html','platform/controls.css','platform/app.css','platform/garden.webp','platform/match.webp','moba/formation.webp','moba/style.css',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
+for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','combat-sound.js','studio.js','measure.js','studio.css','studio.html','platform/controls.css','platform/app.css','platform/auth.css','platform/reel.mjs','platform/reel-640.mp4','platform/reel-960.mp4','platform/garden.webp','platform/match.webp','moba/formation.webp','moba/style.css',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
   files[file]=await digest(path.join(web,file));
 }
 // A rules-only change must invalidate a previous candidate even when
