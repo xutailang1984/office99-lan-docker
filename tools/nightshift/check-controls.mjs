@@ -110,8 +110,15 @@ try {
     }
   };
   const origin='http://127.0.0.1:'+server.port;
+  const media=[];
+  page.on('request',request=>{
+    const url=new URL(request.url());
+    if(/\/reel-\d+\.mp4$|\/combat-sound\.js$/.test(url.pathname))media.push(url.pathname);
+  });
   await page.goto(origin+'/');
   await page.waitForSelector('#moba-version:not(:empty)');
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+  assert(media.includes('/platform/reel-960.mp4'));
   for (const size of sizes) {
     await viewport(size);
     await button('#auth-toggle',148);
@@ -135,6 +142,16 @@ try {
   await page.fill('#display-name','夜班观察员');
   await page.click('#auth-submit');
   await page.waitForSelector('#career-open');
+  assert.equal(await page.locator('video').getAttribute('src'),null);
+  // A returning player must not race a slow cookie check against video preload.
+  media.length=0;
+  await page.route('**/api/platform/me',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,800));
+    await route.continue();
+  },{times:1});
+  await page.reload();
+  await page.waitForSelector('#career-open');
+  assert.deepEqual(media,[]);
   for (const size of sizes) {
     await viewport(size);
     await button('#new-adventure',96,{plain:false});
@@ -163,7 +180,11 @@ try {
   assert.equal(await page.locator('#adventure-list button[data-action=open]').count(),1);
   await viewport(sizes[0]);
   await page.click('#moba-open');
+  await page.waitForSelector('#create:enabled');
+  assert.deepEqual(media,[]);
   await page.click('#create');
+  await page.waitForFunction(()=>!!window.officeFoley);
+  assert.deepEqual(media,['/combat-sound.js']);
   await portraits('#heroes [data-hero]',10);
   await page.click('[data-hero="lecturer"] b');
   await page.waitForSelector('[data-hero="lecturer"].selected');

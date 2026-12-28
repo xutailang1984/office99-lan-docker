@@ -12,9 +12,9 @@ const pack=await (await request('candidate.json')).json();
 const metrics=path.resolve(process.env.OFFICE_STUDIO_METRICS||'.runtime/nightshift-check');
 const out=path.resolve(process.env.OFFICE_STUDIO_OUT||metrics);
 await Promise.all([out,metrics].map(dir=>mkdir(dir,{recursive:true})));
-const report={started:new Date().toISOString(),hash:pack.sha256,assets:{},rounds:[],errors:[]};
+const report={started:new Date().toISOString(),hash:pack.sha256,assets:{},entry:{},rounds:[],errors:[]};
 const save=()=>writeFile(path.join(metrics,'delivery.json'),JSON.stringify(report,null,2)+'\n');
-const check=async(file,encoding)=>{
+const check=async(file,encoding,assets=report.assets)=>{
   const response=await request(file,{headers:{'Accept-Encoding':encoding}});
   assert.equal(response.status,200);
   const data=Buffer.from(await response.arrayBuffer());
@@ -36,13 +36,16 @@ const check=async(file,encoding)=>{
     assert.equal((await validate.arrayBuffer()).byteLength,0);
     const stale=await request(file,{method:'HEAD',headers:{'If-None-Match':'W/"old-build"','Accept-Encoding':'gzip'}});
     assert.equal(stale.status,200);
-    report.assets[file]={sha,bytes,decoded:data.length,codec,validated:validate.status,stale:stale.status};
+    assets[file]={sha,bytes,decoded:data.length,codec,validated:validate.status,stale:stale.status};
   }
 };
 for(const filename of Object.keys(pack.files).filter(name=>name.endsWith('.pck')||['index.wasm','index.js','campus.html'].includes(name)))await check(filename,'gzip');
 await check('index.wasm','identity');await check('index.js','gzip;q=0, *;q=1');
 assert.equal(Object.keys(report.assets).length,pack.files['campus.html']?12:11);
-for(const target of ['health','candidate.json','platform/app.mjs','index.html']){
+for(const file of ['index.html','platform/app.mjs','platform/auth.css','combat-sound.js','moba/app.mjs']){
+  await check(file,'gzip',report.entry);
+}
+for(const target of ['health','candidate.json']){
   const r=await request(target,{headers:{'If-None-Match':'*'}});
   assert.equal(r.status,200);
   assert(!r.headers.has('etag'));await r.body.cancel();

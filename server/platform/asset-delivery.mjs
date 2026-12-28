@@ -1,11 +1,17 @@
 /** Optional HTTP delivery for a verified Web export. Never cache API replies or save data. */
-import {readFile,stat} from 'node:fs/promises';
+import {readFile,realpath,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 const compress=promisify(gzip);
+// Only packaged public assets are eligible. In particular, never cache a data
+// directory, the build manifest itself, or an arbitrary file under the web root.
+const engine=/^(?:index\.wasm|(?:index|pve|moba)(?:-(?:balanced|light))?\.pck)$/;
+const webAsset=/^(?:(?:platform|moba|portraits)\/(?:[\w-]+\/)*)?[\w.-]+\.(?:html|m?js|css|svg|png|webp|mp4)$/;
+const webConfig=/^platform\/(?:[\w-]+\/)*[\w.-]+\.json$/;
+const compressible=/\.(?:html|m?js|css|json|svg|wasm)$/;
 const acceptsGzip=header=>{
   let fallback=false;
   for(const part of (header||'').toLowerCase().split(',')){
@@ -20,25 +26,30 @@ const acceptsGzip=header=>{
 
 export async function previewDelivery(directory,proof){
   const files=new Map();
+  const root=await realpath(directory);
   for(const [name,digest] of Object.entries(proof.files)){
-    if(!/^(campus\.html|index\.(wasm|js)|(?:index|pve|moba)(?:-(?:balanced|light))?\.pck)$/.test(name))continue;
+    if(!engine.test(name)&&!webAsset.test(name)&&!webConfig.test(name))continue;
     const full=path.join(directory,name);
+    assert.equal(await realpath(full),path.join(root,name),'Unexpected asset link: '+name);
     const info=await stat(full),buf=await readFile(full);
-    assert.equal(createHash('sha256').update(buf).digest('hex'),digest);
-    // PCKs are already compressed; keep only the much smaller engine bytes.
-    const zipped=name.endsWith('.pck')?null:await compress(buf,{level:4});
-    files.set(full,{digest,zipped,size:buf.length,mtimeMs:info.mtimeMs,ino:info.ino});
+    assert.equal(createHash('sha256').update(buf).digest('hex'),digest,name);
+    // Compress once at startup. Already encoded images, packs and videos stay on disk.
+    const zip=compressible.test(name)?await compress(buf,{level:4}):null;
+    const zipped=zip&&zip.length<buf.length?zip:null;
+    files.set(full,{digest,zipped,size:buf.length,mtimeMs:info.mtimeMs,ctimeMs:info.ctimeMs,ino:info.ino});
   }
   return (req,res,file,info,type)=>{
     if(req.method!=='GET'&&req.method!=='HEAD')return false;
     const cached=files.get(file);
-    if(!cached||info.size!==cached.size||info.ino!==cached.ino||info.mtimeMs!==cached.mtimeMs)return false;
+    if(!cached||info.size!==cached.size||info.ino!==cached.ino||info.mtimeMs!==cached.mtimeMs||info.ctimeMs!==cached.ctimeMs)return false;
     const zip=cached.zipped&&acceptsGzip(req.headers['accept-encoding']);
-    const tag='W/"'+cached.digest+'"';
-    res.setHeader('ETag',tag);
+    // Byte ranges need a strong validator. Other assets share a weak validator
+    // between gzip and identity representations of the same verified contents.
+    const tag='"'+cached.digest+'"';
+    res.setHeader('ETag',type==='video/mp4'?tag:'W/'+tag);
     res.setHeader('Cache-Control','private, no-cache, must-revalidate');
     if(cached.zipped)res.setHeader('Vary','Accept-Encoding');
-    if(req.headers['if-none-match']?.split(',').some(x=>x.trim()===tag||x.trim()==='*')){
+    if(req.headers['if-none-match']?.split(',').some(x=>x.trim().replace(/^W\//,'')===tag||x.trim()==='*')){
       res.writeHead(304);res.end();return true;
     }
     if(!zip)return false;

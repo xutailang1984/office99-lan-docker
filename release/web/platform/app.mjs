@@ -453,4 +453,5 @@ window.addEventListener('message',e=>{if(e.source===frame?.contentWindow&&e.data
 window.tidalDiagnostics=()=>({room:room?{id:room.id,adventureId:room.adventureId,epoch:room.epoch,hostGeneration:room.hostGeneration,runtimeHost:isRuntimeHost(),status:room.status,players:room.members.length,owner:isRuntimeHost()}:null,workerReady,revision,save:{...saveStatus},chat:{open:chatOpen,unread:chatUnread},nativeUI:{...nativeUI},pointer:pointerGuard?.diagnostics()??null,peers:[...peers.values()].map(p=>({state:p.pc?.connectionState??'unavailable',channel:p.channel?.readyState,transport:p.policy?.mode,error:p.error})),queuedPackets:queue.length,gameLoaded:!!frame&&!$('game-loading').classList.contains('hidden')?false:!!frame});
 const careerUI=installCareerUI({api,current:()=>({account,room}),onChanged:()=>refresh(true)});
 try{const result=await api('me');account=result.account;if(account)await enterLobby();}catch{show('auth-view');}
+finally{document.body.dataset.sessionReady='true';}
 

@@ -33,9 +33,11 @@ const safeName = name => (typeof name === 'string' ? name.replace(/[\u0000-\u001
 const count = value => Number.isSafeInteger(value) && value >= 0;
 
 // Video players probe the first bytes and seek with one inclusive byte range.
-// Ignore malformed and multipart requests. No validator is available for If-Range.
-function videoRange(request, size) {
-  if (request.method !== 'GET' || request.headers['if-range'] !== undefined) return;
+// Ignore malformed and multipart requests. Resume only the same verified MP4.
+function videoRange(request, size, etag) {
+  if (request.method !== 'GET') return;
+  const condition = request.headers['if-range'];
+  if (condition !== undefined && (!etag || etag.startsWith('W/') || condition !== etag)) return;
   const match = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.range ?? '');
   if (!match || (!match[1] && !match[2])) return;
   if (!match[1]) return { start: Math.max(0, size - Number(match[2])), end: size - 1 };
@@ -522,6 +524,7 @@ export async function createGameServer(options = {}) {
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') { response.writeHead(405); response.end(); return; }
     if (pathname === '/health') {
+      response.setHeader('Cache-Control', 'no-store');
       const platformStatus = platform?.status() ?? null;
       const survivalStatus = survival?.status() ?? null;
       const ready = !closed && (!survivalStatus || survivalStatus.ready) && (!platformStatus || platformStatus.ready);
@@ -539,11 +542,11 @@ export async function createGameServer(options = {}) {
       const info = await stat(target);
       if (!info.isFile()) throw new Error('not a file');
       const type = MIME[path.extname(target).toLowerCase()] ?? 'application/octet-stream';
+      if (type === 'video/mp4') response.setHeader('Accept-Ranges', 'bytes');
       if (serveVerifiedAsset?.(request, response, target, info, type)) return;
       let range;
       if (type === 'video/mp4') {
-        response.setHeader('Accept-Ranges', 'bytes');
-        range = videoRange(request, info.size);
+        range = videoRange(request, info.size, response.getHeader('ETag'));
         if (range && range.start > range.end) {
           response.writeHead(416, { 'Content-Range': `bytes */${info.size}`, 'Content-Length': 0 });
           response.end();

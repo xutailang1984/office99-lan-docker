@@ -6,8 +6,10 @@ const events=(id,bad=false)=>globalThis.O99?.cueTrack?.(id,bad)??source.events[+
 // Reuse one decoded buffer across listening, demonstrations and interactive play.
 let shared;
 const buffers=Object.create(null);
-function context(){
- return shared??=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+function context(unlocked){
+ // A network client may unlock the device before the samples arrive.
+ if(!shared||shared.state==='closed')shared=unlocked??new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+ return shared;
 }
 async function decode(name){
  if(name!=='fx'&&name!=='score')throw RangeError('Unknown track');
@@ -42,7 +44,7 @@ function player(){
   return loaded[name];
  }
  function connect(){
-  if(!ctx){
+  if(!ctx||ctx.state==='closed'){
    ctx=context();
    bus=ctx.createDynamicsCompressor();
    bus.threshold.value=-9;bus.ratio.value=5;bus.knee.value=8;

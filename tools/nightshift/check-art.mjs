@@ -97,7 +97,9 @@ export function checkArt(web){
   assert(read(file('studio.html')).includes('data-scene="staff"'));
   assert(read(file('index.html')).includes('/studio.html'));
   assert(read(file('combat-sound.js'))===soundBank,'Outdated foley bank');
-  for(const page of ['studio.html','moba/index.html'])assert(read(file(page)).includes('src="/combat-sound.js"'));
+  assert(read(file('studio.html')).includes('src="/combat-sound.js"'));
+  assert(!read(file('moba/index.html')).includes('combat-sound.js'),'Do not download the sound bank in the lobby');
+  assert(read(file('moba/app.mjs')).includes('/combat-sound.js'),'Missing on-demand match sound bank');
   assert(!read(file('play.html')).includes('combat-sound.js'));
   assert(read(file('play.html')).includes('--watch'));
   assert(read(file('moba-play.html')).includes('--moba'));

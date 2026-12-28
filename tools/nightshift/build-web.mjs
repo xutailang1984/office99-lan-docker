@@ -132,7 +132,7 @@ qualityPanel.bind(document.getElementById('match-profile'),'moba',matchQuality);
 new MutationObserver(matchQuality).observe(document.getElementById('menu'),{attributes:true,attributeFilter:['open']});
 </script>`;
 assert(mobaLobby.includes('<span id="connection">')&&mobaLobby.includes('<section id="settings-controls">'));
-await write('moba/index.html',mobaLobby.replace('</head>','<script src="/combat-sound.js" defer></script><link rel="stylesheet" href="/nightshift.css">'+settings+'</head>')
+await write('moba/index.html',mobaLobby.replace('</head>','<link rel="stylesheet" href="/nightshift.css">'+settings+'</head>')
   .replace('<span id="connection">','<label class="night-chooser">画质<select class="quality-select" id="moba-profile" aria-label="对战画质"></select></label><span id="connection">')
   .replace('<section id="settings-controls">','<section id="settings-controls">'+mobaMenu)
   .replace('</body>',mobaScript+'</body>'));
@@ -163,10 +163,12 @@ const files={};
 for(const file of ['index.wasm','index.js','index.png','icon.svg','cover.webp','classic.html','legacy.html','platform/index.html','index.html','play.html','moba-play.html','nightshift.css','moba/app.mjs','moba/index.html','platform/app.mjs','quality.js','touch.js','touch.css','combat-sound.js','studio.js','measure.js','studio.css','studio.html','platform/controls.css','platform/app.css','platform/auth.css','platform/reel.mjs','platform/reel-640.mp4','platform/reel-960.mp4','platform/garden.webp','platform/match.webp','moba/formation.webp','moba/style.css',...(await readdir(path.join(assets,'portraits'))).filter(f=>f.endsWith('.webp')).sort().map(f=>'portraits/'+f)]){
   files[file]=await digest(path.join(web,file));
 }
-// A rules-only change must invalidate a previous candidate even when
-// the Godot pack is byte-identical. This also covers imported HUD modules.
-for(const file of (await readdir(path.join(web,'moba'),{recursive:true})).sort()){
-  if(file.endsWith('.mjs'))files['moba/'+file]=await digest(path.join(web,'moba',file));
+// Include imported modules and lobby icons so HTTP validators follow their content.
+for(const section of ['moba','platform']){
+  for(const file of (await readdir(path.join(web,section),{recursive:true})).sort()){
+    const key=section+'/'+file.split(path.sep).join('/');
+    if(/\.(mjs|json|svg)$/.test(file)&&!files[key])files[key]=await digest(path.join(web,section,file));
+  }
 }
 const bytes={...config.fileSizes};
 for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){

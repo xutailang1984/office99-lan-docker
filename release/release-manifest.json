@@ -34,8 +34,8 @@
       "sha256": "2dbaa63f36fbcace18932e4811515bd2d13c6541f5a277d2f816ce8d69597ea4"
     },
     "server/server.mjs": {
-      "bytes": 48961,
-      "sha256": "f53fced6e0badf892e1255b8e128e95913f881357944696779f218867251fe82"
+      "bytes": 49170,
+      "sha256": "7c660b3c368c4ee1c029eba7ef8894d77eebdb0af7bf95b6bd947fba646048f0"
     },
     "server/package.json": {
       "bytes": 559,
@@ -46,8 +46,8 @@
       "sha256": "5cfa2faa91e85fba85e744d6f1d1f1fffc4e5392aa02df8a640c94878ac738e3"
     },
     "server/platform/asset-delivery.mjs": {
-      "bytes": 2312,
-      "sha256": "30badef2e28a048473fa7e806374bec564e678315bc9f3933082073a1994630f"
+      "bytes": 3216,
+      "sha256": "109649111ab00a49cf0d80ff3d440574623360d4fc08bb3a55f58fa87bc8ddd2"
     },
     "server/platform/careers.mjs": {
       "bytes": 5668,
@@ -666,16 +666,16 @@
       "sha256": "3106eb07a916410d8178b090aee1929860e014d05e6ab938a17007e7fc4c7a6f"
     },
     "web/candidate.json": {
-      "bytes": 28712,
-      "sha256": "3cf5d0ee532a24901c9b92932be9755265e0fcd5723ae510ba4ee5295e4df1e4"
+      "bytes": 35377,
+      "sha256": "7de22a560b6735a5491b8c0d6827dc534498374979008ec7c54f88b169fe5922"
     },
     "web/classic.html": {
       "bytes": 175,
       "sha256": "a6e302069293159c9baa7ee2f7ff258a0b6d29614fae22f903e80123f3be54db"
     },
     "web/combat-sound.js": {
-      "bytes": 1812161,
-      "sha256": "736ccaa59d3255d9dcee2163cad008f83a5ad9664369bb7c2ecb74e511785f5e"
+      "bytes": 1812314,
+      "sha256": "1231f1645e9d5f9dcef6c06eb5b05f8c110e5a6f569f82c1528b05141a662ff0"
     },
     "web/cover.webp": {
       "bytes": 259160,
@@ -746,8 +746,8 @@
       "sha256": "e6c82042638210e8847fad611ac1e9f9ea240862bacd06a07913e022c7b78070"
     },
     "web/moba/app.mjs": {
-      "bytes": 50435,
-      "sha256": "a3e540238219093d3a2cf6b4caef5b233ac32f77e1bb21975a84f8ac13c3248b"
+      "bytes": 51940,
+      "sha256": "4ca229f7a9ddc23128d6276590b55f34f4f1c29991e9a56131b025355da629ad"
     },
     "web/moba/atlas.mjs": {
       "bytes": 4951,
@@ -766,8 +766,8 @@
       "sha256": "8d3907329ed1a91c746052c5171ce60d4072fd370c9ad6ea4087684e8dce71db"
     },
     "web/moba/index.html": {
-      "bytes": 13418,
-      "sha256": "83e2901f9c9ed179368376682bc2ce282fcffa42c0e46140ceb203fc58dd2db0"
+      "bytes": 13372,
+      "sha256": "a32cbedccee567327b8208652ce93a7428b6267966812a87f04e03f84768d7b9"
     },
     "web/moba/input-router.mjs": {
       "bytes": 3431,
@@ -826,8 +826,8 @@
       "sha256": "a8293e8d0e071ad823403a0e9c3b3a6147fca116bf4383c5ce3fc3c65d84b7f7"
     },
     "web/platform/app.mjs": {
-      "bytes": 55727,
-      "sha256": "7a342f6c99617714b567b0b6d7dd2466d6ae4b9946479ca12a9603047dc4218d"
+      "bytes": 55779,
+      "sha256": "cb89f5ed0b0157117e88ca1ab98d2eafe65e85b9f97d8e89b902b29ff8f982eb"
     },
     "web/platform/auth.css": {
       "bytes": 5778,
@@ -966,8 +966,8 @@
       "sha256": "99afa4176bc60db77483a320d5ea22a7848df5f6680d1af6bd9f0a00720eeecd"
     },
     "web/platform/reel.mjs": {
-      "bytes": 3209,
-      "sha256": "c9558f5c0a36f63ca0981c6d5f6bb6e159a6f2d5c618cc2feb78c034b0161d0c"
+      "bytes": 4230,
+      "sha256": "5e9a46190d814fb14f885c0180287b9d359ecd6080a0d4aa570effad13d6a342"
     },
     "web/platform/retired-peer.mjs": {
       "bytes": 1191,
