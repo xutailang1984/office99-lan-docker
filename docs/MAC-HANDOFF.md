@@ -14,7 +14,7 @@ uname -m
 node -v
 ```
 
-Node.js 使用 22 系列。`arm64` 表示 Apple 芯片，`x86_64` 表示 Intel 芯片。若 Mac 已有这份仓库或正在运行旧版，请保留未提交的源码改动，先记录服务、数据目录和在线房间，再决定是否升级。可用 `lsof -nP -iTCP:8080 -sTCP:LISTEN` 检查端口。
+Node.js 使用 22 系列。制作完整三档 Web 包时使用带 Zstandard 的 Node.js 22.15 或更高版本，本次使用 22.22.2。`arm64` 表示 Apple 芯片，`x86_64` 表示 Intel 芯片。若 Mac 已有这份仓库或正在运行旧版，请保留未提交的源码改动，先记录服务、数据目录和在线房间，再决定是否升级。可用 `lsof -nP -iTCP:8080 -sTCP:LISTEN` 检查端口。
 
 ## 启动服务
 
@@ -88,7 +88,7 @@ node tools/run-local.mjs --port 18080 --web-root .runtime/dev-web --data-dir .ru
 - 角色由 `tools/lineup/gridwork.py`、`art/campus/hero-inputs.zip` 和 `art/nightshift/profiles.json` 驱动。花园、战术室和展示厅使用同源角色。实战使用同一套关节，远景减少不可见细节。修改后先验证 `node tools/nightshift/check-art.mjs`。
 - 守夜运行时资源在 `client/watch/` 和 `client/nightshift/`。使用 `tools/watch/inventory.gd` 从随身模型渲染背包图集，使用 `tools/nightshift/photos.gd` 更新首领头像。英雄头像取自花园角色图。
 - 完整输出目录为构建日志中的 `WATCH_ROOT/web`。使用 `node tools/freeze-release.mjs "$WATCH_ROOT/web" .runtime/release-stage` 冻结到空目录，再用 `node tools/nightshift/check-art.mjs .runtime/release-stage/web` 核验。单档开发包无法通过发布校验。
-- 完整导出由 `tools/nightshift/scene-packs.mjs` 拆分展示资源。默认英雄使用对应档位的 `index*.pck`，队员和首领再取 `cast`，营地和十人同屏还需 `world` 和完整字体。按 `candidate.json` 的 `gallery` 字段发布所有 `gallery-*.bin`，不要只替换主包。加入新模型或升级 Godot 导出格式时，核对每个展区依赖并复测直接进入和中途切换。
+- 完整导出由 `tools/nightshift/scene-packs.mjs` 拆分展示资源。默认英雄使用对应档位的 `index*.pck`，队员和首领再取 `cast` 和 `rigs`，营地和十人同屏还需 `world`、`wild`、`shared` 和完整字体。MOBA 与展示厅共用同档位的 `shared`、`font`、`rigs`、`wild`，清单位于 `candidate.json` 的 `matches` 与 `gallery` 字段。新局在主包和前两项就绪后启动，同时加载后两项。重连和接管已有战场需先备齐全部资源。发布时一起更新所有 `gallery-*.bin`、主包、页面和清单。加入新模型或升级 Godot 导出格式时，核对每个展区依赖并复测直接进入和中途切换。
 - 制作离线展示厅用 `node tools/nightshift/standalone.mjs`，默认读取 `release/web`。花园单文件取 `docs/campus/index.html`。两个文件都应在断网下实测。
 
 ## 开发收尾

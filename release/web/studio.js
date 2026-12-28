@@ -153,7 +153,9 @@ function openExhibits(engine,started,parts){
     select(view){
       waitingHint='';
       if(!parts)return;
-      const keys=required=view==='heroes'?[]:view==='staff'||view==='bosses'?['cast']:['cast','world','font'];
+      const cast=parts.rigs?['cast','rigs']:['cast'];
+      const keys=required=view==='heroes'?[]:view==='staff'||view==='bosses'?cast
+        :[...cast,'world','font',...(parts.shared?['shared','wild']:[])];
       if(keys.every(k=>mounted.has(k)))return;
       waitingHint=$('hint').textContent;
       $('hint').textContent=loadingHint;

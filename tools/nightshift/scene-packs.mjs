@@ -1,10 +1,11 @@
 /** Split unencrypted Godot 4.7 Web exports without resampling assets.
- * The importer and serializer remain Godot's. Only the file offsets and
- * directory change. Reject unknown layouts instead of guessing at them. */
+ * Godot's serialized resources stay intact across lossless compression,
+ * directory rewrites and lazy loading. Reject unknown layouts. */
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {compactResource} from './compact-resource.mjs';
 const hash=data=>createHash('sha256').update(data).digest('hex');
 const base=112;
 export function unpack(data){
@@ -55,32 +56,64 @@ function redundant(name,mode){
   if(/(?:^|\/)(?:(?:formation|garden|match)\.webp|inventory\.png)(?:\.import|-[\da-f]+\.ctex)$/.test(name))return true;
   return mode==='moba'&&(/\.(?:sample|oggvorbisstr)$/.test(name)||/^audio\/sfx\/.+\.(wav|ogg)\.import$/.test(name));
 }
-function group(name){
-  if(!name.startsWith('.godot/imported/'))return;
-  if(/\/IslandSans\.ttf-/.test(name))return 'font';
-  if(/\/(watch|plates|machines)\.glb-/.test(name))return 'cast';
-  if(/\/(?:terrace\.png|(?:distance|district|field|details|gear|kit|props|squad)\.glb)-/.test(name))return 'world';
-}
+// Match loading defers rigs and wild. The gallery needs rigs for the cast
+// but loads wild, shared and the complete font only for world scenes.
+const common={
+  font:['IslandSans.ttf'],
+  rigs:['machines.glb','plates.glb'],
+  wild:['distance.glb','field.glb'],
+  shared:['gear.glb','squad.glb','terrace.png']
+};
+const exhibits={cast:['watch.glb'],world:['district.glb','details.glb','kit.glb','props.glb'],...common};
+
 export async function splitScenes(web,catalog){
-  const gallery={},files={},sizes={};
+  const gallery={},matches={},files={},sizes={};
+  let font;
   for(const {index,moba} of Object.values(catalog)){
+    const imports=new Map();
     for(const [mode,info] of Object.entries({index,moba})){
       const location=path.join(web,info.file),source=await readFile(location);
       assert.equal(hash(source),info.sha256);
-      const main=unpack(source),parts={cast:new Map(),world:new Map(),font:new Map()};
-      for(const [key,entry] of main){
-        if(redundant(key,mode)){main.delete(key);continue}
-        const part=mode==='index'&&group(key);
-        if(part){parts[part].set(key,entry);main.delete(key)}
-      }
-      if(mode==='index'){
-        const extra=gallery[info.file]={};
-        for(const [key,items] of Object.entries(parts)){
-          assert.equal(items.size,{cast:3,world:9,font:1}[key]);
-          const data=pack(source,items),sha=hash(data),file='gallery-'+key+'-'+sha.slice(0,20)+'.bin';
+      const main=unpack(source),groups=mode==='index'?exhibits:common;
+      const extra=(mode==='index'?gallery:matches)[info.file]={};
+      for(const [group,names] of Object.entries(groups)){
+        const items=new Map();
+        for(const name of names){
+          const found=[...main.keys()].filter(k=>k.startsWith('.godot/imported/'+name+'-'));
+          assert.equal(found.length,1,info.file+' '+name);
+          const key=found[0],entry=main.get(key);
+          main.delete(key);
+          if(mode==='moba'){
+            // Do not silently substitute a gallery model from another tier.
+            assert.equal(hash(entry.bytes),imports.get(key),'Shared resource mismatch: '+key);
+            continue;
+          }
+          if(common[group])imports.set(key,hash(entry.bytes));
+          let stored=entry;
+          if(group==='font'){
+            font??={key,digest:imports.get(key),entry:compactResource(entry)};
+            assert(font.key===key&&font.digest===imports.get(key),'Unexpected font variant in '+info.file);
+            stored=font.entry;
+          }else if(common[group]&&name.endsWith('.glb')){
+            stored=compactResource(entry);
+          }
+          items.set(key,stored);
+        }
+        if(mode==='moba'){
+          extra[group]=gallery[index.file][group];
+          continue;
+        }
+        const data=pack(source,items),sha=hash(data),file='gallery-'+group+'-'+sha.slice(0,20)+'.bin';
+        if(!files[file]){
           await writeFile(path.join(web,file),data);
           files[file]=sha;sizes[file]=data.length;
-          extra[key]={file,bytes:data.length};
+        }else assert.equal(files[file],sha);
+        extra[group]={file,bytes:data.length};
+      }
+      for(const [key,entry] of main){
+        if(redundant(key,mode))main.delete(key);
+        else if(mode==='moba'&&/^\.godot\/imported\/[^/]+\.glb-.*\.scn$/.test(key)){
+          main.set(key,compactResource(entry));
         }
       }
       const data=pack(source,main);
@@ -88,5 +121,5 @@ export async function splitScenes(web,catalog){
       info.bytes=data.length;info.sha256=hash(data);
     }
   }
-  return {gallery,files,sizes};
+  return {gallery,matches,files,sizes};
 }

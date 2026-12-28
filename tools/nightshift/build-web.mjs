@@ -93,7 +93,11 @@ for(const file of ['play.html','moba-play.html']){
   assert(data.includes(marker));
   const mode=file.startsWith('moba')?'moba':'pve';
   const select='window.office99Graphics.configure("'+mode+'",config);\n';
-  await write(file,data.replace('</head>',settings+'</head>').replace('<script src="index.js">','<script src="/touch.js"></script><script src="index.js">').replace(marker,select+marker));
+  const matchScripts=mode==='moba'&&split
+    ?'<script>window.office99Matches='+JSON.stringify(split.matches)+'</script><script>'+
+      await readFile(new URL('./web/match-packs.js',import.meta.url),'utf8')+'</script>'
+    :'';
+  await write(file,data.replace('</head>',()=>settings+matchScripts+'</head>').replace('<script src="index.js">','<script src="/touch.js"></script><script src="index.js">').replace(marker,select+marker));
   const text=await read(file);
   assert(text.includes('/touch.js')&&text.includes('/quality.js'));
   // The shared audio selector reads the flag in both shells. Check the
@@ -188,7 +192,7 @@ for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){
   files[pack.file]=pack.sha256;
   bytes[pack.file]=pack.bytes;
 }
-const proof={engineVersion,gallery:split?.gallery,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto',...Object.keys(catalog)]};
+const proof={engineVersion,gallery:split?.gallery,matches:split?.matches,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto',...Object.keys(catalog)]};
 await write('candidate.json',JSON.stringify(proof,null,2)+'\n');
 if(!editor)console.log('ART_OK',checkArt(web));
 console.log('NIGHTSHIFT_BUILT',proof.engineVersion,proof.sha256,proof.bytes);

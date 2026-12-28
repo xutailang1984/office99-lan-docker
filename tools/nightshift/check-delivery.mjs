@@ -22,6 +22,11 @@ const check=async(file,encoding,assets=report.assets)=>{
   assert.equal(sha,pack.files[file]);
   assert.equal(response.headers.get('etag'),'W/"'+sha+'"');
   assert(response.headers.get('cache-control').includes('private'));
+  if(pack.matches&&/^gallery-(?:font|rigs|wild|shared)-/.test(file)){
+    assert(file.endsWith('-'+sha.slice(0,20)+'.bin'),file);
+    assert(response.headers.get('cache-control').includes('immutable'),file);
+    assert.equal(response.headers.get('content-type'),'application/octet-stream');
+  }
   const bytes=+response.headers.get('content-length'),codec=response.headers.get('content-encoding');
   const shouldZip=!/\.(pck|bin)$/.test(file)&&encoding==='gzip';
   if(shouldZip){
@@ -42,6 +47,17 @@ const check=async(file,encoding,assets=report.assets)=>{
 for(const filename of Object.keys(pack.files).filter(name=>name.endsWith('.pck')||['index.wasm','index.js','campus.html'].includes(name)))await check(filename,'gzip');
 report.exhibits={};
 for(const file of Object.keys(pack.files).filter(name=>name.startsWith('gallery-')))await check(file,'gzip',report.exhibits);
+if(pack.matches){
+  for(const {index,moba} of Object.values(pack.catalog)){
+    const parts=pack.matches[moba.file];
+    assert.deepEqual(Object.keys(parts).sort(),['font','rigs','shared','wild']);
+    for(const [kind,item] of Object.entries(parts)){
+      assert.deepEqual(item,pack.gallery[index.file][kind],moba.file+' '+kind);
+      assert.equal(item.file,'gallery-'+kind+'-'+report.exhibits[item.file].sha.slice(0,20)+'.bin');
+      assert.equal(report.exhibits[item.file].decoded,item.bytes);
+    }
+  }
+}
 await check('index.wasm','identity');await check('index.js','gzip;q=0, *;q=1');
 assert.equal(Object.keys(report.assets).length,pack.files['campus.html']?12:11);
 for(const file of ['index.html','platform/app.mjs','platform/auth.css','combat-sound.js','moba/app.mjs']){

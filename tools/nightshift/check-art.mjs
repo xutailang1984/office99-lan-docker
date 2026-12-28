@@ -78,6 +78,7 @@ export function checkArt(web){
   const dir=path.resolve(web);
   const file=f=>path.join(dir,f);
   const proof=json(file('candidate.json'));
+  assert.equal(proof.sha256,proof.files['index.pck'],'Default showroom digest differs from file manifest');
   for(const style of ['nightshift.css','studio.css']){
     const sheets=[...read(file(style)).matchAll(/--emblems:url\(([^)]+)\)/g)];
     assert.equal(sheets.length,1,style+' skill sheets');
@@ -120,9 +121,20 @@ export function checkArt(web){
     assert.equal(hash(file(f)),expected,f);
   }
   const packs=new Set(),parts=new Set();
+  const shared={font:['IslandSans.ttf'],rigs:['machines.glb','plates.glb'],wild:['distance.glb','field.glb'],
+    shared:['gear.glb','squad.glb','terrace.png']};
+  const exhibits={cast:['watch.glb'],world:['details.glb','district.glb','kit.glb','props.glb']};
+  // Older exports keep the shared rigs and terrain in the original two exhibits.
+  const groups=proof.matches?{...exhibits,...shared}:{font:shared.font,
+    cast:[...exhibits.cast,...shared.rigs],world:[...exhibits.world,...shared.wild,...shared.shared]};
   if(proof.gallery){
     assert(read(file('studio.html')).includes('window.office99Gallery='+JSON.stringify(proof.gallery)+'</script>'));
     assert(read(file('moba-play.html')).includes('window.islandAudioFallback=true;'));
+  }
+  if(proof.matches){
+    assert(proof.gallery,'Split matches require the shared gallery packs');
+    assert.deepEqual(Object.keys(proof.matches).sort(),Object.values(proof.catalog).map(t=>t.moba.file).sort());
+    assert(read(file('moba-play.html')).includes('window.office99Matches='+JSON.stringify(proof.matches)+'</script>'),'Stale MOBA pack index');
   }
   for(const [i,tier]of ['studio','balanced','light'].entries()){
     const stats=proof.tiers[tier];
@@ -146,6 +158,7 @@ export function checkArt(web){
     assert(stats.verification.batches>=147);
     assert(stats.verification.gallery_scenarios>=60);
     assert.equal(stats.verification.heroes.portrait,stats.grid.portrait);
+    const assetsByGroup={};
     for(const k of ['index','pve','moba']){
       const {file:name,sha256,included}=proof.catalog[tier][k];
       assert.equal(proof.files[name],sha256);
@@ -155,15 +168,16 @@ export function checkArt(web){
       assert.equal(included.includes('kit.glb'),k!=='moba');
       if(proof.gallery&&k==='index'){
         const exhibit=proof.gallery[name];
-        assert.deepEqual(Object.keys(exhibit).sort(),['cast','font','world']);
+        assert.deepEqual(Object.keys(exhibit).sort(),Object.keys(groups).sort());
         const entries=unpack(raw(file(name)));
         assert([...entries.keys()].some(f=>f.includes('/crew.glb-')));
         for(const [group,{file:part,bytes}] of Object.entries(exhibit)){
-          const data=raw(file(part)),extra=unpack(data);
           assert.equal(part,'gallery-'+group+'-'+proof.files[part].slice(0,20)+'.bin');
+          const data=raw(file(part)),extra=unpack(data);
           assert.equal(bytes,data.length);
           assert.equal(bytes,proof.bytes[part]);
-          assert.equal(extra.size,{cast:3,world:9,font:1}[group]);
+          const assets=assetsByGroup[group]=[...extra.keys()];
+          assert.deepEqual(assets.map(k=>path.basename(k).split('-')[0]).sort(),[...groups[group]].sort(),part);
           for(const key of extra.keys()){
             assert(key.startsWith('.godot/imported/')&&!entries.has(key),key);
             entries.set(key,extra.get(key));
@@ -171,6 +185,24 @@ export function checkArt(web){
           parts.add(part);
         }
         for(const model of included)assert([...entries.keys()].some(key=>key.includes('/'+model+'-')),model);
+      }
+      if(proof.matches&&k==='moba'){
+        const info=proof.matches[name];
+        const exhibit=proof.gallery[proof.catalog[tier].index.file];
+        assert.deepEqual(Object.keys(info).sort(),Object.keys(shared).sort());
+        const main=raw(file(name)),entries=new Set(unpack(main).keys());
+        assert.equal(main.length,proof.catalog[tier].moba.bytes);
+        assert.equal(main.length,proof.bytes[name]);
+        for(const group of Object.keys(shared)){
+          // Compare against the validated exhibit for this exact tier; both
+          // references must point to the same content-addressed bytes.
+          assert.deepEqual(info[group],exhibit[group],name+' mismatched '+group);
+          for(const key of assetsByGroup[group]){
+            assert(!entries.has(key),name+' duplicate '+key);
+            entries.add(key);
+          }
+        }
+        for(const model of included)assert([...entries].some(key=>key.includes('/'+model+'-')),model);
       }
       packs.add(name);
     }

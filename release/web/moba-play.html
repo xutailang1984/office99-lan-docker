@@ -1,8 +1,57 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>办公室的99夜</title><link rel="icon" type="image/svg+xml" href="icon.svg">
-<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b172b;color:#fcf3dc;font:16px system-ui,sans-serif}canvas{display:block;width:100%;height:100%;outline:none}#loading{position:absolute;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:#0b172b}h1{font-size:clamp(24px,6vw,42px);letter-spacing:4px;margin:0}p{color:#b7d2ee;margin:0}progress{width:300px;height:6px;accent-color:#ffce70;border:0}#status{font-size:13px}#error{white-space:pre-wrap;max-width:600px;line-height:1.7}</style><script>window.office99Tiers={"studio":{"head":16,"overview":36,"scale":1,"label":"精细","msaa":2,"packs":{"index":{"file":"index.pck","bytes":16655224},"pve":{"file":"pve.pck","bytes":26522264},"moba":{"file":"moba.pck","bytes":23441488}}},"balanced":{"head":24,"overview":48,"scale":0.9,"label":"均衡","msaa":0,"packs":{"index":{"file":"index-balanced.pck","bytes":12024136},"pve":{"file":"pve-balanced.pck","bytes":21803496},"moba":{"file":"moba-balanced.pck","bytes":19292048}}},"light":{"head":32,"overview":64,"scale":0.72,"label":"流畅","msaa":0,"packs":{"index":{"file":"index-light.pck","bytes":10037256},"pve":{"file":"pve-light.pck","bytes":19418856},"moba":{"file":"moba-light.pck","bytes":17414976}}}}</script><script src="/quality.js"></script></head><body><canvas id="canvas" tabindex="0">请使用支持 WebGL 2 的新版 Chrome 或 Edge 浏览器。</canvas><div id="loading"><img style="margin:auto" width="70" height="70" src="icon.svg" alt=""><div style="font-size:12px;letter-spacing:5px;color:#ffce70">OFFICE / 99</div><h1>办公室的99夜</h1><p>正在准备办公室争霸</p><progress id="progress" max="100" value="0"></progress><div id="status">正在装入场景…</div><div id="error"></div></div><script>if(window.parent===window||typeof window.parent.makeMobaTransport!=="function"){location.replace("/");}else{window.mobaTransport=window.parent.makeMobaTransport(window,new URLSearchParams(location.search).get("renderer"));}window.addEventListener("contextmenu",e=>e.preventDefault());for(const event of ["error","unhandledrejection"])window.addEventListener(event,()=>window.mobaTransport?.loading?.({phase:"error"}));</script><script src="/touch.js"></script><script src="index.js"></script><script>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b172b;color:#fcf3dc;font:16px system-ui,sans-serif}canvas{display:block;width:100%;height:100%;outline:none}#loading{position:absolute;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:#0b172b}h1{font-size:clamp(24px,6vw,42px);letter-spacing:4px;margin:0}p{color:#b7d2ee;margin:0}progress{width:300px;height:6px;accent-color:#ffce70;border:0}#status{font-size:13px}#error{white-space:pre-wrap;max-width:600px;line-height:1.7}</style><script>window.office99Tiers={"studio":{"head":16,"overview":36,"scale":1,"label":"精细","msaa":2,"packs":{"index":{"file":"index.pck","bytes":16655320},"pve":{"file":"pve.pck","bytes":26522264},"moba":{"file":"moba.pck","bytes":8358044}}},"balanced":{"head":24,"overview":48,"scale":0.9,"label":"均衡","msaa":0,"packs":{"index":{"file":"index-balanced.pck","bytes":12024232},"pve":{"file":"pve-balanced.pck","bytes":21803496},"moba":{"file":"moba-balanced.pck","bytes":5731084}}},"light":{"head":32,"overview":64,"scale":0.72,"label":"流畅","msaa":0,"packs":{"index":{"file":"index-light.pck","bytes":10037352},"pve":{"file":"pve-light.pck","bytes":19418856},"moba":{"file":"moba-light.pck","bytes":5157340}}}}</script><script src="/quality.js"></script><script>window.office99Matches={"moba.pck":{"font":{"file":"gallery-font-71744131ee20f5fba396.bin","bytes":5883332},"rigs":{"file":"gallery-rigs-ec084e07ac4ac092c2df.bin","bytes":1386504},"wild":{"file":"gallery-wild-17d0b0765e522c7373cf.bin","bytes":1143832},"shared":{"file":"gallery-shared-c4312b9096404cf7e22c.bin","bytes":1833776}},"moba-balanced.pck":{"font":{"file":"gallery-font-71744131ee20f5fba396.bin","bytes":5883332},"rigs":{"file":"gallery-rigs-6172e16c2d4d87ed6c0b.bin","bytes":868200},"wild":{"file":"gallery-wild-90f3670ff116c4fe72a2.bin","bytes":843416},"shared":{"file":"gallery-shared-7586173a45b8f3721688.bin","bytes":1637648}},"moba-light.pck":{"font":{"file":"gallery-font-71744131ee20f5fba396.bin","bytes":5883332},"rigs":{"file":"gallery-rigs-b1318200d2a9ef661ce6.bin","bytes":581400},"wild":{"file":"gallery-wild-6d93519784d48827ab52.bin","bytes":604328},"shared":{"file":"gallery-shared-145301d9bc1f5833d8c3.bin","bytes":1466224}}}</script><script>// Embedded only in the three-tier MOBA shell. Keep common assets on the same URL
+// as the showroom, even on LAN origins without a service worker.
+function prepareMatchParts(parts,engine,transport,disposed){
+ const bridge=window.office99MatchPacks={
+  monstersReady:false,
+  mounted(key,ok){
+   if(disposed())return;
+   performance.mark('office99-'+key+(ok?'-mounted':'-failed'));
+   if(!ok)transport.loading({phase:'error'});
+  }
+ };
+ async function read({file,bytes},timeout){
+  for(let attempt=0;attempt<2;attempt++){
+   if(disposed())return;
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),timeout);
+   try{
+    const response=await fetch(file,{signal:controller.signal,cache:attempt?'reload':'default'});
+    if(!response.ok)throw Error('Missing match part '+file);
+    const data=await response.arrayBuffer();
+    if(data.byteLength!==bytes||new DataView(data).getUint32(0)!==0x47445043)throw Error('Invalid match part '+file);
+    return data;
+   }catch(error){
+    if(attempt)throw error;
+   }finally{clearTimeout(timer)}
+  }
+ }
+ const initial=Promise.all([read(parts.font,45000),read(parts.shared,45000)]);
+ async function monsters(){
+  const [rigs,wild]=await Promise.all([read(parts.rigs,12000),read(parts.wild,12000)]);
+  if(disposed())return;
+  engine.copyToFS('/match-rigs.pck',rigs);
+  engine.copyToFS('/match-wild.pck',wild);
+  bridge.monstersReady=true;
+ }
+ return {
+  initial,
+  async install(){
+   const [font,shared]=await initial;
+   if(disposed())return;
+   engine.copyToFS('/match-font.pck',font);
+   engine.copyToFS('/match-shared.pck',shared);
+   // A new match has no jungle units for 30 s. Other entries can already
+   // have live monsters and must finish both transfers before callMain.
+   if(!transport.freshMatch?.())return monsters();
+   void monsters().catch(()=>bridge.mounted('monsters',false));
+  }
+ };
+}
+</script></head><body><canvas id="canvas" tabindex="0">请使用支持 WebGL 2 的新版 Chrome 或 Edge 浏览器。</canvas><div id="loading"><img style="margin:auto" width="70" height="70" src="icon.svg" alt=""><div style="font-size:12px;letter-spacing:5px;color:#ffce70">OFFICE / 99</div><h1>办公室的99夜</h1><p>正在准备办公室争霸</p><progress id="progress" max="100" value="0"></progress><div id="status">正在装入场景…</div><div id="error"></div></div><script>if(window.parent===window||typeof window.parent.makeMobaTransport!=="function"){location.replace("/");}else{window.mobaTransport=window.parent.makeMobaTransport(window,new URLSearchParams(location.search).get("renderer"));}window.addEventListener("contextmenu",e=>e.preventDefault());for(const event of ["error","unhandledrejection"])window.addEventListener(event,()=>window.mobaTransport?.loading?.({phase:"error"}));</script><script src="/touch.js"></script><script src="index.js"></script><script>
 const nameField=document.createElement('input');nameField.id='player-name';nameField.setAttribute('aria-label','同事昵称');nameField.setAttribute('maxlength','16');nameField.setAttribute('autocomplete','off');nameField.style.cssText='position:absolute;display:none;box-sizing:border-box;border:1px solid #64857d;border-radius:7px;background:#244a50;color:#fff1d2;padding:0 18px;font:500 19px system-ui,sans-serif;outline:none;z-index:3';document.body.appendChild(nameField);
 window.updateNameField=(d)=>{if(!nameField.dataset.initialized){nameField.value=d.value;nameField.dataset.initialized='true';}const r=document.getElementById('canvas').getBoundingClientRect();Object.assign(nameField.style,{display:d.visible?'block':'none',left:(r.left+d.x*r.width/d.vw)+'px',top:(r.top+d.y*r.height/d.vh)+'px',width:(d.w*r.width/d.vw)+'px',height:(d.h*r.height/d.vh)+'px',fontSize:(18*r.height/d.vh)+'px'});};
-const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":16655224,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":16655320,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const sharedAudio=window.parent!==window?window.parent.tidalBrowserAudio:null;
 const BrowserAudio=window.AudioContext||window.webkitAudioContext;
 // Keep localhost and LAN on the same sample mixer. This also avoids starting
@@ -167,12 +216,17 @@ async function bootScene(){
  }
  // Engine.load owns the same streaming response that init consumes. Keep
  // both transfers in this frame, even if the match starts mid-download.
+ const parts=window.office99Matches;
+ if(parts&&!parts[pack])throw Error('Unknown match pack');
+ const extra=parts&&prepareMatchParts(parts[pack],engine,window.mobaTransport,()=>!!disposePromise);
+ const preload=()=>Promise.all([engine.preloadFile(pack,pack),extra?.initial])
+  .then(()=>performance.mark('office99-pack-ready'));
  let prepared;
  if(gate){
   performance.mark('office99-room-preload');
   prepared=Promise.all([
    Engine.load(config.executable,config.fileSizes[config.executable+'.wasm']),
-   engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready'))
+   preload()
   ]);
   prepared.catch(()=>window.mobaTransport?.loading?.({phase:'error'}));
   if(!await gate||disposePromise)return false;
@@ -182,11 +236,13 @@ async function bootScene(){
  performance.mark('office99-load');
  await Promise.all([
   engine.init(config.executable).then(()=>performance.mark('office99-wasm-ready')),
-  prepared??engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready')),
+  prepared??preload(),
   prepareGraphics()
  ]);
  if(disposePromise)return;
  requestSceneAudio();
+ if(extra)await extra.install();
+ if(disposePromise)return;
  performance.mark('office99-scene-start');
  await engine.start({args:['--main-pack',pack,...config.args]});
 }

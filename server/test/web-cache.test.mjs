@@ -10,7 +10,7 @@ const digest=data=>createHash('sha256').update(data).digest('hex');
 const source='window.hello="a";\n'.repeat(200);
 const video=Buffer.from('0123456789');
 
-async function fixture(t) {
+async function fixture(t,extra={}) {
   const base=await realpath(tmpdir());
   const root=await mkdtemp(path.join(base,'office99-cache-'));
   const webRoot=path.join(root,'web');
@@ -24,7 +24,7 @@ async function fixture(t) {
   await mkdir(path.join(webRoot,'platform'),{recursive:true});
   await mkdir(path.join(webRoot,'watch'));
   const assets={'index.html':source,'platform/app.mjs':source,'platform/reel.mp4':video,
-    'watch/desk.bin':video,'watch/bank.json':'{}','campus-fx.mp3':video,'campus-score.mp3':video};
+    'watch/desk.bin':video,'watch/bank.json':'{}','campus-fx.mp3':video,'campus-score.mp3':video,...extra};
   for(const [name,data] of Object.entries(assets))await writeFile(path.join(webRoot,name),data);
   const files=Object.fromEntries(Object.entries(assets).map(([name,data])=>[name,digest(data)]));
   return {
@@ -69,6 +69,36 @@ test('packaged sound banks and their index support conditional reads',async t=>{
     const hit=await get(file,{'If-None-Match':etag});
     assert.equal(hit.status,304);
     assert.equal((await hit.arrayBuffer()).byteLength,0);
+  }
+});
+
+test('only verified shared parts with matching filename fingerprints skip revalidation',async t=>{
+  const hash=digest(video),suffix=hash.slice(0,20)+'.bin';
+  const pinned=['font','rigs','wild','shared'].map(kind=>'gallery-'+kind+'-'+suffix);
+  const stale='gallery-wild-'+digest('old').slice(0,20)+'.bin';
+  const unknown=['gallery-preview-'+suffix,'gallery-rigs-x.bin','watch/gallery-shared-'+suffix];
+  const f=await fixture(t,Object.fromEntries([...pinned,stale,...unknown].map(name=>[name,video])));
+  const absent='gallery-rigs-'+digest(source).slice(0,20)+'.bin';
+  await writeFile(path.join(f.webRoot,absent),source);
+  const get=await f.start();
+  for(const file of pinned){
+    const r=await get(file);
+    assert.equal(r.headers.get('cache-control'),'private, max-age=31536000, immutable');
+    assert.equal(r.headers.get('etag'),'W/"'+hash+'"');
+    assert.equal(r.headers.get('content-encoding'),null);
+    assert.deepEqual(Buffer.from(await r.arrayBuffer()),video);
+    const hit=await get(file,{'If-None-Match':r.headers.get('etag')});
+    assert.equal(hit.status,304);
+    assert.equal((await hit.arrayBuffer()).byteLength,0);
+  }
+  const old=await get(stale,{},'HEAD');
+  assert.equal(old.headers.get('cache-control'),'private, no-cache, must-revalidate');
+  await writeFile(path.join(f.webRoot,pinned[1]),'edited');
+  for(const file of [...unknown,absent,pinned[1]]){
+    const r=await get(file,{'If-None-Match':'*'},'HEAD');
+    assert.equal(r.status,200,file);
+    assert(!r.headers.has('etag'),file);
+    assert.equal(r.headers.get('cache-control'),'no-cache',file);
   }
 });
 

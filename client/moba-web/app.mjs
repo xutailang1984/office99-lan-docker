@@ -55,6 +55,8 @@ function unlockFoley(){
 function requestRoom(message){
  if(socket?.readyState!==WebSocket.OPEN)return;
  unlockFoley();
+ // Start the frame navigation with explicit room intent, never on a list view.
+ prepareRoom(true);
  send(message);
 }
 function wakeFoley(){
@@ -237,8 +239,9 @@ function navigateRenderer(frame){
   frame.src='/moba-play.html?renderer='+token;
  });
 }
-function prepareRoom(){
- if(pageClosing||!connectionReady||room?.status!=='waiting'||loadedURL||!seat()?.connected)return;
+function prepareRoom(intent=false){
+ if(pageClosing||!connectionReady||loadedURL)return;
+ if(room?(room.status!=='waiting'||!seat()?.connected):intent!==true)return;
  const network=navigator.connection;
  const pack=selectedPack();
  if(!pack||pack===failedPreload||network?.saveData||['slow-2g','2g','3g'].includes(network?.effectiveType)){
@@ -271,7 +274,11 @@ function onRoom(next,reason){
  const changedEpoch=next&&next.epoch!==epoch;
  if(!next){closeFoley();finishLocal();room=null;epoch=0;if(reason)toast(reason);renderRoom();send({type:'list'});return;}
  const entering=room?.id!==next.id;
- if(entering){finishLocal();checkpointReceipt=0;}
+ if(entering){
+  // Adopt the speculative frame only on the initial accepted waiting room.
+  if(room||!roomPreload||loadedURL||next.status!=='waiting')finishLocal();
+  checkpointReceipt=0;
+ }
  if(changedEpoch){worker?.terminate();worker=null;leaving?.finish(false);closePeers();queue.length=0;eventId=0;lastState=null;push({type:'transport_reset'});}
  room=next;epoch=room.epoch;if(entering)loadFoley();renderRoom();if(room.status==='waiting'){if(loadedURL||$('result').open)finishLocal();renderRoom();prepareRoom();return;}
  const activePeers=new Set(room.roster.filter(s=>s.connected&&s.peerId!==self.peerId&&(hosting()||s.peerId===room.hostPeerId)).map(s=>s.peerId));for(const[id,p]of peers)if(!activePeers.has(id)){p.pc.close();peers.delete(id);for(const key of chunks.keys())if(key.startsWith(id+':'))chunks.delete(key);}
@@ -318,6 +325,7 @@ const ownsFrame=()=>String(rendererToken)===String(token)&&child===$('game-frame
 const current=()=>ownsFrame()&&loadedURL;
 const api={
  ready:()=>!!room,
+ freshMatch:()=>room?.status==='loading',
  beforePointer:callback=>{unbindPointer();
   child.addEventListener('pointerdown',wakeFoley,true);child.addEventListener('keydown',wakeFoley,true);
   const detachInput=inputs.attach(child),canvas=child.document.querySelector('canvas'),events=['mousedown','mouseup','mousemove','wheel'];let flushing=false;const flush=()=>{if(!current()||flushing)return;flushing=true;try{callback();}finally{flushing=false;}};for(const event of events)canvas?.addEventListener(event,flush,{capture:true,passive:true});unbindPointer=()=>{detachInput();for(const event of events)canvas?.removeEventListener(event,flush,true);};},
@@ -343,7 +351,15 @@ const api={
    }
   }catch{}
  },
- loading:m=>{if(m.phase==='error'){$('loading-title').textContent='战场加载失败';$('loading-note').textContent='请返回大厅重试。';}}
+ loading:m=>{
+  if(m.phase!=='error')return;
+  frameReady=false;
+  inputs.clear();
+  $('hud').hidden=true;
+  $('loading').hidden=false;
+  $('loading-title').textContent='战场加载失败';
+  $('loading-note').textContent='请返回大厅重试。';
+ }
 };
 const guarded=guardRendererApi(api,current);
 return {...guarded,
@@ -516,7 +532,7 @@ async function connect(){
   if(m.type==='rooms')renderRooms(m.rooms);
   if(m.type==='room'){connectionReady=true;const resumed=frameReady&&m.room&&m.room.id===room?.id&&socket===activeSocket;if(m.room)sessionStorage.setItem('moba-room',m.room.id);else sessionStorage.removeItem('moba-room');onRoom(m.room,m.reason);if(resumed){send({type:'loaded'});block();}}
   if(m.type==='final_state'&&m.epoch===epoch)deliver(m.state);
-  if(m.type==='error'){if(!room)closeFoley();toast(m.message);if(m.code==='NOT_FOUND'){sessionStorage.removeItem('moba-room');connectionReady=true;onRoom(null,'原对局已结束，请重新创建或加入。');}}
+  if(m.type==='error'){if(!room){cancelRoomPreload();closeFoley();}toast(m.message);if(m.code==='NOT_FOUND'){sessionStorage.removeItem('moba-room');connectionReady=true;onRoom(null,'原对局已结束，请重新创建或加入。');}}
   if(m.type==='signal')void signal(m).catch(()=>{});
   if(m.type==='relay'&&m.epoch===epoch&&m.roomId===room?.id)receive(m.from,m.data);
   if(m.type==='host_init'){

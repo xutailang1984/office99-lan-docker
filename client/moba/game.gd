@@ -88,8 +88,33 @@ var target_marker: Node3D
 var show_guide:=false
 var finger_aim:=false
 var last_impact:Dictionary={}
+var match_packs:JavaScriptObject
+
+# The web shell owns downloads. Only mount the fixed local files it provides,
+# without overriding resources already in the main pack. Native exports and
+# the showroom load their own assets and never use this bridge.
+func _mount_match_group(key:String,paths:Array) -> bool:
+	for path in paths:
+		if not ProjectSettings.load_resource_pack(path,false):
+			process_mode=Node.PROCESS_MODE_DISABLED
+			bridge=null
+			match_packs.mounted(key,false)
+			return false
+	match_packs.mounted(key,true)
+	return true
+
+func _mount_monsters() -> bool:
+	if not _mount_match_group("monsters",["/match-rigs.pck","/match-wild.pck"]):return false
+	match_packs=null
+	return true
 
 func _ready() -> void:
+	if OS.has_feature("web") and "--moba" in OS.get_cmdline_user_args():
+		match_packs=JavaScriptBridge.get_interface("office99MatchPacks")
+		if match_packs!=null:
+			if not _mount_match_group("font",["/match-font.pck"]):return
+			if not _mount_match_group("shared",["/match-shared.pck"]):return
+			if match_packs.monstersReady and not _mount_monsters():return
 	if OS.has_feature("web") and bool(JavaScriptBridge.eval("!!window.office99Touch",true)):
 		touch_bridge = JavaScriptBridge.get_interface("office99Touch")
 		camera_locked = touch_bridge!=null
@@ -157,6 +182,9 @@ func _ready() -> void:
 			before_pointer_callback=JavaScriptBridge.create_callback(_flush_web_keys)
 			bridge.beforePointer(before_pointer_callback)
 			bridge.loaded()
+			# The host can already have a snapshot queued while the pack loads.
+			# Put it in the first draw instead of drawing an empty arena first.
+			_poll_bridge()
 	else:
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--moba-state="):
@@ -170,9 +198,11 @@ func _flush_web_keys(_args: Array) -> void:
 
 func _poll_bridge() -> void:
 	if bridge!=null:
+		if match_packs!=null and match_packs.monstersReady and not _mount_monsters():return
 		var packets = JSON.parse_string(str(bridge.poll()))
 		if packets is Array:
 			for p in packets:
+				if bridge==null:return
 				match str(p.get("type","")):
 					"state": _accept_state(p)
 					"control":
@@ -815,6 +845,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clamp_camera(false)
 
 func _accept_state(data: Dictionary) -> void:
+	# If a resumed world overtakes the deferred download, ask the shell to
+	# recover before mutating the scene. Never render a partial monster rig.
+	if match_packs!=null and data.entities.any(func(e):return e.kind=="monster"):
+		process_mode=Node.PROCESS_MODE_DISABLED
+		bridge=null
+		match_packs.mounted("monsters",false)
+		return
 	var first:=snapshot.is_empty() or self_id!=str(data.selfId) or team!=int(data.team)
 	if not snapshot.is_empty() and first:_reset_transport()
 	var finished:bool=data.get("phase","")=="finished"

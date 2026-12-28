@@ -129,3 +129,48 @@ test('MOBA preloads both distance variants for every live cue and skips PVE weap
  config.args=['--','--watch'];
  assert(list(manifest).includes(pistol));
 });
+
+const loader=readFileSync(new URL('nightshift/web/match-packs.js',import.meta.url),'utf8');
+test('First-use model groups overlap a fresh start, while rejoining waits for both',async()=>{
+ for(const fresh of [true,false]){
+  const pending=Promise.withResolvers(),files=[],requests=[],window={};
+  const part=file=>({file,bytes:4});
+  const data=()=>new Response('GDPC');
+  const context={window,AbortController,setTimeout,clearTimeout,fetch:async file=>{
+   requests.push(file);
+   if(file==='wild')await pending.promise;
+   return data();
+  }};
+  const prepare=vm.runInNewContext(loader+'\nprepareMatchParts',context);
+  const packs=prepare({font:part('font'),shared:part('shared'),wild:part('wild'),rigs:part('rigs')},
+   {copyToFS:file=>files.push(file)},{freshMatch:()=>fresh},()=>false);
+  await packs.initial;
+  assert.deepEqual(requests,['font','shared']);
+  let launched=false;
+  const start=packs.install().then(()=>{launched=true});
+  await new Promise(r=>setImmediate(r));
+  assert.equal(launched,fresh);
+  assert.equal(window.office99MatchPacks.monstersReady,false);
+  assert.deepEqual(files,['/match-font.pck','/match-shared.pck']);
+  pending.resolve();await start;await new Promise(r=>setImmediate(r));
+  assert.equal(window.office99MatchPacks.monstersReady,true);
+  assert.deepEqual(files.slice(2),['/match-rigs.pck','/match-wild.pck']);
+  assert.deepEqual(requests,['font','shared','rigs','wild']);
+ }
+});
+test('An incomplete part retries without cache and a retired frame writes nothing',async()=>{
+ const window={},calls=[];
+ let retired=false;
+ const prepare=vm.runInNewContext(loader+'\nprepareMatchParts',{window,AbortController,setTimeout,clearTimeout,
+  fetch:async(file,{cache})=>{
+   if(file==='font')calls.push(cache);
+   return new Response(file==='font'&&cache==='default'?'GD':'GDPC');
+  }});
+ const assets=prepare({font:{file:'font',bytes:4},shared:{file:'shared',bytes:4}},
+  {copyToFS:()=>assert.fail('retired frame wrote to FS')},{},()=>retired);
+ await assets.initial;
+ assert.deepEqual(calls,['default','reload']);
+ retired=true;
+ await assets.install();
+ assert(!window.office99MatchPacks.monstersReady);
+});

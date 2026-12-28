@@ -133,7 +133,7 @@ func _poll() -> void:
 	if data.has("mount"):
 		var key:=str(data.mount)
 		var ok:=false
-		if key in ["cast","world","font"]:
+		if key in ["cast","world","font","rigs","wild","shared"]:
 			ok=ProjectSettings.load_resource_pack("/office99-"+key+".pck",false)
 		bridge.mounted(key,ok)
 		return

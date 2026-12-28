@@ -166,12 +166,17 @@ async function bootScene(){
  }
  // Engine.load owns the same streaming response that init consumes. Keep
  // both transfers in this frame, even if the match starts mid-download.
+ const parts=window.office99Matches;
+ if(parts&&!parts[pack])throw Error('Unknown match pack');
+ const extra=parts&&prepareMatchParts(parts[pack],engine,window.tidalTransport,()=>!!disposePromise);
+ const preload=()=>Promise.all([engine.preloadFile(pack,pack),extra?.initial])
+  .then(()=>performance.mark('office99-pack-ready'));
  let prepared;
  if(gate){
   performance.mark('office99-room-preload');
   prepared=Promise.all([
    Engine.load(config.executable,config.fileSizes[config.executable+'.wasm']),
-   engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready'))
+   preload()
   ]);
   prepared.catch(()=>window.tidalTransport?.loading?.({phase:'error'}));
   if(!await gate||disposePromise)return false;
@@ -181,11 +186,13 @@ async function bootScene(){
  performance.mark('office99-load');
  await Promise.all([
   engine.init(config.executable).then(()=>performance.mark('office99-wasm-ready')),
-  prepared??engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready')),
+  prepared??preload(),
   prepareGraphics()
  ]);
  if(disposePromise)return;
  requestSceneAudio();
+ if(extra)await extra.install();
+ if(disposePromise)return;
  performance.mark('office99-scene-start');
  await engine.start({args:['--main-pack',pack,...config.args]});
 }
