@@ -70,7 +70,7 @@ npm --prefix server ci --omit=optional
 npm --prefix server test
 ```
 
-完整复建 0.24.0 使用 [守夜构建](watch/README.md)。安装 Blender、Godot 和匹配的 Web 模板后，执行 `node tools/watch/build.mjs --web-only`，在生成目录的 web 子目录试玩。天台花园使用 [花园构建](../tools/campus/README.md)，编辑后需要用确认通过的单页更新 `docs/campus/index.html`，再导出守夜大厅。生成部署候选可运行 `node tools/freeze-release.mjs .runtime/watch-本次标识/web .runtime/rc-本次标识`，目标目录必须尚未创建。该步骤只生成新目录。更新正式 release 前先比对清单和实际画面。
+完整复建 0.24.0 使用 [守夜构建](watch/README.md)。安装 Blender、Godot 和匹配的 Web 模板后，先用 `npm --prefix tools/campus ci` 安装锁定的 esbuild 和花园依赖，再执行 `node tools/watch/build.mjs --web-only`，在生成目录的 web 子目录试玩。天台花园使用 [花园构建](../tools/campus/README.md)，编辑后需要用确认通过的单页更新 `docs/campus/index.html`，再导出守夜大厅。生成部署候选可运行 `node tools/freeze-release.mjs .runtime/watch-本次标识/web .runtime/rc-本次标识`，目标目录必须尚未创建。该步骤只生成新目录。更新正式 release 前先比对清单和实际画面。
 
 下面的简版导出用于不安装 Blender 的单档开发测试，包含当前角色、花园、音轨和展示厅。只有完整构建的三档九包可用于发布。使用 Godot 编辑 `client/project.godot`。重新导出时安装官方 Godot **4.7.2** 和同版本的 Web 导出模板。在 Godot 编辑器的导出模板管理器中安装模板。若 Godot 的应用在自定义位置，可以设置 `GODOT_EXE` 指向其内部可执行文件，例如 `/Applications/Godot.app/Contents/MacOS/Godot`。
 

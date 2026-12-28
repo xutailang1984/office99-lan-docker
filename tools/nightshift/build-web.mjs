@@ -154,7 +154,14 @@ const files={};
   await finish(web,watch);
   const {linkCampus}=await import('../watch/lobby.mjs');
   await linkCampus(web);
-  files['campus.html']=await digest(path.join(web,'campus.html'));
+  for(const file of ['campus.html','studio-sound.js','campus-fx.mp3','campus-score.mp3']){
+    files[file]=await digest(path.join(web,file));
+  }
+  // Keep the editor export dependency-free and easy to debug.
+  if(!editor){
+    const {optimizeLobbies}=await import('./optimize-lobbies.mjs');
+    await optimizeLobbies(web);
+  }
   for(const name of await readdir(path.join(web,'watch'),{recursive:true})){
     const key='watch/'+name;
     if((await stat(path.join(web,key))).isFile())files[key]=await digest(path.join(web,key));

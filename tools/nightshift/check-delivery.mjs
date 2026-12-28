@@ -45,6 +45,19 @@ assert.equal(Object.keys(report.assets).length,pack.files['campus.html']?12:11);
 for(const file of ['index.html','platform/app.mjs','platform/auth.css','combat-sound.js','moba/app.mjs']){
   await check(file,'gzip',report.entry);
 }
+for(const [page,dir] of [['index.html','platform'],['moba/index.html','moba']]){
+  const entry=dir+'/entry.mjs',digest=pack.files[entry];
+  if(!digest)continue; // Unbundled editor export.
+  const reference='/'+entry+'?v='+digest;
+  const html=await request(page);
+  assert(html.headers.get('cache-control').includes('no-cache'));
+  assert((await html.text()).includes('src="'+reference+'"'));
+  const pinned=await request(reference);
+  assert(pinned.headers.get('cache-control').includes('immutable'));
+  assert.equal(createHash('sha256').update(Buffer.from(await pinned.arrayBuffer())).digest('hex'),digest);
+  const stale=await request(entry+'?v=previous',{method:'HEAD'});
+  assert(stale.headers.get('cache-control').includes('no-cache'));
+}
 for(const target of ['health','candidate.json']){
   const r=await request(target,{headers:{'If-None-Match':'*'}});
   assert.equal(r.status,200);

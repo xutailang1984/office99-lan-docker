@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {readGlyphs,verifyGlyphs,verifyPng} from './verify-png.mjs';
 import {png,symbols} from './emblems.mjs';
 import {soundBank} from '../moba/sound-bank.mjs';
+import {guestTracks} from '../watch/lobby.mjs';
 import {HEROES} from '../../server/moba/catalog.mjs';
 
 const root=path.resolve(import.meta.dirname,'../..');
@@ -97,7 +98,16 @@ export function checkArt(web){
   assert(read(file('studio.html')).includes('data-scene="staff"'));
   assert(read(file('index.html')).includes('/studio.html'));
   assert(read(file('combat-sound.js'))===soundBank,'Outdated foley bank');
-  assert(read(file('studio.html')).includes('src="/combat-sound.js"'));
+  const campus=read(file('campus.html')),studio=read(file('studio.html')),mixer=read(file('studio-sound.js'));
+  assert(studio.includes('src="/studio-sound.js"')&&!studio.includes('/combat-sound.js'));
+  assert(proof.files['studio-sound.js']&&mixer.includes(guestTracks.fx)&&!mixer.includes(guestTracks.score));
+  assert(campus.includes('location.hash==="#choose"')&&campus.includes('get("choose")==="1"'));
+  for(const page of ['index.html','moba/index.html'])assert(read(file(page)).includes('/campus.html#choose'),page);
+  for(const [key,track] of Object.entries(guestTracks)){
+    const encoded=globalThis.O99_SOUND[key];
+    assert(proof.files[track]&&raw(file(track)).toString('base64')===encoded,track);
+    assert(docs.includes(encoded)&&campus.includes(track)&&!campus.includes(encoded)&&!mixer.includes(encoded),track);
+  }
   assert(!read(file('moba/index.html')).includes('combat-sound.js'),'Do not download the sound bank in the lobby');
   assert(read(file('moba/app.mjs')).includes('/combat-sound.js'),'Missing on-demand match sound bank');
   assert(!read(file('play.html')).includes('combat-sound.js'));

@@ -108,7 +108,8 @@ studio=insert(studio,'const config=window.officeConfig;',`const config=Object.as
 studio=insert(studio,'const engine=new Engine(config);',"if(!window.DecompressionStream)throw new Error('DecompressionStream');\n  const engine=new Engine(config);");
 studio=insert(studio,"$('loading').textContent='无法启动三维画面。","$('loading').textContent=!window.DecompressionStream?'请升级浏览器以打开压缩的离线展示厅。':'无法启动三维画面。");
 html=insert(html,'<script src="/quality.js"></script>',js(await read('quality.js')));
-html=insert(html,'<script src="/combat-sound.js"></script>',js(await read('combat-sound.js')));
+// File URLs cannot fetch the network mixer's external samples.
+html=insert(html,'<script src="/studio-sound.js"></script>',js(await read('combat-sound.js')));
 html=insert(html,'<script src="studio.js"></script>',js(studio));
 html=insert(html,'<script src="measure.js"></script>',js(await read('measure.js')));
 await writeFile(dest,html);

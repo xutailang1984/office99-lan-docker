@@ -267,10 +267,11 @@ window.islandAudioFallback=true;
  document.addEventListener('keydown',prepare,{capture:true,passive:true});
  document.addEventListener('pointerdown',prepare,{capture:true,passive:true});
  window.addEventListener('pagehide',dispose,{once:true});
- preload();
+ // The game shell schedules the bank alongside scene initialization.
 })();
 
 }
+config.onProgress=downloadProgress;
 const engine=new Engine(config);
 let disposePromise;
 window.disposeTidalGame=()=>{
@@ -291,5 +292,59 @@ async function prepareGraphics() {
  pending = false;
  clearTimeout(timer);
 }
-prepareGraphics().then(()=>engine.startGame({onProgress:(current,total)=>{window.tidalTransport?.loading?.({phase:'download',current,total});if(total>0){progress.value=current/total*100;status.textContent='正在下载游戏 '+Math.round(current/total*100)+'%';}}})).then(()=>{document.getElementById('loading').style.display='none';window.tidalTransport?.loading?.({phase:'engine'});}).catch(()=>{status.textContent='游戏没能打开';document.getElementById('error').textContent='请检查网络，或用新版 Chrome / Edge 并开启图形加速后重试。';window.tidalTransport?.loading?.({phase:'error'});});
+// Give the selected pack and renderer first use of the connection. Download
+// samples during initialization and shader warm-up. If game data is arriving
+// slowly, start earlier on a progress event so sound can keep up. A real
+// user gesture can always start audio immediately through prepareTidalAudio.
+const loadStarted=performance.now();
+const watchMode=config.args.includes('--watch');
+let audioRequested=false;
+function requestSceneAudio(){
+ if(audioRequested||disposePromise)return;
+ audioRequested=true;
+ window.preloadTidalAudio?.();
+}
+function downloadProgress(current,total){
+ // MOBA has many individual requests and needs an early decode window.
+ // The single watch bank can overlap scene setup. On slow links don't
+ // wait beyond 12 s of observed transfer progress to start that request.
+ if(!watchMode||total-current<=512*1024||performance.now()-loadStarted>=12000)requestSceneAudio();
+ window.tidalTransport?.loading?.({phase:'download',current,total});
+ if(total>0){
+  progress.value=current/total*100;
+  status.textContent='正在下载游戏 '+Math.round(current/total*100)+'%';
+ }
+}
+async function bootScene(){
+ const pack=config.mainPack;
+ // Untiered development exports still use Godot's default pack selection.
+ if(!pack){
+  requestSceneAudio();
+  await prepareGraphics();
+  if(!disposePromise)await engine.startGame();
+  return;
+ }
+ // Mirror Engine.startGame for the selected pack. Canvas setup must precede
+ // callMain, but need not block either the WASM stream or the pack download.
+ performance.mark('office99-load');
+ await Promise.all([
+  engine.init(config.executable).then(()=>performance.mark('office99-wasm-ready')),
+  engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready')),
+  prepareGraphics()
+ ]);
+ if(disposePromise)return;
+ requestSceneAudio();
+ performance.mark('office99-scene-start');
+ await engine.start({args:['--main-pack',pack,...config.args]});
+}
+bootScene().then(()=>{
+ if(disposePromise)return;
+ performance.mark('office99-engine-ready');
+ document.getElementById('loading').style.display='none';
+ window.tidalTransport?.loading?.({phase:'engine'});
+}).catch(()=>{
+ status.textContent='游戏没能打开';
+ document.getElementById('error').textContent='请检查网络，或用新版 Chrome / Edge 并开启图形加速后重试。';
+ window.tidalTransport?.loading?.({phase:'error'});
+});
 </script></body></html>

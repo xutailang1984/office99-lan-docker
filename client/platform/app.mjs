@@ -63,7 +63,10 @@ async function connectSignal(){
   socket.onmessage=({data})=>{
    if(signal!==socket)return;
    let m;try{m=JSON.parse(data);}catch{return;}
-   if(m.type==='session'){welcomed=true;clearTimeout(timeout);self=m.self;resolve();return;}
+   if(m.type==='session'){
+    if(m.self?.accountId!==account?.id){fail('登录状态已变更，请重新连接。');socket.close();return;}
+    welcomed=true;clearTimeout(timeout);self=m.self;resolve();return;
+   }
    if(!welcomed)return;
    if(m.type==='gm_notice'||m.type==='gm_grant'){routeGmSignal(m,{room,accountId:account?.id,selfPeerId:self?.peerId,worker,leaving,workerFailed},addChat);return;}
    if(m.type==='member_resets'){
@@ -78,6 +81,7 @@ async function connectSignal(){
    fail('大厅连接已断开，请重试。');
    if(signal!==socket)return;
    signal=null;
+   if(!welcomed)return;
    if(room)void preserveDisconnected(room.mode==='mission'?'大厅连接断开，练习已结束。':'大厅连接断开，本机进度已保留。').catch(e=>toast(e.message));
    else {self=null;if(!leaving)show(account?'lobby-view':'auth-view');}
   };
@@ -85,7 +89,24 @@ async function connectSignal(){
  signalConnecting=job;
  try{await job;}finally{if(signalConnecting===job)signalConnecting=null;}
 }
-async function enterLobby(){await connectSignal();$('account-name').textContent=account.name;identity.querySelector('.avatar').textContent=Array.from(account.name)[0]??'';identity.querySelector('summary').title=account.name+' · 查看账号';$('logout').classList.remove('hidden');show('lobby-view');await refresh(true);void careerUI.refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(!room)refresh().catch(()=>{});},5000);}
+async function enterLobby(user){
+ if(!user?.id||!user.name)throw Error('账号资料暂不可用。');
+ account=user;
+ await connectSignal();
+ $('account-name').textContent=user.name;
+ identity.querySelector('.avatar').textContent=Array.from(user.name)[0]??'';
+ identity.querySelector('summary').title=user.name+' · 查看账号';
+ $('logout').classList.remove('hidden');
+ show('lobby-view');
+ document.body.dataset.sessionReady='true';
+ // The account and signal are confirmed. A list outage must not undo sign-in.
+ lobbySnapshot={adventures:[],rooms:[],adventureNotice:'正在读取冒险…',roomNotice:'正在读取房间…'};
+ renderLobbyState();
+ void careerUI.refresh();
+ void refresh(true).catch(e=>toast(e.message));
+ clearInterval(refreshTimer);
+ refreshTimer=setInterval(()=>{if(!room)refresh().catch(()=>{});},5000);
+}
 function showVersion(id,mode,value){
   if(typeof value!=='string')return;
   const version=value.replace(/^(?:moba-)?v?/i,'');
@@ -103,6 +124,14 @@ function renderLobbyState(){
  if(!account)return;
  if(room)careerUI.hide();
  renderLobby({account,...lobbySnapshot,busy:lobbyBusy||leaving,onContinue:openCreate,onJoin:id=>runLobbyAction(()=>joinRoom(id)),onDelete:openDelete});
+ for(const key of ['adventure','room']){
+  const notice=lobbySnapshot[key+'Notice'];
+  if(!notice)continue;
+  $(key+'-count').textContent='—';
+  const list=$(key+'-list');
+  if(!lobbySnapshot[key+'s'].length)list.replaceChildren(empty(notice));
+  else list.prepend(empty(notice));
+ }
  renderMissionEntry();
  for(const id of ['new-adventure','logout','refresh'])$(id).disabled=lobbyBusy||leaving;
  const cap=lobbySnapshot.capacity,full=cap&&cap.progressUsed>=cap.progressLimit;
@@ -126,11 +155,32 @@ async function refresh(force=false){
  if(!account)return;
  if(refreshJob&&!force)return refreshJob;
  const generation=++refreshGeneration,accountId=account.id;
- const job=Promise.all([api('adventures'),api('rooms')]).then(async([a,r])=>{
-  if(account?.id!==accountId||generation!==refreshGeneration)return;
-  lobbySnapshot={adventures:a.adventures,rooms:r.rooms,capacity:a.capacity};renderLobbyState();
-  await localCheckpoints.prune(accountId,a.adventures.map(a=>a.id),()=>account?.id===accountId&&generation===refreshGeneration&&!room&&!lobbyBusy).catch(()=>{});
- });
+ const current=()=>account?.id===accountId&&generation===refreshGeneration;
+ // Keep a good snapshot on transient failures. Never prune against a failed read.
+ async function readList(key,label){
+  const name=key+'s';
+  let data;
+  try{
+   data=await api(name);
+   if(!Array.isArray(data[name]))throw Error('列表暂不可用。');
+  }catch(error){
+   if(!current())return;
+   if(error.status===401&&!room&&!leaving&&!lobbyBusy&&!document.querySelector('dialog[open]')){
+    showLogin('登录已过期，请重新登录。');
+    return;
+   }
+   lobbySnapshot[key+'Notice']=label+'未更新，请点刷新。';
+   renderLobbyState();
+   return;
+  }
+  if(!current())return;
+  lobbySnapshot[key+'Notice']='';
+  lobbySnapshot[name]=data[name];
+  if(name==='adventures')lobbySnapshot.capacity=data.capacity;
+  renderLobbyState();
+  if(name==='adventures')await localCheckpoints.prune(accountId,data.adventures.map(a=>a.id),()=>current()&&!room&&!lobbyBusy).catch(()=>{});
+ }
+ const job=Promise.all([readList('adventure','冒险'),readList('room','房间')]);
  refreshJob=job;
  try{await job;}finally{if(refreshJob===job)refreshJob=null;}
 }
@@ -358,11 +408,67 @@ function addChat(m){
  const list=$('chat-messages');list.append(line);while(list.children.length>60)list.firstChild.remove();
  if(frame&&!chatOpen)chatUnread++;renderChat();
 }
-$('auth-form').onsubmit=async e=>{e.preventDefault();$('auth-submit').disabled=true;$('auth-error').textContent='';try{const body={username:$('username').value.trim(),password:$('password').value,...(registerMode?{name:$('display-name').value.trim()||$('username').value.trim()}:{} )};const data=await api(registerMode?'register':'login',{method:'POST',body});account=data.account;$('password').value='';await enterLobby();}catch(e){formError('auth-error',e.message);}finally{$('auth-submit').disabled=false;}};
+function authState(state,message=''){
+ const ready=state==='ready',retry=state==='retry';
+ document.body.dataset.sessionReady=String(ready);
+ $('auth-submit').disabled=!ready&&!retry;
+ $('auth-toggle').disabled=!ready;
+ $('auth-submit').formNoValidate=retry;
+ if(ready)setAuthMode(registerMode);
+ else{
+  $('auth-title').textContent=retry?'连接暂时中断':state==='checking'?'正在恢复登录':registerMode?'正在创建账号':'正在登录';
+  $('auth-submit').textContent=retry?'重新连接':'请稍候';
+ }
+ formError('auth-error',message);
+}
+function showLogin(message=''){
+ clearInterval(refreshTimer);refreshTimer=null;
+ ++refreshGeneration;refreshJob=null;
+ account=null;self=null;signal?.close();signal=null;
+ lobbySnapshot={adventures:[],rooms:[]};
+ for(const id of ['adventure-list','room-list','adventure-count','room-count','account-name'])$(id).replaceChildren();
+ identity.querySelector('.avatar').textContent='';
+ identity.querySelector('strong').textContent='';
+ identity.querySelector('summary').title='查看账号';
+ void gameAudioSession.close();careerUI.hide();
+ $('logout').classList.add('hidden');
+ registerMode=false;
+ authState('ready',message);
+ show('auth-view');
+}
+async function restoreSession(){
+ authState('checking');
+ try{
+  const {account:user}=await api('me');
+  $('password').value='';
+  await enterLobby(user);
+ }catch(error){
+  if(error.status===401)showLogin();
+  else authState('retry','暂时无法确认登录状态，请重新连接。');
+ }
+}
+$('auth-form').onsubmit=async e=>{
+ e.preventDefault();
+ if($('auth-submit').disabled)return;
+ // A retry only reads the session. Never replay login or registration.
+ if($('auth-submit').formNoValidate)return restoreSession();
+ if(account)return;
+ authState('submitting');
+ try{
+  const username=$('username').value.trim();
+  const body={username,password:$('password').value,...(registerMode?{name:$('display-name').value.trim()||username}:{})};
+  const data=await api(registerMode?'register':'login',{method:'POST',body});
+  $('password').value='';
+  await enterLobby(data.account);
+ }catch(error){
+  if(error.status>=400&&error.status<500)authState('ready',error.message);
+  else authState('retry','暂时无法确认结果，请重新连接。');
+ }
+};
 function setAuthMode(register){maskPassword();registerMode=register;$('auth-error').textContent='';$('auth-form').querySelector('.auth-body').scrollTop=0;$('auth-submit').textContent=registerMode?'创建账号':'登录账号';$('auth-title').textContent=registerMode?'创建账号':'登录账号';$('auth-toggle').textContent=registerMode?'返回登录':'创建账号';$('name-label').classList.toggle('hidden',!registerMode);$('password').autocomplete=registerMode?'new-password':'current-password';}
 $('auth-toggle').onclick=()=>setAuthMode(!registerMode);
-$('logout').onclick=async()=>{if(lobbyBusy||leaving)return;lobbyBusy=true;renderLobbyState();try{if(room)await leaveRoom();await api('logout',{method:'POST',body:{}});account=null;void gameAudioSession.close();careerUI.hide();signal?.close();clearInterval(refreshTimer);$('logout').classList.add('hidden');$('account-name').textContent='';setAuthMode(false);show('auth-view');}catch(e){toast(e.message);}finally{lobbyBusy=false;renderLobbyState();}};
-$('refresh').onclick=()=>refresh().catch(e=>toast(e.message));
+$('logout').onclick=async()=>{if(lobbyBusy||leaving)return;lobbyBusy=true;renderLobbyState();try{if(room)await leaveRoom();await api('logout',{method:'POST',body:{}});showLogin();}catch(e){toast(e.message);}finally{lobbyBusy=false;renderLobbyState();}};
+$('refresh').onclick=()=>{if($('career-open').classList.contains('hidden'))void careerUI.refresh();return refresh().catch(e=>toast(e.message));};
 async function skipMission(){
  if(!account||account.training?.status!=='pending')return;
  const accountId=account.id,result=await api('training',{method:'POST',body:{action:'skip'}});
@@ -452,6 +558,5 @@ window.addEventListener('message',e=>{if(e.source===frame?.contentWindow&&e.data
 // Read-only diagnostics are useful for isolated browser regression and contain no credentials.
 window.tidalDiagnostics=()=>({room:room?{id:room.id,adventureId:room.adventureId,epoch:room.epoch,hostGeneration:room.hostGeneration,runtimeHost:isRuntimeHost(),status:room.status,players:room.members.length,owner:isRuntimeHost()}:null,workerReady,revision,save:{...saveStatus},chat:{open:chatOpen,unread:chatUnread},nativeUI:{...nativeUI},pointer:pointerGuard?.diagnostics()??null,peers:[...peers.values()].map(p=>({state:p.pc?.connectionState??'unavailable',channel:p.channel?.readyState,transport:p.policy?.mode,error:p.error})),queuedPackets:queue.length,gameLoaded:!!frame&&!$('game-loading').classList.contains('hidden')?false:!!frame});
 const careerUI=installCareerUI({api,current:()=>({account,room}),onChanged:()=>refresh(true)});
-try{const result=await api('me');account=result.account;if(account)await enterLobby();}catch{show('auth-view');}
-finally{document.body.dataset.sessionReady='true';}
+await restoreSession();
 

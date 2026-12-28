@@ -12,19 +12,24 @@ function context(unlocked){
  if(!shared||shared.state==='closed')shared=unlocked??new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
  return shared;
 }
+async function load(name){
+ const ctx=context();
+ if(source.tracks){
+  const response=await fetch(source.tracks[name]);
+  if(!response.ok)throw Error('Audio '+name+' HTTP '+response.status);
+  return ctx.decodeAudioData(await response.arrayBuffer());
+ }
+ return ctx.decodeAudioData(Uint8Array.from(atob(source[name]),c=>c.charCodeAt(0)).buffer);
+}
 async function decode(name){
  if(name!=='fx'&&name!=='score')throw RangeError('Unknown track');
- if(!buffers[name]){
-  const bytes=Uint8Array.from(atob(source[name]),c=>c.charCodeAt(0));
-  buffers[name]=context().decodeAudioData(bytes.buffer).catch(e=>{delete buffers[name];throw e});
- }
- return buffers[name];
+ return buffers[name]??=load(name).catch(e=>{delete buffers[name];throw e});
 }
 function player(){
  let ctx,bus,on=false,music=false,last=-1,previous='',err='',queued=0,played=0;
  let fx,musicBuffer,song,head=0,since=0,rolling=false;
  const pending=new Map(),loaded={};
- let scoreLevel;
+ let scoreLevel,waiting;
  function retire(item,envelope,seconds=.014){
   const now=ctx.currentTime;
   if(envelope.cancelAndHoldAtTime)envelope.cancelAndHoldAtTime(now);
@@ -36,12 +41,15 @@ function player(){
   envelope.linearRampToValueAtTime(0,now+seconds);
   item.stop(now+seconds+.001);
  }
- function get(name){
+ function get(name,retry=false){
+  // A failed request can be retried on the next explicit sound toggle.
+  if(loaded[name]===null&&!retry)return;
   if(loaded[name])return loaded[name];
+  err='';
   loaded[name]=decode(name).then(x=>{
     if(name==='fx')fx=x;else{musicBuffer=x;score()}
     return x;
-  }).catch(e=>{delete loaded[name];err=String(e);console.warn('Audio decode',e);return null});
+  }).catch(e=>{loaded[name]=null;err=String(e);console.warn('Audio decode',e);return null});
   return loaded[name];
  }
  function connect(){
@@ -78,8 +86,12 @@ function player(){
  function play(name,volume=1,pitch=1,pan=0,delay=0){
   if(!on||!source.index[name]||document.hidden)return;
   if(!fx){
-   const stamp=queued;
-   get('fx').then(buffer=>{if(buffer&&on&&rolling&&stamp===queued)play(name,volume,pitch,pan,delay)});
+   // Keep only the latest cue during a download. Replaying a backlog is noisy.
+   const job=get('fx');
+   if(!job)return;
+   const stamp=queued,previous=waiting;
+   waiting=()=>{if(on&&rolling&&stamp===queued)play(name,volume,pitch,pan,delay)};
+   if(!previous)job.then(buffer=>{const cue=waiting;waiting=null;if(buffer)cue()});
    return;
   }
   if(pending.size>=20){
@@ -117,11 +129,11 @@ function player(){
   });last=t;
  }
  function enable(value){
-  on=value;if(value){connect();get('fx')}else{queued++;clearVoices()}
+  on=value;if(value){connect();get('fx',true)}else{queued++;clearVoices()}
  }
  function tune(value){
   music=value;
-  if(value){connect();get('score')}
+  if(value){connect();get('score',true)}
   score();
  }
  function clear(){queued++;run(false)}

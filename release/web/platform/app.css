@@ -1,10 +1,10 @@
 .ic,.icon-trash { display:inline-block; width:18px; height:18px; flex:0 0 18px; background:currentColor; mask:var(--icon) center/contain no-repeat; }
-.icon-plus { --icon:url('/platform/icons/plus.svg'); }.icon-home { --icon:url('/platform/icons/home.svg'); }
-.icon-briefcase { --icon:url('/platform/icons/briefcase.svg'); }
-.icon-users { --icon:url('/platform/icons/users.svg'); }.icon-user { --icon:url('/platform/icons/user.svg'); }
-.icon-coffee { --icon:url('/platform/icons/coffee.svg'); }.icon-shield { --icon:url('/platform/icons/shield.svg'); }
-.icon-refresh { --icon:url('/platform/icons/refresh-cw.svg'); }.icon-back { --icon:url('/platform/icons/arrow-left.svg'); }
-.icon-close { --icon:url('/platform/icons/x.svg'); }.icon-trash { --icon:url('/platform/icons/trash-2.svg'); }
+.icon-plus { --icon:url('/platform/icons/plus.svg?v=85779cf0106427ed7943bf3a296243b1cfa5dacc13d0f7683e96a0aa4e3176a8'); }.icon-home { --icon:url('/platform/icons/home.svg?v=2b633ad9144db455c1cb08dd75f6e47a1cbbb0aaa747205012db3578830e0541'); }
+.icon-briefcase { --icon:url('/platform/icons/briefcase.svg?v=abbc92b9516db24adee1e582af9f61e82ac18149c6921da94fa639e8b29fbfeb'); }
+.icon-users { --icon:url('/platform/icons/users.svg?v=243fdb4e387832bca0a9085dece53772cb35c0bf08b02994da9d190195fb9a4a'); }.icon-user { --icon:url('/platform/icons/user.svg?v=9702770af562da1cc2cc970f54c61253a4271959e76f30b865132de63189526b'); }
+.icon-coffee { --icon:url('/platform/icons/coffee.svg?v=7c0cfa9dceaf1bc3dfcca17cfd4fba18853d981ff2c783d7c54e9da8e98a2b8a'); }.icon-shield { --icon:url('/platform/icons/shield.svg?v=4c7125a51403ca1cb4b8ced412fd54e4c831aacefb2e5b6a21164192f83ce887'); }
+.icon-refresh { --icon:url('/platform/icons/refresh-cw.svg?v=919af710371124a9af7bd719ca7cffa725011bb07431ae4345f4499c6d316b73'); }.icon-back { --icon:url('/platform/icons/arrow-left.svg?v=a71d26dae8d7bd2c172a502258e13793ecf3fa80935d42f7fa692b8d182d0794'); }
+.icon-close { --icon:url('/platform/icons/x.svg?v=9d855cf8aab176e80a0448bee43c56338d28c59ec91637ce034cced006e282a2'); }.icon-trash { --icon:url('/platform/icons/trash-2.svg?v=d8bc68160668de5e1eea9ac399122e539658f1481d197f0dbea66e26e9afa12f'); }
 #game-stage { position:fixed; inset:0; z-index:10; background:#102c35; }
 #game-stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 #game-loading { position: absolute; inset: 0; z-index: 11; pointer-events: none; background: #0d1c31; }
@@ -101,7 +101,7 @@ body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display
 .list-panel:first-child { grid-area: mine; }
 .list-panel:last-child { grid-area: rooms; }
 #mission-entry { grid-area: intro; position: relative; display: flex; flex-direction: column; padding: 32px; justify-content: center;
-  align-items: flex-start; background: linear-gradient(90deg,#12243a 5%,#12243af5 31%,#12243a99 54%,#12243a17 77%),url('/cover.webp') right 48% / 78% auto no-repeat; background-color: #13253c; }
+  align-items: flex-start; background: linear-gradient(90deg,#12243a 5%,#12243af5 31%,#12243a99 54%,#12243a17 77%),url('/cover.webp?v=aa71dcfc2bd6cef41cafa9d0d670c30691fe79633e1154e658b92692fc629828') right 48% / 78% auto no-repeat; background-color: #13253c; }
 .training-title { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
 .training-title h2 { font-size: 28px; }
 .training-tag { font-size: 13px; color: var(--mint); font-weight: 600; }
@@ -116,10 +116,10 @@ body:not([data-view=room-view]) :is(.app-header .context, #leave-room) { display
 .quick-list small, #moba-entry p { font-size: 12px; color: var(--muted); display: block; }
 .quick-list .action, #moba-entry .training-actions { margin-left: auto; }
 .training-mark { flex: none; width: 48px; height: var(--control); border-radius: 7px; border: 1px solid var(--stroke);
-  background: #1a3e53 url('/platform/garden.webp') center / cover; }
-.quick-list > div:nth-child(2) .training-mark { background-image: url('/platform/match.webp'); }
+  background: #1a3e53 url('/platform/garden.webp?v=113148bea2d9ead3b102520180a0427eb3fdc3078ae3e6d4b2f16866e58a5a9e') center / cover; }
+.quick-list > div:nth-child(2) .training-mark { background-image: url('/platform/match.webp?v=bbbfa7f56e7b34f1ba6ccf4d13c4713f586b9db2fc52b26a27dc4e31d79068c0'); }
 #moba-entry .training-title { align-items: flex-end; }
-.quick-list > div:nth-child(3) .training-mark { background-image: url('/portraits/barista.webp'); background-position: center 24%; }
+.quick-list > div:nth-child(3) .training-mark { background-image: url('/portraits/barista.webp?v=8c26b769c6116e02803bfa16e9aec975454826e6408322d7e6f062d699c55424'); background-position: center 24%; }
 #new-adventure { margin-left: auto; padding-inline: 6px; gap: 4px; }
 #mission-entry-secondary:hover { background: var(--raised); }
 .list-panel, .roster-panel, #ready-hint { min-width: 0; }
@@ -270,7 +270,7 @@ dialog > form { display: contents; }
   #moba-entry { display: none; }
   .page-heading h1 { font-size: 21px; }
   .page-heading p { font-size: 12px; }
-  #mission-entry { background-size: cover; background-position: center; background-image: linear-gradient(90deg,#11243afa,#13253cc9 46%,#13253c60),url('/cover.webp'); }
+  #mission-entry { background-size: cover; background-position: center; background-image: linear-gradient(90deg,#11243afa,#13253cc9 46%,#13253c60),url('/cover.webp?v=aa71dcfc2bd6cef41cafa9d0d670c30691fe79633e1154e658b92692fc629828'); }
   #mission-entry-secondary { background: #0c1b2ebb; }
   #room-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   #mission-entry-detail { max-width: 260px; }

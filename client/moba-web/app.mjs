@@ -413,11 +413,24 @@ function renderScore(root){root.replaceChildren();if(!lastState)return;for(let t
 function showResult(){if(!lastState||lastState.phase!=='finished')return;inputs.unlock();const won=lastState.winner===lastState.team;$('result-title').textContent=won?'团建胜利！':'下局再战';$('result-note').textContent='用时 '+Math.floor(lastState.time/60)+'分'+Math.floor(lastState.time%60)+'秒 · 摧毁基地获胜';renderScore($('result-stats'));$('rematch').hidden=!hosting();if(!$('result').open){for(const d of document.querySelectorAll('dialog'))d.close();$('result').showModal();block();}}
 async function connect(){
  if(connecting||pageClosing)return;connecting=true;clearTimeout(reconnectTimer);
- const auth=await fetch('/api/platform/me',{credentials:'same-origin'});if(!auth.ok){connecting=false;location.replace('/');return;}connectionReady=false;
+ $('connection').textContent='正在确认登录…';
+ const auth=await fetch('/api/platform/me',{credentials:'same-origin',signal:AbortSignal.timeout(8000)}).catch(()=>null);
+ if(pageClosing)return;
+ if(auth?.status===401){connecting=false;location.replace('/');return;}
+ const session=auth?.ok?await auth.json().catch(()=>null):null;
+ if(pageClosing)return;
+ if(!session?.account?.id){
+  connecting=false;
+  $('connection').textContent='连接异常，请点重连';
+  $('reconnect').hidden=false;
+  if(room||!auth)scheduleReconnect();
+  return;
+ }
+ connectionReady=false;
  const activeSocket=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/moba/socket');
- socket.onopen=()=>{connecting=false;};
+ socket.onopen=()=>{if(socket===activeSocket)$('connection').textContent='连接大厅…';};
  socket.onmessage=({data})=>{if(socket!==activeSocket)return;let m;try{m=JSON.parse(data);}catch{return;}
-  if(m.type==='welcome'){connectionReady=!room;reconnectAttempts=0;$('reconnect').hidden=true;self=m.self;$('create').disabled=false;$('refresh').disabled=false;$('connection').textContent='已连接 · '+self.name;renderRooms(m.rooms);const previous=sessionStorage.getItem('moba-room');if(previous)send({type:'join',roomId:previous});}
+  if(m.type==='welcome'){connecting=false;connectionReady=!room;reconnectAttempts=0;$('reconnect').hidden=true;self=m.self;$('create').disabled=false;$('refresh').disabled=false;$('connection').textContent='已连接 · '+self.name;renderRooms(m.rooms);const previous=sessionStorage.getItem('moba-room');if(previous)send({type:'join',roomId:previous});}
   if(m.type==='rooms')renderRooms(m.rooms);
   if(m.type==='room'){connectionReady=true;const resumed=frameReady&&m.room&&m.room.id===room?.id&&socket===activeSocket;if(m.room)sessionStorage.setItem('moba-room',m.room.id);else sessionStorage.removeItem('moba-room');onRoom(m.room,m.reason);if(resumed){send({type:'loaded'});block();}}
   if(m.type==='final_state'&&m.epoch===epoch)deliver(m.state);

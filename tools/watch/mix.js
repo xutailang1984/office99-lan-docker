@@ -253,5 +253,5 @@
  document.addEventListener('keydown',prepare,{capture:true,passive:true});
  document.addEventListener('pointerdown',prepare,{capture:true,passive:true});
  window.addEventListener('pagehide',dispose,{once:true});
- preload();
+ // The game shell schedules the bank alongside scene initialization.
 })();

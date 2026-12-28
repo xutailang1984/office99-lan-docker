@@ -100,7 +100,7 @@ main { width: var(--rail); margin: 0 auto; padding-bottom: var(--foot); }
   height: max(490px, calc(100dvh - var(--header) - var(--title) - var(--foot))); gap: var(--space); }
 .lobby-layout { grid-template-rows: clamp(220px,30vh,268px) minmax(0,1fr); }
 .formation { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  background: linear-gradient(90deg,#102338 0%,#12243af8 26%,#12243a40 72%,transparent),url(/moba/formation.webp) right 45% / 77% auto no-repeat; }
+  background: linear-gradient(90deg,#102338 0%,#12243af8 26%,#12243a40 72%,transparent),url(/moba/formation.webp?v=2ba07ee95b69360773947e0cb0f6046910130879825c14cb3703feacc1c0c73b) right 45% / 77% auto no-repeat; }
 .formation h2 { font-size: 28px; margin: 6px 0; }
 .formation p { color: #dce7f5; }
 .formation small { color: var(--mint); font-weight: 700; }
@@ -261,7 +261,7 @@ main { width: var(--rail); margin: 0 auto; padding-bottom: var(--foot); }
   .page-heading { flex-wrap: wrap; gap: var(--gap); }
   .page-heading > :first-child { flex-basis: 100%; }
   .bot-queue, #leave { margin-left: auto; }
-  .formation { background-image: linear-gradient(90deg,#0c1c32fa,#0c1c32c4 45%,#0c1c3240),url(/moba/formation.webp); background-size: cover; }
+  .formation { background-image: linear-gradient(90deg,#0c1c32fa,#0c1c32c4 45%,#0c1c3240),url(/moba/formation.webp?v=2ba07ee95b69360773947e0cb0f6046910130879825c14cb3703feacc1c0c73b); background-size: cover; }
   /* Let the page scroll as one unit, without hiding half of the last pair. */
   .heroes { grid-template-columns: 1fr; }
   .hero-role { grid-template-columns: 48px repeat(2,var(--tool)); justify-content: center; align-items: center; }

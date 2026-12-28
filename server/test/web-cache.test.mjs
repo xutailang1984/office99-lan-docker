@@ -22,7 +22,9 @@ async function fixture(t) {
     await rm(root,{recursive:true});
   });
   await mkdir(path.join(webRoot,'platform'),{recursive:true});
-  const assets={'index.html':source,'platform/app.mjs':source,'platform/reel.mp4':video};
+  await mkdir(path.join(webRoot,'watch'));
+  const assets={'index.html':source,'platform/app.mjs':source,'platform/reel.mp4':video,
+    'watch/desk.bin':video,'watch/bank.json':'{}','campus-fx.mp3':video,'campus-score.mp3':video};
   for(const [name,data] of Object.entries(assets))await writeFile(path.join(webRoot,name),data);
   const files=Object.fromEntries(Object.entries(assets).map(([name,data])=>[name,digest(data)]));
   return {
@@ -39,6 +41,36 @@ async function fixture(t) {
     },
   };
 }
+
+test('only exact versioned static references may skip revalidation',async t=>{
+  const f=await fixture(t),get=await f.start(),q='?v='+digest(source);
+  const asset='platform/app.mjs';
+  const pinned=await get(asset+q);
+  assert.equal(pinned.headers.get('cache-control'),'private, max-age=31536000, immutable');
+  assert.equal(await pinned.text(),source);
+  for(const url of ['index.html'+q,asset,asset+'?v='+digest('old'),asset+q+'&v=duplicate']){
+    const r=await get(url);
+    assert.equal(r.headers.get('cache-control'),'private, no-cache, must-revalidate',url);
+    await r.arrayBuffer();
+  }
+  await writeFile(path.join(f.webRoot,asset),'new version');
+  const changed=await get(asset+q);
+  assert.equal(changed.headers.get('cache-control'),'no-cache');
+  assert.equal(await changed.text(),'new version');
+});
+
+test('packaged sound banks and their index support conditional reads',async t=>{
+  const get=await (await fixture(t)).start();
+  for(const file of ['watch/desk.bin','watch/bank.json','campus-fx.mp3','campus-score.mp3']){
+    const r=await get(file);
+    const etag=r.headers.get('etag');
+    assert(etag);
+    await r.arrayBuffer();
+    const hit=await get(file,{'If-None-Match':etag});
+    assert.equal(hit.status,304);
+    assert.equal((await hit.arrayBuffer()).byteLength,0);
+  }
+});
 
 test('verified shell and modules share validators across gzip and identity, never stale content',async t=>{
   const f=await fixture(t),get=await f.start();
