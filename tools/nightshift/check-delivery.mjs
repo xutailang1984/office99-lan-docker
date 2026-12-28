@@ -23,7 +23,7 @@ const check=async(file,encoding,assets=report.assets)=>{
   assert.equal(response.headers.get('etag'),'W/"'+sha+'"');
   assert(response.headers.get('cache-control').includes('private'));
   const bytes=+response.headers.get('content-length'),codec=response.headers.get('content-encoding');
-  const shouldZip=!file.endsWith('.pck')&&encoding==='gzip';
+  const shouldZip=!/\.(pck|bin)$/.test(file)&&encoding==='gzip';
   if(shouldZip){
     assert.equal(codec,'gzip');assert(bytes<data.length);
     assert.equal(response.headers.get('vary'),'Accept-Encoding');
@@ -40,6 +40,8 @@ const check=async(file,encoding,assets=report.assets)=>{
   }
 };
 for(const filename of Object.keys(pack.files).filter(name=>name.endsWith('.pck')||['index.wasm','index.js','campus.html'].includes(name)))await check(filename,'gzip');
+report.exhibits={};
+for(const file of Object.keys(pack.files).filter(name=>name.startsWith('gallery-')))await check(file,'gzip',report.exhibits);
 await check('index.wasm','identity');await check('index.js','gzip;q=0, *;q=1');
 assert.equal(Object.keys(report.assets).length,pack.files['campus.html']?12:11);
 for(const file of ['index.html','platform/app.mjs','platform/auth.css','combat-sound.js','moba/app.mjs']){

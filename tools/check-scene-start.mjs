@@ -13,7 +13,7 @@ test('Boot starts the selected pack, WASM and graphics setup together and waits 
   const calls=[];
   const {promise,resolve}=Promise.withResolvers();
   const track=key=>(...args)=>{calls.push([key,...args]);return key===delayed?promise:Promise.resolve()};
-  const context={engine:{init:track('wasm'),preloadFile:track('pack'),start:track('start')},
+  const context={window:{},engine:{init:track('wasm'),preloadFile:track('pack'),start:track('start')},
     requestSceneAudio:track('audio'),prepareGraphics:track('graphics'),config,performance:{mark(){}},disposePromise:null};
   const done=vm.runInNewContext(boot+'\nbootScene()',context);
   await new Promise(r=>setImmediate(r));
@@ -29,12 +29,62 @@ test('Boot starts the selected pack, WASM and graphics setup together and waits 
 
 test('Leaving during asset setup never launches a stale scene',async()=>{
  const {promise,resolve}=Promise.withResolvers();
- const context={engine:{init:async()=>{},preloadFile:()=>promise,start:()=>assert.fail('late game startup')},
+ const context={window:{},engine:{init:async()=>{},preloadFile:()=>promise,start:()=>assert.fail('late game startup')},
    prepareGraphics:async()=>{},config,performance:{mark(){}},disposePromise:null};
  const done=vm.runInNewContext(boot+'\nbootScene()',context);
  context.disposePromise=Promise.resolve();
  resolve();
  await done;
+});
+
+test('MOBA waiting room owns one transfer per asset, with no engine or audio until launch',async()=>{
+ const pack='moba-studio.pck';
+ for(const scenario of ['start-during-transfer','start-after-transfer','leave','mismatch','fast-start','failed']){
+  const gate=Promise.withResolvers(),download=Promise.withResolvers(),calls=[];
+  const track=name=>(...args)=>{calls.push([name,...args]);return Promise.resolve()};
+  const context={
+   window:{mobaTransport:{
+    holdForMatch:(file,size)=>{
+     assert.equal(file,pack);
+     assert.equal(size,34);
+     if(scenario==='fast-start')return;
+     return scenario==='mismatch'?false:gate.promise;
+    },
+    loading:({phase})=>{assert.equal(phase,'error');gate.resolve(false)}
+   }},
+   config:{mainPack:pack,executable:'index',args:['--','--moba'],fileSizes:{[pack]:34,'index.wasm':56}},
+   Engine:{load:track('load')},
+   engine:{init:track('init'),preloadFile:(...args)=>{calls.push(['pack',...args]);return download.promise},start:track('start')},
+   prepareGraphics:track('graphics'),requestSceneAudio:track('audio'),performance:{mark(){}},disposePromise:null
+  };
+  const done=vm.runInNewContext(boot.replaceAll('window.tidalTransport','window.mobaTransport')+'\nbootScene()',context);
+  if(scenario==='mismatch'){
+   assert.equal(await done,false);
+   assert.deepEqual(calls,[]);
+   continue;
+  }
+  if(scenario==='start-after-transfer')download.resolve();
+  await new Promise(r=>setImmediate(r));
+  if(scenario!=='fast-start')assert.deepEqual(calls,[['load','index',56],['pack',pack,pack]]);
+  if(scenario==='failed'||scenario==='leave'){
+   if(scenario==='failed')download.reject(new Error('offline'));
+   else gate.resolve(false);
+   assert.equal(await done,false);
+   assert.equal(calls.length,2);
+   continue;
+  }
+  gate.resolve(true);
+  if(scenario==='start-during-transfer'){
+   await new Promise(r=>setImmediate(r));
+   assert.ok(calls.some(([k])=>k==='init'));
+   assert.ok(!calls.some(([k])=>k==='start'));
+  }
+  download.resolve();
+  await done;
+  for(const key of ['init','pack','graphics','start'])assert.equal(calls.filter(([k])=>k===key).length,1,key);
+  assert.equal(calls.at(-1)[0],'start');
+  assert.deepEqual([...calls.at(-1)[1].args],['--main-pack',pack,'--','--moba']);
+ }
 });
 
 test('Only the single watch bank yields the initial transfer, with progress and slow-link fallbacks',()=>{
@@ -56,4 +106,26 @@ test('Only the single watch bank yields the initial transfer, with progress and 
   report(30000000,30000000);
   assert.equal(requests,mode==='disposed'?0:1);
  }
+});
+
+test('MOBA preloads both distance variants for every live cue and skips PVE weapons',()=>{
+ const read=file=>readFileSync(new URL('../client/'+file,import.meta.url),'utf8');
+ const manifest=JSON.parse(read('audio/sfx/manifest.json'));
+ const from=shell.indexOf('  const matchCues='),to=shell.indexOf('  const fetchAsset=',from);
+ const config={args:['--','--moba']};
+ const list=vm.runInNewContext(shell.slice(from,to)+'\nassetList',{config});
+ const files=new Set(list(manifest));
+ const events=[...read('moba/game.gd').matchAll(/\bcue\s*=\s*"([a-z_]+)"/g)].map(m=>m[1]);
+ const hero=read('moba/hero_fx.gd').split('static func sound(')[1].split('\n\n')[0];
+ const skills=[...hero.matchAll(/(?:":|hero,)"([a-z_]+)"/g)].map(m=>m[1]);
+ assert(events.length>=7&&skills.length>=20);
+ for(const cue of new Set([...events,...skills])){
+   const {near,far=[]}=manifest.cues[cue];
+   for(const f of [...near,...far])assert(files.has(f),cue+' '+f);
+ }
+ const pistol=manifest.cues.pistol.near[0];
+ assert(!files.has(pistol));
+ assert(list(manifest,'pistol').includes(pistol));
+ config.args=['--','--watch'];
+ assert(list(manifest).includes(pistol));
 });

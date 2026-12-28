@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const compress=promisify(gzip);
 // Only packaged public assets are eligible. In particular, never cache a data
 // directory, the build manifest itself, or an arbitrary file under the web root.
-const engine=/^(?:index\.wasm|(?:index|pve|moba)(?:-(?:balanced|light))?\.pck)$/;
+const engine=/^(?:gallery-(?:cast|world|font)-[0-9a-f]{20}\.bin|index\.wasm|(?:index|pve|moba)(?:-(?:balanced|light))?\.pck)$/;
 const webAsset=/^(?:(?:platform|moba|portraits)\/(?:[\w-]+\/)*)?[\w.-]+\.(?:html|m?js|css|svg|png|webp|mp4)$/;
 const webConfig=/^platform\/(?:[\w-]+\/)*[\w.-]+\.json$/;
 const soundAsset=/^(?:watch\/(?:bank\.json|desk\.bin|music\/[\w-]+\.mp3)|campus-(?:fx|score)\.mp3)$/;

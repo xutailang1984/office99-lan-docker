@@ -126,6 +126,61 @@ function render(scene,id) {
     b.onclick=()=>move(key);$('action-set').append(b);
   }
 }
+// The base pack renders all heroes. Load the other exhibits in parallel on
+// demand. Only the latest selection may reach Godot, even during a tab race.
+let exhibits,waitingHint='',partFailed=false;
+const loadingHint='正在载入展区…';
+function openExhibits(engine,started,parts){
+  const jobs=new Map(),queue=[],mounted=new Set();
+  let required=[];
+  function request(key){
+    if(jobs.has(key))return jobs.get(key);
+    const {file,bytes}=parts[key];
+    const job=(async()=>{
+      const response=await (window.office99Local?window.office99Local(file):fetch(file));
+      if(!response.ok)throw Error('Missing gallery part '+key);
+      const data=await response.arrayBuffer();
+      if(data.byteLength!==bytes)throw Error('Incomplete gallery part '+key);
+      await started;
+      engine.copyToFS('/office99-'+key+'.pck',data);
+      await new Promise((resolve,reject)=>queue.push({key,resolve,reject}));
+      mounted.add(key);
+    })().catch(error=>{jobs.delete(key);throw error});
+    jobs.set(key,job);
+    return job;
+  }
+  return {
+    select(view){
+      waitingHint='';
+      if(!parts)return;
+      const keys=required=view==='heroes'?[]:view==='staff'||view==='bosses'?['cast']:['cast','world','font'];
+      if(keys.every(k=>mounted.has(k)))return;
+      waitingHint=$('hint').textContent;
+      $('hint').textContent=loadingHint;
+      Promise.all(keys.map(request)).catch(error=>{
+        if(required!==keys)return;
+        console.error(error);
+        waitingHint='';
+        $('hint').textContent='请再次点击当前展区重试。';
+        if(!ready){
+          partFailed=true;
+          $('loading').textContent='展区加载失败，请刷新重试。';
+          $('load').hidden=true;$('back').hidden=false;
+        }
+      });
+    },
+    poll(){
+      if(queue.length)return JSON.stringify({mount:queue[0].key});
+      if(required.some(key=>!mounted.has(key)))return '';
+      return null;
+    },
+    mounted(key,ok){
+      const job=queue.shift();
+      if(job?.key!==key)throw Error('Unexpected gallery mount');
+      if(ok)job.resolve();else job.reject(Error('Cannot mount gallery part '+key));
+    }
+  };
+}
 function choose(scene,selected,action){
   const tab=scenes[scene];
   const keepClose=scene===state.view&&state.closeup;
@@ -133,6 +188,7 @@ function choose(scene,selected,action){
   focusFace(keepClose);
   render(scene,state.selected);
   move(Object.hasOwn(actions[scene],action)?action:tab.motion);
+  exhibits?.select(scene);
 }
 function spin(on){state.spinning=on;pressed($('spin'),on);push()}
 function focusFace(on) {
@@ -205,7 +261,14 @@ window.officeStudio={
   sound(name,gain,pitch,stamp){
     if(audible&&Number(stamp)===state.stamp)window.officeFoley.play(name,gain*.87,pitch,0,state.selected);
   },
-  poll(){if(!dirty)return '';dirty=false;return JSON.stringify({...state,slow:state.slow&&!$('beat').hidden,width:innerWidth,height:innerHeight})},
+  mounted(key,ok){exhibits.mounted(key,ok)},
+  poll(){
+    const packet=exhibits?.poll();
+    if(packet!=null)return packet;
+    if(!dirty)return '';
+    dirty=false;
+    return JSON.stringify({...state,slow:state.slow&&!$('beat').hidden,width:innerWidth,height:innerHeight});
+  },
   note(raw){
     const result=JSON.parse(raw);window.lastStudio=result;
     const current=state.view===result.view&&state.selected===result.selected&&state.action===result.action;
@@ -231,6 +294,9 @@ window.officeStudio={
       }
     }
     if(state.spinning&&!dirty)state.yaw=result.yaw;
+    if(!current)return;
+    if(waitingHint&&$('hint').textContent===loadingHint)$('hint').textContent=waitingHint;
+    waitingHint='';
     if(!ready){ready=true;$('splash').hidden=true}
     $('fps').textContent=result.fps>1?result.fps:'—';
     $('meter').textContent=result.draw.toLocaleString('zh-CN')+' 次绘制\n'+(result.faces/10000).toFixed(1)+' 万图元';
@@ -254,6 +320,9 @@ function failure(err){
 }
 try{
   const engine=new Engine(config);
-  engine.startGame({canvas,onProgress:(a,b)=>{if(b>0){$('load').value=a*100/b;$('loading').textContent=a>=b?'正在预热角色和材质…':'载入展示厅 · '+Math.floor(a*100/b)+'%'}}}).catch(failure);
+  const started=engine.startGame({canvas,onProgress:(a,b)=>{if(b>0&&!partFailed){$('load').value=a*100/b;$('loading').textContent=a>=b?'正在预热角色和材质…':'载入展示厅 · '+Math.floor(a*100/b)+'%'}}});
+  started.catch(failure);
+  exhibits=openExhibits(engine,started,window.office99Gallery?.[config.mainPack]);
+  exhibits.select(state.view);
 }catch(e){failure(e)}
 })();

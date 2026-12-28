@@ -25,7 +25,7 @@ if (verified !== html) throw new Error('HTML readback mismatch');
 // Old bookmarks remain redirects, never playable Godot entry points.
 const retired='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/"><title>打开最新大厅</title><a href="/">进入最新大厅</a></html>';
 for(const name of ['classic.html','legacy.html'])await writeFile(path.join(output,name),retired);
-// The lobby remains small; Godot is loaded only after the room owner starts.
+// PVE starts on demand. MOBA can download its assets while players choose heroes.
 const bridge='<script>if(window.parent===window||typeof window.parent.makeGameTransport!=="function"){location.replace("/");}else{window.tidalTransport=window.parent.makeGameTransport(window);}for(const event of ["error","unhandledrejection"])window.addEventListener(event,()=>window.tidalTransport?.loading?.({phase:"error"}));</script>';
 await writeFile(path.join(output,'play.html'),html.replace('<script src="index.js">',bridge+'<script src="index.js">'));
 // A dedicated scene/transport keeps PVP input and inventories out of PVE.

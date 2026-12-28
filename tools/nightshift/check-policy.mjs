@@ -9,17 +9,18 @@ const tiers=JSON.parse(read('../../art/nightshift/profiles.json'));
 for(const [id,cfg] of Object.entries(tiers)){
   cfg.packs=Object.fromEntries(['index','pve','moba'].map(mode=>[mode,{file:id+'-'+mode+'.pck',bytes:234}]));
 }
-function setup({touch=false,cores=12,memory=8,saveData=false,storage=new Map(),dpr=1,unavailable=false,mode='pve',profiles=tiers,host}={}){
+function setup({touch=false,cores=12,memory=8,saveData=false,storage=new Map(),dpr=1,unavailable=false,mode='pve',profiles=tiers,host,pathname='/',frameElement}={}){
   const events=new Map();
   const win={office99Tiers:profiles,dispatchEvent(){},addEventListener:(name,fn)=>events.set(name,fn)};
   win.parent=host||win;
+  win.frameElement=frameElement;
   const doc={documentElement:{dataset:{}},querySelector(){},querySelectorAll:()=>[],hidden:false,addEventListener:win.addEventListener};
   const navigator={connection:{saveData},hardwareConcurrency:cores,deviceMemory:memory};
   const localStorage={
     setItem:(k,v)=>{if(unavailable)throw Error('disabled');storage.set(k,v)},
     getItem:k=>{if(unavailable)throw Error('disabled');return storage.get(k)??null}
   };
-  const context={window:win,document:doc,location:{pathname:'/'},navigator,localStorage,
+  const context={window:win,document:doc,location:{pathname},navigator,localStorage,
     matchMedia:()=>({matches:touch}),innerWidth:1600,innerHeight:900,devicePixelRatio:dpr,CustomEvent:class{}};
   vm.runInNewContext(source,context);
   const p=win.office99Graphics,engine={fileSizes:{'index.wasm':123}};
@@ -45,6 +46,15 @@ test('First load chooses one pack for the requested game',()=>{
     assert.deepEqual(Object.keys(t.engine.fileSizes).sort(),['index.wasm',id+'-'+mode+'.pck'].sort());
     assert.equal(t.engine.mainPack,t.file.file);
   }
+});
+test('Only a hidden MOBA frame uses its full-screen host for automatic selection',()=>{
+  const {win:host}=setup({mode:'moba',dpr:3});
+  const frame={host,mode:'moba',pathname:'/moba-play.html',frameElement:{hidden:true}};
+  assert.equal(setup(frame).id,'balanced');
+  assert.equal(setup({...frame,frameElement:{hidden:false}}).id,'studio');
+  assert.equal(setup({...frame,pathname:'/play.html',mode:'pve'}).id,'studio');
+  host.office99Graphics.choose('light');
+  assert.equal(setup(frame).id,'light');
 });
 test('Warm-up, one spike, hidden tabs, viewport changes and long samples do not downgrade',()=>{
   const {tick,doc,events,p}=setup();

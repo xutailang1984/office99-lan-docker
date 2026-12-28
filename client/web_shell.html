@@ -16,11 +16,18 @@ if(window.islandAudioFallback){
   const profiles={reel:[.065,680,.46],spool:[.18,340,.55],sonar:[.10,1230,.05],metal_catch:[.16,900,.22],snag:[.16,190,.38],splash:[.13,210,.85],pistol:[.095,610,.38],smg:[.075,540,.64],lmg:[.15,230,.82],carbine:[.11,430,.58],shotgun:[.2,310,.78],rifle:[.17,790,.44],break:[.24,190,.94],impact:[.085,340,.74],step:[.075,115,.70],swim:[.16,235,.85],land:[.14,80,.82],reload:[.14,530,.45],reload_insert:[.095,980,.48],equip:[.075,610,.28],cast:[.24,280,.72],hook:[.12,610,.18],swing:[.15,175,.74],dry:[.045,740,.34],hit:[.065,830,.18],weak:[.10,1050,.14],kill:[.18,720,.10],hurt:[.19,85,.45],phase:[.4,360,.10]};
   let context=null,toneCount=0,audioManifest={voice_limit:32,cues:{}},manifestPromise=null,decodePromise=null,audioDisposed=false,audioClosePromise=null;
   const loadManifest=()=>manifestPromise??=fetch(manifestUrl,{cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('audio manifest '+response.status);return response.json();}).then(value=>{audioManifest=value;document.body.dataset.audioManifest='ready';return value;}).catch(()=>{document.body.dataset.audioManifest='fallback';return audioManifest;});
-  const assetList=manifest=>[...new Set(Object.values(manifest.cues||{}).flatMap(cue=>[...(cue.near||[]),...(cue.far||[])]))];
+  // Keep the near and distant recordings for every MOBA event. Other modes
+  // can still request the full manifest, and a new cue can load on first use.
+  const matchCues=new Set(['archive_open','paper_wave','impact_weak','motor_start','stamp','charge_copier',
+    'break_metal','break_partition','coffee_share','broadcast','paper_throw','impact_metal','impact_armor',
+    'impact_partition','impact_hard','impact_creature','highfive']);
+  const assetList=(manifest,requested)=>[...new Set(Object.entries(manifest.cues||{})
+    .filter(([name])=>!config.args.includes('--moba')||matchCues.has(name)||name===requested)
+    .flatMap(([,cue])=>[...(cue.near||[]),...(cue.far||[])]))];
   const fetchAsset=relative=>{if(!assetLoads.has(relative))assetLoads.set(relative,fetch(audioRoot+relative,{cache:'force-cache'}).then(response=>{if(!response.ok)throw Error('audio asset '+response.status);return response.arrayBuffer();}).then(data=>{const owned=sharedAudio?.cacheEncoded(relative,data)??data;encodedAssets.set(relative,owned);return owned;}));return assetLoads.get(relative);};
-  window.preloadTidalAudio=async()=>{
+  window.preloadTidalAudio=async requested=>{
     if(audioDisposed)return;
-    const manifest=await loadManifest(),files=assetList(manifest);document.body.dataset.audioAssetsRequested=String(files.length);
+    const manifest=await loadManifest(),files=assetList(manifest,requested);document.body.dataset.audioAssetsRequested=String(files.length);
     await Promise.allSettled(files.map(fetchAsset));document.body.dataset.audioAssetsFetched=String(encodedAssets.size);
     if(context||sharedAudio)await decodeAssets();
   };
@@ -95,7 +102,7 @@ if(window.islandAudioFallback){
     const kind=String(request.kind||'equip'),entry=audioManifest.cues?.[kind]||{},cooldown=Number(entry.cooldown_ms||0),key=kind+':'+String(request.source||''),now=performance.now();
     if(cooldown&&now-(lastPlayed.get(key)??-1e9)<cooldown)return;lastPlayed.set(key,now);
     const relative=pickRelative(kind,entry,Boolean(request.distant)),buffer=decodedAssets.get(relative);request.asset=relative;
-    playBuffer(buffer||fallbackBuffer(kind),request,entry,!buffer);if(!buffer){document.body.dataset.audioFallbackCount=String(Number(document.body.dataset.audioFallbackCount||0)+1);window.preloadTidalAudio();}
+    playBuffer(buffer||fallbackBuffer(kind),request,entry,!buffer);if(!buffer){document.body.dataset.audioFallbackCount=String(Number(document.body.dataset.audioFallbackCount||0)+1);window.preloadTidalAudio(kind);}
   };
 }else{document.body.dataset.audioMode='godot';}
 let engineExited=false,resolveEngineExit;
@@ -148,6 +155,8 @@ function downloadProgress(current,total){
 }
 async function bootScene(){
  const pack=config.mainPack;
+ const gate=window.tidalTransport?.holdForMatch?.(pack,config.fileSizes?.[pack]);
+ if(gate===false)return false;
  // Untiered development exports still use Godot's default pack selection.
  if(!pack){
   requestSceneAudio();
@@ -155,12 +164,24 @@ async function bootScene(){
   if(!disposePromise)await engine.startGame();
   return;
  }
- // Mirror Engine.startGame for the selected pack. Canvas setup must precede
- // callMain, but need not block either the WASM stream or the pack download.
+ // Engine.load owns the same streaming response that init consumes. Keep
+ // both transfers in this frame, even if the match starts mid-download.
+ let prepared;
+ if(gate){
+  performance.mark('office99-room-preload');
+  prepared=Promise.all([
+   Engine.load(config.executable,config.fileSizes[config.executable+'.wasm']),
+   engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready'))
+  ]);
+  prepared.catch(()=>window.tidalTransport?.loading?.({phase:'error'}));
+  if(!await gate||disposePromise)return false;
+  requestSceneAudio();
+ }
+ // Canvas setup must precede callMain, but need not block either transfer.
  performance.mark('office99-load');
  await Promise.all([
   engine.init(config.executable).then(()=>performance.mark('office99-wasm-ready')),
-  engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready')),
+  prepared??engine.preloadFile(pack,pack).then(()=>performance.mark('office99-pack-ready')),
   prepareGraphics()
  ]);
  if(disposePromise)return;
@@ -168,8 +189,8 @@ async function bootScene(){
  performance.mark('office99-scene-start');
  await engine.start({args:['--main-pack',pack,...config.args]});
 }
-bootScene().then(()=>{
- if(disposePromise)return;
+bootScene().then(started=>{
+ if(started===false||disposePromise)return;
  performance.mark('office99-engine-ready');
  document.getElementById('loading').style.display='none';
  window.tidalTransport?.loading?.({phase:'engine'});

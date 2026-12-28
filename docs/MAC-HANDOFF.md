@@ -72,7 +72,7 @@ npm --prefix server test
 
 完整复建 0.24.0 使用 [守夜构建](watch/README.md)。安装 Blender、Godot 和匹配的 Web 模板后，先用 `npm --prefix tools/campus ci` 安装锁定的 esbuild 和花园依赖，再执行 `node tools/watch/build.mjs --web-only`，在生成目录的 web 子目录试玩。天台花园使用 [花园构建](../tools/campus/README.md)，编辑后需要用确认通过的单页更新 `docs/campus/index.html`，再导出守夜大厅。生成部署候选可运行 `node tools/freeze-release.mjs .runtime/watch-本次标识/web .runtime/rc-本次标识`，目标目录必须尚未创建。该步骤只生成新目录。更新正式 release 前先比对清单和实际画面。
 
-下面的简版导出用于不安装 Blender 的单档开发测试，包含当前角色、花园、音轨和展示厅。只有完整构建的三档九包可用于发布。使用 Godot 编辑 `client/project.godot`。重新导出时安装官方 Godot **4.7.2** 和同版本的 Web 导出模板。在 Godot 编辑器的导出模板管理器中安装模板。若 Godot 的应用在自定义位置，可以设置 `GODOT_EXE` 指向其内部可执行文件，例如 `/Applications/Godot.app/Contents/MacOS/Godot`。
+下面的简版导出用于不安装 Blender 的单档开发测试，包含当前角色、花园、音轨和展示厅。发布要带齐三档九个主包和候选清单中的展示厅分包。使用 Godot 编辑 `client/project.godot`。重新导出时安装官方 Godot **4.7.2** 和同版本的 Web 导出模板。在 Godot 编辑器的导出模板管理器中安装模板。若 Godot 的应用在自定义位置，可以设置 `GODOT_EXE` 指向其内部可执行文件，例如 `/Applications/Godot.app/Contents/MacOS/Godot`。
 
 ```sh
 node tools/build-candidate.mjs .runtime/dev-web
@@ -88,6 +88,7 @@ node tools/run-local.mjs --port 18080 --web-root .runtime/dev-web --data-dir .ru
 - 角色由 `tools/lineup/gridwork.py`、`art/campus/hero-inputs.zip` 和 `art/nightshift/profiles.json` 驱动。花园、战术室和展示厅使用同源角色。实战使用同一套关节，远景减少不可见细节。修改后先验证 `node tools/nightshift/check-art.mjs`。
 - 守夜运行时资源在 `client/watch/` 和 `client/nightshift/`。使用 `tools/watch/inventory.gd` 从随身模型渲染背包图集，使用 `tools/nightshift/photos.gd` 更新首领头像。英雄头像取自花园角色图。
 - 完整输出目录为构建日志中的 `WATCH_ROOT/web`。使用 `node tools/freeze-release.mjs "$WATCH_ROOT/web" .runtime/release-stage` 冻结到空目录，再用 `node tools/nightshift/check-art.mjs .runtime/release-stage/web` 核验。单档开发包无法通过发布校验。
+- 完整导出由 `tools/nightshift/scene-packs.mjs` 拆分展示资源。默认英雄使用对应档位的 `index*.pck`，队员和首领再取 `cast`，营地和十人同屏还需 `world` 和完整字体。按 `candidate.json` 的 `gallery` 字段发布所有 `gallery-*.bin`，不要只替换主包。加入新模型或升级 Godot 导出格式时，核对每个展区依赖并复测直接进入和中途切换。
 - 制作离线展示厅用 `node tools/nightshift/standalone.mjs`，默认读取 `release/web`。花园单文件取 `docs/campus/index.html`。两个文件都应在断网下实测。
 
 ## 开发收尾

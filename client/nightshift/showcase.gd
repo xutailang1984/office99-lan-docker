@@ -57,8 +57,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		bridge=JavaScriptBridge.get_interface("officeStudio")
 		if bridge!=null:
-			accept(JSON.parse_string(str(bridge.poll())))
-			if stage!="arena":Magic.warm(cam)
+			_poll()
 			return
 	accept({"view":"heroes","selected":"lecturer","action":"idle"})
 
@@ -124,12 +123,33 @@ func accept(data:Dictionary) -> void:
 	closeup=bool(data.get("closeup",false)) and stage in ["heroes","staff","bosses"]
 	zoom=clampf(float(data.get("zoom",1.)),.79,1.44)
 
+# Only allow the fixed, local files written by our Web shell. Imported assets
+# are mounted before their scene is constructed, never on top of existing paths.
+func _poll() -> void:
+	var packet:=str(bridge.poll())
+	if packet.is_empty():return
+	var data=JSON.parse_string(packet)
+	if not data is Dictionary:return
+	if data.has("mount"):
+		var key:=str(data.mount)
+		var ok:=false
+		if key in ["cast","world","font"]:
+			ok=ProjectSettings.load_resource_pack("/office99-"+key+".pck",false)
+		bridge.mounted(key,ok)
+		return
+	var first:=stage.is_empty()
+	accept(data)
+	if first and not stage.is_empty():
+		if stage!="arena":Magic.warm(cam)
+		RenderingServer.frame_post_draw.connect(_first_frame,CONNECT_ONE_SHOT)
+
+func _first_frame() -> void:
+	# Report after an actual frame instead of waiting for the next stats interval.
+	refresh=.25
+
 func _process(delta:float) -> void:
-	if bridge!=null:
-		var packet:=str(bridge.poll())
-		if packet!="":
-			var data=JSON.parse_string(packet)
-			if data is Dictionary:accept(data)
+	if bridge!=null:_poll()
+	if stage.is_empty():return
 	t+=delta*playback
 	if spinning:yaw+=delta*.475
 	var size:=get_viewport().get_visible_rect().size

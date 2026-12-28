@@ -44,7 +44,15 @@
     return order.includes(hint)&&order.indexOf(hint)>order.indexOf(cap)?hint:cap;
   }
   // Do not interpret a narrow desktop window as a low-end device.
-  const resolve=mode=>choice==='auto'?recommended(mode):choice;
+  function resolve(mode){
+    if(choice!=='auto')return choice;
+    // The hidden match frame has no viewport yet. Its host fills the exact
+    // viewport it will occupy on launch and uses the same automatic policy.
+    if(mode==='moba'&&inFrame&&location.pathname==='/moba-play.html'&&window.frameElement?.hidden){
+      return host()?.resolve(mode)??recommended(mode);
+    }
+    return recommended(mode);
+  }
   let active='',staged='',relief=0,scale=1,msaa=0,warm=4,slow=0,fast=0,good=0,changes=0,observed=0;
   let verified=false,reason='',mismatch=false;
   const selectors=new Map();

@@ -37,7 +37,7 @@ for(const f of Object.keys(proof.files).filter(f=>f.startsWith('portraits/'))){
 }
 assert.equal(Object.keys(smallFiles).length,17);
 const payloads=[];
-for(const file of ['index.wasm',...Object.values(proof.catalog).map(t=>t.index.file)]){
+for(const file of ['index.wasm',...Object.values(proof.catalog).map(t=>t.index.file),...Object.keys(proof.files).filter(file=>file.startsWith('gallery-'))]){
   const data=await readFile(path.join(web,file));
   assert.equal(data.length,proof.bytes[file]);
   const compressed=gzipSync(data,{level:8});

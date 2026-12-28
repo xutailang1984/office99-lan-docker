@@ -8,7 +8,7 @@ var self_id := ""
 var selected := ""
 var numbers: Array = []
 var compact_until: Dictionary = {}
-var font: Font = preload("res://fonts/IslandSans.ttf")
+var font: Font = load("res://fonts/IslandSans.ttf")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

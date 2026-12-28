@@ -68,6 +68,7 @@ if(work){
   }
 }
 const {catalog,tiers}=await buildTiers(web,options);
+const split=editor?null:await (await import('./scene-packs.mjs')).splitScenes(web,catalog);
 const gamePacks={pve:catalog.studio.pve,moba:catalog.studio.moba};
 const clientInfo=Object.fromEntries(Object.entries(tiers).map(([k,v])=>[k,{
   head:v.head,overview:v.overview,scale:v.scale,label:v.label,msaa:v.msaa,
@@ -118,7 +119,7 @@ const chains=Object.fromEntries(Object.entries(clips).map(([id,c])=>[id,{
   hint:TACTICS[id][0],
   keys:id==='custodian'?'助跑 → R → 助跑 → Q → E':c.chain.actions.map(a=>a.key==='attack'?'普攻':a.key.toUpperCase()).join(' → ')
 }]));
-await write('studio.html',studio.replace('$CHAINS',()=>JSON.stringify(chains)).replace('$PROFILE_SETTINGS',()=>settings).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
+await write('studio.html',studio.replace('$CHAINS',()=>JSON.stringify(chains)).replace('$PROFILE_SETTINGS',()=>settings+(split?'<script>window.office99Gallery='+JSON.stringify(split.gallery)+'</script>':'')).replace('$GODOT_CONFIG',()=>JSON.stringify(config)).replace('$HEROES',()=>JSON.stringify(HEROES)));
 const mobaLobby=await read('moba/index.html');
 const mobaMenu='<h3 class="setting-title">画面与声音</h3><label class="setting">画质<select class="quality-select" id="match-profile"></select></label><p class="quality-note" id="match-note"></p><p class="mobile-help">点地移动，点对手攻击。选技能后点落点，再点同一技能可取消。</p>';
 const mobaScript=`<script>
@@ -148,7 +149,7 @@ for(const [id,h] of Object.entries(HEROES)){
 }
 await write('nightshift.css',css+'\n'+glyphs.match);
 assert((await read('index.html')).includes('office99Graphics.bind'));
-const files={};
+const files={...split?.files};
 {
   const {finish}=await import('../watch/finish.mjs');
   await finish(web,watch);
@@ -177,12 +178,12 @@ for(const section of ['moba','platform']){
     if(/\.(mjs|json|svg)$/.test(file)&&!files[key])files[key]=await digest(path.join(web,section,file));
   }
 }
-const bytes={...config.fileSizes};
+const bytes={...config.fileSizes,...split?.sizes};
 for(const pack of Object.values(catalog).flatMap(entry=>Object.values(entry))){
   files[pack.file]=pack.sha256;
   bytes[pack.file]=pack.bytes;
 }
-const proof={engineVersion,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto',...Object.keys(catalog)]};
+const proof={engineVersion,gallery:split?.gallery,files,gamePacks,bytes,sha256:await digest(path.join(web,'index.pck')),catalog,tiers,profiles:['auto',...Object.keys(catalog)]};
 await write('candidate.json',JSON.stringify(proof,null,2)+'\n');
 if(!editor)console.log('ART_OK',checkArt(web));
 console.log('NIGHTSHIFT_BUILT',proof.engineVersion,proof.sha256,proof.bytes);

@@ -129,7 +129,7 @@ func build(data: Dictionary) -> void:
 	for data_label in data.get("districts",[]):
 		var label:=Label3D.new()
 		label.text=str(data_label.text)
-		label.font=preload("res://fonts/IslandSans.ttf")
+		label.font=load("res://fonts/IslandSans.ttf")
 		label.font_size=44
 		label.pixel_size=.015
 		label.position=Vector3(float(data_label.x),.2,float(data_label.z))

@@ -20,10 +20,15 @@ for(const [name,mode] of [['play.html','pve'],['moba-play.html','moba']]){
  const end=input.indexOf('</script>',position);
  assert(input.includes('window.office99Graphics.configure("'+mode+'",config);'),name);
  assert(input.split(marker).length===2&&position>input.indexOf(marker)&&end>position,name);
- const before=input.slice(0,position).replace(progress+marker,marker).replace(marker,progress+marker)
+ let before=input.slice(0,position).replace(progress+marker,marker).replace(marker,progress+marker)
   .replace('  window.preloadTidalAudio();\n  const unlockAudio','  const unlockAudio')
   .replace('\n preload();\n})();','\n // The game shell schedules the bank alongside scene initialization.\n})();');
  assert(before.includes('window.preloadTidalAudio='),name);
+ if(mode==='moba'){
+  const audio='  const loadManifest=',endAudio="}else{document.body.dataset.audioMode='godot';}";
+  for(const text of [before,shell])assert(text.indexOf(audio)>0&&text.indexOf(endAudio)>text.indexOf(audio));
+  before=before.slice(0,before.indexOf(audio))+shell.slice(shell.indexOf(audio),shell.indexOf(endAudio))+before.slice(before.indexOf(endAudio));
+ }
  const code=mode==='pve'?startup:startup.replaceAll('window.tidalTransport','window.mobaTransport');
  const text=before+code+input.slice(end);
  if(input!==text)await writeFile(file,text);

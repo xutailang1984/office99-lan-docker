@@ -85,7 +85,7 @@ function closeFoley(){
  void soundDevice.close();
 }
 for(const event of ['pointerdown','keydown'])addEventListener(event,wakeFoley,true);
-function finishLocal(){if(leaving){worker?.terminate();worker=null;leaving.finish(false)}window.officeFoley?.reset();runtimeFault=false;inputs.clear();hudHero=aiming='';skillPointer=null;$('hud').classList.remove('placing','dragging');mapPings.length=0;$('chat-lines').replaceChildren();$('chat-input').value='';unbindPointer();unbindPointer=()=>{};rendererToken++;worker?.terminate();worker=null;closePeers();const old=$('game-frame');if(old.hasAttribute('src')){const fresh=old.cloneNode(false);fresh.removeAttribute('src');fresh.hidden=true;old.id='retiring-frame-'+rendererToken;old.before(fresh);retireRenderer(old);}else old.hidden=true;loadedURL=false;frameReady=false;lastState=null;queue.length=0;eventId=0;seq=0;document.body.classList.remove('playing');$('game').hidden=!document.querySelector('[id^=retiring-frame-]');$('hud').hidden=true;for(const d of document.querySelectorAll('dialog'))d.close();}
+function finishLocal(){cancelRoomPreload();failedPreload=null;if(leaving){worker?.terminate();worker=null;leaving.finish(false)}window.officeFoley?.reset();runtimeFault=false;inputs.clear();hudHero=aiming='';skillPointer=null;$('hud').classList.remove('placing','dragging');mapPings.length=0;$('chat-lines').replaceChildren();$('chat-input').value='';unbindPointer();unbindPointer=()=>{};rendererToken++;worker?.terminate();worker=null;closePeers();const old=$('game-frame');if(old.hasAttribute('src')){const fresh=old.cloneNode(false);fresh.removeAttribute('src');fresh.hidden=true;old.id='retiring-frame-'+rendererToken;old.before(fresh);retireRenderer(old);}else old.hidden=true;loadedURL=false;frameReady=false;lastState=null;queue.length=0;eventId=0;seq=0;document.body.classList.remove('playing');$('game').hidden=!document.querySelector('[id^=retiring-frame-]');$('hud').hidden=true;for(const d of document.querySelectorAll('dialog'))d.close();}
 function leave(){
  if(leaving)return leaving.done;
  const oldWorker=worker,oldEpoch=epoch,id=room?.id,connection=socket;
@@ -205,14 +205,75 @@ function renderRoom(){
    : mine.ready?'已准备，等待房主开始。':'准备好后，由房主开始。';
  if(!['waiting','finished'].includes(room.status)){loadGame();if(room.status==='migrating'){inputs.clear();push({type:'control',blocked:true});toast('主机正在交接，对局暂时暂停。');}if(room.status==='running'){block();$('loading').hidden=frameReady;}}
 }
-function loadGame(){if(loadedURL)return;if(!chatCollapsed)$('chat-toggle').click();loadedURL=true;rendererToken++;document.body.classList.add('playing');$('game').hidden=false;$('loading').hidden=false;$('loading-title').textContent='正在准备战场';$('loading-note').textContent='首次进入需要加载游戏资源。';const f=$('game-frame');f.hidden=false;const token=rendererToken;void rendererRetirement.then(()=>{if(loadedURL&&rendererToken===token)f.src='/moba-play.html?renderer='+token;});}
+// Use the actual game frame as the owner of Godot's one-shot WASM response
+// and preloaded files. No second navigation or renderer on a fast start.
+let roomPreload=null,failedPreload=null;
+function selectedPack(){
+ const tier=window.office99Graphics?.resolve('moba');
+ return window.office99Tiers?.[tier]?.packs?.moba;
+}
+function cancelRoomPreload(failed=false){
+ const pending=roomPreload;
+ if(!pending)return;
+ roomPreload=null;
+ if(failed)failedPreload=pending.pack;
+ pending.release?.(false);
+ // No engine has started, so there is no canvas to retire or quit to await.
+ const frame=pending.frame;
+ if(frame.hasAttribute('src')){
+  const fresh=frame.cloneNode(false);
+  fresh.removeAttribute('src');
+  frame.replaceWith(fresh);
+ }
+}
+function navigateRenderer(frame){
+ const token=++rendererToken;
+ void rendererRetirement.then(()=>{
+  if(rendererToken!==token||(!loadedURL&&roomPreload?.frame!==frame))return;
+  if(!loadedURL)frame.addEventListener('load',()=>{
+   // A failed document or an older shell without the handshake cannot be reused.
+   if(roomPreload?.frame===frame&&!roomPreload.release)cancelRoomPreload(true);
+  },{once:true});
+  frame.src='/moba-play.html?renderer='+token;
+ });
+}
+function prepareRoom(){
+ if(pageClosing||!connectionReady||room?.status!=='waiting'||loadedURL||!seat()?.connected)return;
+ const network=navigator.connection;
+ const pack=selectedPack();
+ if(!pack||pack===failedPreload||network?.saveData||['slow-2g','2g','3g'].includes(network?.effectiveType)){
+  cancelRoomPreload();
+  return;
+ }
+ if(roomPreload?.pack===pack)return;
+ cancelRoomPreload();
+ const frame=$('game-frame');
+ roomPreload={frame,pack};
+ navigateRenderer(frame);
+}
+window.addEventListener('office99:quality',prepareRoom);
+window.addEventListener('resize',prepareRoom);
+navigator.connection?.addEventListener?.('change',prepareRoom);
+function loadGame(){if(loadedURL)return;
+ if(roomPreload&&roomPreload.pack!==selectedPack())cancelRoomPreload();
+ if(!chatCollapsed)$('chat-toggle').click();
+ loadedURL=true;
+ document.body.classList.add('playing');$('game').hidden=false;$('loading').hidden=false;
+ $('loading-title').textContent='正在准备战场';$('loading-note').textContent='首次进入需要加载游戏资源。';
+ const frame=$('game-frame');frame.hidden=false;
+ if(roomPreload){
+  const pending=roomPreload;
+  roomPreload=null;
+  pending.release?.(true);
+ }else navigateRenderer(frame);
+}
 function onRoom(next,reason){
  const changedEpoch=next&&next.epoch!==epoch;
  if(!next){closeFoley();finishLocal();room=null;epoch=0;if(reason)toast(reason);renderRoom();send({type:'list'});return;}
  const entering=room?.id!==next.id;
  if(entering){finishLocal();checkpointReceipt=0;}
  if(changedEpoch){worker?.terminate();worker=null;leaving?.finish(false);closePeers();queue.length=0;eventId=0;lastState=null;push({type:'transport_reset'});}
- room=next;epoch=room.epoch;if(entering)loadFoley();renderRoom();if(room.status==='waiting'){if(loadedURL||$('result').open)finishLocal();renderRoom();return;}
+ room=next;epoch=room.epoch;if(entering)loadFoley();renderRoom();if(room.status==='waiting'){if(loadedURL||$('result').open)finishLocal();renderRoom();prepareRoom();return;}
  const activePeers=new Set(room.roster.filter(s=>s.connected&&s.peerId!==self.peerId&&(hosting()||s.peerId===room.hostPeerId)).map(s=>s.peerId));for(const[id,p]of peers)if(!activePeers.has(id)){p.pc.close();peers.delete(id);for(const key of chunks.keys())if(key.startsWith(id+':'))chunks.delete(key);}
  if(hosting()){for(const s of room.roster)if(s.connected&&s.peerId!==self.peerId)void ensurePeer(s.peerId,true).catch(()=>{});worker?.postMessage({type:'membership',epoch,roster:room.roster});}
  if(changedEpoch&&frameReady){send({type:'loaded'});block();}
@@ -252,7 +313,9 @@ function deliver(m){
  else if(m.type==='result'){if(!m.ok)toast(({COOLDOWN:'技能还在冷却',NO_MANA:'法力不足',LEVEL_REQUIRED:'先升级技能，大招'+RULES.ultimateEvery+'级可学',CASTING:'正在出招',INVALID_POINT:'落点超距或被阻挡',NO_SKILL_POINT:'暂无可用技能点',INVALID_SKILL_RANK:'还不能升级这招',WARD_COOLDOWN:'侦查灯还在冷却',SHOP_AT_BASE:'回到基地才能购买',NO_GOLD:'金币不足',INVALID_TARGET:'请选择范围内可见的目标',BLOCKED:'这里无法到达',CONTROLLED:'正在被控制',ROOTED:'定身中，暂时不能移动',SILENCED:'沉默中，仍可移动和普攻',SLOTS_FULL:'最多六件，同类不重复'})[m.code]??'这次操作暂时无法执行');}
 }
 function command(m){if(!transportReady()||!frameReady)return;const cmd={...m,seq:++seq};inputTimes.set(cmd.seq,{at:performance.now(),type:m.type});while(inputTimes.size>128)inputTimes.delete(inputTimes.keys().next().value);if(hosting())worker?.postMessage({type:'command',epoch,peerId:self.peerId,command:cmd});else transmit(room.hostPeerId,JSON.stringify({type:'input',command:cmd}));}
-window.makeMobaTransport=(child,token)=>{const current=()=>String(rendererToken)===String(token)&&child===$('game-frame').contentWindow&&loadedURL;
+window.makeMobaTransport=(child,token)=>{
+const ownsFrame=()=>String(rendererToken)===String(token)&&child===$('game-frame').contentWindow;
+const current=()=>ownsFrame()&&loadedURL;
 const api={
  ready:()=>!!room,
  beforePointer:callback=>{unbindPointer();
@@ -281,7 +344,26 @@ const api={
   }catch{}
  },
  loading:m=>{if(m.phase==='error'){$('loading-title').textContent='战场加载失败';$('loading-note').textContent='请返回大厅重试。';}}
-};return guardRendererApi(api,current);};
+};
+const guarded=guardRendererApi(api,current);
+return {...guarded,
+ holdForMatch:(file,bytes)=>{
+  if(!ownsFrame())return false;
+  if(loadedURL)return;
+  // A hidden viewport can pick a different automatic tier. Never warm that
+  // pack or reuse a manifest from a different deployment.
+  if(!roomPreload||file!==roomPreload.pack.file||bytes!==roomPreload.pack.bytes){
+   cancelRoomPreload(true);
+   return false;
+  }
+  return new Promise(resolve=>{roomPreload.release=resolve;});
+ },
+ loading:message=>{
+  if(ownsFrame()&&!loadedURL&&message.phase==='error')cancelRoomPreload(true);
+  else guarded.loading(message);
+ }
+};
+};
 function openDialog(id){inputs.unlock();for(const d of document.querySelectorAll('dialog'))if(d.open)d.close();if(id==='shop')renderShop();if(id==='menu')settingsPage('controls');if(id==='scoreboard')renderScore($('score-rows'));$(id).showModal();block();}
 function closeDialog(id){$(id).close();block();focusGame();}
 // A tap arms the next battlefield tap. Drag from a skill to preview a single
@@ -449,7 +531,7 @@ async function connect(){
   if(m.type==='map_ping'){mapPings.push({...m,until:performance.now()+3500});if(mapPings.length>8)mapPings.shift();push(m);toast(m.name+'：'+({go:'这里集合',danger:'小心，撤退',help:'需要支援'})[m.kind]);}
   if(m.type==='chat'){const line=text('div');line.append(text('b',m.name+'：'),document.createTextNode(m.text));$('chat-lines').append(line);while($('chat-lines').childNodes.length>80)$('chat-lines').firstChild.remove();$('chat-lines').scrollTop=$('chat-lines').scrollHeight;}
  };
- socket.onclose=()=>{if(socket!==activeSocket||pageClosing)return;if(!room)closeFoley();connecting=false;connectionReady=false;inputs.clear();$('create').disabled=true;$('refresh').disabled=true;for(const b of $('room-list').querySelectorAll('button'))b.disabled=true;worker?.terminate();worker=null;leaving?.finish(false);closePeers();$('connection').textContent='连接已断开';push({type:'control',blocked:true});toast('连接中断，正在尝试回到本局。');scheduleReconnect();};
+ socket.onclose=()=>{if(socket!==activeSocket||pageClosing)return;cancelRoomPreload();if(!room)closeFoley();connecting=false;connectionReady=false;inputs.clear();$('create').disabled=true;$('refresh').disabled=true;for(const b of $('room-list').querySelectorAll('button'))b.disabled=true;worker?.terminate();worker=null;leaving?.finish(false);closePeers();$('connection').textContent='连接已断开';push({type:'control',blocked:true});toast('连接中断，正在尝试回到本局。');scheduleReconnect();};
  socket.onerror=()=>{if(socket===activeSocket)$('connection').textContent='正在重新连接…';};
 }
 function scheduleReconnect(){clearTimeout(reconnectTimer);if(pageClosing)return;$('reconnect').hidden=false;$('reconnect').textContent='重连';if(reconnectAttempts>=6){toast('暂未连上，可点重连；原对局会尝试保留。');return;}const wait=Math.min(500*2**reconnectAttempts++,5000);reconnectTimer=setTimeout(()=>connect().catch(()=>{connecting=false;scheduleReconnect();}),wait);}
@@ -526,7 +608,7 @@ window.addEventListener('blur',()=>setTimeout(()=>{if(document.hasFocus())return
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&loadedURL&&room?.status==='running')openDialog('menu');});
 window.addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus()&&loadedURL&&room?.status==='running')openDialog('menu');},0));
 window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==='Escape'&&loadedURL&&!document.querySelector('dialog[open]')){e.preventDefault();openDialog('menu');}});
-window.addEventListener('pagehide',()=>{pageClosing=true;closeFoley();clearTimeout(reconnectTimer);inputs.dispose();unbindPointer();worker?.terminate();closePeers();socket?.close();});
+window.addEventListener('pagehide',()=>{pageClosing=true;cancelRoomPreload();closeFoley();clearTimeout(reconnectTimer);inputs.dispose();unbindPointer();worker?.terminate();closePeers();socket?.close();});
 setInterval(()=>{if(room?.status==='running'&&!hosting())transmit(room.hostPeerId,JSON.stringify({type:'ping',at:performance.now()}));},1500);
 window.mobaDiagnostics=()=>({version:VERSION,inputFeedback:feedbackSamples,visualFeedback:visualFeedbackSamples,input:controlState(),room:room?{status:room.status,epoch:room.epoch,slots:room.roster.length}:null,hosting:hosting(),frameReady,checkpointReceipt,transport:hosting()?'local':peers.get(room?.hostPeerId)?.mode??'relay',rtt,state:lastState?{phase:lastState.phase,tick:lastState.tick,time:lastState.time,self:lastState.self,entities:lastState.entities,zones:lastState.zones,team:lastState.team,selfId:lastState.selfId}:null});
 void connect().catch(()=>{connecting=false;scheduleReconnect();});

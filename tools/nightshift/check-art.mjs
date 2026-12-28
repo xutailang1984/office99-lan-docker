@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {readGlyphs,verifyGlyphs,verifyPng} from './verify-png.mjs';
 import {png,symbols} from './emblems.mjs';
 import {soundBank} from '../moba/sound-bank.mjs';
+import {unpack} from './scene-packs.mjs';
 import {guestTracks} from '../watch/lobby.mjs';
 import {HEROES} from '../../server/moba/catalog.mjs';
 
@@ -118,7 +119,11 @@ export function checkArt(web){
     assert(file(f).startsWith(dir+path.sep));
     assert.equal(hash(file(f)),expected,f);
   }
-  const packs=new Set();
+  const packs=new Set(),parts=new Set();
+  if(proof.gallery){
+    assert(read(file('studio.html')).includes('window.office99Gallery='+JSON.stringify(proof.gallery)+'</script>'));
+    assert(read(file('moba-play.html')).includes('window.islandAudioFallback=true;'));
+  }
   for(const [i,tier]of ['studio','balanced','light'].entries()){
     const stats=proof.tiers[tier];
     assert.equal(stats.head,[16,24,32][i]);
@@ -148,9 +153,29 @@ export function checkArt(web){
       assert.equal(included.includes('crew.glb'),k==='index');
       assert.equal(included.includes('squad.glb'),k!=='pve');
       assert.equal(included.includes('kit.glb'),k!=='moba');
+      if(proof.gallery&&k==='index'){
+        const exhibit=proof.gallery[name];
+        assert.deepEqual(Object.keys(exhibit).sort(),['cast','font','world']);
+        const entries=unpack(raw(file(name)));
+        assert([...entries.keys()].some(f=>f.includes('/crew.glb-')));
+        for(const [group,{file:part,bytes}] of Object.entries(exhibit)){
+          const data=raw(file(part)),extra=unpack(data);
+          assert.equal(part,'gallery-'+group+'-'+proof.files[part].slice(0,20)+'.bin');
+          assert.equal(bytes,data.length);
+          assert.equal(bytes,proof.bytes[part]);
+          assert.equal(extra.size,{cast:3,world:9,font:1}[group]);
+          for(const key of extra.keys()){
+            assert(key.startsWith('.godot/imported/')&&!entries.has(key),key);
+            entries.set(key,extra.get(key));
+          }
+          parts.add(part);
+        }
+        for(const model of included)assert([...entries.keys()].some(key=>key.includes('/'+model+'-')),model);
+      }
       packs.add(name);
     }
   }
+  assert.deepEqual(readdirSync(dir).filter(f=>f.startsWith('gallery-')).sort(),[...parts].sort());
   assert.equal(packs.size,9);
   assert.deepEqual(readdirSync(dir).filter(f=>f.endsWith('.pck')).sort(),[...packs].sort());
   return {...record,packs:packs.size,verified:Object.keys(proof.files).length};
