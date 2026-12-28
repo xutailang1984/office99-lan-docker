@@ -95,7 +95,12 @@ for(const file of ['play.html','moba-play.html']){
   const select='window.office99Graphics.configure("'+mode+'",config);\n';
   await write(file,data.replace('</head>',settings+'</head>').replace('<script src="index.js">','<script src="/touch.js"></script><script src="index.js">').replace(marker,select+marker));
   const text=await read(file);
-  assert(text.includes('/touch.js')&&text.includes('/quality.js')&&text.includes('--moba')===file.startsWith('moba'));
+  assert(text.includes('/touch.js')&&text.includes('/quality.js'));
+  // The shared audio selector reads the flag in both shells. Check the
+  // actual launch argument writes, not every mention of the mode name.
+  const writes=text.match(/config\.args\s*(?:=|\.push\()[^;]*/g)||[];
+  assert.equal(writes.filter(line=>line.includes('--moba')).length,mode==='moba'?1:0,file+' launch arguments');
+  assert(text.includes(mode==='moba'?'makeMobaTransport':'makeGameTransport'),file+' transport');
 }
 const platform=await read('platform/app.mjs');
 assert(platform.includes('pointerGuard?.request(capture);')&&platform.includes('capture:nativeUI.resumeCapture'));
