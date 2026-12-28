@@ -350,12 +350,22 @@ function keydown(e){
 }
 // Move focus without changing a selection until Enter or Space confirms it.
 function focusOption(e){
- const group=e.target.closest('.segments,.layers,.test-picks');
- if(!group||e.metaKey||e.ctrlKey||e.altKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
- const options=[...group.querySelectorAll('button:not(:disabled)')],index=options.indexOf(e.target);
+ const group=e.target.closest('.segments,.layers,.test-picks,.heroes');
+ if(!group||e.metaKey||e.ctrlKey||e.altKey)return;
+ const vertical=e.key==='ArrowUp'||e.key==='ArrowDown',roster=group.matches('.heroes');
+ if(vertical?!roster:!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ let options=[...group.querySelectorAll('button:not(:disabled)')];
+ if(roster&&e.key.startsWith('Arrow')){
+  // A lane changes from a column to a row on narrow screens.
+  const sameLine=vertical?'offsetLeft':'offsetTop';
+  options=options.filter(b=>b[sameLine]===e.target[sameLine]);
+  options.sort((a,b)=>vertical?a.offsetTop-b.offsetTop:a.offsetLeft-b.offsetLeft);
+ }
+ const index=options.indexOf(e.target);
  if(index<0)return;
  e.preventDefault();
- const next=e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowLeft'?-1:1)+options.length)%options.length;
+ const step=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1;
+ const next=e.key==='Home'?0:e.key==='End'?options.length-1:(index+step+options.length)%options.length;
  options[next].focus();
 }
 function listen(){

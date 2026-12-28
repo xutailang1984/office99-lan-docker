@@ -15,7 +15,7 @@ const runtime = path.join(root, '.runtime');
 await mkdir(runtime, {recursive:true});
 const dir = await mkdtemp(path.join(runtime, 'ui-check-'));
 const sizes = [[1440,800], [960,540], [844,390], [740,650], [390,844], [360,740], [320,640]];
-const report = {candidate, sizes, buttons:0, segments:[], errors:[]};
+const report = {candidate, sizes, buttons:0, segments:[], cards:[], errors:[]};
 let browser, server;
 
 // Measure the actual text range against its visual track, independent of the hidden radio.
@@ -87,7 +87,30 @@ try {
       }
     }
   };
-  await page.goto('http://127.0.0.1:'+server.port+'/');
+  // Object names are part of the selection target, not short command labels.
+  const portraits = async (selector,count) => {
+    const cards=page.locator(selector);
+    await cards.first().waitFor({state:'visible'});
+    for (const size of sizes) {
+      await viewport(size);
+      const result=await cards.evaluateAll(list=>list.map(card=>{
+        const caption=card.querySelector('b');
+        const rect=card.getBoundingClientRect();
+        const inside=[...card.querySelectorAll('b,small,img')].every(el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>0 && r.height>0 && el.scrollWidth<=el.clientWidth+1 &&
+            r.left>=rect.left-.5 && r.right<=rect.right+.5 && r.bottom<=rect.bottom+.5;
+        });
+        return card.dataset.uiKind==='choice-card' && rect.width===96 && rect.height===96 &&
+          !!caption?.innerText.trim() && inside && !card.querySelector('button,a,input');
+      }));
+      assert.equal(result.length,count,selector);
+      assert(result.every(Boolean),selector+' '+size);
+      report.cards.push({selector,size,count});
+    }
+  };
+  const origin='http://127.0.0.1:'+server.port;
+  await page.goto(origin+'/');
   await page.waitForSelector('#moba-version:not(:empty)');
   for (const size of sizes) {
     await viewport(size);
@@ -138,6 +161,45 @@ try {
   await modes('继续冒险','multi-mode','single-mode');
   await page.click('#create-cancel');
   assert.equal(await page.locator('#adventure-list button[data-action=open]').count(),1);
+  await viewport(sizes[0]);
+  await page.click('#moba-open');
+  await page.click('#create');
+  await portraits('#heroes [data-hero]',10);
+  await page.click('[data-hero="lecturer"] b');
+  await page.waitForSelector('[data-hero="lecturer"].selected');
+  await page.click('#leave');
+  await page.waitForSelector('#create');
+
+  await page.goto(origin+'/campus.html');
+  await page.click('#pick');
+  await portraits('.heroes [data-hero]',10);
+  await page.click('.heroes [data-hero="archer"] b');
+  await page.waitForFunction(()=>window.office99?.sim.id==='archer');
+  await page.goto(origin+'/campus.html?choose=1');
+  await portraits('.heroes [data-enter]',10);
+  await page.click('.heroes [data-enter="lecturer"] small');
+  await page.waitForFunction(()=>window.office99?.sim.id==='lecturer' && !!window.office99.sim.match);
+
+  await page.goto(origin+'/studio.html');
+  await page.waitForFunction(()=>window.lastStudio?.view==='heroes',null,{timeout:30000});
+  await portraits('#actors [data-actor]',10);
+  await page.click('#actors [data-actor="lecturer"] b');
+  for (const key of ['ArrowRight','ArrowLeft']) {
+    for (let i=0;i<10;i++) {
+      await page.keyboard.press(key);
+      assert(await page.locator('#actors [aria-pressed=true]').evaluate(el=>{
+        const rail=el.parentElement.getBoundingClientRect(),card=el.getBoundingClientRect();
+        return document.activeElement===el && card.left>=rail.left-.5 && card.right<=rail.right+.5;
+      }));
+    }
+    assert.equal(await page.locator('#actors [aria-pressed=true]').getAttribute('data-actor'),'lecturer');
+  }
+  await page.click('[data-move="q"] span');
+  await page.waitForFunction(()=>window.lastStudio?.action==='q');
+  for (const [scene,count] of [['staff',4],['bosses',7]]) {
+    await page.click('nav [data-scene="'+scene+'"]');
+    await portraits('#actors [data-actor]',count);
+  }
   assert.deepEqual(report.errors,[]);
   console.log(JSON.stringify({...report,passed:true},null,2));
 } finally {

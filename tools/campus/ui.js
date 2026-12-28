@@ -72,11 +72,11 @@ function lineup(id,enter=false){
  const roster=heroes();
  const card=k=>{
   const h=roster[k],active=!enter&&id===k;
-  return `<div class="portrait">
-   <button data-${enter?'enter':'hero'}="${k}" class="${active?'on':''}" aria-label="${enter?'选择并开局':'切换至'}${h.name}" aria-describedby="role-${k}"${active?' aria-current="true"':''}><img alt="" src="${O99_FACES[k]}"></button>
-   <b>${h.name}</b><small id="role-${k}">${h.role}</small></div>`;
+  return `<button type="button" data-ui-kind="choice-card" data-${enter?'enter':'hero'}="${k}" class="portrait${active?' on':''}"
+   aria-label="${h.name}，${enter?'选择并开局':'切换英雄'}" aria-describedby="role-${k}"${active?' aria-current="true"':''}>
+   <img alt="" draggable="false" src="${O99_FACES[k]}"><b>${h.name}</b><small id="role-${k}">${h.role}</small></button>`;
  };
- return `<div class="heroes">${O99_ROSTER.roles.map(r=>`<div class="hero"><h3>${r.name}</h3>${r.pair.map(card).join('')}</div>`).join('')}</div>`;
+ return `<div class="heroes">${O99_ROSTER.roles.map(r=>`<div class="hero" role="group" aria-label="${r.name}"><h3>${r.name}</h3>${r.pair.map(card).join('')}</div>`).join('')}</div>`;
 }
 function personal(s){
  const rows=Object.values(s.scores);
@@ -134,12 +134,12 @@ function detail(s,what){
    <div class="menu">${ended?`<b class="destination-note">返回地点 · 试验花园</b><button data-enter="${id}" class="on">再来一局</button><button data-leave="1">返回花园</button>`:'<button data-open="map">全图导航</button><button data-open="book">查看技能</button><button data-open="leave">退出本局</button>'}</div>`];
  }
  if(what==='match'){
-  return ['5 对 5 · 人机对局',`<p class="kicker">点击头像选择同事并开局，你在蓝方。两队其余九位由电脑操控。</p>
+  return ['5 对 5 · 人机对局',`<p class="kicker">选一位英雄立即开局。你在蓝方，其余九位由电脑操控。</p>
     ${lineup(id,true)}<p>每条路从外往内依次拆塔，打通任意一路即可进攻核心。2 级解锁二技能，4 级解锁大招。河道首领在第 4 分钟出现。打开面板暂停本局。</p>
     ${tip('正式冷却，自动购装。道具可用于试招，没有金币、经验或阻挡效果。加时从第 20 分钟开始，兵线增强，取消无兵线保护。')}`];
  }
  if(what==='pick'){
-  return ['换一位同事',`${lineup(id)}<p>点头像就能换人。保留当前地点，重置双方状态和本轮记录。</p>`];
+  return ['换一位同事',`${lineup(id)}<p>切换英雄保留当前地点，重置双方状态和本轮记录。</p>`];
  }
  if(what==='book'){
   return [h.name+' · '+h.role,liveBook(s)+`${tip('连招提示　'+(id==='custodian'?'跑满约 24.24 格蓄势，花园陪练区可横向往返两趟。开车队后只需四分之一的距离。':drills[id][2]))}<div class="menu">${s.match?'<button data-open="match">查看战绩</button>':'<button data-open="pick">切换英雄</button><button data-clinic="1" title="新窗口打开受击近景">受击近景</button>'}<button data-open="map">选择地点</button><button data-open="settings">游戏设置</button></div>`];

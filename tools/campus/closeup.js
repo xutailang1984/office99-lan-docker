@@ -31,7 +31,8 @@ export async function closeup(initial,tier,aid,notify){
    <div class="audio-control"><span>音效</span><button class="action icon-action" type="button" id="dose-snd" title="切换音效" aria-label="音效" aria-pressed="false">${glyph('mute')}</button></div>
   </section>
   <div id="portrait-stage"><div id="dial"><button class="action icon-action" id="minus" aria-label="缩小">−</button><button class="action icon-action" id="pivot" title="还原视角" aria-label="还原视角">${glyph('reset')}</button><button class="action icon-action" id="plus" aria-label="放大">＋</button></div></div>
-  <div id="lineup" aria-label="选择测试英雄">${crew.map(id=>`<div class="portrait"><button data-art="${id}" aria-label="${O99_ROSTER.heroes[id].name}" title="${O99_ROSTER.heroes[id].name}"><img alt="" src="${O99_FACES[id]}"></button><b>${O99_ROSTER.heroes[id].name}</b></div>`).join('')}</div>
+  <div id="lineup" role="group" aria-label="选择测试英雄">${crew.map(id=>`<button type="button" class="portrait" data-ui-kind="choice-card" data-art="${id}"
+   aria-label="${O99_ROSTER.heroes[id].name}" title="${O99_ROSTER.heroes[id].name}"><img alt="" draggable="false" src="${O99_FACES[id]}"><b>${O99_ROSTER.heroes[id].name}</b></button>`).join('')}</div>
  </div>`;
  $('portrait-stage').prepend(gl);
  const v=new CampusView(gl),stand=table(v);

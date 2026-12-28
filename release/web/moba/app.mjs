@@ -72,23 +72,26 @@ function leave(){
  return done;
 }
 function renderRooms(rows){$('room-count').textContent=rows.length;const box=$('room-list');box.replaceChildren();if(!rows.length){box.append(text('div','还没有房间，来创建第一场团建吧。','empty'));return;}for(const r of rows){const row=text('div','','room-row');row.append(text('strong',r.title),text('span',r.players+'/10','muted'),text('small',r.status==='waiting'?'等待中':r.status==='finished'?'已结束':'对战中','muted'),button('加入',()=>send({type:'join',roomId:r.id}),'action tool'));box.append(row);}}
-// Keep portrait buttons mounted as the roster changes, preserving scroll and keyboard focus.
+// Keep each choice mounted as the roster changes, preserving scroll and focus.
 function renderChoices(mine){
  const list=$('heroes');
  if(!list.childElementCount){
   for(const role of ROLE_IDS){
    const column=text('div','','hero-role');
-   column.append(text('h3',HEROES[ROLE_HEROES[role][0]].role));
+   const heading=text('h3',HEROES[ROLE_HEROES[role][0]].role);
+   heading.id='hero-role-'+role;
+   column.append(heading);
    for(const id of ROLE_HEROES[role]){
-    const hero=HEROES[id],entry=text('div','','portrait-note');
+    const hero=HEROES[id];
     const portrait=button('',()=>{const current=seat();if(current)send({type:'select',heroId:id,team:current.team});},'hero-choice');
     portrait.dataset.hero=id;
+    portrait.dataset.uiKind='choice-card';
     portrait.setAttribute('aria-label',hero.name);
     const style=text('small',hero.style);
     style.id='hero-style-'+id;
-    portrait.setAttribute('aria-describedby',style.id);
-    entry.append(portrait,text('b',hero.name),style);
-    column.append(entry);
+    portrait.setAttribute('aria-describedby',heading.id+' '+style.id);
+    portrait.append(text('b',hero.name),style);
+    column.append(portrait);
    }
    list.append(column);
   }

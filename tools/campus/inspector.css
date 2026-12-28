@@ -6,7 +6,7 @@
 #clinic .inspect-grid {
   width: var(--rail); margin: auto; height: calc(100% - var(--header) - var(--foot)); display: grid;
   grid-template-columns: calc(var(--field-width) + 2px + 2 * var(--inset)) minmax(0,1fr); gap: var(--space);
-  grid-template-rows: calc(var(--title) - var(--space)) minmax(0,1fr) 72px;
+  grid-template-rows: calc(var(--title) - var(--space)) minmax(0,1fr) var(--tool);
 }
 #clinic #quality-name { font-size: 13px; color: var(--mint); }
 #clinic .inspect-title { display: flex; justify-content: space-between; gap: 12px; align-items: center; grid-column: 1/-1; }
@@ -38,12 +38,11 @@
 #dial .action:hover { background: #294561; }
 #lineup { display: grid; grid-column: 1/-1; grid-template-columns: repeat(10,var(--tool)); gap: var(--gap);
   align-items: center; justify-content: center; }
-#lineup button { border: 1px solid var(--edge); color: var(--text); background: var(--raised); border-radius: var(--radius); }
-#lineup button:hover { border-color: var(--stroke); }
-#lineup [aria-pressed=true] { border-color: var(--mint); }
-@media(max-width:1096px) {
+/* Keep all ten targets visible on compact screens. #identity names the active one. */
+@media(max-width:1063px), (max-height:500px) {
   #lineup { grid-template-columns: repeat(10,var(--control)); }
-  #lineup .portrait,#lineup button { width: var(--control); }
+  #lineup .portrait { width: var(--control); height: var(--control); grid-template-rows: minmax(0,1fr); }
+  #lineup .portrait[aria-pressed=true]::after { width: 12px; height: 12px; top: 2px; right: 2px; font-size: 9px; }
   #lineup b { display: none; }
   #clinic .inspect-grid { grid-template-rows: calc(var(--title) - var(--space)) minmax(0,1fr) 48px; }
 }
@@ -85,10 +84,14 @@
   #clinic h1 { font-size: 17px; }
   #clinic .spin { display: none; }
   #clinic .plate { padding: 4px 6px; gap: 4px; position: relative; }
-  #clinic #job,#clinic .audio-control span,#lineup b { display: none; }
+  #clinic #job,#clinic .audio-control span { display: none; }
   #clinic .audio-control { position: absolute; top: 6px; right: 6px; }
   #clinic .pulse>div { font-size: 12px; }
   #clinic .doses { display: grid; grid-template-columns: repeat(2,var(--tool)); }
   #clinic #gauge { margin-top: 2px; height: 4px; }
   #dial { right: 4px; top: 50%; bottom: auto; left: auto; transform: translateY(-50%); flex-direction: column; }
+}
+@media(max-width:519px) and (max-height:500px) {
+  #clinic .inspect-grid { grid-template-rows: 40px minmax(0,1fr) calc(2 * var(--control) + var(--gap)); }
+  #lineup { grid-template-columns: repeat(5,var(--control)); }
 }

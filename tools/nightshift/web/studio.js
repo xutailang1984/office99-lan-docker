@@ -61,7 +61,11 @@ function move(key) {
 }
 function centerActor(){
   const rail=$('actors'),active=rail.querySelector('[aria-pressed=true]');
-  if(active)rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+  if(!active||rail.clientWidth>=rail.scrollWidth)return;
+  // Keep whole cards on both edges, including rails with an even number of slots.
+  const step=active.offsetWidth+parseFloat(getComputedStyle(rail).columnGap);
+  const offset=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+  rail.scrollLeft=Math.round(offset/step)*step;
 }
 function render(scene,id) {
   const current=scenes[scene],table=current.items||{};
@@ -88,15 +92,14 @@ function render(scene,id) {
     const b=document.createElement('button'),img=new Image(),label=document.createElement('b');
     b.dataset.actor=key;pressed(b,key===id);b.style.setProperty('--color',h.color);
     img.src='portraits/'+key+'.webp';img.alt='';img.draggable=false;
-    const cell=document.createElement('div');
-    cell.className='actor-cell';
-    label.textContent=h.name;b.setAttribute('aria-label',h.name);
-    b.append(img);b.onclick=()=>{
+    b.dataset.uiKind='choice-card';
+    label.textContent=h.name;
+    b.append(img,label);b.onclick=()=>{
       const keepFocus=document.activeElement===b;
       choose(scene,key);
       if(keepFocus)$('actors').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
     };
-    cell.append(b,label);$('actors').append(cell);
+    $('actors').append(b);
   }
   centerActor();
   $('action-set').replaceChildren();
@@ -115,14 +118,10 @@ function render(scene,id) {
     if(skill){
       b.title=skill.name+' · '+skill.hint;b.setAttribute('aria-label',label+' '+skill.name);
       b.className='preview-skill';
+      b.dataset.uiKind='choice-card';
       const name=document.createElement('span'),keycap=document.createElement('kbd');
       name.textContent=skill.name;keycap.textContent=label;
-      const cell=document.createElement('div');
-      cell.className='skill-cell';
-      b.replaceChildren(keycap);
-      b.onclick=()=>move(key);
-      cell.append(b,name);$('action-set').append(cell);
-      continue;
+      b.replaceChildren(keycap,name);
     }
     b.onclick=()=>move(key);$('action-set').append(b);
   }
@@ -185,7 +184,11 @@ window.addEventListener('keydown',e=>{
   if(['q','e','r'].includes(key)&&state.view==='heroes')move(key);
   if(key==='arrowleft'||key==='arrowright'){
     const keys=Object.keys(scenes[state.view].items||{});
-    if(keys.length)choose(state.view,keys[(keys.indexOf(state.selected)+(key==='arrowleft'?-1:1)+keys.length)%keys.length]);
+    if(!keys.length)return;
+    e.preventDefault();
+    const inRail=$('actors').contains(document.activeElement);
+    choose(state.view,keys[(keys.indexOf(state.selected)+(key==='arrowleft'?-1:1)+keys.length)%keys.length]);
+    if(inRail)$('actors').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }
 });
 policy.bind(quality,'index',()=>{

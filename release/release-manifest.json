@@ -662,12 +662,12 @@
       "sha256": "5b3eeada5bdba353ca650a0c1f798e8c8b55aae8cc99e3f21c73dd6e55384167"
     },
     "web/campus.html": {
-      "bytes": 9760183,
-      "sha256": "02cab7d7ddd0a0c560b3555e241153bf33bb0fbf70acc2fc75e2f8486541e74d"
+      "bytes": 9762005,
+      "sha256": "3106eb07a916410d8178b090aee1929860e014d05e6ab938a17007e7fc4c7a6f"
     },
     "web/candidate.json": {
       "bytes": 28712,
-      "sha256": "1323d0676413d8f0c7f306541a237bf9c685959d828830dfbd25b5241523b9e8"
+      "sha256": "3cf5d0ee532a24901c9b92932be9755265e0fcd5723ae510ba4ee5295e4df1e4"
     },
     "web/classic.html": {
       "bytes": 175,
@@ -746,8 +746,8 @@
       "sha256": "e6c82042638210e8847fad611ac1e9f9ea240862bacd06a07913e022c7b78070"
     },
     "web/moba/app.mjs": {
-      "bytes": 50372,
-      "sha256": "bc69db426adc405f6f0b87578444e1f2d90f7025d61e6999f2b00924f9c0773a"
+      "bytes": 50435,
+      "sha256": "a3e540238219093d3a2cf6b4caef5b233ac32f77e1bb21975a84f8ac13c3248b"
     },
     "web/moba/atlas.mjs": {
       "bytes": 4951,
@@ -810,8 +810,8 @@
       "sha256": "77d267cd24e0abe4a7284ce37385cfd5c9ecddf1e3620fc11c29a940d0a912c0"
     },
     "web/moba/style.css": {
-      "bytes": 34608,
-      "sha256": "8af308d81a4d589a83eff720fbbfe8b5b3867f4de66c8d6800e723a9efcada61"
+      "bytes": 34973,
+      "sha256": "4652f8d4f47b0f680c88c38722aa23a00e3890f591c7dbd452c60bb1ff208b60"
     },
     "web/nightshift.css": {
       "bytes": 33418,
@@ -1210,16 +1210,16 @@
       "sha256": "68d4af6d86096637449bab7f9bff341894dfe54ea35d5aaf7a706a212a290244"
     },
     "web/studio.css": {
-      "bytes": 49109,
-      "sha256": "f8ff5b6b70ad6d1fd5ef959b5a993e15678bccb7f40097f85edee116b19d9d7a"
+      "bytes": 49753,
+      "sha256": "a51c11a23ae227ef38450c9d4fdb311bee11ae841a4d191aec11663e9f41e33f"
     },
     "web/studio.html": {
-      "bytes": 27870,
-      "sha256": "d2ee04a5cf56137735382a3303192623e48b6cda9e37dda77b2f8801155886b2"
+      "bytes": 28044,
+      "sha256": "1bae297f19306f8719d145bb0ade0218abe16ab2980c21675d8a99a3a3e7544c"
     },
     "web/studio.js": {
-      "bytes": 15033,
-      "sha256": "4a299503520df04c9fd4b5b7e4d3874f3a9c926d8a434410aabb1e8d8d8f4c73"
+      "bytes": 15239,
+      "sha256": "0dd8c09d1a2457b75fd814e40aa8e54b9162fa82ae89358a05f74155a8c9a6eb"
     },
     "web/touch.css": {
       "bytes": 3789,
